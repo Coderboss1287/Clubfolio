@@ -1,0 +1,123 @@
+import { z } from 'zod'
+import {
+  AUDIENCE_RANGES,
+  BRAND_INDUSTRIES,
+  CLUB_CATEGORIES,
+  COLLABORATION_INTERESTS,
+} from '../data/categories'
+
+const URL_OR_DOMAIN_REGEX =
+  /^(https?:\/\/)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(:\d+)?(\/[^\s]*)?$/i
+
+export function normalizeIndianPhone(raw: string): string {
+  const digits = raw.replace(/[\s\-().]/g, '')
+  if (digits.startsWith('+91')) return digits.slice(3)
+  if (digits.startsWith('91') && digits.length === 12) return digits.slice(2)
+  if (digits.startsWith('0') && digits.length === 11) return digits.slice(1)
+  return digits
+}
+
+export function isValidIndianPhone(raw: string): boolean {
+  const cleaned = normalizeIndianPhone(raw)
+  return /^[6-9]\d{9}$/.test(cleaned)
+}
+
+export function normalizeUrl(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  return `https://${trimmed}`
+}
+
+export const associateClubSchema = z.object({
+  collegeName: z
+    .string()
+    .trim()
+    .min(2, 'Please enter the full name of your college or university.'),
+  clubName: z
+    .string()
+    .trim()
+    .min(2, 'Please enter your club or organising committee name.'),
+  clubCategory: z.enum(CLUB_CATEGORIES, {
+    message: 'Please choose a category that best describes your club.',
+  }),
+  contactPerson: z
+    .string()
+    .trim()
+    .min(2, 'Please enter the primary point of contact.'),
+  officialEmail: z
+    .string()
+    .trim()
+    .email('Please enter a valid college email like name@college.edu.'),
+  phoneNumber: z
+    .string()
+    .trim()
+    .refine(isValidIndianPhone, {
+      message:
+        'Please enter a valid 10-digit Indian mobile number (with or without +91).',
+    }),
+  socialOrWebsite: z
+    .string()
+    .trim()
+    .refine((val) => URL_OR_DOMAIN_REGEX.test(val), {
+      message:
+        'Please enter a valid domain or link, such as instagram.com/yourclub or yourclub.org.',
+    }),
+  approximateAudience: z.enum(AUDIENCE_RANGES, {
+    message: 'Please select an approximate audience range for your events.',
+  }),
+})
+
+export type AssociateClubFormValues = z.infer<typeof associateClubSchema>
+
+export const brandNetworkSchema = z.object({
+  companyName: z
+    .string()
+    .trim()
+    .min(2, 'Please enter your company or brand name.'),
+  industry: z.enum(BRAND_INDUSTRIES, {
+    message: 'Please select the industry that fits your brand.',
+  }),
+  website: z
+    .string()
+    .trim()
+    .refine((val) => URL_OR_DOMAIN_REGEX.test(val), {
+      message:
+        'Please enter a valid company website, such as yourbrand.in or https://yourbrand.com.',
+    }),
+  contactPerson: z
+    .string()
+    .trim()
+    .min(2, 'Please enter the name of the person we should write to.'),
+  workEmail: z
+    .string()
+    .trim()
+    .email('Please enter a valid work email like name@company.com.'),
+  phoneNumber: z
+    .string()
+    .trim()
+    .refine(isValidIndianPhone, {
+      message:
+        'Please enter a valid 10-digit Indian phone number (with or without +91).',
+    }),
+  marketingObjective: z
+    .string()
+    .trim()
+    .min(
+      12,
+      'Please share a short note on what you want to explore on campus (at least 12 characters).',
+    ),
+  preferredAudience: z
+    .string()
+    .trim()
+    .min(
+      3,
+      'Please tell us which student groups or event types fit your brand.',
+    ),
+  collaborationInterests: z
+    .array(z.enum(COLLABORATION_INTERESTS))
+    .min(1, 'Please select at least one collaboration format of interest.'),
+  approximateBudget: z.string().trim().optional(),
+})
+
+export type BrandNetworkFormValues = z.infer<typeof brandNetworkSchema>

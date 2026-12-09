@@ -1,0 +1,64 @@
+import { cn } from '../../lib/cn'
+
+export interface LogoProps {
+  /**
+   * "light" renders dark ink wordmark for light (Paper) surfaces.
+   * "dark" renders warm paper wordmark for dark (Ink) surfaces.
+   */
+  variant?: 'light' | 'dark'
+  size?: 'sm' | 'md' | 'lg'
+  className?: string
+  decorative?: boolean
+}
+
+const SIZE_CLASSES: Record<NonNullable<LogoProps['size']>, string> = {
+  sm: 'h-7 w-auto',
+  md: 'h-8 w-auto',
+  lg: 'h-10 w-auto',
+}
+
+export function Logo({
+  variant = 'light',
+  size = 'md',
+  className,
+  decorative = false,
+}: LogoProps) {
+  const wordmarkColor = variant === 'light' ? '#101426' : '#F6F4EF'
+  const foldCutColor = variant === 'light' ? '#F6F4EF' : '#101426'
+
+  return (
+    <svg
+      viewBox="0 0 148 34"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : 'clubfolio'}
+      aria-hidden={decorative ? true : undefined}
+      className={cn(SIZE_CLASSES[size], 'select-none shrink-0', className)}
+    >
+      {/* Folded-corner folio mark in violet (#7565F5) */}
+      <path d="M2 5.5H15L20.5 11V28.5H2V5.5Z" fill="#7565F5" />
+      <path d="M15 5.5V11H20.5L15 5.5Z" fill={foldCutColor} />
+      <path
+        d="M15 5.5V11H20.5"
+        stroke={wordmarkColor}
+        strokeOpacity="0.22"
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+
+      {/* Custom typographic wordmark in Instrument Serif */}
+      <text
+        x="29"
+        y="25.5"
+        fill={wordmarkColor}
+        fontFamily="'Instrument Serif', Georgia, 'Times New Roman', serif"
+        fontSize="27"
+        fontWeight="400"
+        letterSpacing="-0.02em"
+      >
+        clubfolio
+      </text>
+    </svg>
+  )
+}
