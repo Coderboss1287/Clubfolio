@@ -7,7 +7,7 @@ import { ToastProvider } from './components/ui/Toast'
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <ToastProvider>
           <ScrollManager />
           <AppRoutes />
