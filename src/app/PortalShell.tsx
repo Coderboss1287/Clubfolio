@@ -102,7 +102,7 @@ export function PortalShell({
 
   const handleChangeSelection = () => {
     clearAudience()
-    navigate('/', { state: { skipIntro: true } })
+    navigate('/')
   }
 
   const isNavItemActive = (item: NavItem): boolean => {

@@ -1,55 +1,35 @@
-import { AnimatePresence } from 'framer-motion'
-import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useAudience, type AudienceSide } from '../../hooks/useAudience'
-import { AudienceSelection } from './AudienceSelection'
-import { IntroLoader } from './IntroLoader'
-
-interface LocationState {
-  skipIntro?: boolean
-}
+import { RoleSelectorScreen } from '../showcase/RoleSelectorScreen'
+import { RoleShowcaseView } from '../showcase/RoleShowcaseView'
 
 export function LandingGate() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { audience, selectAudience } = useAudience()
-  const state = (location.state as LocationState | null) ?? null
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { selectAudience, clearAudience } = useAudience()
 
-  const [introComplete, setIntroComplete] = useState<boolean>(
-    () => Boolean(audience) || Boolean(state?.skipIntro),
-  )
+  const rawRole = searchParams.get('role')
+  const activeRole: AudienceSide | null =
+    rawRole === 'club' || rawRole === 'brand' ? rawRole : null
 
-  useEffect(() => {
-    if (audience === 'club') {
-      navigate('/club', { replace: true })
-    } else if (audience === 'brand') {
-      navigate('/brand', { replace: true })
-    }
-  }, [audience, navigate])
-
-  const handleSelect = (side: AudienceSide) => {
-    selectAudience(side)
-    navigate(side === 'club' ? '/club' : '/brand')
+  const handleSelectRole = (role: AudienceSide) => {
+    selectAudience(role)
+    setSearchParams({ role })
   }
 
-  if (audience) {
-    return null
+  const handleBackToSelect = () => {
+    clearAudience()
+    setSearchParams({})
+  }
+
+  if (!activeRole) {
+    return <RoleSelectorScreen onSelectRole={handleSelectRole} />
   }
 
   return (
-    <AnimatePresence mode="wait">
-      {!introComplete ? (
-        <IntroLoader
-          key="intro-loader"
-          onComplete={() => setIntroComplete(true)}
-        />
-      ) : (
-        <AudienceSelection
-          key="audience-selection"
-          fromIntro={!state?.skipIntro}
-          onSelect={handleSelect}
-        />
-      )}
-    </AnimatePresence>
+    <RoleShowcaseView
+      role={activeRole}
+      onSwitchRole={handleSelectRole}
+      onBackToSelect={handleBackToSelect}
+    />
   )
 }
