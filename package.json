@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "deploy": "npm run build && npx wrangler pages deploy dist --project-name clubfolio"
+    "deploy": "npm run build && npx wrangler pages deploy dist --project-name clubfolio --force"
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.1",
