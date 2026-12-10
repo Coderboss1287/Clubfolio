@@ -1,7 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { NotFoundPage } from '../features/common/NotFoundPage'
-import { LandingGate } from '../features/intro/LandingGate'
 
 const ClubPortal = lazy(() =>
   import('../features/club/ClubPortal').then((mod) => ({
@@ -23,10 +22,10 @@ function BrandFallback() {
   return <div className="min-h-screen bg-[#101426]" aria-busy="true" />
 }
 
-export function AppRoutes() {
+export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
   return (
     <Routes>
-      <Route path="/" element={<LandingGate />} />
+      <Route path="/" element={landingElement} />
 
       {/* Club Portal & Sub-pages */}
       <Route
