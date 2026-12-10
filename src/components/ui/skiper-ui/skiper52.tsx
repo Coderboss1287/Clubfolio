@@ -181,6 +181,13 @@ function getViewportTier(): ViewportTier {
   return "desktop";
 }
 
+function detectHoverCapable(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return true;
+  }
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
 const HoverExpand_001 = ({
   images,
   className,
@@ -188,18 +195,23 @@ const HoverExpand_001 = ({
   images: ExpandPanelImage[];
   className?: string;
 }) => {
-  const [activeImage, setActiveImage] = useState<number | null>(1);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [viewportTier, setViewportTier] = useState<ViewportTier>(getViewportTier);
+  const [hoverCapable, setHoverCapable] = useState<boolean>(detectHoverCapable);
 
   useEffect(() => {
-    const updateTier = () => setViewportTier(getViewportTier());
-    updateTier();
-    window.addEventListener("resize", updateTier);
-    return () => window.removeEventListener("resize", updateTier);
+    const updateEnvironment = () => {
+      setViewportTier(getViewportTier());
+      setHoverCapable(detectHoverCapable());
+    };
+    updateEnvironment();
+    window.addEventListener("resize", updateEnvironment);
+    return () => window.removeEventListener("resize", updateEnvironment);
   }, []);
 
   const isMobile = viewportTier === "mobile";
   const isTablet = viewportTier === "tablet";
+  const useStrictHover = hoverCapable && !isMobile;
 
   return (
     <motion.div
@@ -209,6 +221,7 @@ const HoverExpand_001 = ({
         duration: 0.3,
         delay: 0.5,
       }}
+      onMouseLeave={useStrictHover ? () => setHoveredIndex(null) : undefined}
       className={cn("relative w-full max-w-6xl px-4 sm:px-5", className)}
     >
       <motion.div
@@ -218,13 +231,14 @@ const HoverExpand_001 = ({
         className="w-full"
       >
         <div
+          onMouseLeave={useStrictHover ? () => setHoveredIndex(null) : undefined}
           className={cn(
             "flex w-full items-center justify-center",
             isMobile ? "flex-col gap-2.5" : "flex-row gap-1.5",
           )}
         >
           {images.map((image, index) => {
-            const isActive = activeImage === index;
+            const isActive = hoveredIndex === index;
             const IconComponent = image.iconName
               ? PANEL_ICONS[image.iconName]
               : null;
@@ -259,13 +273,19 @@ const HoverExpand_001 = ({
                 }
                 animate={panelAnimate}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                onClick={() => setActiveImage(index)}
-                onHoverStart={isMobile ? undefined : () => setActiveImage(index)}
-                onFocus={() => setActiveImage(index)}
+                onClick={
+                  useStrictHover
+                    ? undefined
+                    : () => setHoveredIndex((prev) => (prev === index ? null : index))
+                }
+                onMouseEnter={useStrictHover ? () => setHoveredIndex(index) : undefined}
+                onMouseLeave={useStrictHover ? () => setHoveredIndex(null) : undefined}
+                onFocus={() => setHoveredIndex(index)}
+                onBlur={() => setHoveredIndex(null)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    setActiveImage(index);
+                    setHoveredIndex((prev) => (prev === index ? null : index));
                   }
                 }}
               >
