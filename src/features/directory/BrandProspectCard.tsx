@@ -28,7 +28,7 @@ export function BrandProspectCard({
         </div>
 
         <div className="mt-4">
-          <h3 className="font-sans text-xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A]">
+          <h3 className="font-sf-display text-xl font-bold leading-tight tracking-[-0.02em] text-[#0F172A]">
             {brand.name}
           </h3>
           <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
@@ -50,7 +50,7 @@ export function BrandProspectCard({
         <button
           type="button"
           onClick={() => onViewDetails(brand)}
-          className="group inline-flex min-h-[40px] w-full items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-sm font-medium text-[#0F172A] transition-colors duration-150 hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB] cursor-pointer"
+          className="group inline-flex min-h-[40px] w-full items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 font-sf-rounded text-sm font-semibold text-[#0F172A] transition-colors duration-150 hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB] cursor-pointer"
         >
           <span>View Details</span>
           <ArrowUpRight

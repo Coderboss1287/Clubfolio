@@ -703,16 +703,20 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
           )}
         >
           <h1
-            className="font-sans font-semibold tracking-[-0.03em] text-[#0F172A]"
+            className="font-sf-display font-extrabold uppercase tracking-[-0.03em] text-[#0F172A]"
             style={{
-              fontSize: 'clamp(2.5rem, 6.5vw, 4.5rem)',
-              lineHeight: 1.02,
+              fontSize: 'clamp(2.75rem, 6.8vw, 4.75rem)',
+              lineHeight: 1.0,
             }}
           >
-            Clubfolio
+            CLUBFOLIO
           </h1>
 
-          <p className="mt-3 text-base leading-relaxed text-[#475569] sm:text-lg">
+          <p className="mt-2.5 font-sf-rounded text-lg font-semibold tracking-[-0.015em] text-[#0F172A] sm:text-xl">
+            Make the connection stronger.
+          </p>
+
+          <p className="mt-2 text-sm leading-relaxed text-[#475569] sm:text-base">
             Connect college clubs directly with corporate sponsors. Compare
             campus reach, review event formats, and start sponsorship outreach.
           </p>
@@ -784,7 +788,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
             )}
           >
             <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:p-5">
-              <p className="mb-3.5 text-center text-sm font-medium tracking-[-0.01em] text-[#0F172A]">
+              <p className="mb-3.5 text-center font-sf-rounded text-sm font-semibold tracking-[-0.015em] text-[#0F172A]">
                 Are you entering as a Brand or a Club?
               </p>
 
@@ -802,7 +806,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                   }}
                   onBlur={() => setHoveredRole(null)}
                   className={cn(
-                    'group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer sm:text-base disabled:cursor-default',
+                    'group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-sf-rounded text-sm font-bold tracking-[-0.01em] transition-colors duration-150 cursor-pointer sm:text-base disabled:cursor-default',
                     isBrandHovered
                       ? 'bg-[#1D4ED8] text-white'
                       : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]',
@@ -831,7 +835,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                   }}
                   onBlur={() => setHoveredRole(null)}
                   className={cn(
-                    'group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer sm:text-base disabled:cursor-default',
+                    'group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-sf-rounded text-sm font-bold tracking-[-0.01em] transition-colors duration-150 cursor-pointer sm:text-base disabled:cursor-default',
                     isClubHovered
                       ? 'bg-[#1D4ED8] text-white'
                       : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]',
@@ -863,7 +867,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
       >
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#475569] sm:flex-row">
           <p>Select Brand or Club to open the interactive showcase.</p>
-          <p className="font-mono text-[11px] tabular-nums text-[#475569]">
+          <p className="font-sf-rounded text-[11px] font-semibold tabular-nums text-[#475569]">
             Campus &amp; Sponsor Directory
           </p>
         </div>

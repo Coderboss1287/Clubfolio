@@ -283,7 +283,7 @@ const HoverExpand_001 = ({
                       )}
                       {isMobile && image.title && (
                         <div className="min-w-0 text-left">
-                          <p className="truncate font-sans text-base font-semibold tracking-[-0.02em] text-[#0F172A]">
+                          <p className="truncate font-sf-display text-base font-bold tracking-[-0.015em] text-[#0F172A]">
                             {image.title}
                           </p>
                           {image.subtitle && (
@@ -297,7 +297,7 @@ const HoverExpand_001 = ({
 
                     {!isMobile && image.title && (
                       <span
-                        className="font-mono text-xs font-medium tracking-[0.08em] text-[#0F172A]"
+                        className="font-sf-display text-xs font-bold tracking-[0.04em] text-[#0F172A]"
                         style={{
                           writingMode: "vertical-rl",
                           transform: "rotate(180deg)",
@@ -307,7 +307,7 @@ const HoverExpand_001 = ({
                       </span>
                     )}
 
-                    <span className="font-mono text-xs font-medium tabular-nums tracking-wider text-[#475569]">
+                    <span className="font-sf-rounded text-xs font-bold tabular-nums tracking-wider text-[#475569]">
                       {image.code}
                     </span>
                   </motion.div>
@@ -337,19 +337,19 @@ const HoverExpand_001 = ({
                             />
                           )
                         )}
-                        <span className="whitespace-nowrap font-mono text-xs font-medium tabular-nums text-[#475569]">
+                        <span className="whitespace-nowrap font-sf-rounded text-xs font-bold tabular-nums text-[#475569]">
                           {image.code}
                         </span>
                       </div>
 
                       <div className="flex flex-col items-end gap-1 text-right">
                         {image.tierOrReach && (
-                          <span className="font-mono text-[11px] font-medium tabular-nums text-[#0F172A]">
+                          <span className="font-sf-rounded text-[11px] font-bold tabular-nums text-[#0F172A]">
                             {image.tierOrReach}
                           </span>
                         )}
                         {image.budgetMetric && (
-                          <span className="font-mono text-[11px] tabular-nums text-[#475569]">
+                          <span className="font-sf-rounded text-[11px] font-semibold tabular-nums text-[#475569]">
                             {image.budgetMetric}
                           </span>
                         )}
@@ -360,11 +360,11 @@ const HoverExpand_001 = ({
                     {image.title ? (
                       <div className="min-w-0 text-left">
                         {image.subtitle && (
-                          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#2563EB]">
+                          <p className="font-sf-rounded text-[11px] font-semibold uppercase tracking-[0.05em] text-[#2563EB]">
                             {image.subtitle}
                           </p>
                         )}
-                        <h3 className="mt-1 font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
+                        <h3 className="mt-1 font-sf-display text-2xl font-bold leading-tight tracking-[-0.025em] text-[#0F172A] sm:text-3xl">
                           {image.title}
                         </h3>
                         {image.detail && (
@@ -381,7 +381,7 @@ const HoverExpand_001 = ({
                                 event.stopPropagation();
                                 onPanelAction(image);
                               }}
-                              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#1D4ED8] cursor-pointer sm:text-sm"
+                              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#1D4ED8] cursor-pointer sm:text-sm"
                             >
                               <span>{image.ctaLabel}</span>
                               <ArrowRight

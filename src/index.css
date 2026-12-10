@@ -9,15 +9,20 @@
   --color-cobalt: #2563EB;
   --color-cobalt-hover: #1D4ED8;
 
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-sans: "Geist Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-sf-text);
+  --font-display: var(--font-sf-display);
+  --font-rounded: var(--font-sf-rounded);
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --radius-card: 8px;
   --radius-control: 8px;
 }
 
 :root {
+  --font-sf-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Inter", system-ui, sans-serif;
+  --font-sf-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter", system-ui, sans-serif;
+  --font-sf-rounded: "SF Pro Rounded", ui-rounded, "Nunito", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
   --cf-bg: #FFFFFF;
   --cf-surface: #F8FAFC;
   --cf-border: #E2E8F0;
@@ -30,7 +35,7 @@
 
 @layer base {
   html {
-    font-family: var(--font-sans);
+    font-family: var(--font-sf-text);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -47,13 +52,21 @@
     margin: 0;
     background-color: var(--cf-bg);
     color: var(--cf-ink);
+    font-family: var(--font-sf-text);
     overflow-x: clip;
   }
 
-  h1, h2, h3 {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    letter-spacing: -0.02em;
+  h1, h2 {
+    font-family: var(--font-sf-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--cf-ink);
+  }
+
+  h3 {
+    font-family: var(--font-sf-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
     color: var(--cf-ink);
   }
 
@@ -63,45 +76,60 @@
   }
 }
 
-/* Minimalist typography scale */
+/* San Francisco font utilities */
+.font-sf-display {
+  font-family: var(--font-sf-display);
+}
+
+.font-sf-text {
+  font-family: var(--font-sf-text);
+}
+
+.font-sf-rounded {
+  font-family: var(--font-sf-rounded);
+}
+
+/* Display & Editorial typography scale */
 .cf-display-hero {
-  font-family: var(--font-sans);
+  font-family: var(--font-sf-display);
   font-size: clamp(2.5rem, 5vw, 4.25rem);
   line-height: 1.04;
-  letter-spacing: -0.025em;
-  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-weight: 800;
   color: var(--cf-ink);
 }
 
 .cf-display-section {
-  font-family: var(--font-sans);
+  font-family: var(--font-sf-display);
   font-size: clamp(1.85rem, 3.2vw, 2.75rem);
   line-height: 1.1;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-weight: 700;
   color: var(--cf-ink);
 }
 
 .cf-display-sub {
-  font-family: var(--font-sans);
+  font-family: var(--font-sf-display);
   font-size: clamp(1.25rem, 1.8vw, 1.5rem);
   line-height: 1.25;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-weight: 700;
   color: var(--cf-ink);
 }
 
 .cf-mono-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sf-rounded);
   font-size: 0.72rem;
+  font-weight: 700;
   line-height: 1.35;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
 
 .cf-prose {
   max-width: 65ch;
+  font-family: var(--font-sf-text);
   font-size: clamp(0.975rem, 1.05vw, 1.0625rem);
   line-height: 1.6;
   color: var(--cf-slate);
@@ -177,7 +205,7 @@
   border: 1px solid var(--cf-accent);
   border-radius: 8px;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
 }
 

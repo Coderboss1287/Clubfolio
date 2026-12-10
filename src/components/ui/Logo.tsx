@@ -43,17 +43,17 @@ export function Logo({
         strokeLinejoin="round"
       />
 
-      {/* Crisp geometric wordmark */}
+      {/* Rounded San Francisco wordmark */}
       <text
         x="29"
         y="24.5"
         fill="#0F172A"
-        fontFamily="'Geist Sans', 'Inter', system-ui, sans-serif"
+        fontFamily='"SF Pro Rounded", ui-rounded, "Nunito", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif'
         fontSize="22"
-        fontWeight="600"
-        letterSpacing="-0.03em"
+        fontWeight="700"
+        letterSpacing="-0.025em"
       >
-        Clubfolio
+        clubfolio
       </text>
     </svg>
   )

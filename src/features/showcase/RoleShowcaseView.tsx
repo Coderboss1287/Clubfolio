@@ -126,7 +126,7 @@ export function RoleShowcaseView({
           <button
             type="button"
             onClick={handleBackClick}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC] hover:border-[#CBD5E1] cursor-pointer sm:px-4"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC] hover:border-[#CBD5E1] cursor-pointer sm:px-4"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -158,7 +158,7 @@ export function RoleShowcaseView({
                 {eyebrowText}
               </p>
 
-              <h1 className="mt-2 font-sans text-3xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A] sm:text-4xl md:text-5xl">
+              <h1 className="mt-2 font-sf-display text-3xl font-bold leading-tight tracking-[-0.03em] text-[#0F172A] sm:text-4xl md:text-5xl">
                 {headingText}
               </h1>
 
@@ -186,7 +186,7 @@ export function RoleShowcaseView({
 
               <Link
                 to={role === 'club' ? '/club' : '/brand'}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] sm:text-sm"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] sm:text-sm"
               >
                 <span>
                   {role === 'club'
