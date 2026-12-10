@@ -25,41 +25,37 @@ export function BrandDetailModal({
       surface="paper"
     >
       {brand && (
-        <div className="pr-2">
-          <div className="flex flex-wrap items-center gap-4 pr-10">
-            <MonogramTile monogram={brand.monogram} surface="paper" size="lg" />
+        <div>
+          <div className="flex items-center gap-3.5 pr-10">
+            <MonogramTile monogram={brand.monogram} size="md" />
             <div>
-              <span className="inline-block rounded-[4px] border border-[rgba(16,20,38,0.18)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.11em] text-[#4A4E62]">
-                Potential Brand Prospect
-              </span>
-              <p className="cf-mono-label mt-2 text-[11px] text-[#4A4E62]">
-                {brand.category}
+              <p className="cf-mono-label text-[11px] text-[#2563EB]">
+                {brand.category} · Illustrative Prospect
               </p>
               <h3
                 id={titleId}
-                className="font-serif text-3xl leading-tight tracking-[-0.02em] text-[#101426] sm:text-4xl"
+                className="mt-0.5 font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A]"
               >
                 {brand.name}
               </h3>
             </div>
           </div>
 
-          <p className="mt-5 text-[15px] leading-relaxed text-[#4A4E62]">
+          <p className="mt-3 text-sm leading-relaxed text-[#475569]">
             {brand.shortDescription}
           </p>
 
-          {/* 3 collaboration ideas */}
-          <div className="mt-6 border-t border-[rgba(16,20,38,0.12)] pt-5">
-            <p className="cf-mono-label text-[#4A4E62]">
-              Illustrative collaboration ideas
+          <div className="mt-4 border-t border-[#E2E8F0] pt-4">
+            <p className="cf-mono-label text-[11px] text-[#475569]">
+              Sponsorship Formats
             </p>
-            <ol className="mt-3 divide-y divide-[rgba(16,20,38,0.08)]">
+            <ol className="mt-2 divide-y divide-[#E2E8F0]">
               {brand.collaborationIdeas.map((idea, index) => (
                 <li
                   key={idea}
-                  className="flex items-start gap-3.5 py-3 text-sm leading-relaxed text-[#101426]"
+                  className="flex items-start gap-3 py-2.5 text-sm leading-relaxed text-[#0F172A]"
                 >
-                  <span className="cf-mono-label mt-0.5 shrink-0 text-[#4A4E62]">
+                  <span className="cf-mono-label mt-0.5 shrink-0 tabular-nums text-[#475569]">
                     0{index + 1}
                   </span>
                   <span>{idea}</span>
@@ -68,33 +64,21 @@ export function BrandDetailModal({
             </ol>
           </div>
 
-          {/* Best suited event types */}
-          <div className="mt-5 border-t border-[rgba(16,20,38,0.12)] pt-5">
-            <p className="cf-mono-label text-[#4A4E62]">
-              Best suited event types
+          <div className="mt-4 border-t border-[#E2E8F0] pt-4">
+            <p className="cf-mono-label text-[11px] text-[#475569]">
+              Target Campus Events
             </p>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {brand.bestSuitedEvents.map((eventType) => (
-                <li
-                  key={eventType}
-                  className="rounded-[6px] border border-[rgba(16,20,38,0.14)] bg-[#ECE8DF]/75 px-3 py-1.5 text-xs font-medium text-[#101426]"
-                >
-                  {eventType}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Mandatory illustrative disclaimer */}
-          <div className="mt-6 rounded-[8px] border border-[rgba(16,20,38,0.18)] bg-[#ECE8DF] p-4">
-            <p className="text-xs leading-relaxed text-[#101426]">
-              This is an illustrative brand prospect. Not a confirmed Clubfolio
-              partner. No relationship, endorsement or partnership with this
-              brand is implied.
+            <p className="mt-1.5 text-sm text-[#0F172A]">
+              {brand.bestSuitedEvents.join(' · ')}
             </p>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+          <p className="mt-4 border-t border-[#E2E8F0] pt-3.5 text-xs leading-relaxed text-[#475569]">
+            Illustrative prospect entry. Not a confirmed Clubfolio partner; no
+            endorsement or active sponsorship is implied.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
             <Button variant="secondary" portal="club" onClick={onClose}>
               Close
             </Button>

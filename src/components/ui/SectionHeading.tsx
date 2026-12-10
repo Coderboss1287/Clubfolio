@@ -15,42 +15,19 @@ export function SectionHeading({
   kicker,
   title,
   description,
-  portal = 'club',
   className,
   headingId,
 }: SectionHeadingProps) {
-  const isClub = portal === 'club'
-
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn('space-y-3', className)}>
       {kicker && (
-        <p
-          className={cn(
-            'cf-mono-label',
-            isClub ? 'text-[#4A4E62]' : 'text-[#B5B3AC]',
-          )}
-        >
-          {kicker}
-        </p>
+        <p className="cf-mono-label text-[#475569]">{kicker}</p>
       )}
-      <h2
-        id={headingId}
-        className={cn(
-          'cf-display-section',
-          isClub ? 'text-[#101426]' : 'text-[#F6F4EF]',
-        )}
-      >
+      <h2 id={headingId} className="cf-display-section text-[#0F172A]">
         {title}
       </h2>
       {description && (
-        <p
-          className={cn(
-            'cf-prose',
-            isClub ? 'text-[#4A4E62]' : 'text-[#B5B3AC]',
-          )}
-        >
-          {description}
-        </p>
+        <p className="cf-prose text-[#475569]">{description}</p>
       )}
     </div>
   )

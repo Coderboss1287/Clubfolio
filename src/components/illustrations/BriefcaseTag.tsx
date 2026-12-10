@@ -5,7 +5,7 @@ import type { IllustrationProps } from './IllustrationProps'
 export function BriefcaseTag({
   className,
   size = 64,
-  accentColor = '#F2B84B',
+  accentColor = '#2563EB',
   strokeColor = 'currentColor',
   active = false,
 }: IllustrationProps) {

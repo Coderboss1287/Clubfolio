@@ -49,22 +49,22 @@ export function RoleShowcaseView({
 
   const documentTitle =
     viewMode === 'brands'
-      ? 'Partner Brands — ClubFolio'
+      ? 'Partner Brands — Clubfolio'
       : viewMode === 'colleges'
-        ? 'Partner Colleges — ClubFolio'
-        : `${selectedCollege?.title ?? 'Campus'} Clubs — ClubFolio`
+        ? 'Partner Colleges — Clubfolio'
+        : `${selectedCollege?.title ?? 'Campus'} Clubs — Clubfolio`
 
   const documentDescription =
     viewMode === 'brands'
-      ? 'Brands actively sponsoring college events & clubs on ClubFolio.'
+      ? 'Corporate sponsors supporting college events and student clubs on Clubfolio.'
       : viewMode === 'colleges'
-        ? 'Explore partner campuses across Mumbai & Navi Mumbai on ClubFolio.'
-        : `Verified student communities & campus chapters at ${selectedCollege?.title ?? 'partner campuses'}.`
+        ? 'Review partner campuses, student turnout, and sponsorship ranges across Mumbai & Navi Mumbai.'
+        : `Verified student clubs and campus chapters at ${selectedCollege?.title ?? 'partner campuses'}.`
 
   useDocumentMeta({
     title: documentTitle,
     description: documentDescription,
-    themeColor: '#FAF9F6',
+    themeColor: '#FFFFFF',
   })
 
   const activePanels: ShowcasePanelItem[] =
@@ -92,8 +92,8 @@ export function RoleShowcaseView({
     viewMode === 'brands'
       ? 'For College Clubs & Organisers'
       : viewMode === 'colleges'
-        ? 'For Brands & Marketing Teams'
-        : `For Brands · ${selectedCollege?.title ?? 'Partner Campus'}`
+        ? 'For Corporate Sponsors'
+        : `For Sponsors · ${selectedCollege?.title ?? 'Partner Campus'}`
 
   const headingText =
     viewMode === 'brands'
@@ -104,21 +104,21 @@ export function RoleShowcaseView({
 
   const subtitleText =
     viewMode === 'brands'
-      ? 'Brands actively sponsoring college events & clubs'
+      ? 'Corporate sponsors funding college events, hackathons, and student clubs.'
       : viewMode === 'colleges'
-        ? 'Select a partner campus to explore its active student clubs & fests'
-        : `Verified student communities & campus chapters at ${selectedCollege?.title} (${selectedCollege?.subtitle})`
+        ? 'Select a campus to inspect student turnout, typical budgets, and active clubs.'
+        : `Active student chapters and fest committees at ${selectedCollege?.title} (${selectedCollege?.subtitle}).`
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#FAF9F6] text-[#1A1C23]">
+    <div className="flex min-h-[100dvh] flex-col bg-[#FFFFFF] text-[#0F172A]">
       {/* Top Header with Logo + Context-Aware Back Button */}
-      <header className="sticky top-0 z-40 border-b border-[rgba(20,33,61,0.1)] bg-[#FAF9F6]/95 px-4 py-3 backdrop-blur-sm sm:px-8">
+      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3 sm:px-8">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-4 lg:w-[85vw]">
           <button
             type="button"
             onClick={onBackToSelect}
-            aria-label="Back to ClubFolio landing page"
-            className="inline-flex min-h-[44px] items-center rounded-[8px] cursor-pointer"
+            aria-label="Back to Clubfolio landing page"
+            className="inline-flex min-h-[40px] items-center rounded-lg cursor-pointer"
           >
             <Logo variant="light" size="sm" decorative />
           </button>
@@ -126,7 +126,7 @@ export function RoleShowcaseView({
           <button
             type="button"
             onClick={handleBackClick}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-[rgba(20,33,61,0.18)] bg-white/70 px-3.5 py-2 text-xs font-medium text-[#1A1C23] transition-colors hover:bg-[#ECE8DF] cursor-pointer sm:px-4"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC] hover:border-[#CBD5E1] cursor-pointer sm:px-4"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -143,26 +143,26 @@ export function RoleShowcaseView({
         <AnimatePresence mode="wait">
           <motion.div
             key={`${viewMode}-${selectedCollege?.id ?? 'root'}`}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
             animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{
-              duration: reduced ? 0.14 : 0.25,
+              duration: reduced ? 0.14 : 0.22,
               ease: [0.22, 1, 0.36, 1],
             }}
             className="flex w-full flex-col items-center"
           >
             {/* Page Header */}
             <div className="mx-auto mb-8 max-w-3xl text-center sm:mb-10">
-              <p className="cf-mono-label text-[11px] font-medium tracking-[0.16em] text-[#FF6B5B]">
+              <p className="cf-mono-label text-[11px] font-medium text-[#2563EB]">
                 {eyebrowText}
               </p>
 
-              <h1 className="mt-3 font-serif text-4xl leading-tight tracking-[-0.02em] text-[#1A1C23] sm:text-5xl md:text-6xl">
+              <h1 className="mt-2 font-sans text-3xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A] sm:text-4xl md:text-5xl">
                 {headingText}
               </h1>
 
-              <p className="mt-3 text-base leading-relaxed text-[#4A4E62] sm:text-lg">
+              <p className="mt-3 text-base leading-relaxed text-[#475569] sm:text-lg">
                 {subtitleText}
               </p>
             </div>
@@ -176,24 +176,24 @@ export function RoleShowcaseView({
               }
             />
 
-            {/* Helpful Portal Action Bar below Gallery */}
+            {/* Portal Action Bar below Gallery */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-center sm:mt-10">
-              <p className="text-xs text-[#4A4E62] sm:text-sm">
+              <p className="text-xs text-[#475569] sm:text-sm">
                 {viewMode === 'colleges'
-                  ? 'Hover or tap any campus card, then choose Explore Campus Clubs.'
-                  : 'Hover or tap any panel to expand details.'}
+                  ? 'Hover or select a campus panel, then click Explore Campus Clubs.'
+                  : 'Hover or select any panel to inspect sponsorship details and reach metrics.'}
               </p>
 
               <Link
                 to={role === 'club' ? '/club' : '/brand'}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#14213D] px-5 py-2.5 text-xs font-semibold text-[#F4EDE0] transition-colors hover:bg-[#1E2F54] sm:text-sm"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] sm:text-sm"
               >
                 <span>
                   {role === 'club'
-                    ? 'Open Full Club Portal & Application'
-                    : 'Open Full Brand Portal & Inquiry'}
+                    ? 'Open Club Portal & Application'
+                    : 'Open Sponsor Portal & Inquiry'}
                 </span>
-                <ArrowUpRight className="h-4 w-4 text-[#FF6B5B]" aria-hidden="true" />
+                <ArrowUpRight className="h-4 w-4 text-white" aria-hidden="true" />
               </Link>
             </div>
           </motion.div>

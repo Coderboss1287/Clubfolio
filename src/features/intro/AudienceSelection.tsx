@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { BriefcaseTag } from '../../components/illustrations/BriefcaseTag'
 import { CampusBuilding } from '../../components/illustrations/CampusBuilding'
 import { Logo } from '../../components/ui/Logo'
+import type { AudienceSide } from '../../hooks/useAudience'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
-import type { AudienceSide } from '../../hooks/useAudience'
 
 export interface AudienceSelectionProps {
   onSelect: (side: AudienceSide) => void
@@ -21,39 +21,35 @@ export function AudienceSelection({
   const [hoveredSide, setHoveredSide] = useState<AudienceSide | null>(null)
 
   useDocumentMeta({
-    title: 'Clubfolio — Where Brands Meet Campus',
+    title: 'Clubfolio — Campus Sponsorship Directory',
     description:
-      'Choose your side of Clubfolio: apply as a college club or explore student communities as a brand.',
-    themeColor: '#101426',
+      'Choose your role on Clubfolio: apply as a college club or review campus reach as a corporate sponsor.',
+    themeColor: '#FFFFFF',
   })
 
-  const clubFlexGrow = hoveredSide === 'club' ? 1.22 : hoveredSide === 'brand' ? 1 : 1
-  const brandFlexGrow = hoveredSide === 'brand' ? 1.22 : hoveredSide === 'club' ? 1 : 1
+  const clubFlexGrow = hoveredSide === 'club' ? 1.15 : 1
+  const brandFlexGrow = hoveredSide === 'brand' ? 1.15 : 1
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col bg-[#F6F4EF] text-[#101426] md:h-[100dvh] md:overflow-hidden">
-      {/* Top editorial nameplate spanning cleanly above the seam */}
-      <header className="relative z-20 shrink-0 border-b border-[rgba(16,20,38,0.11)] bg-[#F6F4EF] px-5 py-3.5 sm:px-8 md:py-6">
+    <div className="relative flex min-h-[100dvh] flex-col bg-[#FFFFFF] text-[#0F172A] md:h-[100dvh] md:overflow-hidden">
+      <header className="relative z-20 shrink-0 border-b border-[#E2E8F0] bg-[#FFFFFF] px-5 py-4 sm:px-8 md:py-5">
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-          <Logo variant="light" size="sm" className="md:h-8" />
-          <h1 className="mt-2 font-serif text-[26px] leading-tight tracking-[-0.02em] text-[#101426] sm:text-3xl md:mt-3 md:text-4xl">
-            Welcome to Clubfolio.
+          <Logo variant="light" size="sm" />
+          <h1 className="mt-2 font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
+            Clubfolio
           </h1>
-          <p className="mt-0.5 text-xs text-[#4A4E62] sm:text-sm md:mt-1 md:text-base">
-            Let&apos;s get you to the right place.
+          <p className="mt-0.5 text-xs text-[#475569] sm:text-sm">
+            Select your role to review campus reach or sponsor listings.
           </p>
         </div>
       </header>
 
-      {/* Split Screen ("The Bridge" seam) */}
       <main className="relative flex flex-1 flex-col md:flex-row md:min-h-0">
-        {/* Center seam divider on desktop */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden w-px -translate-x-1/2 bg-[rgba(16,20,38,0.16)] md:block"
+          className="pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden w-px -translate-x-1/2 bg-[#E2E8F0] md:block"
         />
 
-        {/* LEFT PANEL — College Club (Paper) */}
         <motion.button
           type="button"
           onClick={() => onSelect('club')}
@@ -76,7 +72,7 @@ export function AudienceSelection({
                 : { opacity: 1 }
           }
           transition={{
-            duration: reduced ? 0.25 : 0.55,
+            duration: reduced ? 0.2 : 0.4,
             ease: [0.22, 1, 0.36, 1],
           }}
           style={{
@@ -84,48 +80,46 @@ export function AudienceSelection({
             flexBasis: 0,
             transition: reduced
               ? undefined
-              : 'flex-grow 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease',
+              : 'flex-grow 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease',
           }}
-          className="group relative flex min-h-[248px] flex-1 flex-col justify-between border-b border-[rgba(16,20,38,0.12)] bg-[#F6F4EF] px-6 py-5 text-left text-[#101426] active:bg-[#ECE8DF] md:min-h-0 md:border-b-0 md:px-12 md:py-12 lg:px-16 cursor-pointer focus-visible:z-20"
+          className="group relative flex min-h-[240px] flex-1 flex-col justify-between border-b border-[#E2E8F0] bg-[#FFFFFF] px-6 py-6 text-left text-[#0F172A] hover:bg-[#F8FAFC] md:min-h-0 md:border-b-0 md:px-12 md:py-12 lg:px-16 cursor-pointer focus-visible:z-20"
         >
           <div className="flex w-full items-start justify-between gap-4">
-            <span className="cf-mono-label text-[#4A4E62]">
+            <span className="cf-mono-label tabular-nums text-[#475569]">
               01 / Student Organisers
             </span>
             <div className="shrink-0">
               <CampusBuilding
                 size={44}
-                className="md:h-16 md:w-16"
-                accentColor="#E8553D"
-                strokeColor="#101426"
+                className="md:h-14 md:w-14"
+                accentColor="#2563EB"
+                strokeColor="#0F172A"
                 active={hoveredSide === 'club'}
               />
             </div>
           </div>
 
           <div className="my-auto max-w-md py-2 md:py-6">
-            <h2 className="font-serif text-[30px] leading-[1.06] tracking-[-0.02em] text-[#101426] sm:text-4xl md:text-5xl">
-              I&apos;m a <span className="italic">College Club</span>
+            <h2 className="font-sans text-3xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A] sm:text-4xl">
+              College Club
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#4A4E62] md:mt-4 md:text-[17px]">
-              We organise events, build communities and are looking for meaningful
-              brand partnerships.
+            <p className="mt-2 text-sm leading-relaxed text-[#475569] md:mt-3 md:text-base">
+              List your campus calendar, share verified attendance figures, and
+              review active corporate sponsors.
             </p>
           </div>
 
-          <div className="flex items-center justify-between border-t border-[rgba(16,20,38,0.1)] pt-3.5 md:pt-5">
-            <span className="inline-flex items-center gap-2.5 text-sm font-medium text-[#101426] md:text-base">
-              <span className="inline-block h-2 w-2 rounded-[2px] bg-[#E8553D]" aria-hidden="true" />
-              <span>Explore as a Club</span>
+          <div className="flex items-center justify-between border-t border-[#E2E8F0] pt-4">
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-[#2563EB] md:text-base">
+              <span>Explore as Club</span>
             </span>
             <ArrowRight
-              className="h-4 w-4 text-[#101426] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5 md:h-5 md:w-5"
+              className="h-4 w-4 text-[#2563EB] transition-transform duration-150 group-hover:translate-x-1 md:h-5 md:w-5"
               aria-hidden="true"
             />
           </div>
         </motion.button>
 
-        {/* RIGHT PANEL — Brand (Ink) */}
         <motion.button
           type="button"
           onClick={() => onSelect('brand')}
@@ -148,7 +142,7 @@ export function AudienceSelection({
                 : { opacity: 1 }
           }
           transition={{
-            duration: reduced ? 0.25 : 0.55,
+            duration: reduced ? 0.2 : 0.4,
             ease: [0.22, 1, 0.36, 1],
           }}
           style={{
@@ -156,42 +150,41 @@ export function AudienceSelection({
             flexBasis: 0,
             transition: reduced
               ? undefined
-              : 'flex-grow 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease',
+              : 'flex-grow 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease',
           }}
-          className="group relative flex min-h-[248px] flex-1 flex-col justify-between bg-[#101426] px-6 py-5 text-left text-[#F6F4EF] active:bg-[#202231] md:min-h-0 md:px-12 md:py-12 lg:px-16 cursor-pointer focus-visible:z-20"
+          className="group relative flex min-h-[240px] flex-1 flex-col justify-between bg-[#F8FAFC] px-6 py-6 text-left text-[#0F172A] hover:bg-[#FFFFFF] md:min-h-0 md:px-12 md:py-12 lg:px-16 cursor-pointer focus-visible:z-20"
         >
           <div className="flex w-full items-start justify-between gap-4">
-            <span className="cf-mono-label text-[#B5B3AC]">
-              02 / Brand Teams
+            <span className="cf-mono-label tabular-nums text-[#475569]">
+              02 / Corporate Sponsors
             </span>
             <div className="shrink-0">
               <BriefcaseTag
                 size={44}
-                className="md:h-16 md:w-16"
-                accentColor="#F2B84B"
-                strokeColor="#F6F4EF"
+                className="md:h-14 md:w-14"
+                accentColor="#2563EB"
+                strokeColor="#0F172A"
                 active={hoveredSide === 'brand'}
               />
             </div>
           </div>
 
           <div className="my-auto max-w-md py-2 md:py-6">
-            <h2 className="font-serif text-[30px] leading-[1.06] tracking-[-0.02em] text-[#F6F4EF] sm:text-4xl md:text-5xl">
-              I&apos;m a <span className="italic">Brand</span>
+            <h2 className="font-sans text-3xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A] sm:text-4xl">
+              Brand Sponsor
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#B5B3AC] md:mt-4 md:text-[17px]">
-              We want to connect with college communities and explore campus
-              marketing opportunities.
+            <p className="mt-2 text-sm leading-relaxed text-[#475569] md:mt-3 md:text-base">
+              Review partner colleges, inspect student footfall and ₹ budget
+              tiers, and contact campus clubs directly.
             </p>
           </div>
 
-          <div className="flex items-center justify-between border-t border-[rgba(246,244,239,0.12)] pt-3.5 md:pt-5">
-            <span className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F6F4EF] md:text-base">
-              <span className="inline-block h-2 w-2 rounded-[2px] bg-[#F2B84B]" aria-hidden="true" />
-              <span>Explore as a Brand</span>
+          <div className="flex items-center justify-between border-t border-[#E2E8F0] pt-4">
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-[#2563EB] md:text-base">
+              <span>Explore as Brand</span>
             </span>
             <ArrowRight
-              className="h-4 w-4 text-[#F6F4EF] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5 md:h-5 md:w-5"
+              className="h-4 w-4 text-[#2563EB] transition-transform duration-150 group-hover:translate-x-1 md:h-5 md:w-5"
               aria-hidden="true"
             />
           </div>

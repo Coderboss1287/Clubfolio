@@ -29,7 +29,7 @@ function HeroTransitionLayer({
       className={
         isPresent
           ? 'relative min-h-[100dvh]'
-          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#F4EDE0]'
+          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#FFFFFF]'
       }
     >
       <HalftoneHandsHero onSelectRole={onSelectRole} />

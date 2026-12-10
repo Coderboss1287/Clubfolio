@@ -23,13 +23,12 @@ export function BrandDirectoryView() {
   const [activeBrand, setActiveBrand] = useState<BrandProspect | null>(null)
 
   useDocumentMeta({
-    title: 'Discover Brands — Clubfolio',
+    title: 'Discover Sponsors — Clubfolio',
     description:
-      'Browse illustrative brand prospects across technology, food & beverage, lifestyle, education, and fitness on Clubfolio.',
-    themeColor: '#F6F4EF',
+      'Browse sponsor prospects across technology, food & beverage, lifestyle, education, and fitness on Clubfolio.',
+    themeColor: '#FFFFFF',
   })
 
-  // Debounce text search for calm filtering without layout thrashing
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedQuery(searchInput.trim().toLowerCase())
@@ -67,44 +66,39 @@ export function BrandDirectoryView() {
             to="/club"
             variant="ghost"
             portal="club"
-            className="px-0 text-sm text-[#4A4E62]"
+            className="px-0 text-sm text-[#475569]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back to Club Overview</span>
           </LinkButton>
         </div>
 
-        <div className="border-b border-[rgba(16,20,38,0.12)] pb-10">
+        <div className="border-b border-[#E2E8F0] pb-8">
           <SectionHeading
-            kicker="Brand Discovery Directory"
-            title={
-              <>
-                Explore <span className="italic">illustrative</span> brand
-                prospects
-              </>
-            }
-            description="Browse examples of companies across categories that align with college festivals, hackathons, workshops, and campus activities."
+            kicker="Sponsor Discovery Directory"
+            title="Illustrative sponsor prospects"
+            description="Review company categories, sponsorship formats, and target campus events."
             portal="club"
           />
-          <p className="mt-4 inline-block border-l-2 border-[#E8553D] pl-3 text-sm font-medium text-[#101426]">
+          <p className="mt-4 inline-block border-l-2 border-[#2563EB] pl-3 text-sm font-medium text-[#0F172A]">
             Directory entries are illustrative prospects and are not confirmed
             partners.
           </p>
         </div>
 
         {/* Search + Filter Bar */}
-        <div className="mt-8 flex flex-col gap-5 border-b border-[rgba(16,20,38,0.12)] pb-8">
+        <div className="mt-8 flex flex-col gap-5 border-b border-[#E2E8F0] pb-8">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-5">
               <label
                 htmlFor="directory-search"
-                className="mb-1.5 block text-sm font-medium text-[#101426]"
+                className="mb-1.5 block text-sm font-medium text-[#0F172A]"
               >
-                Search brand prospects
+                Search sponsors
               </label>
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A4E62]"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]"
                   aria-hidden="true"
                 />
                 <input
@@ -112,8 +106,8 @@ export function BrandDirectoryView() {
                   type="search"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search by name, category, or event idea"
-                  className="min-h-[44px] w-full rounded-[8px] border border-[rgba(16,20,38,0.18)] bg-[#F6F4EF] pl-10 pr-10 py-2.5 text-[15px] text-[#101426] placeholder:text-[#4A4E62]/65 hover:border-[rgba(16,20,38,0.34)]"
+                  placeholder="Search by name, category, or event format"
+                  className="min-h-[42px] w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] pl-10 pr-10 py-2 text-sm text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#CBD5E1]"
                 />
                 {searchInput && (
                   <button
@@ -123,7 +117,7 @@ export function BrandDirectoryView() {
                       setDebouncedQuery('')
                     }}
                     aria-label="Clear search query"
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#4A4E62] hover:bg-[#ECE8DF] hover:text-[#101426] cursor-pointer"
+                    className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -132,12 +126,12 @@ export function BrandDirectoryView() {
             </div>
 
             <div className="lg:col-span-7 flex flex-col gap-2 lg:items-end">
-              <span className="cf-mono-label text-[#4A4E62]">
+              <span className="cf-mono-label text-[#475569]">
                 Filter by category
               </span>
               <div
                 role="tablist"
-                aria-label="Brand categories"
+                aria-label="Sponsor categories"
                 className="flex flex-wrap gap-2"
               >
                 {DIRECTORY_CATEGORIES.map((category) => {
@@ -150,10 +144,10 @@ export function BrandDirectoryView() {
                       aria-selected={isActive}
                       onClick={() => setSelectedCategory(category)}
                       className={cn(
-                        'min-h-[44px] rounded-[8px] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer sm:text-sm',
+                        'min-h-[40px] rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer sm:text-sm',
                         isActive
-                          ? 'border-[#101426] bg-[#101426] text-[#F6F4EF]'
-                          : 'border-[rgba(16,20,38,0.16)] bg-[#F6F4EF] text-[#101426] hover:bg-[#ECE8DF]',
+                          ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                          : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#CBD5E1]',
                       )}
                     >
                       {category}
@@ -165,15 +159,15 @@ export function BrandDirectoryView() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <p className="cf-mono-label text-[#4A4E62]" aria-live="polite">
+            <p className="cf-mono-label tabular-nums text-[#475569]" aria-live="polite">
               Showing {filteredBrands.length} of {BRAND_PROSPECTS.length}{' '}
-              illustrative prospects
+              prospects
             </p>
             {(selectedCategory !== 'All' || debouncedQuery) && (
               <button
                 type="button"
                 onClick={handleReset}
-                className="cf-link-underline text-xs font-medium text-[#101426] cursor-pointer"
+                className="cf-link-underline text-xs font-medium text-[#2563EB] cursor-pointer"
               >
                 Reset filters
               </button>
@@ -185,7 +179,7 @@ export function BrandDirectoryView() {
         <div className="mt-10">
           {filteredBrands.length > 0 ? (
             <LayoutGroup>
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 <AnimatePresence mode="popLayout">
                   {filteredBrands.map((brand) => (
                     <BrandProspectCard
@@ -199,14 +193,14 @@ export function BrandDirectoryView() {
               </div>
             </LayoutGroup>
           ) : (
-            <div className="rounded-[12px] border border-[rgba(16,20,38,0.14)] bg-[#ECE8DF]/55 px-6 py-14 text-center">
-              <p className="cf-mono-label text-[#4A4E62]">Empty Result</p>
-              <h3 className="mt-2 font-serif text-3xl text-[#101426]">
-                No brands match that search
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-6 py-14 text-center">
+              <p className="cf-mono-label text-[#475569]">No Results</p>
+              <h3 className="mt-2 font-sans text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
+                No sponsors match that query
               </h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#4A4E62]">
-                Try clearing your search terms or switching back to all
-                categories to view the full set of illustrative prospects.
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#475569]">
+                Clear your search terms or reset category filters to view all
+                sponsor prospects.
               </p>
               <div className="mt-6">
                 <Button variant="secondary" portal="club" onClick={handleReset}>

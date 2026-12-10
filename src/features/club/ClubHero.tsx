@@ -12,30 +12,30 @@ export function ClubHero() {
     <section
       id="overview"
       aria-labelledby="club-hero-heading"
-      className="border-b border-[rgba(16,20,38,0.1)] pt-10 pb-16 sm:pt-14 sm:pb-24 lg:pt-16 lg:pb-28"
+      className="border-b border-[#E2E8F0] pt-10 pb-14 sm:pt-14 sm:pb-20"
     >
       <div className="cf-container">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-10">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
             <Reveal>
-              <p className="cf-mono-label text-[#4A4E62]">
+              <p className="cf-mono-label text-[#2563EB]">
                 Club Portal / For Student Organisers
               </p>
 
               <h1
                 id="club-hero-heading"
-                className="cf-display-hero mt-5 text-[#101426]"
+                className="cf-display-hero mt-4 text-[#0F172A]"
               >
-                Your next event deserves the{' '}
-                <span className="italic">right partners</span>.
+                Connect your campus club with verified corporate sponsors.
               </h1>
 
-              <p className="cf-prose mt-6 text-[#4A4E62]">
-                Discover brands that align with your audience, connect with
-                potential sponsors and make your campus events bigger.
+              <p className="cf-prose mt-5 text-[#475569]">
+                Submit your event calendar, document expected student turnout,
+                and browse brands actively sponsoring college festivals and
+                technical meets.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="mt-7 flex flex-wrap items-center gap-4">
                 <Button
                   variant="primary"
                   portal="club"
@@ -43,24 +43,24 @@ export function ClubHero() {
                   withArrow
                   onClick={scrollToJoin}
                 >
-                  Join as an Associate Club
+                  Apply as Associate Club
                 </Button>
 
                 <LinkButton
                   to="/club/discover"
-                  variant="ghost"
+                  variant="secondary"
                   portal="club"
                   size="lg"
                   withArrow
                 >
-                  Explore Brand Opportunities
+                  Browse Sponsor Directory
                 </LinkButton>
               </div>
             </Reveal>
           </div>
 
           <div className="lg:col-span-5">
-            <Reveal delay={0.1}>
+            <Reveal delay={0.08}>
               <HeroBridgeComposition />
             </Reveal>
           </div>

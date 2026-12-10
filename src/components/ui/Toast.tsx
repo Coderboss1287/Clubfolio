@@ -71,33 +71,30 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 initial={
                   reduced
                     ? { opacity: 0 }
-                    : { opacity: 0, y: 14, scale: 0.98 }
+                    : { opacity: 0, y: 10 }
                 }
                 animate={
                   reduced
                     ? { opacity: 1 }
-                    : { opacity: 1, y: 0, scale: 1 }
+                    : { opacity: 1, y: 0 }
                 }
                 exit={
                   reduced
                     ? { opacity: 0 }
-                    : { opacity: 0, y: 8, scale: 0.98 }
+                    : { opacity: 0, y: 6 }
                 }
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
-                  'pointer-events-auto flex w-full items-start gap-3 rounded-[10px] border px-4 py-3.5',
-                  isError
-                    ? 'border-[#B82A1B] bg-[#101426] text-[#F6F4EF]'
-                    : 'border-[rgba(246,244,239,0.2)] bg-[#101426] text-[#F6F4EF]',
+                  'pointer-events-auto flex w-full items-start gap-3 rounded-lg border bg-[#FFFFFF] px-4 py-3.5 text-[#0F172A]',
+                  isError ? 'border-[#DC2626]' : 'border-[#E2E8F0]',
                 )}
-                style={{ boxShadow: 'var(--cf-shadow)' }}
               >
                 <span
                   className={cn(
-                    'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border',
+                    'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border',
                     isError
-                      ? 'border-[#FF8E7E]/50 text-[#FF8E7E]'
-                      : 'border-[rgba(246,244,239,0.24)] text-[#F6F4EF]',
+                      ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#DC2626]'
+                      : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB]',
                   )}
                   aria-hidden="true"
                 >
@@ -109,11 +106,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium leading-snug text-[#F6F4EF]">
+                  <p className="text-sm font-medium leading-snug text-[#0F172A]">
                     {toast.title}
                   </p>
                   {toast.description && (
-                    <p className="mt-1 text-xs leading-relaxed text-[#B5B3AC]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#475569]">
                       {toast.description}
                     </p>
                   )}
@@ -123,7 +120,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => dismissToast(toast.id)}
                   aria-label="Dismiss notification"
-                  className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-[#B5B3AC] transition-colors hover:bg-[#202231] hover:text-[#F6F4EF] cursor-pointer"
+                  className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

@@ -40,8 +40,7 @@ export type ExpandPanelImage = {
   subtitle?: string;
   detail?: string;
   tierOrReach?: string;
-  gradientStyle?: string;
-  accentColor?: string;
+  budgetMetric?: string;
   iconName?: ShowcasePanelItem["iconName"];
   logoType?: ShowcasePanelItem["logoType"];
   ctaLabel?: string;
@@ -68,38 +67,38 @@ const Skiper52 = () => {
   const images: ExpandPanelImage[] = [
     {
       src: "/images/x.com/13.jpeg",
-      alt: "Illustrations by my fav AarzooAly",
-      code: "# 01",
+      alt: "Panel 01",
+      code: "#01",
     },
     {
       src: "/images/x.com/32.jpeg",
-      alt: "Illustrations by my fav AarzooAly",
-      code: "# 02",
+      alt: "Panel 02",
+      code: "#02",
     },
     {
       src: "/images/x.com/20.jpeg",
-      alt: "Illustrations by my fav AarzooAly",
-      code: "# 03",
+      alt: "Panel 03",
+      code: "#03",
     },
     {
       src: "/images/x.com/21.jpeg",
-      alt: "Illustrations by my fav AarzooAly",
-      code: "# 04",
+      alt: "Panel 04",
+      code: "#04",
     },
     {
       src: "/images/x.com/19.jpeg",
-      alt: "Illustrations by my fav AarzooAly",
-      code: "# 05",
+      alt: "Panel 05",
+      code: "#05",
     },
     {
       src: "/images/x.com/1.jpeg",
-      alt: "Illustrations by my fav AarzooAly",
-      code: "# 06",
+      alt: "Panel 06",
+      code: "#06",
     },
   ];
 
   return (
-    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-[#FAF9F6]">
+    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-[#FFFFFF]">
       <HoverExpand_001 className="" images={images} />
     </div>
   );
@@ -152,11 +151,11 @@ const HoverExpand_001 = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, translateY: 16 }}
+      initial={{ opacity: 0, translateY: 12 }}
       animate={{ opacity: 1, translateY: 0 }}
       transition={{
-        duration: 0.3,
-        delay: 0.15,
+        duration: 0.25,
+        delay: 0.1,
       }}
       onMouseLeave={useStrictHover ? () => setHoveredIndex(null) : undefined}
       className={cn(
@@ -168,7 +167,7 @@ const HoverExpand_001 = ({
         onMouseLeave={useStrictHover ? () => setHoveredIndex(null) : undefined}
         className={cn(
           "flex w-full items-stretch justify-center",
-          isMobile ? "flex-col gap-3" : "flex-row gap-2.5 sm:gap-3",
+          isMobile ? "flex-col gap-3" : "flex-row gap-3",
         )}
       >
         {images.map((image, index) => {
@@ -187,12 +186,16 @@ const HoverExpand_001 = ({
           const panelAnimate = isMobile
             ? {
                 width: "100%",
-                height: isActive ? (image.ctaLabel ? "21.5rem" : "18.5rem") : "4.75rem",
+                height: isActive
+                  ? image.ctaLabel
+                    ? "21.5rem"
+                    : "18.5rem"
+                  : "4.75rem",
                 flexGrow: 0,
               }
             : {
                 flexGrow: isActive ? 3.5 : 1,
-                height: isTablet ? "24rem" : "26.5rem",
+                height: isTablet ? "23rem" : "25.5rem",
               };
 
           return (
@@ -207,14 +210,19 @@ const HoverExpand_001 = ({
                   : image.alt
               }
               style={isMobile ? undefined : { flexBasis: 0, minWidth: 0 }}
-              className="relative cursor-pointer overflow-hidden rounded-3xl border border-black/10 shadow-[0_8px_24px_rgba(16,20,38,0.08)] focus-visible:outline-2 focus-visible:outline-[#14213D] focus-visible:outline-offset-2"
+              className={cn(
+                "relative cursor-pointer overflow-hidden rounded-lg border transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-2",
+                isActive
+                  ? "border-[#2563EB] bg-[#FFFFFF]"
+                  : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#CBD5E1]",
+              )}
               initial={
                 isMobile
                   ? { width: "100%", height: "4.75rem" }
-                  : { flexGrow: 1, height: isTablet ? "24rem" : "26.5rem" }
+                  : { flexGrow: 1, height: isTablet ? "23rem" : "25.5rem" }
               }
               animate={panelAnimate}
-              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               onClick={
                 useStrictHover
                   ? undefined
@@ -229,7 +237,11 @@ const HoverExpand_001 = ({
               }
               onFocus={() => setHoveredIndex(index)}
               onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                if (
+                  !event.currentTarget.contains(
+                    event.relatedTarget as Node | null,
+                  )
+                ) {
                   setHoveredIndex(null);
                 }
               }}
@@ -241,7 +253,6 @@ const HoverExpand_001 = ({
                 }
               }}
             >
-              {/* Clean multi-tone vibrant panel surface (no line-art/circle overlays) */}
               {image.src ? (
                 <img
                   src={image.src}
@@ -249,19 +260,12 @@ const HoverExpand_001 = ({
                   alt={image.alt}
                 />
               ) : (
-                <div
-                  className="relative size-full select-none"
-                  style={{
-                    background:
-                      image.gradientStyle ??
-                      "linear-gradient(160deg, #3D405B 0%, #2B2D42 100%)",
-                  }}
-                >
-                  {/* Collapsed cover label — fades cleanly to opacity 0 on expand so it never overlaps */}
+                <div className="relative size-full select-none">
+                  {/* Collapsed cover label — cleanly fades out (opacity-0) on expand */}
                   <motion.div
                     initial={false}
                     animate={{ opacity: isActive ? 0 : 1 }}
-                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    transition={{ duration: 0.14, ease: "easeOut" }}
                     aria-hidden={isActive}
                     className={cn(
                       "pointer-events-none relative z-10 flex size-full p-4",
@@ -272,20 +276,18 @@ const HoverExpand_001 = ({
                   >
                     <div className="flex items-center gap-3">
                       {IconComponent && (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white shadow-sm backdrop-blur-[2px]">
-                          <IconComponent
-                            className="h-4 w-4 text-white"
-                            aria-hidden="true"
-                          />
-                        </span>
+                        <IconComponent
+                          className="h-4 w-4 shrink-0 text-[#475569]"
+                          aria-hidden="true"
+                        />
                       )}
                       {isMobile && image.title && (
                         <div className="min-w-0 text-left">
-                          <p className="truncate font-serif text-xl text-white">
+                          <p className="truncate font-sans text-base font-semibold tracking-[-0.02em] text-[#0F172A]">
                             {image.title}
                           </p>
                           {image.subtitle && (
-                            <p className="truncate text-xs text-white/80">
+                            <p className="truncate text-xs text-[#475569]">
                               {image.subtitle}
                             </p>
                           )}
@@ -295,7 +297,7 @@ const HoverExpand_001 = ({
 
                     {!isMobile && image.title && (
                       <span
-                        className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-white/95"
+                        className="font-mono text-xs font-medium tracking-[0.08em] text-[#0F172A]"
                         style={{
                           writingMode: "vertical-rl",
                           transform: "rotate(180deg)",
@@ -305,25 +307,12 @@ const HoverExpand_001 = ({
                       </span>
                     )}
 
-                    <span className="font-mono text-xs font-medium tracking-wider text-white/85">
+                    <span className="font-mono text-xs font-medium tabular-nums tracking-wider text-[#475569]">
                       {image.code}
                     </span>
                   </motion.div>
                 </div>
               )}
-
-              {/* Subtle bottom readability scrim only — keeps vibrant colors clean */}
-              <AnimatePresence>
-                {isActive && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="pointer-events-none absolute inset-0 h-full w-full bg-gradient-to-t from-black/35 via-black/5 to-transparent"
-                  />
-                )}
-              </AnimatePresence>
 
               {/* Expanded Card Content */}
               <AnimatePresence>
@@ -332,49 +321,54 @@ const HoverExpand_001 = ({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.22, delay: 0.06 }}
-                    className="absolute inset-0 z-20 flex h-full w-full flex-col justify-between p-5 sm:p-6"
+                    transition={{ duration: 0.18, delay: 0.05 }}
+                    className="absolute inset-0 z-20 flex h-full w-full flex-col justify-between bg-[#FFFFFF] p-5 sm:p-6"
                   >
-                    {/* Top Row: Official Logo/Crest (or Icon) + Code + Reach Badge */}
-                    <div className="flex flex-wrap items-start justify-between gap-2.5">
+                    {/* Top Row: Official Logo/Crest (or Icon) + Tabular Index & Reach */}
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
                       <div className="flex items-center gap-2.5">
                         {officialLogo ? (
                           officialLogo
                         ) : (
                           IconComponent && (
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/15 text-white">
-                              <IconComponent
-                                className="h-4 w-4 text-white"
-                                aria-hidden="true"
-                              />
-                            </span>
+                            <IconComponent
+                              className="h-4 w-4 shrink-0 text-[#0F172A]"
+                              aria-hidden="true"
+                            />
                           )
                         )}
-                        <span className="whitespace-nowrap font-mono text-xs font-medium tracking-wider text-white/90">
+                        <span className="whitespace-nowrap font-mono text-xs font-medium tabular-nums text-[#475569]">
                           {image.code}
                         </span>
                       </div>
 
-                      {image.tierOrReach && (
-                        <span className="rounded-lg border border-white/30 bg-black/20 px-2.5 py-1 text-right font-mono text-[10px] font-medium uppercase leading-snug tracking-[0.1em] text-white backdrop-blur-[2px]">
-                          {image.tierOrReach}
-                        </span>
-                      )}
+                      <div className="flex flex-col items-end gap-1 text-right">
+                        {image.tierOrReach && (
+                          <span className="font-mono text-[11px] font-medium tabular-nums text-[#0F172A]">
+                            {image.tierOrReach}
+                          </span>
+                        )}
+                        {image.budgetMetric && (
+                          <span className="font-mono text-[11px] tabular-nums text-[#475569]">
+                            {image.budgetMetric}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    {/* Bottom Row: Heading, Subtitle, Details, and optional CTA */}
+                    {/* Bottom Row: Heading, Subtitle, Details, and optional Cobalt CTA */}
                     {image.title ? (
                       <div className="min-w-0 text-left">
                         {image.subtitle && (
-                          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white/90 drop-shadow-xs">
+                          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#2563EB]">
                             {image.subtitle}
                           </p>
                         )}
-                        <h3 className="mt-1 font-serif text-2xl leading-tight text-white drop-shadow-xs sm:text-3xl">
+                        <h3 className="mt-1 font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
                           {image.title}
                         </h3>
                         {image.detail && (
-                          <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-white/95 drop-shadow-xs sm:text-sm">
+                          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#475569]">
                             {image.detail}
                           </p>
                         )}
@@ -387,11 +381,11 @@ const HoverExpand_001 = ({
                                 event.stopPropagation();
                                 onPanelAction(image);
                               }}
-                              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#14213D] shadow-[0_6px_18px_rgba(16,20,38,0.22)] transition-all duration-200 hover:bg-[#F4EDE0] hover:shadow-[0_8px_22px_rgba(16,20,38,0.28)] cursor-pointer sm:text-sm"
+                              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#1D4ED8] cursor-pointer sm:text-sm"
                             >
                               <span>{image.ctaLabel}</span>
                               <ArrowRight
-                                className="h-3.5 w-3.5 text-[#FF6B5B]"
+                                className="h-3.5 w-3.5 text-white"
                                 aria-hidden="true"
                               />
                             </button>
@@ -400,7 +394,7 @@ const HoverExpand_001 = ({
                       </div>
                     ) : (
                       <div className="flex w-full justify-end">
-                        <p className="text-left text-xs text-white/75">
+                        <p className="text-left font-mono text-xs tabular-nums text-[#475569]">
                           {image.code}
                         </p>
                       </div>
@@ -421,15 +415,4 @@ export { HoverExpand_001 };
 /**
  * Skiper 52 HoverExpand_001 — React + Framer Motion
  * Illustrations by AarzooAly - https://x.com/AarzooAly
- *
- * License & Usage:
- * - Free to use and modify in both personal and commercial projects.
- * - Attribution to Skiper UI is required when using the free version.
- * - No attribution required with Skiper UI Pro.
- *
- * Feedback and contributions are welcome.
- *
- * Author: @gurvinder-singh02
- * Website: https://gxuri.me
- * Twitter: https://x.com/gxuri__
  */

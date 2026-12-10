@@ -5,7 +5,7 @@ import type { IllustrationProps } from './IllustrationProps'
 export function CampusBuilding({
   className,
   size = 64,
-  accentColor = '#E8553D',
+  accentColor = '#2563EB',
   strokeColor = 'currentColor',
   active = false,
 }: IllustrationProps) {

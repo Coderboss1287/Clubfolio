@@ -31,12 +31,12 @@ const CLUB_SECTION_IDS = [
 const CLUB_NAV_ITEMS: NavItem[] = [
   { label: 'Overview', to: '/club#overview', sectionId: 'overview' },
   {
-    label: 'Discover Brands',
+    label: 'Discover Sponsors',
     to: '/club/discover',
     exactPath: '/club/discover',
   },
   {
-    label: 'Partnership Opportunities',
+    label: 'How Clubfolio Helps',
     to: '/club#opportunities',
     sectionId: 'opportunities',
   },
@@ -45,16 +45,16 @@ const CLUB_NAV_ITEMS: NavItem[] = [
     to: '/club#how-it-works',
     sectionId: 'how-it-works',
   },
-  { label: 'About Clubfolio', to: '/club#about', sectionId: 'about' },
-  { label: 'Join Network', to: '/club#join', sectionId: 'join' },
+  { label: 'About', to: '/club#about', sectionId: 'about' },
+  { label: 'Apply', to: '/club#join', sectionId: 'join' },
 ]
 
 function ClubOverviewPage() {
   useDocumentMeta({
     title: 'Club Portal — Clubfolio',
     description:
-      'Discover brands aligned with your student audience, connect with potential sponsors, and apply as an Associate Club on Clubfolio.',
-    themeColor: '#F6F4EF',
+      'Review corporate sponsors, submit your campus calendar and attendance figures, and initiate sponsorship partnerships.',
+    themeColor: '#FFFFFF',
   })
 
   return (
@@ -92,15 +92,15 @@ export function ClubPortal() {
       <AnimatePresence mode="wait">
         <motion.div
           key={isDiscover ? 'discover' : 'overview'}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
           animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
-          transition={{ duration: reduced ? 0.15 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          transition={{ duration: reduced ? 0.14 : 0.22, ease: [0.22, 1, 0.36, 1] }}
         >
           {isDiscover ? (
             <Suspense
               fallback={
-                <div className="min-h-[60vh] bg-[#F6F4EF]" aria-busy="true" />
+                <div className="min-h-[60vh] bg-[#FFFFFF]" aria-busy="true" />
               }
             >
               <BrandDirectoryView />

@@ -2,9 +2,8 @@ import { cn } from '../../lib/cn'
 
 export interface LogoProps {
   /**
-   * "light" renders dark ink wordmark for light (Paper) surfaces.
-   * "dark" renders warm paper wordmark for dark (Ink) surfaces.
-   * "navy" renders deep Navy (#14213D) wordmark & mark for Cream (#F4EDE0) surfaces.
+   * Preserved prop signature for compatibility across portals.
+   * Renders crisp #0F172A charcoal wordmark with #2563EB cobalt folio mark.
    */
   variant?: 'light' | 'dark' | 'navy'
   size?: 'sm' | 'md' | 'lg'
@@ -19,49 +18,42 @@ const SIZE_CLASSES: Record<NonNullable<LogoProps['size']>, string> = {
 }
 
 export function Logo({
-  variant = 'light',
   size = 'md',
   className,
   decorative = false,
 }: LogoProps) {
-  const wordmarkColor =
-    variant === 'navy' ? '#14213D' : variant === 'light' ? '#101426' : '#F6F4EF'
-  const foldCutColor =
-    variant === 'navy' ? '#F4EDE0' : variant === 'light' ? '#F6F4EF' : '#101426'
-  const markColor = variant === 'navy' ? '#14213D' : '#7565F5'
-
   return (
     <svg
       viewBox="0 0 148 34"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : 'clubfolio'}
+      aria-label={decorative ? undefined : 'Clubfolio'}
       aria-hidden={decorative ? true : undefined}
       className={cn(SIZE_CLASSES[size], 'select-none shrink-0', className)}
     >
-      {/* Folded-corner folio mark */}
-      <path d="M2 5.5H15L20.5 11V28.5H2V5.5Z" fill={markColor} />
-      <path d="M15 5.5V11H20.5L15 5.5Z" fill={foldCutColor} />
+      {/* Sharp folded-corner folio mark in Cobalt Blue (#2563EB) */}
+      <path d="M2 5.5H15L20.5 11V28.5H2V5.5Z" fill="#2563EB" />
+      <path d="M15 5.5V11H20.5L15 5.5Z" fill="#FFFFFF" />
       <path
         d="M15 5.5V11H20.5"
-        stroke={wordmarkColor}
-        strokeOpacity="0.22"
+        stroke="#0F172A"
+        strokeOpacity="0.18"
         strokeWidth="1"
         strokeLinejoin="round"
       />
 
-      {/* Custom typographic wordmark in Instrument Serif */}
+      {/* Crisp geometric wordmark */}
       <text
         x="29"
-        y="25.5"
-        fill={wordmarkColor}
-        fontFamily="'Instrument Serif', Georgia, 'Times New Roman', serif"
-        fontSize="27"
-        fontWeight="400"
-        letterSpacing="-0.02em"
+        y="24.5"
+        fill="#0F172A"
+        fontFamily="'Geist Sans', 'Inter', system-ui, sans-serif"
+        fontSize="22"
+        fontWeight="600"
+        letterSpacing="-0.03em"
       >
-        clubfolio
+        Clubfolio
       </text>
     </svg>
   )

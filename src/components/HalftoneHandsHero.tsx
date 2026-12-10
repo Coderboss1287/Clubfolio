@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import * as THREE from 'three'
 import type { AudienceSide } from '../hooks/useAudience'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
@@ -156,10 +157,10 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   })
 
   useDocumentMeta({
-    title: 'CLUBFOLIO — Make the connection stronger.',
+    title: 'Clubfolio — Campus Sponsorship & Club Partnership Network',
     description:
-      'Choose your side on ClubFolio: connect brands with college clubs and student communities.',
-    themeColor: '#F4EDE0',
+      'Connect college clubs with corporate sponsors, review verified campus reach, and initiate sponsorship partnerships.',
+    themeColor: '#FFFFFF',
   })
 
   useEffect(() => {
@@ -514,7 +515,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         sideAlpha: number,
         hoverFactor: number,
       ) => {
-        ctx2d.fillStyle = `rgba(20, 33, 61, ${sideAlpha.toFixed(3)})`
+        ctx2d.fillStyle = `rgba(15, 23, 42, ${sideAlpha.toFixed(3)})`
         ctx2d.beginPath()
 
         const startX = side === 'left' ? gridStep * 0.5 : splitX
@@ -656,68 +657,77 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   const isClubHovered = !isConnecting && hoveredRole === 'club'
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-[#F4EDE0] text-[#14213D]">
-      {/* Minimal Editorial Top Header */}
+    <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-[#FFFFFF] text-[#0F172A]">
+      {/* Single-Row Hairline Navbar */}
       <motion.header
         animate={{ opacity: isConnecting ? 0 : 1 }}
         transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'px-5 py-5 sm:px-8 sm:py-6',
+          'border-b border-[#E2E8F0] bg-[#FFFFFF] px-5 sm:px-8',
           isConnecting && 'pointer-events-none',
         )}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <Logo variant="navy" size="sm" />
-          <span className="cf-mono-label whitespace-nowrap text-[10px] tracking-[0.14em] text-[#14213D] sm:text-[11px] sm:tracking-[0.18em]">
-            Where Brands Meet Campus.
-          </span>
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
+          <Logo variant="light" size="sm" />
+
+          <nav aria-label="Portal shortcuts" className="flex items-center gap-6">
+            <Link
+              to="/brand"
+              className="text-sm font-medium tracking-[-0.01em] text-[#475569] transition-colors hover:text-[#0F172A]"
+            >
+              Sponsor Portal
+            </Link>
+            <Link
+              to="/club"
+              className="text-sm font-medium tracking-[-0.01em] text-[#475569] transition-colors hover:text-[#0F172A]"
+            >
+              Club Portal
+            </Link>
+          </nav>
         </div>
       </motion.header>
 
-      {/* Main Editorial Centerpiece */}
-      <main className="flex flex-1 flex-col justify-center py-3 sm:py-6">
+      {/* Main Centerpiece */}
+      <main className="flex flex-1 flex-col justify-center py-6 sm:py-8">
         <motion.div
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
           animate={
             isConnecting
               ? { opacity: 0, y: reduced ? 0 : -10 }
               : { opacity: 1, y: 0 }
           }
-          transition={{ duration: isConnecting ? 0.42 : 0.6, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: isConnecting ? 0.42 : 0.5, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            'mx-auto max-w-4xl px-5 text-center sm:px-8',
+            'mx-auto max-w-2xl px-5 text-center sm:px-8',
             isConnecting && 'pointer-events-none',
           )}
         >
-          <p className="cf-mono-label text-[11px] font-medium tracking-[0.2em] text-[#FF6B5B]">
-            CAMPUS PARTNERSHIP NETWORK
-          </p>
-
           <h1
-            className="mt-2.5 font-serif font-normal uppercase tracking-[-0.025em] text-[#14213D]"
+            className="font-sans font-semibold tracking-[-0.03em] text-[#0F172A]"
             style={{
-              fontSize: 'clamp(3.35rem, 8.8vw, 7.25rem)',
-              lineHeight: 0.94,
+              fontSize: 'clamp(2.5rem, 6.5vw, 4.5rem)',
+              lineHeight: 1.02,
             }}
           >
-            CLUBFOLIO
+            Clubfolio
           </h1>
 
-          <p className="mt-3 font-serif text-2xl italic tracking-[-0.01em] text-[#14213D] sm:text-3xl md:text-[34px]">
-            Make the connection stronger.
+          <p className="mt-3 text-base leading-relaxed text-[#475569] sm:text-lg">
+            Connect college clubs directly with corporate sponsors. Compare
+            campus reach, review event formats, and start sponsorship outreach.
           </p>
         </motion.div>
 
         {/* 3D Articulated Halftone Dot-Matrix Canvas Stage */}
         <section
           aria-label="Choose Brand or Club"
-          className="relative mx-auto mt-3 w-full max-w-[1440px] sm:mt-4"
+          className="relative mx-auto mt-4 w-full max-w-[1440px]"
         >
           <div className="relative w-full overflow-hidden select-none">
             <canvas
               ref={canvasRef}
               aria-hidden="true"
-              className="block h-[230px] w-full sm:h-[310px] md:h-[355px] lg:h-[395px]"
+              className="block h-[210px] w-full sm:h-[290px] md:h-[330px] lg:h-[370px]"
             />
 
             {/* Direct interactive hit zones over Left (Brand) & Right (Club) hands */}
@@ -740,7 +750,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                 }}
                 onBlur={() => setHoveredRole(null)}
                 aria-label="Explore as Brand"
-                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#FF6B5B] focus-visible:outline-offset-[-4px] disabled:cursor-default"
+                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-[-4px] disabled:cursor-default"
               />
               <button
                 type="button"
@@ -755,12 +765,12 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                 }}
                 onBlur={() => setHoveredRole(null)}
                 aria-label="Explore as Club"
-                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#FF6B5B] focus-visible:outline-offset-[-4px] disabled:cursor-default"
+                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-[-4px] disabled:cursor-default"
               />
             </div>
           </div>
 
-          {/* Role Selection Prompt & Larger Singular Controls */}
+          {/* Flat Hairline Role Selection Container */}
           <motion.div
             animate={
               isConnecting
@@ -769,17 +779,17 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
             }
             transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'mx-auto mt-3 max-w-4xl px-5 sm:mt-4 sm:px-8',
+              'mx-auto mt-4 max-w-xl px-5 sm:px-8',
               isConnecting && 'pointer-events-none',
             )}
           >
-            <p className="mb-4 text-center text-sm font-semibold tracking-tight text-[#14213D] sm:mb-5 sm:text-base">
-              Are you entering as a Brand or a Club?
-            </p>
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:p-5">
+              <p className="mb-3.5 text-center text-sm font-medium tracking-[-0.01em] text-[#0F172A]">
+                Are you entering as a Brand or a Club?
+              </p>
 
-            <div className="grid grid-cols-2 gap-4 sm:gap-10">
-              <div className="flex justify-center sm:justify-end sm:pr-6">
-                <motion.button
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <button
                   type="button"
                   disabled={isConnecting}
                   onClick={() => triggerConnect('brand')}
@@ -791,36 +801,24 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                     if (!isConnecting) setHoveredRole('brand')
                   }}
                   onBlur={() => setHoveredRole(null)}
-                  whileHover={reduced || isConnecting ? undefined : { y: -2 }}
-                  whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   className={cn(
-                    'group inline-flex min-h-[56px] w-full max-w-[220px] items-center justify-center gap-3 rounded-full border-2 border-[#14213D] px-7 py-3.5 text-lg font-semibold tracking-tight transition-all duration-200 cursor-pointer sm:min-h-[60px] sm:w-auto sm:min-w-[200px] sm:px-10 disabled:cursor-default',
+                    'group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer sm:text-base disabled:cursor-default',
                     isBrandHovered
-                      ? 'bg-[#14213D] text-[#F4EDE0] shadow-[0_12px_28px_rgba(20,33,61,0.22)] ring-2 ring-[#FF6B5B]/35 ring-offset-2 ring-offset-[#F4EDE0]'
-                      : 'bg-[#F4EDE0] text-[#14213D] hover:bg-[#14213D] hover:text-[#F4EDE0] hover:shadow-[0_12px_28px_rgba(20,33,61,0.22)]',
+                      ? 'bg-[#1D4ED8] text-white'
+                      : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]',
                   )}
                 >
-                  <span
-                    className={cn(
-                      'h-2.5 w-2.5 rounded-full bg-[#FF6B5B] transition-transform duration-200',
-                      isBrandHovered && 'scale-125',
-                    )}
-                    aria-hidden="true"
-                  />
                   <span>Brand</span>
                   <ArrowRight
                     className={cn(
-                      'h-5 w-5 transition-all duration-200',
-                      isBrandHovered && 'translate-x-1 text-[#FF6B5B]',
+                      'h-4 w-4 transition-transform duration-150',
+                      isBrandHovered && 'translate-x-0.5',
                     )}
                     aria-hidden="true"
                   />
-                </motion.button>
-              </div>
+                </button>
 
-              <div className="flex justify-center sm:justify-start sm:pl-6">
-                <motion.button
+                <button
                   type="button"
                   disabled={isConnecting}
                   onClick={() => triggerConnect('club')}
@@ -832,51 +830,41 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                     if (!isConnecting) setHoveredRole('club')
                   }}
                   onBlur={() => setHoveredRole(null)}
-                  whileHover={reduced || isConnecting ? undefined : { y: -2 }}
-                  whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   className={cn(
-                    'group inline-flex min-h-[56px] w-full max-w-[220px] items-center justify-center gap-3 rounded-full border-2 border-[#14213D] px-7 py-3.5 text-lg font-semibold tracking-tight transition-all duration-200 cursor-pointer sm:min-h-[60px] sm:w-auto sm:min-w-[200px] sm:px-10 disabled:cursor-default',
+                    'group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium tracking-[-0.01em] transition-colors duration-150 cursor-pointer sm:text-base disabled:cursor-default',
                     isClubHovered
-                      ? 'bg-[#14213D] text-[#F4EDE0] shadow-[0_12px_28px_rgba(20,33,61,0.22)] ring-2 ring-[#FF6B5B]/35 ring-offset-2 ring-offset-[#F4EDE0]'
-                      : 'bg-[#F4EDE0] text-[#14213D] hover:bg-[#14213D] hover:text-[#F4EDE0] hover:shadow-[0_12px_28px_rgba(20,33,61,0.22)]',
+                      ? 'bg-[#1D4ED8] text-white'
+                      : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]',
                   )}
                 >
-                  <span
-                    className={cn(
-                      'h-2.5 w-2.5 rounded-full bg-[#FF6B5B] transition-transform duration-200',
-                      isClubHovered && 'scale-125',
-                    )}
-                    aria-hidden="true"
-                  />
                   <span>Club</span>
                   <ArrowRight
                     className={cn(
-                      'h-5 w-5 transition-all duration-200',
-                      isClubHovered && 'translate-x-1 text-[#FF6B5B]',
+                      'h-4 w-4 transition-transform duration-150',
+                      isClubHovered && 'translate-x-0.5',
                     )}
                     aria-hidden="true"
                   />
-                </motion.button>
+                </button>
               </div>
             </div>
           </motion.div>
         </section>
       </main>
 
-      {/* Quiet Editorial Footer */}
+      {/* Minimal Footer */}
       <motion.footer
         animate={{ opacity: isConnecting ? 0 : 1 }}
         transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'border-t border-[rgba(20,33,61,0.14)] px-5 py-4 sm:px-8',
+          'border-t border-[#E2E8F0] bg-[#FFFFFF] px-5 py-4 sm:px-8',
           isConnecting && 'pointer-events-none',
         )}
       >
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs font-medium text-[#14213D]/85 sm:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#475569] sm:flex-row">
           <p>Select Brand or Club to open the interactive showcase.</p>
-          <p className="cf-mono-label text-[10px] text-[#14213D]/80">
-            Where Brands Meet Campus
+          <p className="font-mono text-[11px] tabular-nums text-[#475569]">
+            Campus &amp; Sponsor Directory
           </p>
         </div>
       </motion.footer>

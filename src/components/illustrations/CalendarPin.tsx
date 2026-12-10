@@ -3,7 +3,7 @@ import type { IllustrationProps } from './IllustrationProps'
 export function CalendarPin({
   className,
   size = 64,
-  accentColor = '#E8553D',
+  accentColor = '#2563EB',
   strokeColor = 'currentColor',
 }: IllustrationProps) {
   return (

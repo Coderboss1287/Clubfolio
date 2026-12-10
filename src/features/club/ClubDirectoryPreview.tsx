@@ -6,7 +6,6 @@ import { BRAND_PROSPECTS, type BrandProspect } from '../../data/brands'
 import { BrandDetailModal } from '../directory/BrandDetailModal'
 import { BrandProspectCard } from '../directory/BrandProspectCard'
 
-// Pick 6 balanced prospects spanning all 5 categories for the overview preview
 const PREVIEW_IDS = new Set([
   'boat',
   'sleepy-owl',
@@ -30,21 +29,16 @@ export function ClubDirectoryPreview() {
     <section
       id="discover-preview"
       aria-labelledby="discover-preview-heading"
-      className="cf-section border-b border-[rgba(16,20,38,0.1)] bg-[#ECE8DF]/40"
+      className="cf-section border-b border-[#E2E8F0] bg-[#F8FAFC]"
     >
       <div className="cf-container">
         <Reveal>
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <SectionHeading
-              kicker="02 / Brand Discovery"
+              kicker="02 / Sponsor Discovery"
               headingId="discover-preview-heading"
-              title={
-                <>
-                  Explore potential brand{' '}
-                  <span className="italic">collaborations</span>
-                </>
-              }
-              description="Directory entries are illustrative prospects and are not confirmed partners."
+              title="Sponsor categories and event formats"
+              description="Directory entries show illustrative sponsor categories and activation formats."
               portal="club"
             />
 
@@ -55,12 +49,12 @@ export function ClubDirectoryPreview() {
               withArrow
               className="shrink-0"
             >
-              Browse the full directory
+              Browse full directory
             </LinkButton>
           </div>
         </Reveal>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {PREVIEW_BRANDS.map((brand, idx) => (
             <Reveal key={brand.id} delay={idx * 0.04} className="h-full">
               <BrandProspectCard
