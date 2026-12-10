@@ -501,12 +501,12 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
           : 0.93 + rightHoverVal * 0.07
       const splitX = cssW * 0.5
 
-      const maxRippleR = Math.max(240, cssW * 0.44)
+      const maxRippleR = Math.min(cssW * 0.3, Math.max(108, cssH * 0.45))
       const waveR1 = rippleProgress * maxRippleR
-      const waveR2 = Math.max(0, (rippleProgress - 0.14) * maxRippleR)
+      const waveR2 = Math.max(0, (rippleProgress - 0.2) * maxRippleR)
       const rippleEnv =
         rippleProgress > 0 && rippleProgress < 1
-          ? Math.min(1, rippleProgress * 6.5) * (1 - rippleProgress * 0.72)
+          ? Math.min(1, rippleProgress * 5.5) * (1 - rippleProgress * 0.7)
           : 0
 
       const drawSideHalftoneAndContour = (
@@ -551,9 +551,9 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
             let rippleBoost = 0
             if (rippleEnv > 0.01) {
               const dist = Math.hypot(cssX - contactCssX, cssY - contactCssY)
-              const ring1 = Math.exp(-Math.pow((dist - waveR1) / 26, 2))
+              const ring1 = Math.exp(-Math.pow((dist - waveR1) / 14, 2))
               const ring2 =
-                waveR2 > 4 ? Math.exp(-Math.pow((dist - waveR2) / 18, 2)) * 0.65 : 0
+                waveR2 > 4 ? Math.exp(-Math.pow((dist - waveR2) / 11, 2)) * 0.7 : 0
               rippleBoost = Math.max(ring1, ring2) * rippleEnv
             }
 
@@ -561,7 +561,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
               // On open canvas paper/lit area, emit crisp concentric ripple micro-dots during tactile contact pulse
               if (rippleBoost > 0.08) {
                 const rippleRadius =
-                  clamp(0.32 + rippleBoost * 1.18, 0.3, 1.55) * edgeFade
+                  clamp(0.35 + rippleBoost * 1.48, 0.3, 1.9) * edgeFade
                 if (rippleRadius >= 0.3) {
                   ctx2d.moveTo(cssX + rippleRadius, cssY)
                   ctx2d.arc(cssX, cssY, rippleRadius, 0, Math.PI * 2)
