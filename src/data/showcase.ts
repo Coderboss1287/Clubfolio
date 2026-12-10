@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 export interface ShowcasePanelItem {
   id: string
   src?: string
@@ -24,9 +22,23 @@ export interface ShowcasePanelItem {
     | 'pen-tool'
     | 'trophy'
     | 'cpu'
-  patternVariant: 'arcs' | 'grid' | 'waves' | 'diagonal' | 'nodes' | 'rings'
-  customIcon?: ReactNode
+    | 'building'
+    | 'graduation-cap'
+  logoType?: 'brand' | 'college'
+  ctaLabel?: string
 }
+
+/**
+ * Shared vibrant multi-tone shade palettes (# 01 to # 06) across all 3 showcase pages.
+ */
+const PANEL_GRADIENTS = {
+  crimson: 'linear-gradient(160deg, #FF4B4B 0%, #D91E18 52%, #800909 100%)',
+  slate: 'linear-gradient(160deg, #3D405B 0%, #34374F 52%, #2B2D42 100%)',
+  emerald: 'linear-gradient(160deg, #7AC74F 0%, #4BA947 52%, #2D8A3E 100%)',
+  amber: 'linear-gradient(160deg, #FFA600 0%, #F98003 52%, #F25C05 100%)',
+  cobalt: 'linear-gradient(160deg, #00B4D8 0%, #0077B6 52%, #023E8A 100%)',
+  royal: 'linear-gradient(160deg, #7B2CBF 0%, #A4133C 58%, #590D22 100%)',
+} as const
 
 export const PARTNER_BRAND_PANELS: ShowcasePanelItem[] = [
   {
@@ -35,13 +47,13 @@ export const PARTNER_BRAND_PANELS: ShowcasePanelItem[] = [
     code: '# 01',
     title: 'Red Bull',
     subtitle: 'Beverages & Student Culture',
-    detail: 'Product sampling vehicles, collegiate sports drops, and sound-car event support.',
+    detail:
+      'Product sampling vehicles, collegiate sports drops, and sound-car event support.',
     tierOrReach: 'Event Fuel & Sampling Tier',
-    gradientStyle:
-      'linear-gradient(155deg, #101426 0%, #2A1633 52%, #7A1C2E 100%)',
-    accentColor: '#E8553D',
+    gradientStyle: PANEL_GRADIENTS.crimson,
+    accentColor: '#FFE5E5',
     iconName: 'zap',
-    patternVariant: 'diagonal',
+    logoType: 'brand',
   },
   {
     id: 'notion',
@@ -49,13 +61,13 @@ export const PARTNER_BRAND_PANELS: ShowcasePanelItem[] = [
     code: '# 02',
     title: 'Notion',
     subtitle: 'Productivity & Workspace Software',
-    detail: 'Student club workspace grants, ambassador merch kits, and campus productivity jams.',
+    detail:
+      'Student club workspace grants, ambassador merch kits, and campus productivity jams.',
     tierOrReach: 'Campus Ambassador & Swag Tier',
-    gradientStyle:
-      'linear-gradient(155deg, #1B1D2A 0%, #272A3C 55%, #3D3B4D 100%)',
-    accentColor: '#F6F4EF',
+    gradientStyle: PANEL_GRADIENTS.slate,
+    accentColor: '#E2E8F0',
     iconName: 'file-text',
-    patternVariant: 'grid',
+    logoType: 'brand',
   },
   {
     id: 'spotify',
@@ -63,13 +75,13 @@ export const PARTNER_BRAND_PANELS: ShowcasePanelItem[] = [
     code: '# 03',
     title: 'Spotify',
     subtitle: 'Audio & Streaming',
-    detail: 'Listening booths, curated campus fest playlists, and acoustic night co-branding.',
+    detail:
+      'Listening booths, curated campus fest playlists, and acoustic night co-branding.',
     tierOrReach: 'Festival Stage & Sound Tier',
-    gradientStyle:
-      'linear-gradient(155deg, #0D1B1A 0%, #14362B 55%, #1E5A3E 100%)',
-    accentColor: '#57D38C',
+    gradientStyle: PANEL_GRADIENTS.emerald,
+    accentColor: '#ECFDF5',
     iconName: 'music',
-    patternVariant: 'waves',
+    logoType: 'brand',
   },
   {
     id: 'monster-energy',
@@ -77,13 +89,13 @@ export const PARTNER_BRAND_PANELS: ShowcasePanelItem[] = [
     code: '# 04',
     title: 'Monster Energy',
     subtitle: 'Performance Beverages',
-    detail: 'Collegiate esports arena support, chiller counters, and outdoor tournament hydration.',
+    detail:
+      'Collegiate esports arena support, chiller counters, and outdoor tournament hydration.',
     tierOrReach: 'Gaming & Sports Sponsorship Tier',
-    gradientStyle:
-      'linear-gradient(155deg, #0E1218 0%, #17271E 56%, #244726 100%)',
-    accentColor: '#9FE870',
+    gradientStyle: PANEL_GRADIENTS.amber,
+    accentColor: '#FFFBEB',
     iconName: 'flame',
-    patternVariant: 'arcs',
+    logoType: 'brand',
   },
   {
     id: 'github',
@@ -91,13 +103,13 @@ export const PARTNER_BRAND_PANELS: ShowcasePanelItem[] = [
     code: '# 05',
     title: 'GitHub',
     subtitle: 'Developer Platform',
-    detail: 'Hackathon problem tracks, campus developer swag kits, and open-source workshop grants.',
+    detail:
+      'Hackathon problem tracks, campus developer swag kits, and open-source workshop grants.',
     tierOrReach: 'Hackathon & Open Source Tier',
-    gradientStyle:
-      'linear-gradient(155deg, #101426 0%, #1C2344 55%, #373276 100%)',
-    accentColor: '#B7ACFF',
+    gradientStyle: PANEL_GRADIENTS.cobalt,
+    accentColor: '#E0F7FA',
     iconName: 'code',
-    patternVariant: 'nodes',
+    logoType: 'brand',
   },
   {
     id: 'boat',
@@ -105,13 +117,106 @@ export const PARTNER_BRAND_PANELS: ShowcasePanelItem[] = [
     code: '# 06',
     title: 'boAt',
     subtitle: 'Consumer Audio & Wearables',
-    detail: 'Audio demo zones, hackathon winner hardware prizes, and festival volunteer gear.',
+    detail:
+      'Audio demo zones, hackathon winner hardware prizes, and festival volunteer gear.',
     tierOrReach: 'Tech & Cultural Merch Tier',
-    gradientStyle:
-      'linear-gradient(155deg, #161826 0%, #34212C 55%, #823128 100%)',
-    accentColor: '#E8553D',
+    gradientStyle: PANEL_GRADIENTS.royal,
+    accentColor: '#FCE7F3',
     iconName: 'headphones',
-    patternVariant: 'rings',
+    logoType: 'brand',
+  },
+]
+
+export const PARTNER_COLLEGE_PANELS: ShowcasePanelItem[] = [
+  {
+    id: 'sies-gst',
+    alt: 'SIES GST Nerul Navi Mumbai Engineering and Tech Campus',
+    code: '# 01',
+    title: 'SIES GST',
+    subtitle: 'Nerul, Navi Mumbai — Engineering & Tech Campus',
+    detail:
+      'Flagship technical festivals, IEEE & CSI student chapters, and high-turnout coding hackathons.',
+    tierOrReach: '4,500+ Active Tech Footfall',
+    gradientStyle: PANEL_GRADIENTS.crimson,
+    accentColor: '#FFE5E5',
+    iconName: 'cpu',
+    logoType: 'college',
+    ctaLabel: 'Explore Campus Clubs',
+  },
+  {
+    id: 'dy-patil',
+    alt: 'DY Patil University Navi Mumbai Multidisciplinary and Cultural Hub',
+    code: '# 02',
+    title: 'DY Patil University',
+    subtitle: 'Navi Mumbai — Multidisciplinary & Cultural Hub',
+    detail:
+      'Stadium-scale cultural fests, performing arts societies, and sports & management conclaves.',
+    tierOrReach: '18,000+ Annual Fest Crowd',
+    gradientStyle: PANEL_GRADIENTS.slate,
+    accentColor: '#E2E8F0',
+    iconName: 'graduation-cap',
+    logoType: 'college',
+    ctaLabel: 'Explore Campus Clubs',
+  },
+  {
+    id: 'pillai-college',
+    alt: 'Pillai College Panvel Arts Commerce and Engineering Campus',
+    code: '# 03',
+    title: 'Pillai College',
+    subtitle: 'Panvel — Arts, Commerce & Engineering Campus',
+    detail:
+      'Alegria cultural carnival, vibrant media collectives, and cross-disciplinary student guilds.',
+    tierOrReach: '20,000+ Festival Footfall',
+    gradientStyle: PANEL_GRADIENTS.emerald,
+    accentColor: '#ECFDF5',
+    iconName: 'ticket',
+    logoType: 'college',
+    ctaLabel: 'Explore Campus Clubs',
+  },
+  {
+    id: 'bharati-vidyapeeth',
+    alt: 'Bharati Vidyapeeth Kharghar Engineering and Management Institute',
+    code: '# 04',
+    title: 'Bharati Vidyapeeth',
+    subtitle: 'Kharghar — Engineering & Management Institute',
+    detail:
+      'Inter-collegiate tech symposiums, E-Cell pitch challenges, and active robotics clubs.',
+    tierOrReach: '6,000+ Campus Attendees',
+    gradientStyle: PANEL_GRADIENTS.amber,
+    accentColor: '#FFFBEB',
+    iconName: 'building',
+    logoType: 'college',
+    ctaLabel: 'Explore Campus Clubs',
+  },
+  {
+    id: 'vjti-mumbai',
+    alt: 'VJTI Mumbai Matunga Premier Technical and Robotics Institute',
+    code: '# 05',
+    title: 'VJTI Mumbai',
+    subtitle: 'Matunga — Premier Technical & Robotics Institute',
+    detail:
+      'Technovanza showcase, autonomous robotics arenas, and legacy engineering research chapters.',
+    tierOrReach: '25,000+ Technovanza Reach',
+    gradientStyle: PANEL_GRADIENTS.cobalt,
+    accentColor: '#E0F7FA',
+    iconName: 'terminal',
+    logoType: 'college',
+    ctaLabel: 'Explore Campus Clubs',
+  },
+  {
+    id: 'nmims-mumbai',
+    alt: 'NMIMS Mumbai Vile Parle Business Design and Innovation Campus',
+    code: '# 06',
+    title: 'NMIMS Mumbai',
+    subtitle: 'Vile Parle — Business, Design & Innovation Campus',
+    detail:
+      'Vaayu cultural fest, startup pitch summits, and high-engagement consumer brand activations.',
+    tierOrReach: '15,000+ Metro Youth Reach',
+    gradientStyle: PANEL_GRADIENTS.royal,
+    accentColor: '#FCE7F3',
+    iconName: 'rocket',
+    logoType: 'college',
+    ctaLabel: 'Explore Campus Clubs',
   },
 ]
 
@@ -121,56 +226,52 @@ export const TIED_UP_CLUB_PANELS: ShowcasePanelItem[] = [
     alt: 'Tech and Coding Societies across engineering campuses',
     code: '# 01',
     title: 'Tech & Coding Societies',
-    subtitle: 'IITs, NITs & Top Engineering Campuses',
-    detail: '24-to-48 hour hackathons, engineering sprints, and hands-on product workshops.',
+    subtitle: 'Hackathons, Dev Sprints & Builder Chapters',
+    detail:
+      '24-to-48 hour hackathons, engineering sprints, and hands-on product workshops.',
     tierOrReach: '12,000+ Annual Hackathon Attendees',
-    gradientStyle:
-      'linear-gradient(155deg, #101426 0%, #1B2748 56%, #2C3F72 100%)',
-    accentColor: '#F2B84B',
+    gradientStyle: PANEL_GRADIENTS.crimson,
+    accentColor: '#FFE5E5',
     iconName: 'terminal',
-    patternVariant: 'nodes',
   },
   {
     id: 'cultural-committees',
     alt: 'Cultural Fest Committees at residential and metro universities',
     code: '# 02',
     title: 'Cultural Fest Committees',
-    subtitle: 'Tier-1 Metro & Residential Universities',
-    detail: 'Multi-day college festivals with experiential stalls, main-stage branding, and sampling.',
+    subtitle: 'Main-Stage Festivals & Campus Carnivals',
+    detail:
+      'Multi-day college festivals with experiential stalls, main-stage branding, and sampling.',
     tierOrReach: '25,000+ Multi-Day Festival Footfall',
-    gradientStyle:
-      'linear-gradient(155deg, #1B152B 0%, #3A223B 55%, #753D2C 100%)',
-    accentColor: '#F2B84B',
+    gradientStyle: PANEL_GRADIENTS.slate,
+    accentColor: '#E2E8F0',
     iconName: 'ticket',
-    patternVariant: 'arcs',
   },
   {
     id: 'e-cells',
     alt: 'Entrepreneurship Cells across management and tech institutes',
     code: '# 03',
     title: 'Entrepreneurship Cells',
-    subtitle: 'Leading Business & Tech Institutes',
-    detail: 'E-Summits, startup expos, pitch juries, and student founder case competitions.',
+    subtitle: 'Startup Expos & Founder Pitch Summits',
+    detail:
+      'E-Summits, startup expos, pitch juries, and student founder case competitions.',
     tierOrReach: '8,500+ Student Founders & Delegates',
-    gradientStyle:
-      'linear-gradient(155deg, #121828 0%, #242B3E 55%, #554829 100%)',
-    accentColor: '#F2B84B',
+    gradientStyle: PANEL_GRADIENTS.emerald,
+    accentColor: '#ECFDF5',
     iconName: 'rocket',
-    patternVariant: 'diagonal',
   },
   {
     id: 'design-media-clubs',
     alt: 'Design and Media Clubs at architecture and creative campuses',
     code: '# 04',
     title: 'Design & Media Clubs',
-    subtitle: 'Design, Architecture & Liberal Arts Campuses',
-    detail: 'Designathons, creative merchandise drops, studio critiques, and media showcases.',
+    subtitle: 'Designathons, Creative Studios & Merch Drops',
+    detail:
+      'Designathons, creative merchandise drops, studio critiques, and media showcases.',
     tierOrReach: '6,000+ Creative Showcase Visitors',
-    gradientStyle:
-      'linear-gradient(155deg, #1E1721 0%, #3C242B 55%, #6A3A30 100%)',
-    accentColor: '#F2B84B',
+    gradientStyle: PANEL_GRADIENTS.amber,
+    accentColor: '#FFFBEB',
     iconName: 'pen-tool',
-    patternVariant: 'grid',
   },
   {
     id: 'sports-boards',
@@ -178,26 +279,24 @@ export const TIED_UP_CLUB_PANELS: ShowcasePanelItem[] = [
     code: '# 05',
     title: 'Sports & Athletics Boards',
     subtitle: 'Inter-University & Gymkhana Leagues',
-    detail: 'Courtside hydration booths, marathon kits, jersey visibility, and athlete recovery lounges.',
+    detail:
+      'Courtside hydration booths, marathon kits, jersey visibility, and athlete recovery lounges.',
     tierOrReach: '15,000+ Tournament Athletes & Fans',
-    gradientStyle:
-      'linear-gradient(155deg, #0E1A26 0%, #183640 55%, #2B524C 100%)',
-    accentColor: '#F2B84B',
+    gradientStyle: PANEL_GRADIENTS.cobalt,
+    accentColor: '#E0F7FA',
     iconName: 'trophy',
-    patternVariant: 'rings',
   },
   {
     id: 'robotics-guilds',
     alt: 'Robotics and Hardware Guilds across engineering chapters',
     code: '# 06',
     title: 'Robotics & Hardware Guilds',
-    subtitle: 'Engineering & Applied Science Chapters',
-    detail: 'Hardware demo zones, maker expos, component giveaways, and robotics arena challenges.',
+    subtitle: 'Maker Expos & Autonomous Arena Challenges',
+    detail:
+      'Hardware demo zones, maker expos, component giveaways, and robotics arena challenges.',
     tierOrReach: '5,500+ Maker Expo Participants',
-    gradientStyle:
-      'linear-gradient(155deg, #141724 0%, #262A3C 55%, #493829 100%)',
-    accentColor: '#F2B84B',
+    gradientStyle: PANEL_GRADIENTS.royal,
+    accentColor: '#FCE7F3',
     iconName: 'cpu',
-    patternVariant: 'waves',
   },
 ]

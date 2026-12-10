@@ -4,8 +4,9 @@ export interface LogoProps {
   /**
    * "light" renders dark ink wordmark for light (Paper) surfaces.
    * "dark" renders warm paper wordmark for dark (Ink) surfaces.
+   * "navy" renders deep Navy (#14213D) wordmark & mark for Cream (#F4EDE0) surfaces.
    */
-  variant?: 'light' | 'dark'
+  variant?: 'light' | 'dark' | 'navy'
   size?: 'sm' | 'md' | 'lg'
   className?: string
   decorative?: boolean
@@ -23,8 +24,11 @@ export function Logo({
   className,
   decorative = false,
 }: LogoProps) {
-  const wordmarkColor = variant === 'light' ? '#101426' : '#F6F4EF'
-  const foldCutColor = variant === 'light' ? '#F6F4EF' : '#101426'
+  const wordmarkColor =
+    variant === 'navy' ? '#14213D' : variant === 'light' ? '#101426' : '#F6F4EF'
+  const foldCutColor =
+    variant === 'navy' ? '#F4EDE0' : variant === 'light' ? '#F6F4EF' : '#101426'
+  const markColor = variant === 'navy' ? '#14213D' : '#7565F5'
 
   return (
     <svg
@@ -36,8 +40,8 @@ export function Logo({
       aria-hidden={decorative ? true : undefined}
       className={cn(SIZE_CLASSES[size], 'select-none shrink-0', className)}
     >
-      {/* Folded-corner folio mark in violet (#7565F5) */}
-      <path d="M2 5.5H15L20.5 11V28.5H2V5.5Z" fill="#7565F5" />
+      {/* Folded-corner folio mark */}
+      <path d="M2 5.5H15L20.5 11V28.5H2V5.5Z" fill={markColor} />
       <path d="M15 5.5V11H20.5L15 5.5Z" fill={foldCutColor} />
       <path
         d="M15 5.5V11H20.5"

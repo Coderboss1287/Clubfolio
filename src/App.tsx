@@ -29,7 +29,7 @@ function HeroTransitionLayer({
       className={
         isPresent
           ? 'relative min-h-[100dvh]'
-          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#FAF9F6]'
+          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#F4EDE0]'
       }
     >
       <HalftoneHandsHero onSelectRole={onSelectRole} />
@@ -40,10 +40,16 @@ function HeroTransitionLayer({
 function ShowcaseTransitionLayer({
   reduced,
   role,
+  selectedCollegeId,
+  onSelectCollege,
+  onBackToColleges,
   onBackToSelect,
 }: {
   reduced: boolean
   role: AudienceSide
+  selectedCollegeId: string | null
+  onSelectCollege: (collegeId: string) => void
+  onBackToColleges: () => void
   onBackToSelect: () => void
 }) {
   const isPresent = useIsPresent()
@@ -65,6 +71,9 @@ function ShowcaseTransitionLayer({
     >
       <RoleShowcaseView
         role={role}
+        selectedCollegeId={selectedCollegeId}
+        onSelectCollege={onSelectCollege}
+        onBackToColleges={onBackToColleges}
         onBackToSelect={onBackToSelect}
       />
     </motion.div>
@@ -79,10 +88,20 @@ function LandingShowcaseGate() {
   const rawRole = searchParams.get('role')
   const activeRole: AudienceSide | null =
     rawRole === 'club' || rawRole === 'brand' ? rawRole : null
+  const selectedCollegeId =
+    activeRole === 'brand' ? searchParams.get('college') : null
 
   const handleSelectRole = (role: AudienceSide) => {
     selectAudience(role)
     setSearchParams({ role })
+  }
+
+  const handleSelectCollege = (collegeId: string) => {
+    setSearchParams({ role: 'brand', college: collegeId })
+  }
+
+  const handleBackToColleges = () => {
+    setSearchParams({ role: 'brand' })
   }
 
   const handleBackToSelect = () => {
@@ -104,6 +123,9 @@ function LandingShowcaseGate() {
             key="role-showcase"
             reduced={reduced}
             role={activeRole}
+            selectedCollegeId={selectedCollegeId}
+            onSelectCollege={handleSelectCollege}
+            onBackToColleges={handleBackToColleges}
             onBackToSelect={handleBackToSelect}
           />
         )}

@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  base: '/',
+  base: process.env.GITHUB_ACTIONS ? '/Clubfolio/' : '/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
