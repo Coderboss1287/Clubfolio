@@ -1,490 +1,87 @@
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
 import type { AudienceSide } from '../hooks/useAudience'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
+import {
+  createArticulatedHandRig,
+  updateArticulatedHandAnimation,
+} from './three/anatomicalHandMesh'
 import { Logo } from './ui/Logo'
 
 export interface HalftoneHandsHeroProps {
   onSelectRole: (role: AudienceSide) => void
 }
 
-interface HalftoneDot {
-  x: number
-  y: number
-  baseRadius: number
-  phase: number
+const DOT_SPACING = 4
+const MIN_DOT_RADIUS = 0.3
+const MAX_DOT_RADIUS = 2.1
+const CONTOUR_STEP = 3
+
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v
 }
 
-const OFFSCREEN_W = 640
-const OFFSCREEN_H = 340
-const DOT_SPACING = 5
-const MAX_DOT_RADIUS = 2.3
-const MAX_TILT_RAD = (1.5 * Math.PI) / 180
-
-/**
- * Helper to paint a contoured Path2D anatomical region with directional 3D studio shading
- * and a delicate soft-alpha edge contour so halftone sampling renders crisp stippled edges.
- */
-function paintShadedPath(
-  ctx: CanvasRenderingContext2D,
-  path: Path2D,
-  gradPoints: [number, number, number, number],
-  stops: ReadonlyArray<[number, string]>,
-  options?: {
-    blurPx?: number
-    edgeAlpha?: number
-    edgeWidth?: number
-  },
-) {
-  const { blurPx = 1.4, edgeAlpha = 0.48, edgeWidth = 2.1 } = options ?? {}
-
-  ctx.save()
-  if (blurPx > 0) {
-    ctx.filter = `blur(${blurPx}px)`
-  }
-  const grad = ctx.createLinearGradient(...gradPoints)
-  for (const [offset, color] of stops) {
-    grad.addColorStop(offset, color)
-  }
-  ctx.fillStyle = grad
-  ctx.fill(path)
-  ctx.restore()
-
-  if (edgeAlpha > 0) {
-    ctx.save()
-    ctx.strokeStyle = `rgba(20, 20, 20, ${edgeAlpha})`
-    ctx.lineWidth = edgeWidth
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    ctx.stroke(path)
-    ctx.restore()
-  }
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1)
+  return t * t * (3 - 2 * t)
 }
 
 /**
- * Samples the offscreen shaded hand into a staggered monochrome halftone dot matrix
- * (radius 0..2.3px on desktop, step-adapted at compact widths to keep crisp dot separation).
+ * Reads blended effective luminance (background treated as 1.0 white) and raw alpha
+ * from bottom-up WebGL readRenderTargetPixels buffer at sample coords (sx, sy).
  */
-function sampleHalftoneGrid(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  dotStep = DOT_SPACING,
-): HalftoneDot[] {
-  const { data } = ctx.getImageData(0, 0, width, height)
-  const dots: HalftoneDot[] = []
-  const rowStep = dotStep * 0.88
-  const radiusScale = dotStep / DOT_SPACING
-
-  let rowIndex = 0
-  for (let y = dotStep * 0.5; y < height - 1; y += rowStep) {
-    const xOffset = (rowIndex % 2) * (dotStep * 0.5)
-    for (let x = dotStep * 0.5 + xOffset; x < width - 1; x += dotStep) {
-      const px = Math.round(x)
-      const py = Math.round(y)
-      const idx = (py * width + px) * 4
-      const alpha = data[idx + 3] / 255
-      if (alpha < 0.05) continue
-
-      const lum =
-        (data[idx] * 0.299 + data[idx + 1] * 0.587 + data[idx + 2] * 0.114) / 255
-      const darkness = (1 - lum * 0.85) * alpha
-      const radius =
-        Math.min(MAX_DOT_RADIUS, Math.pow(darkness, 0.88) * MAX_DOT_RADIUS) *
-        radiusScale
-
-      if (radius >= 0.34 * radiusScale) {
-        dots.push({
-          x,
-          y,
-          baseRadius: radius,
-          phase: x * 0.019 + y * 0.014,
-        })
-      }
-    }
-    rowIndex++
-  }
-
-  return dots
+function sampleWebGLPixel(
+  buf: Uint8Array,
+  sampleW: number,
+  sampleH: number,
+  sx: number,
+  sy: number,
+): [number, number] {
+  const cx = sx < 0 ? 0 : sx >= sampleW ? sampleW - 1 : sx
+  const cy = sy < 0 ? 0 : sy >= sampleH ? sampleH - 1 : sy
+  const glY = sampleH - 1 - cy
+  const idx = (glY * sampleW + cx) * 4
+  const a = buf[idx + 3] / 255
+  if (a < 0.02) return [1, 0]
+  const lum =
+    (buf[idx] * 0.299 + buf[idx + 1] * 0.587 + buf[idx + 2] * 0.114) / 255
+  const effLum = 1 - a * (1 - lum)
+  return [effLum, a]
 }
 
 /**
- * Paints Left Hand ("Brands"): classical outstretched reaching hand with
- * soft organic cuff drapery fading from the left edge, sculpted wrist/palm, relaxed thumb,
- * gracefully proportioned index & middle fingers, and curled ring & pinky fingers.
+ * Computes 3x3 Sobel gradient magnitude combining luminance & silhouette alpha
+ * so both internal skin/nail creases and bright top outer silhouettes trace crisply.
  */
-function createLeftBrandsCanvas(): HTMLCanvasElement | null {
-  const off = document.createElement('canvas')
-  off.width = OFFSCREEN_W
-  off.height = OFFSCREEN_H
-  const ctx = off.getContext('2d')
-  if (!ctx) return null
+function computeSobelEdge(
+  buf: Uint8Array,
+  sampleW: number,
+  sampleH: number,
+  sx: number,
+  sy: number,
+): number {
+  const [l00, a00] = sampleWebGLPixel(buf, sampleW, sampleH, sx - 1, sy - 1)
+  const [l10, a10] = sampleWebGLPixel(buf, sampleW, sampleH, sx, sy - 1)
+  const [l20, a20] = sampleWebGLPixel(buf, sampleW, sampleH, sx + 1, sy - 1)
+  const [l01, a01] = sampleWebGLPixel(buf, sampleW, sampleH, sx - 1, sy)
+  const [l21, a21] = sampleWebGLPixel(buf, sampleW, sampleH, sx + 1, sy)
+  const [l02, a02] = sampleWebGLPixel(buf, sampleW, sampleH, sx - 1, sy + 1)
+  const [l12, a12] = sampleWebGLPixel(buf, sampleW, sampleH, sx, sy + 1)
+  const [l22, a22] = sampleWebGLPixel(buf, sampleW, sampleH, sx + 1, sy + 1)
 
-  ctx.clearRect(0, 0, OFFSCREEN_W, OFFSCREEN_H)
+  const gxLum = -l00 - 2 * l01 - l02 + l20 + 2 * l21 + l22
+  const gyLum = -l00 - 2 * l10 - l20 + l02 + 2 * l12 + l22
+  const lumEdge = Math.hypot(gxLum, gyLum) * 0.45
 
-  // 1. Curled Pinky (receded shadow behind ring finger)
-  const pinkyPath = new Path2D(
-    'M 326 164 C 352 173, 372 185, 389 200 C 402 211, 412 222, 403 229 C 394 234, 379 223, 365 211 C 349 197, 331 188, 309 182 Z',
-  )
-  paintShadedPath(
-    ctx,
-    pinkyPath,
-    [345, 174, 396, 224],
-    [
-      [0, 'rgb(154,154,154)'],
-      [0.55, 'rgb(84,84,84)'],
-      [1, 'rgb(34,34,34)'],
-    ],
-    { edgeAlpha: 0.38, edgeWidth: 1.7 },
-  )
+  const gxAlpha = -a00 - 2 * a01 - a02 + a20 + 2 * a21 + a22
+  const gyAlpha = -a00 - 2 * a10 - a20 + a02 + 2 * a12 + a22
+  const alphaEdge = Math.hypot(gxAlpha, gyAlpha) * 0.34
 
-  // 2. Curled Ring Finger (tucked softly below middle)
-  const ringPath = new Path2D(
-    'M 352 146 C 384 154, 414 167, 437 182 C 452 192, 461 203, 451 211 C 441 217, 424 206, 405 194 C 383 180, 360 171, 334 166 Z',
-  )
-  paintShadedPath(
-    ctx,
-    ringPath,
-    [382, 152, 434, 206],
-    [
-      [0, 'rgb(180,180,180)'],
-      [0.5, 'rgb(104,104,104)'],
-      [1, 'rgb(38,38,38)'],
-    ],
-    { edgeAlpha: 0.42, edgeWidth: 1.8 },
-  )
-
-  // 3. Gently Extended Middle Finger (natural proximal-to-distal taper below index)
-  const middlePath = new Path2D(
-    'M 374 124 C 416 125, 456 129, 492 135 C 517 139, 536 143, 543 150 C 547 156, 541 162, 526 160 C 497 156, 464 150, 424 148 C 398 147, 378 146, 360 146 Z',
-  )
-  paintShadedPath(
-    ctx,
-    middlePath,
-    [445, 123, 445, 160],
-    [
-      [0, 'rgb(214,214,214)'],
-      [0.42, 'rgb(164,164,164)'],
-      [0.75, 'rgb(88,88,88)'],
-      [1, 'rgb(36,36,36)'],
-    ],
-    { edgeAlpha: 0.45, edgeWidth: 1.9 },
-  )
-
-  // 4. Primary Anatomical Forearm, Wrist, Dorsal Hand & Extended Index Finger
-  const armHandIndexPath = new Path2D(
-    'M -12 108 ' +
-      'C 42 107, 98 111, 146 117 ' +
-      'C 178 121, 202 123, 228 119 ' + // wrist dip
-      'C 254 114, 276 101, 308 95 ' + // dorsal metacarpal arch
-      'C 338 90, 364 94, 390 99 ' + // index MCP knuckle
-      'C 430 105, 474 108, 516 111 ' + // proximal -> middle phalanx
-      'C 545 113, 567 117, 574 124 ' + // distal phalanx + tip
-      'C 576 130, 567 135, 549 135 ' + // fingertip pad
-      'C 509 134, 464 131, 416 131 ' + // index underside
-      'C 388 131, 374 139, 358 154 ' + // web into palm heel
-      'C 340 172, 314 183, 282 183 ' + // palm hypothenar curve
-      'C 248 183, 224 176, 194 175 ' + // wrist underside
-      'C 138 174, 68 180, -12 184 Z',
-  )
-  paintShadedPath(
-    ctx,
-    armHandIndexPath,
-    [290, 92, 290, 188],
-    [
-      [0, 'rgb(228,228,228)'],
-      [0.3, 'rgb(198,198,198)'],
-      [0.65, 'rgb(118,118,118)'],
-      [1, 'rgb(34,34,34)'],
-    ],
-    { blurPx: 1.6, edgeAlpha: 0.5, edgeWidth: 2.1 },
-  )
-
-  // Soft 3D anatomical shading inside forearm, organic cuff folds, palm hollow & knuckles
-  ctx.save()
-  ctx.clip(armHandIndexPath)
-  ctx.filter = 'blur(7px)'
-
-  // Palm & lower wrist hollow shadow
-  const palmShadow = ctx.createRadialGradient(304, 164, 8, 304, 164, 72)
-  palmShadow.addColorStop(0, 'rgba(24, 24, 24, 0.52)')
-  palmShadow.addColorStop(1, 'rgba(24, 24, 24, 0)')
-  ctx.fillStyle = palmShadow
-  ctx.beginPath()
-  ctx.ellipse(304, 162, 78, 34, -0.05, 0, Math.PI * 2)
-  ctx.fill()
-
-  // Ulnar wrist bone highlight (circular fill so no box edge can appear)
-  const wristHighlight = ctx.createRadialGradient(216, 128, 3, 216, 128, 32)
-  wristHighlight.addColorStop(0, 'rgba(248, 248, 248, 0.55)')
-  wristHighlight.addColorStop(1, 'rgba(248, 248, 248, 0)')
-  ctx.fillStyle = wristHighlight
-  ctx.beginPath()
-  ctx.arc(216, 128, 34, 0, Math.PI * 2)
-  ctx.fill()
-
-  // Dorsal tendon ridges radiating toward MCP knuckles
-  for (let i = 0; i < 3; i++) {
-    const y0 = 114 + i * 11
-    ctx.strokeStyle = 'rgba(246, 246, 246, 0.34)'
-    ctx.lineWidth = 4
-    ctx.lineCap = 'round'
-    ctx.beginPath()
-    ctx.moveTo(246, y0 + 5)
-    ctx.quadraticCurveTo(306, y0 - 2, 366, y0 + 6)
-    ctx.stroke()
-  }
-
-  // Organic curved sleeve cuff fold shading (blurred soft strokes — zero rect seams)
-  ctx.filter = 'blur(5px)'
-  ctx.strokeStyle = 'rgba(18, 18, 18, 0.28)'
-  ctx.lineWidth = 10
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(86, 108)
-  ctx.quadraticCurveTo(79, 146, 93, 182)
-  ctx.moveTo(114, 110)
-  ctx.quadraticCurveTo(106, 146, 118, 180)
-  ctx.stroke()
-  ctx.restore()
-
-  // Delicate cuff-fold & knuckle/nail crease accents (dotted through sampling)
-  ctx.save()
-  ctx.strokeStyle = 'rgba(28, 28, 28, 0.36)'
-  ctx.lineWidth = 1.4
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(89, 113)
-  ctx.quadraticCurveTo(83, 146, 95, 177)
-  ctx.moveTo(116, 115)
-  ctx.quadraticCurveTo(108, 146, 119, 176)
-  // PIP & DIP joint creases + subtle index nail contour
-  ctx.moveTo(444, 109)
-  ctx.quadraticCurveTo(446, 114, 443, 120)
-  ctx.moveTo(506, 112)
-  ctx.quadraticCurveTo(508, 117, 505, 122)
-  ctx.moveTo(553, 117)
-  ctx.quadraticCurveTo(564, 117, 569, 122)
-  ctx.stroke()
-  ctx.restore()
-
-  // 5. Relaxed Anatomical Thumb (layered smoothly into thenar palm base)
-  const thumbPath = new Path2D(
-    'M 254 155 ' +
-      'C 282 155, 310 160, 338 169 ' +
-      'C 366 179, 395 186, 417 188 ' +
-      'C 429 189, 433 197, 424 203 ' +
-      'C 406 211, 376 211, 344 203 ' +
-      'C 312 195, 280 189, 244 183 Z',
-  )
-  paintShadedPath(
-    ctx,
-    thumbPath,
-    [330, 156, 330, 210],
-    [
-      [0, 'rgb(222,222,222)'],
-      [0.36, 'rgb(180,180,180)'],
-      [0.74, 'rgb(100,100,100)'],
-      [1, 'rgb(40,40,40)'],
-    ],
-    { blurPx: 1.8, edgeAlpha: 0.42, edgeWidth: 1.8 },
-  )
-
-  // Smooth lithograph wrist dissolve into background at left edge
-  ctx.save()
-  ctx.globalCompositeOperation = 'destination-in'
-  const wristMask = ctx.createLinearGradient(0, 0, OFFSCREEN_W, 0)
-  wristMask.addColorStop(0, 'rgba(0, 0, 0, 0)')
-  wristMask.addColorStop(0.06, 'rgba(0, 0, 0, 0.34)')
-  wristMask.addColorStop(0.14, 'rgba(0, 0, 0, 0.68)')
-  wristMask.addColorStop(0.24, 'rgba(0, 0, 0, 0.94)')
-  wristMask.addColorStop(0.34, 'rgba(0, 0, 0, 1)')
-  wristMask.addColorStop(1, 'rgba(0, 0, 0, 1)')
-  ctx.fillStyle = wristMask
-  ctx.fillRect(0, 0, OFFSCREEN_W, OFFSCREEN_H)
-  ctx.restore()
-
-  return off
-}
-
-/**
- * Paints Right Hand ("Clubs"): classical Creation-of-Adam receptive pose with
- * arched wrist entering from right, relaxed downward-draped fingers, and extended index finger.
- */
-function createRightClubsCanvas(): HTMLCanvasElement | null {
-  const off = document.createElement('canvas')
-  off.width = OFFSCREEN_W
-  off.height = OFFSCREEN_H
-  const ctx = off.getContext('2d')
-  if (!ctx) return null
-
-  ctx.clearRect(0, 0, OFFSCREEN_W, OFFSCREEN_H)
-
-  // 1. Pinky (curled naturally behind ring finger)
-  const pinkyPath = new Path2D(
-    'M 294 170 C 266 184, 240 202, 222 220 C 210 232, 198 238, 191 231 C 185 224, 196 208, 214 192 C 234 175, 258 164, 286 158 Z',
-  )
-  paintShadedPath(
-    ctx,
-    pinkyPath,
-    [250, 166, 202, 228],
-    [
-      [0, 'rgb(156,156,156)'],
-      [0.55, 'rgb(84,84,84)'],
-      [1, 'rgb(34,34,34)'],
-    ],
-    { edgeAlpha: 0.38, edgeWidth: 1.7 },
-  )
-
-  // 2. Ring Finger (relaxed proximal/distal bend)
-  const ringPath = new Path2D(
-    'M 272 152 C 238 164, 202 182, 174 202 C 156 215, 142 224, 134 216 C 127 208, 140 192, 162 175 C 190 154, 226 142, 260 136 Z',
-  )
-  paintShadedPath(
-    ctx,
-    ringPath,
-    [214, 144, 152, 214],
-    [
-      [0, 'rgb(182,182,182)'],
-      [0.5, 'rgb(104,104,104)'],
-      [1, 'rgb(38,38,38)'],
-    ],
-    { edgeAlpha: 0.42, edgeWidth: 1.8 },
-  )
-
-  // 3. Middle Finger (staggered gentle arch beneath index)
-  const middlePath = new Path2D(
-    'M 254 132 C 210 138, 166 150, 128 166 C 102 177, 80 186, 72 178 C 65 171, 78 158, 102 146 C 142 127, 192 118, 246 116 Z',
-  )
-  paintShadedPath(
-    ctx,
-    middlePath,
-    [156, 118, 172, 178],
-    [
-      [0, 'rgb(218,218,218)'],
-      [0.44, 'rgb(164,164,164)'],
-      [0.78, 'rgb(88,88,88)'],
-      [1, 'rgb(36,36,36)'],
-    ],
-    { edgeAlpha: 0.45, edgeWidth: 1.9 },
-  )
-
-  // 4. Primary Forearm, Slender Arched Wrist, Dorsal Hand & Extended Index Finger
-  const armHandIndexPath = new Path2D(
-    'M 652 126 ' +
-      'C 570 124, 488 124, 412 128 ' +
-      'C 374 130, 348 118, 316 108 ' + // classic relaxed Creation-of-Adam wrist curve
-      'C 282 98, 250 100, 218 106 ' + // dorsal metacarpals -> index MCP
-      'C 172 112, 124 114, 78 120 ' + // index proximal -> middle phalanx
-      'C 50 123, 28 128, 22 135 ' + // receptive slightly drooped fingertip
-      'C 20 142, 32 146, 52 145 ' +
-      'C 96 142, 146 138, 198 137 ' + // index underside
-      'C 232 136, 254 144, 274 160 ' + // palm hollow transition
-      'C 296 176, 324 184, 358 182 ' + // palm heel -> wrist base
-      'C 394 180, 424 176, 464 178 ' +
-      'C 526 180, 588 186, 652 192 Z',
-  )
-  paintShadedPath(
-    ctx,
-    armHandIndexPath,
-    [330, 98, 330, 192],
-    [
-      [0, 'rgb(230,230,230)'],
-      [0.3, 'rgb(200,200,200)'],
-      [0.65, 'rgb(116,116,116)'],
-      [1, 'rgb(34,34,34)'],
-    ],
-    { blurPx: 1.6, edgeAlpha: 0.5, edgeWidth: 2.1 },
-  )
-
-  // Sculpted dorsal tendon ridges, wrist bone & palm shadow
-  ctx.save()
-  ctx.clip(armHandIndexPath)
-  ctx.filter = 'blur(7px)'
-
-  const palmShadow = ctx.createRadialGradient(324, 166, 8, 324, 166, 72)
-  palmShadow.addColorStop(0, 'rgba(24, 24, 24, 0.52)')
-  palmShadow.addColorStop(1, 'rgba(24, 24, 24, 0)')
-  ctx.fillStyle = palmShadow
-  ctx.beginPath()
-  ctx.ellipse(324, 164, 76, 34, 0.06, 0, Math.PI * 2)
-  ctx.fill()
-
-  const wristHighlight = ctx.createRadialGradient(362, 122, 3, 362, 122, 34)
-  wristHighlight.addColorStop(0, 'rgba(248, 248, 248, 0.55)')
-  wristHighlight.addColorStop(1, 'rgba(248, 248, 248, 0)')
-  ctx.fillStyle = wristHighlight
-  ctx.beginPath()
-  ctx.arc(362, 122, 36, 0, Math.PI * 2)
-  ctx.fill()
-
-  for (let i = 0; i < 3; i++) {
-    const y0 = 114 + i * 10
-    ctx.strokeStyle = 'rgba(246, 246, 246, 0.34)'
-    ctx.lineWidth = 4
-    ctx.lineCap = 'round'
-    ctx.beginPath()
-    ctx.moveTo(352, y0 + 5)
-    ctx.quadraticCurveTo(300, y0 - 2, 244, y0 + 6)
-    ctx.stroke()
-  }
-  ctx.restore()
-
-  // Delicate joint creases & index nail contour
-  ctx.save()
-  ctx.strokeStyle = 'rgba(28, 28, 28, 0.38)'
-  ctx.lineWidth = 1.4
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(154, 114)
-  ctx.quadraticCurveTo(152, 120, 155, 126)
-  ctx.moveTo(94, 119)
-  ctx.quadraticCurveTo(92, 124, 95, 130)
-  ctx.moveTo(42, 128)
-  ctx.quadraticCurveTo(30, 129, 25, 134)
-  ctx.stroke()
-  ctx.restore()
-
-  // 5. Relaxed Thumb positioned naturally beneath palm
-  const thumbPath = new Path2D(
-    'M 346 154 ' +
-      'C 316 156, 286 164, 256 172 ' +
-      'C 230 179, 206 184, 186 182 ' +
-      'C 175 181, 172 173, 181 167 ' +
-      'C 198 156, 228 148, 260 144 ' +
-      'C 292 140, 322 142, 348 146 Z',
-  )
-  paintShadedPath(
-    ctx,
-    thumbPath,
-    [260, 144, 260, 184],
-    [
-      [0, 'rgb(220,220,220)'],
-      [0.38, 'rgb(176,176,176)'],
-      [0.75, 'rgb(96,96,96)'],
-      [1, 'rgb(38,38,38)'],
-    ],
-    { blurPx: 1.7, edgeAlpha: 0.42, edgeWidth: 1.8 },
-  )
-
-  // Soft wrist dissolve into background at right edge
-  ctx.save()
-  ctx.globalCompositeOperation = 'destination-in'
-  const wristMask = ctx.createLinearGradient(OFFSCREEN_W, 0, 0, 0)
-  wristMask.addColorStop(0, 'rgba(0, 0, 0, 0)')
-  wristMask.addColorStop(0.06, 'rgba(0, 0, 0, 0.34)')
-  wristMask.addColorStop(0.14, 'rgba(0, 0, 0, 0.68)')
-  wristMask.addColorStop(0.24, 'rgba(0, 0, 0, 0.94)')
-  wristMask.addColorStop(0.34, 'rgba(0, 0, 0, 1)')
-  wristMask.addColorStop(1, 'rgba(0, 0, 0, 1)')
-  ctx.fillStyle = wristMask
-  ctx.fillRect(0, 0, OFFSCREEN_W, OFFSCREEN_H)
-  ctx.restore()
-
-  return off
+  return Math.max(lumEdge, alphaEdge)
 }
 
 export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
@@ -505,31 +102,89 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   }, [hoveredRole])
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    const displayCanvas = canvasRef.current
+    if (!displayCanvas) return
+    const ctx2d = displayCanvas.getContext('2d')
+    if (!ctx2d) return
 
-    const leftOffscreen = createLeftBrandsCanvas()
-    const rightOffscreen = createRightClubsCanvas()
-    const leftCtx = leftOffscreen?.getContext('2d') ?? null
-    const rightCtx = rightOffscreen?.getContext('2d') ?? null
-
-    let currentStep = 0
-    let leftDots: HalftoneDot[] = []
-    let rightDots: HalftoneDot[] = []
-
-    const ensureSampledDots = (handScale: number) => {
-      const targetStep = handScale < 0.45 ? 10 : handScale < 0.78 ? 7 : DOT_SPACING
-      if (targetStep === currentStep) return
-      currentStep = targetStep
-      leftDots = leftCtx
-        ? sampleHalftoneGrid(leftCtx, OFFSCREEN_W, OFFSCREEN_H, targetStep)
-        : []
-      rightDots = rightCtx
-        ? sampleHalftoneGrid(rightCtx, OFFSCREEN_W, OFFSCREEN_H, targetStep)
-        : []
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      })
+    } catch {
+      ctx2d.clearRect(0, 0, displayCanvas.width, displayCanvas.height)
+      return
     }
+
+    renderer.setPixelRatio(1)
+    renderer.setClearColor(0xffffff, 0)
+    renderer.toneMapping = THREE.NoToneMapping
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(26, 3, 0.1, 50)
+
+    // Sculptural matte plaster material so key-lit top planes hit clean white and shadows shade rich mid-to-dark grey
+    const handMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.78,
+      metalness: 0.02,
+    })
+
+    // High-contrast top-front key light for sculptural skin highlights + real palm/finger cast shadows
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2)
+    keyLight.position.set(-0.6, 4.9, 4.6)
+    keyLight.castShadow = true
+    keyLight.shadow.mapSize.set(1024, 1024)
+    keyLight.shadow.camera.near = 0.5
+    keyLight.shadow.camera.far = 18
+    keyLight.shadow.camera.left = -5.6
+    keyLight.shadow.camera.right = 5.6
+    keyLight.shadow.camera.top = 3.5
+    keyLight.shadow.camera.bottom = -3.5
+    keyLight.shadow.bias = -0.0008
+    keyLight.shadow.normalBias = 0.025
+    scene.add(keyLight)
+
+    // Soft rim light to pick out dorsal knuckles, fingernail edges, and cuff folds
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.9)
+    rimLight.position.set(1.2, 2.8, -3.6)
+    scene.add(rimLight)
+
+    // Subtle cool-neutral bounce so deep undersides read velvety halftone charcoal rather than flat black
+    const hemiLight = new THREE.HemisphereLight(0xf6f6f6, 0x1e1e1e, 0.45)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.14)
+    scene.add(hemiLight, ambientLight)
+
+    // Create 3D articulated Left ("Brands") and Right ("Clubs") human hands
+    const leftRig = createArticulatedHandRig('left', handMaterial)
+    const rightRig = createArticulatedHandRig('right', handMaterial)
+
+    // Wrapper roll groups inside aim groups so wrists angle cleanly in screen space before forearm axial roll
+    const leftAimGroup = new THREE.Group()
+    const leftRollGroup = new THREE.Group()
+    leftRollGroup.rotation.y = (-108 * Math.PI) / 180
+    leftRollGroup.add(leftRig.root)
+    leftAimGroup.add(leftRollGroup)
+    leftAimGroup.rotation.z = (-115 * Math.PI) / 180 // ~25 deg downward-right
+    scene.add(leftAimGroup)
+
+    const rightAimGroup = new THREE.Group()
+    const rightRollGroup = new THREE.Group()
+    rightRollGroup.rotation.y = (54 * Math.PI) / 180
+    rightRollGroup.add(rightRig.root)
+    rightAimGroup.add(rightRollGroup)
+    rightAimGroup.rotation.z = (72 * Math.PI) / 180 // ~18 deg upward-left (CCW from +Y: 90 - 18)
+    scene.add(rightAimGroup)
+
+    let renderTarget: THREE.WebGLRenderTarget | null = null
+    let pixelBuffer = new Uint8Array(0)
+    let sampleW = 0
+    let sampleH = 0
 
     let animId = 0
     let leftHoverVal = 0
@@ -537,20 +192,48 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     const startTime = performance.now()
 
     const renderFrame = (now: number) => {
-      const rect = canvas.getBoundingClientRect()
-      const cssW = Math.max(320, rect.width)
-      const cssH = Math.max(220, rect.height)
+      const rect = displayCanvas.getBoundingClientRect()
+      const cssW = Math.max(320, Math.round(rect.width))
+      const cssH = Math.max(220, Math.round(rect.height))
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
-      const targetW = Math.round(cssW * dpr)
-      const targetH = Math.round(cssH * dpr)
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW
-        canvas.height = targetH
+      const displayW = Math.round(cssW * dpr)
+      const displayH = Math.round(cssH * dpr)
+      if (displayCanvas.width !== displayW || displayCanvas.height !== displayH) {
+        displayCanvas.width = displayW
+        displayCanvas.height = displayH
       }
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, cssW, cssH)
+      // Compute offscreen WebGL sampling resolution (~0.5x on desktop/tablet, 1x on compact mobile)
+      const sampleScale = cssW < 560 ? 1 : 0.5
+      const nextSampleW = Math.max(240, Math.round(cssW * sampleScale))
+      const nextSampleH = Math.max(140, Math.round(cssH * sampleScale))
+
+      if (nextSampleW !== sampleW || nextSampleH !== sampleH || !renderTarget) {
+        sampleW = nextSampleW
+        sampleH = nextSampleH
+        renderTarget?.dispose()
+        renderTarget = new THREE.WebGLRenderTarget(sampleW, sampleH, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat,
+          type: THREE.UnsignedByteType,
+          depthBuffer: true,
+        })
+        pixelBuffer = new Uint8Array(sampleW * sampleH * 4)
+        renderer.setSize(sampleW, sampleH, false)
+      }
+
+      // Update adaptive camera framing so both arms/hands always fit cleanly across 375..1536 widths
+      const aspect = cssW / cssH
+      camera.aspect = aspect
+      const neededHeight = Math.max(3.6, 7.65 / aspect)
+      camera.position.set(
+        0,
+        0,
+        (neededHeight * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)),
+      )
+      camera.updateProjectionMatrix()
 
       const currentHover = hoveredRef.current
       const targetLeft = currentHover === 'brand' ? 1 : 0
@@ -559,98 +242,142 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
       rightHoverVal += (targetRight - rightHoverVal) * 0.12
 
       const t = reduced ? 0 : (now - startTime) * 0.001
-      const isCompact = cssW < 640
 
-      const handScale = isCompact
-        ? (cssW * 0.495) / OFFSCREEN_W
-        : Math.min((cssW * 0.495) / OFFSCREEN_W, (cssH * 0.92) / OFFSCREEN_H)
+      // Autonomous continuous reaching drift + subtle wrist tilt + articulated finger-joint motion
+      const leftDriftX = Math.sin(t * 0.85) * 0.08 + leftHoverVal * 0.17
+      const leftDriftY =
+        Math.sin(t * 0.72 + 0.4) * 0.045 - leftHoverVal * 0.045
+      leftAimGroup.position.set(-1.9 + leftDriftX, 0.58 + leftDriftY, 0)
+      leftAimGroup.rotation.z =
+        (-115 * Math.PI) / 180 + (reduced ? 0 : Math.sin(t * 0.64) * 0.025)
+      leftRig.wristPivot.rotation.x = reduced ? 0 : Math.sin(t * 0.9) * 0.035
+      updateArticulatedHandAnimation(leftRig, t, leftHoverVal, reduced)
 
-      ensureSampledDots(handScale)
+      const rightDriftX = -Math.sin(t * 0.85 + 1.35) * 0.08 - rightHoverVal * 0.17
+      const rightDriftY =
+        Math.sin(t * 0.72 + 1.95) * 0.045 + rightHoverVal * 0.04
+      rightAimGroup.position.set(1.92 + rightDriftX, -0.44 + rightDriftY, 0)
+      rightAimGroup.rotation.z =
+        (72 * Math.PI) / 180 + (reduced ? 0 : Math.sin(t * 0.64 + 1.1) * 0.025)
+      rightRig.wristPivot.rotation.x = reduced
+        ? 0
+        : Math.sin(t * 0.9 + 1.1) * 0.035
+      updateArticulatedHandAnimation(rightRig, t, rightHoverVal, reduced)
 
-      const dotCompensation = isCompact ? 0.72 : currentStep > DOT_SPACING ? 0.84 : 1.0
-
-      // Autonomous continuous drift: ±14px X, ±8px Y, ±1.5deg tilt (out of phase)
-      const driftX = isCompact ? 6 : 14
-      const driftY = isCompact ? 4 : 8
-      const pullX = isCompact ? 10 : 22
-
-      const leftPhase = Math.sin(t * 0.88)
-      const rightPhase = Math.sin(t * 0.88 + 1.4)
-
-      // Left hand enters from upper-left angled downward-right (~26 deg)
-      const leftAngle = (26 * Math.PI) / 180
-      const leftBaseX = cssW * 0.484 - OFFSCREEN_W * handScale * 0.88
-      const leftBaseY = cssH * 0.375 - OFFSCREEN_H * handScale * 0.43
-      const leftDx = leftPhase * driftX + leftHoverVal * pullX
-      const leftDy =
-        Math.sin(t * 0.72 + 0.3) * driftY + leftHoverVal * (pullX * 0.32)
-      const leftRot =
-        leftAngle +
-        (reduced ? 0 : Math.sin(t * 0.64) * MAX_TILT_RAD) -
-        leftHoverVal * 0.015
-
-      // Right hand enters from mid-right angled upward-left (~20 deg -> positive canvas rotation for -x vector)
-      const rightAngle = (20 * Math.PI) / 180
-      const rightBaseX = cssW * 0.516 - OFFSCREEN_W * handScale * 0.08
-      const rightBaseY = cssH * 0.585 - OFFSCREEN_H * handScale * 0.54
-      const rightDx = -rightPhase * driftX - rightHoverVal * pullX
-      const rightDy =
-        Math.sin(t * 0.72 + 1.8) * driftY - rightHoverVal * (pullX * 0.3)
-      const rightRot =
-        rightAngle +
-        (reduced ? 0 : Math.sin(t * 0.64 + 1.2) * MAX_TILT_RAD) +
-        rightHoverVal * 0.015
-
-      const leftAlpha = currentHover === 'club' ? 0.6 : 0.91 + leftHoverVal * 0.09
-      const rightAlpha = currentHover === 'brand' ? 0.6 : 0.91 + rightHoverVal * 0.09
-
-      // Draw Left Hand ("Brands")
-      ctx.save()
-      ctx.translate(
-        leftBaseX + OFFSCREEN_W * handScale * 0.5 + leftDx,
-        leftBaseY + OFFSCREEN_H * handScale * 0.5 + leftDy,
+      // Render 3D sculptural scene into offscreen WebGLRenderTarget and read luminance/alpha buffer
+      renderer.setRenderTarget(renderTarget)
+      renderer.clear()
+      renderer.render(scene, camera)
+      renderer.readRenderTargetPixels(
+        renderTarget,
+        0,
+        0,
+        sampleW,
+        sampleH,
+        pixelBuffer,
       )
-      ctx.rotate(leftRot)
-      ctx.scale(handScale, handScale)
-      ctx.translate(-OFFSCREEN_W * 0.5, -OFFSCREEN_H * 0.5)
-      ctx.fillStyle = `rgba(17, 17, 17, ${leftAlpha.toFixed(3)})`
-      ctx.beginPath()
 
-      const leftBoost = (1 + leftHoverVal * 0.18) * dotCompensation
-      for (let i = 0; i < leftDots.length; i++) {
-        const dot = leftDots[i]
-        const shimmer = reduced ? 1 : 0.92 + 0.15 * Math.sin(t * 2.2 - dot.phase)
-        const r = dot.baseRadius * shimmer * leftBoost
-        ctx.moveTo(dot.x + r, dot.y)
-        ctx.arc(dot.x, dot.y, r, 0, Math.PI * 2)
+      // Rasterize 4px halftone dot-matrix + Sobel micro-dot contour onto crisp DPR 2D canvas
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx2d.clearRect(0, 0, cssW, cssH)
+
+      const gridStep = DOT_SPACING
+      const rowStep = gridStep * 0.88
+      const edgeZone = cssW * 0.165
+      const minXFade = cssW * 0.025
+      const maxXFade = cssW * 0.975
+      const leftAlpha = currentHover === 'club' ? 0.6 : 0.93 + leftHoverVal * 0.07
+      const rightAlpha = currentHover === 'brand' ? 0.6 : 0.93 + rightHoverVal * 0.07
+      const splitX = cssW * 0.5
+
+      const drawSideHalftoneAndContour = (
+        side: 'left' | 'right',
+        sideAlpha: number,
+        hoverFactor: number,
+      ) => {
+        ctx2d.fillStyle = `rgba(17, 17, 17, ${sideAlpha.toFixed(3)})`
+        ctx2d.beginPath()
+
+        const startX = side === 'left' ? gridStep * 0.5 : splitX
+        const endX = side === 'left' ? splitX : cssW - 1
+
+        // 1. Halftone shading dots on 4px staggered matrix (dark shadows = large dots up to 2.1px)
+        let rowIndex = 0
+        for (let cssY = gridStep * 0.5; cssY < cssH - 1; cssY += rowStep) {
+          const sy = Math.round((cssY / cssH) * (sampleH - 1))
+          const stagger = (rowIndex % 2) * (gridStep * 0.5)
+          const rowStart =
+            side === 'left'
+              ? gridStep * 0.5 + stagger
+              : Math.ceil((splitX - stagger) / gridStep) * gridStep + stagger
+
+          for (let cssX = Math.max(startX, rowStart); cssX < endX; cssX += gridStep) {
+            const sx = Math.round((cssX / cssW) * (sampleW - 1))
+            const [effLum, alpha] = sampleWebGLPixel(
+              pixelBuffer,
+              sampleW,
+              sampleH,
+              sx,
+              sy,
+            )
+            if (alpha < 0.08 || effLum >= 0.91) continue
+
+            const fadeLeft = smoothstep(minXFade, edgeZone, cssX)
+            const fadeRight = smoothstep(maxXFade, cssW - edgeZone, cssX)
+            const fadeVert =
+              smoothstep(0, 14, cssY) * smoothstep(cssH, cssH - 14, cssY)
+            const edgeFade = fadeLeft * fadeRight * fadeVert
+            if (edgeFade <= 0.03) continue
+
+            const darkness = clamp((0.91 - effLum) / 0.91, 0, 1)
+            const shimmer = reduced
+              ? 1
+              : 0.94 + 0.08 * Math.sin(t * 2.1 - (cssX * 0.02 + cssY * 0.015))
+            const radius =
+              (MIN_DOT_RADIUS +
+                Math.pow(darkness, 0.84) * (MAX_DOT_RADIUS - MIN_DOT_RADIUS)) *
+              (1 + hoverFactor * 0.08) *
+              shimmer *
+              edgeFade
+
+            if (radius >= 0.28) {
+              ctx2d.moveTo(cssX + radius, cssY)
+              ctx2d.arc(cssX, cssY, radius, 0, Math.PI * 2)
+            }
+          }
+          rowIndex++
+        }
+
+        // 2. Fine stippled Sobel edge contour micro-dots around sunlit fingers, knuckles, and nails
+        const contourStartX = side === 'left' ? 2 : Math.ceil(splitX / CONTOUR_STEP) * CONTOUR_STEP
+        for (let cssY = 2; cssY < cssH - 2; cssY += CONTOUR_STEP) {
+          const sy = Math.round((cssY / cssH) * (sampleH - 1))
+          for (let cssX = contourStartX; cssX < endX; cssX += CONTOUR_STEP) {
+            const sx = Math.round((cssX / cssW) * (sampleW - 1))
+            const edge = computeSobelEdge(pixelBuffer, sampleW, sampleH, sx, sy)
+            if (edge < 0.24) continue
+
+            const fadeLeft = smoothstep(minXFade, edgeZone, cssX)
+            const fadeRight = smoothstep(maxXFade, cssW - edgeZone, cssX)
+            const fadeVert =
+              smoothstep(0, 14, cssY) * smoothstep(cssH, cssH - 14, cssY)
+            const edgeFade = fadeLeft * fadeRight * fadeVert
+            if (edgeFade <= 0.06) continue
+
+            const microRadius =
+              (0.42 + clamp(edge - 0.24, 0, 0.76) * 0.45) * edgeFade
+            if (microRadius >= 0.3) {
+              ctx2d.moveTo(cssX + microRadius, cssY)
+              ctx2d.arc(cssX, cssY, microRadius, 0, Math.PI * 2)
+            }
+          }
+        }
+
+        ctx2d.fill()
       }
-      ctx.fill()
-      ctx.restore()
 
-      // Draw Right Hand ("Clubs")
-      ctx.save()
-      ctx.translate(
-        rightBaseX + OFFSCREEN_W * handScale * 0.5 + rightDx,
-        rightBaseY + OFFSCREEN_H * handScale * 0.5 + rightDy,
-      )
-      ctx.rotate(rightRot)
-      ctx.scale(handScale, handScale)
-      ctx.translate(-OFFSCREEN_W * 0.5, -OFFSCREEN_H * 0.5)
-      ctx.fillStyle = `rgba(17, 17, 17, ${rightAlpha.toFixed(3)})`
-      ctx.beginPath()
-
-      const rightBoost = (1 + rightHoverVal * 0.18) * dotCompensation
-      for (let i = 0; i < rightDots.length; i++) {
-        const dot = rightDots[i]
-        const shimmer = reduced
-          ? 1
-          : 0.92 + 0.15 * Math.sin(t * 2.2 - dot.phase + 1.1)
-        const r = dot.baseRadius * shimmer * rightBoost
-        ctx.moveTo(dot.x + r, dot.y)
-        ctx.arc(dot.x, dot.y, r, 0, Math.PI * 2)
-      }
-      ctx.fill()
-      ctx.restore()
+      drawSideHalftoneAndContour('left', leftAlpha, leftHoverVal)
+      drawSideHalftoneAndContour('right', rightAlpha, rightHoverVal)
 
       if (!reduced) {
         animId = window.requestAnimationFrame(renderFrame)
@@ -669,6 +396,14 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     return () => {
       window.cancelAnimationFrame(animId)
       window.removeEventListener('resize', onResize)
+      renderTarget?.dispose()
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry.dispose()
+        }
+      })
+      handMaterial.dispose()
+      renderer.dispose()
     }
   }, [reduced])
 
@@ -714,7 +449,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
           </p>
         </motion.div>
 
-        {/* Halftone Dot-Matrix Canvas Stage */}
+        {/* 3D Articulated Halftone Dot-Matrix Canvas Stage */}
         <section
           aria-label="Choose Brands or Clubs"
           className="relative mx-auto mt-3 w-full max-w-[1440px] sm:mt-5"
