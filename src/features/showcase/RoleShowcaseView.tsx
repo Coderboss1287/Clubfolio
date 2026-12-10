@@ -14,13 +14,11 @@ import { cn } from '../../lib/cn'
 
 export interface RoleShowcaseViewProps {
   role: AudienceSide
-  onSwitchRole: (role: AudienceSide) => void
   onBackToSelect: () => void
 }
 
 export function RoleShowcaseView({
   role,
-  onSwitchRole,
   onBackToSelect,
 }: RoleShowcaseViewProps) {
   const reduced = useReducedMotion()
@@ -47,7 +45,7 @@ export function RoleShowcaseView({
           : 'bg-[#101426] text-[#F6F4EF]',
       )}
     >
-      {/* Top Header with Floating Pill Toggle + Back to Role Select */}
+      {/* Top Header with Logo + Back to Role Select */}
       <header
         className={cn(
           'sticky top-0 z-40 border-b px-4 py-3 sm:px-8',
@@ -56,7 +54,7 @@ export function RoleShowcaseView({
             : 'border-[rgba(246,244,239,0.1)] bg-[#101426]/95',
         )}
       >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBackToSelect}
@@ -66,69 +64,11 @@ export function RoleShowcaseView({
             <Logo variant={isClub ? 'light' : 'dark'} size="sm" decorative />
           </button>
 
-          {/* Sleek Floating Pill Role Toggle */}
-          <div
-            role="group"
-            aria-label="Switch showcase view"
-            className={cn(
-              'order-3 mx-auto flex w-full max-w-xs items-center rounded-full border p-1 sm:order-2 sm:mx-0 sm:w-auto sm:max-w-none',
-              isClub
-                ? 'border-[rgba(16,20,38,0.14)] bg-[#ECE8DF]'
-                : 'border-[rgba(246,244,239,0.14)] bg-[#202231]',
-            )}
-          >
-            <button
-              type="button"
-              onClick={() => onSwitchRole('club')}
-              aria-pressed={isClub}
-              className={cn(
-                'relative flex-1 rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer sm:flex-initial sm:text-[13px]',
-                isClub
-                  ? 'text-[#101426]'
-                  : 'text-[#B5B3AC] hover:text-[#F6F4EF]',
-              )}
-            >
-              {isClub && (
-                <motion.span
-                  layoutId="role-switcher-pill"
-                  transition={{ duration: reduced ? 0.1 : 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-full bg-[#F6F4EF] shadow-xs border border-[rgba(16,20,38,0.12)]"
-                />
-              )}
-              <span className="relative z-10 whitespace-nowrap">
-                College Club View
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSwitchRole('brand')}
-              aria-pressed={!isClub}
-              className={cn(
-                'relative flex-1 rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer sm:flex-initial sm:text-[13px]',
-                !isClub
-                  ? 'text-[#101426]'
-                  : 'text-[#4A4E62] hover:text-[#101426]',
-              )}
-            >
-              {!isClub && (
-                <motion.span
-                  layoutId="role-switcher-pill"
-                  transition={{ duration: reduced ? 0.1 : 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0 rounded-full bg-[#F2B84B]"
-                />
-              )}
-              <span className="relative z-10 whitespace-nowrap">
-                Brand View
-              </span>
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={onBackToSelect}
             className={cn(
-              'order-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer sm:order-3',
+              'inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer sm:px-4',
               isClub
                 ? 'border-[rgba(16,20,38,0.16)] text-[#101426] hover:bg-[#ECE8DF]'
                 : 'border-[rgba(246,244,239,0.18)] text-[#F6F4EF] hover:bg-[#202231]',

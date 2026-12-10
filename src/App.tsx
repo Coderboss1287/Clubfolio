@@ -40,12 +40,10 @@ function HeroTransitionLayer({
 function ShowcaseTransitionLayer({
   reduced,
   role,
-  onSwitchRole,
   onBackToSelect,
 }: {
   reduced: boolean
   role: AudienceSide
-  onSwitchRole: (role: AudienceSide) => void
   onBackToSelect: () => void
 }) {
   const isPresent = useIsPresent()
@@ -67,7 +65,6 @@ function ShowcaseTransitionLayer({
     >
       <RoleShowcaseView
         role={role}
-        onSwitchRole={onSwitchRole}
         onBackToSelect={onBackToSelect}
       />
     </motion.div>
@@ -107,7 +104,6 @@ function LandingShowcaseGate() {
             key="role-showcase"
             reduced={reduced}
             role={activeRole}
-            onSwitchRole={handleSelectRole}
             onBackToSelect={handleBackToSelect}
           />
         )}
