@@ -21,13 +21,59 @@ const MIN_DOT_RADIUS = 0.3
 const MAX_DOT_RADIUS = 2.1
 const CONTOUR_STEP = 3
 
+const REACH_DURATION_MS = 550
+const RIPPLE_START_MS = 530
+const RIPPLE_DURATION_MS = 550
+const ZOOM_START_MS = 750
+const ZOOM_DURATION_MS = 400
+
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1)
   return t * t * (3 - 2 * t)
+}
+
+function easeOutCubic(x: number): number {
+  const t = clamp(x, 0, 1)
+  return 1 - Math.pow(1 - t, 3)
+}
+
+function easeInOutCubic(x: number): number {
+  const t = clamp(x, 0, 1)
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+
+interface IdlePoseSnapshot {
+  leftX: number
+  leftY: number
+  leftRotZ: number
+  leftWristX: number
+  rightX: number
+  rightY: number
+  rightRotZ: number
+  rightWristX: number
+  hoverL: number
+  hoverR: number
+}
+
+const INITIAL_IDLE_POSE: IdlePoseSnapshot = {
+  leftX: -1.9,
+  leftY: 0.58,
+  leftRotZ: (-115 * Math.PI) / 180,
+  leftWristX: 0,
+  rightX: 1.92,
+  rightY: -0.44,
+  rightRotZ: (72 * Math.PI) / 180,
+  rightWristX: 0,
+  hoverL: 0,
+  hoverR: 0,
 }
 
 /**
@@ -87,8 +133,27 @@ function computeSobelEdge(
 export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   const reduced = useReducedMotion()
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
+  const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
+
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hoveredRef = useRef<AudienceSide | null>(null)
+  const onSelectRoleRef = useRef(onSelectRole)
+
+  const liveIdlePoseRef = useRef<IdlePoseSnapshot>({ ...INITIAL_IDLE_POSE })
+
+  const connectRef = useRef<{
+    active: boolean
+    role: AudienceSide | null
+    startTime: number
+    didCommit: boolean
+    snap: IdlePoseSnapshot
+  }>({
+    active: false,
+    role: null,
+    startTime: 0,
+    didCommit: false,
+    snap: { ...INITIAL_IDLE_POSE },
+  })
 
   useDocumentMeta({
     title: 'CLUBFOLIO — Make the connection stronger.',
@@ -100,6 +165,28 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   useEffect(() => {
     hoveredRef.current = hoveredRole
   }, [hoveredRole])
+
+  useEffect(() => {
+    onSelectRoleRef.current = onSelectRole
+  }, [onSelectRole])
+
+  const triggerConnect = (role: AudienceSide) => {
+    if (connectRef.current.active) return
+
+    setConnectingRole(role)
+    if (reduced) {
+      onSelectRoleRef.current(role)
+      return
+    }
+
+    connectRef.current = {
+      active: true,
+      role,
+      startTime: performance.now(),
+      didCommit: false,
+      snap: { ...liveIdlePoseRef.current },
+    }
+  }
 
   useEffect(() => {
     const displayCanvas = canvasRef.current
@@ -128,14 +215,12 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(26, 3, 0.1, 50)
 
-    // Sculptural matte plaster material so key-lit top planes hit clean white and shadows shade rich mid-to-dark grey
     const handMaterial = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.78,
       metalness: 0.02,
     })
 
-    // High-contrast top-front key light for sculptural skin highlights + real palm/finger cast shadows
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.2)
     keyLight.position.set(-0.6, 4.9, 4.6)
     keyLight.castShadow = true
@@ -150,27 +235,23 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     keyLight.shadow.normalBias = 0.025
     scene.add(keyLight)
 
-    // Soft rim light to pick out dorsal knuckles, fingernail edges, and cuff folds
     const rimLight = new THREE.DirectionalLight(0xffffff, 0.9)
     rimLight.position.set(1.2, 2.8, -3.6)
     scene.add(rimLight)
 
-    // Subtle cool-neutral bounce so deep undersides read velvety halftone charcoal rather than flat black
     const hemiLight = new THREE.HemisphereLight(0xf6f6f6, 0x1e1e1e, 0.45)
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.14)
     scene.add(hemiLight, ambientLight)
 
-    // Create 3D articulated Left ("Brands") and Right ("Clubs") human hands
     const leftRig = createArticulatedHandRig('left', handMaterial)
     const rightRig = createArticulatedHandRig('right', handMaterial)
 
-    // Wrapper roll groups inside aim groups so wrists angle cleanly in screen space before forearm axial roll
     const leftAimGroup = new THREE.Group()
     const leftRollGroup = new THREE.Group()
     leftRollGroup.rotation.y = (-108 * Math.PI) / 180
     leftRollGroup.add(leftRig.root)
     leftAimGroup.add(leftRollGroup)
-    leftAimGroup.rotation.z = (-115 * Math.PI) / 180 // ~25 deg downward-right
+    leftAimGroup.rotation.z = (-115 * Math.PI) / 180
     scene.add(leftAimGroup)
 
     const rightAimGroup = new THREE.Group()
@@ -178,8 +259,15 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     rightRollGroup.rotation.y = (54 * Math.PI) / 180
     rightRollGroup.add(rightRig.root)
     rightAimGroup.add(rightRollGroup)
-    rightAimGroup.rotation.z = (72 * Math.PI) / 180 // ~18 deg upward-left (CCW from +Y: 90 - 18)
+    rightAimGroup.rotation.z = (72 * Math.PI) / 180
     scene.add(rightAimGroup)
+
+    const tmpLeftTip = new THREE.Vector3()
+    const tmpRightTip = new THREE.Vector3()
+    const contactPoint = new THREE.Vector3(0, 0.04, 0.24)
+    const leftContactTarget = new THREE.Vector3(-0.014, 0.04, 0.24)
+    const rightContactTarget = new THREE.Vector3(0.014, 0.04, 0.24)
+    const contactProjected = new THREE.Vector3()
 
     let renderTarget: THREE.WebGLRenderTarget | null = null
     let pixelBuffer = new Uint8Array(0)
@@ -190,8 +278,11 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     let leftHoverVal = 0
     let rightHoverVal = 0
     const startTime = performance.now()
+    let disposed = false
 
     const renderFrame = (now: number) => {
+      if (disposed) return
+
       const rect = displayCanvas.getBoundingClientRect()
       const cssW = Math.max(320, Math.round(rect.width))
       const cssH = Math.max(220, Math.round(rect.height))
@@ -204,7 +295,6 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         displayCanvas.height = displayH
       }
 
-      // Compute offscreen WebGL sampling resolution (~0.5x on desktop/tablet, 1x on compact mobile)
       const sampleScale = cssW < 560 ? 1 : 0.5
       const nextSampleW = Math.max(240, Math.round(cssW * sampleScale))
       const nextSampleH = Math.max(140, Math.round(cssH * sampleScale))
@@ -224,47 +314,159 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         renderer.setSize(sampleW, sampleH, false)
       }
 
-      // Update adaptive camera framing so both arms/hands always fit cleanly across 375..1536 widths
       const aspect = cssW / cssH
       camera.aspect = aspect
       const neededHeight = Math.max(3.6, 7.65 / aspect)
-      camera.position.set(
-        0,
-        0,
-        (neededHeight * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)),
-      )
-      camera.updateProjectionMatrix()
-
-      const currentHover = hoveredRef.current
-      const targetLeft = currentHover === 'brand' ? 1 : 0
-      const targetRight = currentHover === 'club' ? 1 : 0
-      leftHoverVal += (targetLeft - leftHoverVal) * 0.12
-      rightHoverVal += (targetRight - rightHoverVal) * 0.12
+      const baseCamZ =
+        (neededHeight * 0.5) /
+        Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))
 
       const t = reduced ? 0 : (now - startTime) * 0.001
+      const currentHover = hoveredRef.current
+      const targetLeftHover = currentHover === 'brand' ? 1 : 0
+      const targetRightHover = currentHover === 'club' ? 1 : 0
+      leftHoverVal += (targetLeftHover - leftHoverVal) * 0.12
+      rightHoverVal += (targetRightHover - rightHoverVal) * 0.12
 
-      // Autonomous continuous reaching drift + subtle wrist tilt + articulated finger-joint motion
-      const leftDriftX = Math.sin(t * 0.85) * 0.08 + leftHoverVal * 0.17
-      const leftDriftY =
-        Math.sin(t * 0.72 + 0.4) * 0.045 - leftHoverVal * 0.045
-      leftAimGroup.position.set(-1.9 + leftDriftX, 0.58 + leftDriftY, 0)
-      leftAimGroup.rotation.z =
-        (-115 * Math.PI) / 180 + (reduced ? 0 : Math.sin(t * 0.64) * 0.025)
-      leftRig.wristPivot.rotation.x = reduced ? 0 : Math.sin(t * 0.9) * 0.035
-      updateArticulatedHandAnimation(leftRig, t, leftHoverVal, reduced)
+      let rippleProgress = 0
+      let pZoom = 0
+      let contactCssX = cssW * 0.5
+      let contactCssY = cssH * 0.48
+      const activeConnect = connectRef.current
 
-      const rightDriftX = -Math.sin(t * 0.85 + 1.35) * 0.08 - rightHoverVal * 0.17
-      const rightDriftY =
-        Math.sin(t * 0.72 + 1.95) * 0.045 + rightHoverVal * 0.04
-      rightAimGroup.position.set(1.92 + rightDriftX, -0.44 + rightDriftY, 0)
-      rightAimGroup.rotation.z =
-        (72 * Math.PI) / 180 + (reduced ? 0 : Math.sin(t * 0.64 + 1.1) * 0.025)
-      rightRig.wristPivot.rotation.x = reduced
-        ? 0
-        : Math.sin(t * 0.9 + 1.1) * 0.035
-      updateArticulatedHandAnimation(rightRig, t, rightHoverVal, reduced)
+      if (activeConnect.active) {
+        const elapsed = now - activeConnect.startTime
+        const pReach = easeOutCubic(elapsed / REACH_DURATION_MS)
+        rippleProgress =
+          elapsed >= RIPPLE_START_MS
+            ? clamp((elapsed - RIPPLE_START_MS) / RIPPLE_DURATION_MS, 0, 1)
+            : 0
+        pZoom =
+          elapsed >= ZOOM_START_MS
+            ? easeInOutCubic((elapsed - ZOOM_START_MS) / ZOOM_DURATION_MS)
+            : 0
 
-      // Render 3D sculptural scene into offscreen WebGLRenderTarget and read luminance/alpha buffer
+        if (elapsed >= ZOOM_START_MS && !activeConnect.didCommit && activeConnect.role) {
+          activeConnect.didCommit = true
+          onSelectRoleRef.current(activeConnect.role)
+        }
+
+        const { snap } = activeConnect
+
+        // 1. Set poised fingertip extension pose from the snap moment
+        leftAimGroup.rotation.z = lerp(
+          snap.leftRotZ,
+          (-113 * Math.PI) / 180,
+          pReach,
+        )
+        leftRig.wristPivot.rotation.x = lerp(snap.leftWristX, 0.02, pReach)
+        updateArticulatedHandAnimation(
+          leftRig,
+          t,
+          lerp(snap.hoverL, 1, pReach),
+          reduced,
+          pReach,
+        )
+
+        rightAimGroup.rotation.z = lerp(
+          snap.rightRotZ,
+          (71 * Math.PI) / 180,
+          pReach,
+        )
+        rightRig.wristPivot.rotation.x = lerp(snap.rightWristX, 0.02, pReach)
+        updateArticulatedHandAnimation(
+          rightRig,
+          t,
+          lerp(snap.hoverR, 1, pReach),
+          reduced,
+          pReach,
+        )
+
+        // 2. Solve exact world translation so extended index tips meet cleanly tip-to-tip
+        leftAimGroup.position.set(snap.leftX, snap.leftY, 0)
+        rightAimGroup.position.set(snap.rightX, snap.rightY, 0)
+        scene.updateMatrixWorld(true)
+
+        leftRig.fingers.index.tipMarker.getWorldPosition(tmpLeftTip)
+        rightRig.fingers.index.tipMarker.getWorldPosition(tmpRightTip)
+
+        const leftDxToTouch = leftContactTarget.x - tmpLeftTip.x
+        const leftDyToTouch = leftContactTarget.y - tmpLeftTip.y
+        const leftDzToTouch = leftContactTarget.z - tmpLeftTip.z
+
+        const rightDxToTouch = rightContactTarget.x - tmpRightTip.x
+        const rightDyToTouch = rightContactTarget.y - tmpRightTip.y
+        const rightDzToTouch = rightContactTarget.z - tmpRightTip.z
+
+        leftAimGroup.position.set(
+          snap.leftX + leftDxToTouch * pReach,
+          snap.leftY + leftDyToTouch * pReach,
+          leftDzToTouch * pReach,
+        )
+        rightAimGroup.position.set(
+          snap.rightX + rightDxToTouch * pReach,
+          snap.rightY + rightDyToTouch * pReach,
+          rightDzToTouch * pReach,
+        )
+        scene.updateMatrixWorld(true)
+
+        // 3. Dolly Three.js camera forward toward the contact point during 750ms - 1150ms
+        const camZ = baseCamZ * (1 - 0.44 * pZoom)
+        camera.position.set(0, 0.04 * pZoom, camZ)
+        camera.lookAt(0, 0.04 * pZoom, 0)
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld(true)
+
+        contactProjected.copy(contactPoint).project(camera)
+        contactCssX = (contactProjected.x * 0.5 + 0.5) * cssW
+        contactCssY = (-contactProjected.y * 0.5 + 0.5) * cssH
+      } else {
+        // Default autonomous reaching float & finger motion
+        const leftDriftX = Math.sin(t * 0.85) * 0.08 + leftHoverVal * 0.17
+        const leftDriftY =
+          Math.sin(t * 0.72 + 0.4) * 0.045 - leftHoverVal * 0.045
+        const leftRotZ =
+          (-115 * Math.PI) / 180 + (reduced ? 0 : Math.sin(t * 0.64) * 0.025)
+        const leftWristX = reduced ? 0 : Math.sin(t * 0.9) * 0.035
+
+        leftAimGroup.position.set(-1.9 + leftDriftX, 0.58 + leftDriftY, 0)
+        leftAimGroup.rotation.z = leftRotZ
+        leftRig.wristPivot.rotation.x = leftWristX
+        updateArticulatedHandAnimation(leftRig, t, leftHoverVal, reduced, 0)
+
+        const rightDriftX =
+          -Math.sin(t * 0.85 + 1.35) * 0.08 - rightHoverVal * 0.17
+        const rightDriftY =
+          Math.sin(t * 0.72 + 1.95) * 0.045 + rightHoverVal * 0.04
+        const rightRotZ =
+          (72 * Math.PI) / 180 +
+          (reduced ? 0 : Math.sin(t * 0.64 + 1.1) * 0.025)
+        const rightWristX = reduced ? 0 : Math.sin(t * 0.9 + 1.1) * 0.035
+
+        rightAimGroup.position.set(1.92 + rightDriftX, -0.44 + rightDriftY, 0)
+        rightAimGroup.rotation.z = rightRotZ
+        rightRig.wristPivot.rotation.x = rightWristX
+        updateArticulatedHandAnimation(rightRig, t, rightHoverVal, reduced, 0)
+
+        liveIdlePoseRef.current = {
+          leftX: -1.9 + leftDriftX,
+          leftY: 0.58 + leftDriftY,
+          leftRotZ,
+          leftWristX,
+          rightX: 1.92 + rightDriftX,
+          rightY: -0.44 + rightDriftY,
+          rightRotZ,
+          rightWristX,
+          hoverL: leftHoverVal,
+          hoverR: rightHoverVal,
+        }
+
+        camera.position.set(0, 0, baseCamZ)
+        camera.lookAt(0, 0, 0)
+        camera.updateProjectionMatrix()
+      }
+
+      // Render 3D sculptural scene into offscreen WebGLRenderTarget and sample halftone grid
       renderer.setRenderTarget(renderTarget)
       renderer.clear()
       renderer.render(scene, camera)
@@ -277,7 +479,6 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         pixelBuffer,
       )
 
-      // Rasterize 4px halftone dot-matrix + Sobel micro-dot contour onto crisp DPR 2D canvas
       ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx2d.clearRect(0, 0, cssW, cssH)
 
@@ -286,9 +487,27 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
       const edgeZone = cssW * 0.165
       const minXFade = cssW * 0.025
       const maxXFade = cssW * 0.975
-      const leftAlpha = currentHover === 'club' ? 0.6 : 0.93 + leftHoverVal * 0.07
-      const rightAlpha = currentHover === 'brand' ? 0.6 : 0.93 + rightHoverVal * 0.07
+
+      const isContactActive = activeConnect.active
+      const leftAlpha = isContactActive
+        ? 0.96
+        : currentHover === 'club'
+          ? 0.6
+          : 0.93 + leftHoverVal * 0.07
+      const rightAlpha = isContactActive
+        ? 0.96
+        : currentHover === 'brand'
+          ? 0.6
+          : 0.93 + rightHoverVal * 0.07
       const splitX = cssW * 0.5
+
+      const maxRippleR = Math.max(240, cssW * 0.44)
+      const waveR1 = rippleProgress * maxRippleR
+      const waveR2 = Math.max(0, (rippleProgress - 0.14) * maxRippleR)
+      const rippleEnv =
+        rippleProgress > 0 && rippleProgress < 1
+          ? Math.min(1, rippleProgress * 6.5) * (1 - rippleProgress * 0.72)
+          : 0
 
       const drawSideHalftoneAndContour = (
         side: 'left' | 'right',
@@ -301,7 +520,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         const startX = side === 'left' ? gridStep * 0.5 : splitX
         const endX = side === 'left' ? splitX : cssW - 1
 
-        // 1. Halftone shading dots on 4px staggered matrix (dark shadows = large dots up to 2.1px)
+        // 1. Halftone shading dots on 4px staggered matrix (dark shadows = larger dots, highlights = white)
         let rowIndex = 0
         for (let cssY = gridStep * 0.5; cssY < cssH - 1; cssY += rowStep) {
           const sy = Math.round((cssY / cssH) * (sampleH - 1))
@@ -320,7 +539,6 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
               sx,
               sy,
             )
-            if (alpha < 0.08 || effLum >= 0.91) continue
 
             const fadeLeft = smoothstep(minXFade, edgeZone, cssX)
             const fadeRight = smoothstep(maxXFade, cssW - edgeZone, cssX)
@@ -329,15 +547,39 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
             const edgeFade = fadeLeft * fadeRight * fadeVert
             if (edgeFade <= 0.03) continue
 
+            // Optional concentric tactile contact ink pulse passing across dots
+            let rippleBoost = 0
+            if (rippleEnv > 0.01) {
+              const dist = Math.hypot(cssX - contactCssX, cssY - contactCssY)
+              const ring1 = Math.exp(-Math.pow((dist - waveR1) / 26, 2))
+              const ring2 =
+                waveR2 > 4 ? Math.exp(-Math.pow((dist - waveR2) / 18, 2)) * 0.65 : 0
+              rippleBoost = Math.max(ring1, ring2) * rippleEnv
+            }
+
+            if (alpha < 0.08 || effLum >= 0.91) {
+              // On open canvas paper/lit area, emit crisp concentric ripple micro-dots during tactile contact pulse
+              if (rippleBoost > 0.08) {
+                const rippleRadius =
+                  clamp(0.32 + rippleBoost * 1.18, 0.3, 1.55) * edgeFade
+                if (rippleRadius >= 0.3) {
+                  ctx2d.moveTo(cssX + rippleRadius, cssY)
+                  ctx2d.arc(cssX, cssY, rippleRadius, 0, Math.PI * 2)
+                }
+              }
+              continue
+            }
+
             const darkness = clamp((0.91 - effLum) / 0.91, 0, 1)
             const shimmer = reduced
               ? 1
               : 0.94 + 0.08 * Math.sin(t * 2.1 - (cssX * 0.02 + cssY * 0.015))
             const radius =
-              (MIN_DOT_RADIUS +
+              ((MIN_DOT_RADIUS +
                 Math.pow(darkness, 0.84) * (MAX_DOT_RADIUS - MIN_DOT_RADIUS)) *
-              (1 + hoverFactor * 0.08) *
-              shimmer *
+                (1 + hoverFactor * 0.08) *
+                shimmer +
+                rippleBoost * 0.45) *
               edgeFade
 
             if (radius >= 0.28) {
@@ -349,7 +591,8 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         }
 
         // 2. Fine stippled Sobel edge contour micro-dots around sunlit fingers, knuckles, and nails
-        const contourStartX = side === 'left' ? 2 : Math.ceil(splitX / CONTOUR_STEP) * CONTOUR_STEP
+        const contourStartX =
+          side === 'left' ? 2 : Math.ceil(splitX / CONTOUR_STEP) * CONTOUR_STEP
         for (let cssY = 2; cssY < cssH - 2; cssY += CONTOUR_STEP) {
           const sy = Math.round((cssY / cssH) * (sampleH - 1))
           for (let cssX = contourStartX; cssX < endX; cssX += CONTOUR_STEP) {
@@ -376,8 +619,8 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         ctx2d.fill()
       }
 
-      drawSideHalftoneAndContour('left', leftAlpha, leftHoverVal)
-      drawSideHalftoneAndContour('right', rightAlpha, rightHoverVal)
+      drawSideHalftoneAndContour('left', leftAlpha, isContactActive ? 1 : leftHoverVal)
+      drawSideHalftoneAndContour('right', rightAlpha, isContactActive ? 1 : rightHoverVal)
 
       if (!reduced) {
         animId = window.requestAnimationFrame(renderFrame)
@@ -394,6 +637,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     window.addEventListener('resize', onResize)
 
     return () => {
+      disposed = true
       window.cancelAnimationFrame(animId)
       window.removeEventListener('resize', onResize)
       renderTarget?.dispose()
@@ -407,28 +651,43 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     }
   }, [reduced])
 
-  const isBrandHovered = hoveredRole === 'brand'
-  const isClubHovered = hoveredRole === 'club'
+  const isConnecting = connectingRole !== null
+  const isBrandHovered = !isConnecting && hoveredRole === 'brand'
+  const isClubHovered = !isConnecting && hoveredRole === 'club'
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-[#FAF9F6] text-[#111111]">
       {/* Minimal Editorial Top Header */}
-      <header className="px-5 py-5 sm:px-8 sm:py-6">
+      <motion.header
+        animate={{ opacity: isConnecting ? 0 : 1 }}
+        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+        className={cn(
+          'px-5 py-5 sm:px-8 sm:py-6',
+          isConnecting && 'pointer-events-none',
+        )}
+      >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <Logo variant="light" size="sm" />
           <span className="cf-mono-label whitespace-nowrap text-[10px] tracking-[0.14em] text-[#4A4E62] sm:text-[11px] sm:tracking-[0.18em]">
             Where Brands Meet Campus.
           </span>
         </div>
-      </header>
+      </motion.header>
 
       {/* Main Editorial Centerpiece */}
       <main className="flex flex-1 flex-col justify-center py-3 sm:py-6">
         <motion.div
           initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto max-w-4xl px-5 text-center sm:px-8"
+          animate={
+            isConnecting
+              ? { opacity: 0, y: reduced ? 0 : -10 }
+              : { opacity: 1, y: 0 }
+          }
+          transition={{ duration: isConnecting ? 0.42 : 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className={cn(
+            'mx-auto max-w-4xl px-5 text-center sm:px-8',
+            isConnecting && 'pointer-events-none',
+          )}
         >
           <p className="cf-mono-label text-[11px] text-[#4A4E62]">
             CAMPUS PARTNERSHIP NETWORK
@@ -462,45 +721,76 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
             />
 
             {/* Direct interactive hit zones over Left (Brands) & Right (Clubs) hands */}
-            <div className="absolute inset-0 grid grid-cols-2">
+            <div
+              className={cn(
+                'absolute inset-0 grid grid-cols-2',
+                isConnecting && 'pointer-events-none',
+              )}
+            >
               <button
                 type="button"
-                onClick={() => onSelectRole('brand')}
-                onMouseEnter={() => setHoveredRole('brand')}
+                disabled={isConnecting}
+                onClick={() => triggerConnect('brand')}
+                onMouseEnter={() => {
+                  if (!isConnecting) setHoveredRole('brand')
+                }}
                 onMouseLeave={() => setHoveredRole(null)}
-                onFocus={() => setHoveredRole('brand')}
+                onFocus={() => {
+                  if (!isConnecting) setHoveredRole('brand')
+                }}
                 onBlur={() => setHoveredRole(null)}
                 aria-label="Explore as Brands"
-                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#7565F5] focus-visible:outline-offset-[-4px]"
+                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#7565F5] focus-visible:outline-offset-[-4px] disabled:cursor-default"
               />
               <button
                 type="button"
-                onClick={() => onSelectRole('club')}
-                onMouseEnter={() => setHoveredRole('club')}
+                disabled={isConnecting}
+                onClick={() => triggerConnect('club')}
+                onMouseEnter={() => {
+                  if (!isConnecting) setHoveredRole('club')
+                }}
                 onMouseLeave={() => setHoveredRole(null)}
-                onFocus={() => setHoveredRole('club')}
+                onFocus={() => {
+                  if (!isConnecting) setHoveredRole('club')
+                }}
                 onBlur={() => setHoveredRole(null)}
                 aria-label="Explore as Clubs"
-                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#7565F5] focus-visible:outline-offset-[-4px]"
+                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#7565F5] focus-visible:outline-offset-[-4px] disabled:cursor-default"
               />
             </div>
           </div>
 
           {/* Minimal Editorial Pill Controls beneath Left (Brands) & Right (Clubs) Hands */}
-          <div className="mx-auto mt-3 grid max-w-4xl grid-cols-2 gap-4 px-5 sm:mt-4 sm:gap-10 sm:px-8">
+          <motion.div
+            animate={
+              isConnecting
+                ? { opacity: 0, y: reduced ? 0 : 10 }
+                : { opacity: 1, y: 0 }
+            }
+            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            className={cn(
+              'mx-auto mt-3 grid max-w-4xl grid-cols-2 gap-4 px-5 sm:mt-4 sm:gap-10 sm:px-8',
+              isConnecting && 'pointer-events-none',
+            )}
+          >
             <div className="flex justify-center sm:justify-end sm:pr-8">
               <motion.button
                 type="button"
-                onClick={() => onSelectRole('brand')}
-                onMouseEnter={() => setHoveredRole('brand')}
+                disabled={isConnecting}
+                onClick={() => triggerConnect('brand')}
+                onMouseEnter={() => {
+                  if (!isConnecting) setHoveredRole('brand')
+                }}
                 onMouseLeave={() => setHoveredRole(null)}
-                onFocus={() => setHoveredRole('brand')}
+                onFocus={() => {
+                  if (!isConnecting) setHoveredRole('brand')
+                }}
                 onBlur={() => setHoveredRole(null)}
-                whileHover={reduced ? undefined : { y: -2 }}
-                whileTap={reduced ? undefined : { scale: 0.98 }}
+                whileHover={reduced || isConnecting ? undefined : { y: -2 }}
+                whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
-                  'group inline-flex min-h-[44px] items-center gap-2.5 rounded-full border px-6 py-2.5 text-sm font-medium transition-all duration-200 cursor-pointer sm:px-7 sm:text-[15px]',
+                  'group inline-flex min-h-[44px] items-center gap-2.5 rounded-full border px-6 py-2.5 text-sm font-medium transition-all duration-200 cursor-pointer sm:px-7 sm:text-[15px] disabled:cursor-default',
                   isBrandHovered
                     ? 'border-[#111111] bg-[#111111] text-[#FAF9F6] shadow-[0_8px_24px_rgba(17,17,17,0.16)]'
                     : 'border-[rgba(17,17,17,0.22)] bg-[#FAF9F6] text-[#111111] hover:border-[#111111]',
@@ -524,16 +814,21 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
             <div className="flex justify-center sm:justify-start sm:pl-8">
               <motion.button
                 type="button"
-                onClick={() => onSelectRole('club')}
-                onMouseEnter={() => setHoveredRole('club')}
+                disabled={isConnecting}
+                onClick={() => triggerConnect('club')}
+                onMouseEnter={() => {
+                  if (!isConnecting) setHoveredRole('club')
+                }}
                 onMouseLeave={() => setHoveredRole(null)}
-                onFocus={() => setHoveredRole('club')}
+                onFocus={() => {
+                  if (!isConnecting) setHoveredRole('club')
+                }}
                 onBlur={() => setHoveredRole(null)}
-                whileHover={reduced ? undefined : { y: -2 }}
-                whileTap={reduced ? undefined : { scale: 0.98 }}
+                whileHover={reduced || isConnecting ? undefined : { y: -2 }}
+                whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
-                  'group inline-flex min-h-[44px] items-center gap-2.5 rounded-full border px-6 py-2.5 text-sm font-medium transition-all duration-200 cursor-pointer sm:px-7 sm:text-[15px]',
+                  'group inline-flex min-h-[44px] items-center gap-2.5 rounded-full border px-6 py-2.5 text-sm font-medium transition-all duration-200 cursor-pointer sm:px-7 sm:text-[15px] disabled:cursor-default',
                   isClubHovered
                     ? 'border-[#111111] bg-[#111111] text-[#FAF9F6] shadow-[0_8px_24px_rgba(17,17,17,0.16)]'
                     : 'border-[rgba(17,17,17,0.22)] bg-[#FAF9F6] text-[#111111] hover:border-[#111111]',
@@ -553,19 +848,26 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                 />
               </motion.button>
             </div>
-          </div>
+          </motion.div>
         </section>
       </main>
 
       {/* Quiet Editorial Footer */}
-      <footer className="border-t border-[rgba(17,17,17,0.08)] px-5 py-4 sm:px-8">
+      <motion.footer
+        animate={{ opacity: isConnecting ? 0 : 1 }}
+        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+        className={cn(
+          'border-t border-[rgba(17,17,17,0.08)] px-5 py-4 sm:px-8',
+          isConnecting && 'pointer-events-none',
+        )}
+      >
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#4A4E62] sm:flex-row">
           <p>Select Brands or Clubs to open the interactive showcase.</p>
           <p className="cf-mono-label text-[10px] text-[#4A4E62]">
             Where Brands Meet Campus
           </p>
         </div>
-      </footer>
+      </motion.footer>
     </div>
   )
 }

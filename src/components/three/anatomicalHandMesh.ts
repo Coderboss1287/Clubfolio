@@ -6,6 +6,7 @@ export interface FingerJointChain {
   mcp: THREE.Group
   pip: THREE.Group
   dip: THREE.Group
+  tipMarker: THREE.Object3D
   baseMcpFlex: number
   basePipFlex: number
   baseDipFlex: number
@@ -202,8 +203,8 @@ function createSculptedForearmPalmGeometry(
         const distalTaper = 1 - 0.16 * smoothstep(0.84, 1.0, palmT)
         halfW = (0.255 + 0.185 * widen) * distalTaper
 
-        // Palmar thickness tapers smoothly toward MCP knuckle crown
-        halfD = (0.175 - 0.032 * smoothstep(0.45, 1.0, palmT)) * distalTaper
+        // Palmar thickness stays supportive up to MCP knuckle arch so phalanx sockets blend smoothly
+        halfD = (0.175 - 0.018 * smoothstep(0.55, 1.0, palmT)) * distalTaper
 
         // Oblique human knuckle crown: index side stays higher, pinky side curves gracefully shorter
         const ulnarDrop = -cosT * 0.5 + 0.5 // 0 on radial (thumb), 1 on ulnar (pinky)
@@ -387,10 +388,15 @@ function buildArticulatedFinger(
   distMesh.receiveShadow = true
   dip.add(distMesh)
 
+  const tipMarker = new THREE.Object3D()
+  tipMarker.position.set(0, l3 + r3 * 0.72, 0)
+  dip.add(tipMarker)
+
   return {
     mcp,
     pip,
     dip,
+    tipMarker,
     baseMcpFlex: pose.mcpFlex,
     basePipFlex: pose.pipFlex,
     baseDipFlex: pose.dipFlex,
@@ -577,41 +583,54 @@ export function createArticulatedHandRig(
 }
 
 /**
- * Applies smooth autonomous joint-flexing/extending motion and hover responsiveness.
+ * Applies smooth autonomous joint-flexing/extending motion, hover responsiveness,
+ * and optional poised index extension (connectReach in [0..1]) during contact choreography.
  */
 export function updateArticulatedHandAnimation(
   rig: ArticulatedHandRig,
   timeSec: number,
   hoverAmount: number,
   reducedMotion: boolean,
+  connectReach = 0,
 ): void {
   const { index, middle, ring, pinky } = rig.fingers
   const chains = [index, middle, ring, pinky]
 
   // Gentle hover extension so fingers reach a fraction closer on focus/hover
   const hoverRelax = hoverAmount * 0.1
+  const idleAmp = reducedMotion ? 0 : 1 - connectReach
 
   for (let i = 0; i < chains.length; i++) {
     const f = chains[i]
-    const waveA = reducedMotion
-      ? 0
-      : Math.sin(timeSec * 1.15 + f.phaseOffset) * 0.065
-    const waveB = reducedMotion
-      ? 0
-      : Math.sin(timeSec * 1.15 + f.phaseOffset - 0.5) * 0.085
-    const waveC = reducedMotion
-      ? 0
-      : Math.sin(timeSec * 1.15 + f.phaseOffset - 0.9) * 0.055
+    const waveA = Math.sin(timeSec * 1.15 + f.phaseOffset) * 0.065 * idleAmp
+    const waveB =
+      Math.sin(timeSec * 1.15 + f.phaseOffset - 0.5) * 0.085 * idleAmp
+    const waveC =
+      Math.sin(timeSec * 1.15 + f.phaseOffset - 0.9) * 0.055 * idleAmp
 
-    f.mcp.rotation.x = -(Math.max(0.04, f.baseMcpFlex + waveA - hoverRelax * 0.6))
-    f.pip.rotation.x = -(Math.max(0.05, f.basePipFlex + waveB - hoverRelax))
-    f.dip.rotation.x = -(Math.max(0.03, f.baseDipFlex + waveC - hoverRelax * 0.5))
+    let mcpTarget = Math.max(0.04, f.baseMcpFlex + waveA - hoverRelax * 0.6)
+    let pipTarget = Math.max(0.05, f.basePipFlex + waveB - hoverRelax)
+    let dipTarget = Math.max(0.03, f.baseDipFlex + waveC - hoverRelax * 0.5)
+
+    // Poised extended reaching curve on index finger during contact sequence;
+    // middle/ring/pinky soften slightly inward so the two index tips meet in clean solitude
+    if (i === 0 && connectReach > 0) {
+      mcpTarget = mcpTarget + (0.025 - mcpTarget) * connectReach
+      pipTarget = pipTarget + (0.035 - pipTarget) * connectReach
+      dipTarget = dipTarget + (0.02 - dipTarget) * connectReach
+    } else if (i > 0 && connectReach > 0) {
+      const graceCurl = i === 1 ? 0.14 : i === 2 ? 0.1 : 0.08
+      mcpTarget += graceCurl * connectReach
+      pipTarget += graceCurl * 1.15 * connectReach
+    }
+
+    f.mcp.rotation.x = -mcpTarget
+    f.pip.rotation.x = -pipTarget
+    f.dip.rotation.x = -dipTarget
   }
 
-  // Subtle autonomous thumb breathing motion
-  const tWave = reducedMotion
-    ? 0
-    : Math.sin(timeSec * 1.0 + rig.thumb.phaseOffset)
+  // Subtle autonomous thumb breathing motion (stabilizing as fingers make contact)
+  const tWave = Math.sin(timeSec * 1.0 + rig.thumb.phaseOffset) * idleAmp
   rig.thumb.cmc.rotation.x = -(rig.thumb.baseCmcFlex + tWave * 0.035)
   rig.thumb.mcp.rotation.x = -(rig.thumb.baseMcpFlex + tWave * 0.048)
   rig.thumb.ip.rotation.x = -(rig.thumb.baseIpFlex + tWave * 0.055)
