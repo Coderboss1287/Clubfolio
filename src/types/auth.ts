@@ -21,8 +21,8 @@ export interface ClubSession {
   name: string
   email: string
   studentName: string
-  collegeId: string
-  collegeName: string
+  collegeId?: string
+  collegeName?: string
   college?: {
     id?: string
     name?: string

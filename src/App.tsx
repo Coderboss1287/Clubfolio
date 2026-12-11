@@ -151,7 +151,7 @@ function LandingShowcaseGate() {
     setSearchParams({})
   }
 
-  if (requestedRole === 'club' && clubSession?.collegeId) {
+  if (requestedRole === 'club' && clubSession) {
     return <ClubPortfolioPortal />
   }
 

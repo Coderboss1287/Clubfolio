@@ -29,30 +29,6 @@ export interface Env {
   OAUTH_STATE_SECRET?: string
 }
 
-const WORKER_PERSONAL_DOMAINS = new Set<string>([
-  'gmail.com',
-  'googlemail.com',
-  'yahoo.com',
-  'yahoo.co.in',
-  'yahoo.in',
-  'outlook.com',
-  'hotmail.com',
-  'live.com',
-  'msn.com',
-  'icloud.com',
-  'me.com',
-  'mac.com',
-  'aol.com',
-  'proton.me',
-  'protonmail.com',
-  'rediffmail.com',
-  'zoho.com',
-  'zohomail.in',
-  'gmx.com',
-  'yandex.com',
-  'mail.com',
-])
-
 interface PortfolioRow {
   id: string
   college_slug: string
@@ -750,15 +726,6 @@ export default {
     if (url.pathname === '/api/auth/oauth/google/callback') {
       return handleGoogleOAuthCallback(request, env)
     }
-    if (url.pathname === '/api/auth/complete-club-profile') {
-      return handleCompleteClubProfile(request, env)
-    }
-    if (url.pathname === '/api/auth/complete-brand-profile') {
-      return handleCompleteBrandProfile(request, env)
-    }
-    if (url.pathname === '/api/auth/verify-domain') {
-      return handleVerifyDomain(request)
-    }
     if (
       url.pathname === '/api/portfolios/verify-passcode' ||
       url.pathname === '/api/portfolios/verify'
@@ -1026,27 +993,13 @@ function redirectAfterOAuth(
   user: AuthUserRecord,
   campus?: string,
 ): Response {
-  const params: Record<string, string | undefined | null> = {
+  return buildLoginRedirect(origin, role, {
     oauth: '1',
     provider,
     email: user.email,
     name: user.name,
     campus,
-  }
-
-  if (role === 'club' && user.college_id) {
-    params.collegeId = user.college_id
-    params.collegeName = user.college_name ?? ''
-  }
-
-  if (role === 'brand' && user.company_name) {
-    params.companyName = user.company_name
-    params.roleTitle = user.role_title ?? ''
-    params.brandLink = user.brand_link ?? ''
-    params.accountType = user.account_type ?? 'corporate'
-  }
-
-  return buildLoginRedirect(origin, role, params)
+  })
 }
 
 async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Response> {
@@ -1155,246 +1108,4 @@ async function handleGoogleOAuthCallback(request: Request, env: Env): Promise<Re
       campus,
     })
   }
-}
-
-async function handleCompleteClubProfile(request: Request, env: Env): Promise<Response> {
-  if (request.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405)
-  }
-  const body = (await request.json()) as {
-    email?: string
-    name?: string
-    collegeId?: string
-    collegeName?: string
-    provider?: string
-  }
-
-  const email = (body?.email ?? '').trim().toLowerCase()
-  const name = (body?.name ?? '').trim() || 'Club Lead'
-  const collegeId = (body?.collegeId ?? '').trim()
-  const collegeName = (body?.collegeName ?? '').trim()
-  const provider = (body?.provider ?? 'google').trim()
-
-  if (!email || !collegeId || !collegeName) {
-    return jsonResponse(
-      { ok: false, error: 'Email and college selection are required.' },
-      400,
-    )
-  }
-
-  const createdAt = Date.now()
-  let persisted = false
-
-  if (env.DB) {
-    await ensureAuthTables(env.DB)
-    await env.DB.prepare(
-      `INSERT INTO auth_users (
-         email, name, role, provider, college_id, college_name, created_at
-       )
-       VALUES (?, ?, 'club', ?, ?, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET
-         name = excluded.name,
-         role = 'club',
-         provider = excluded.provider,
-         college_id = excluded.college_id,
-         college_name = excluded.college_name`,
-    )
-      .bind(email, name, provider, collegeId, collegeName, createdAt)
-      .run()
-    persisted = true
-  } else if (env.PORTFOLIOS_KV) {
-    const users =
-      ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
-      []
-    const existing = users.find((u) => u.email === email)
-    const nextRecord: AuthUserRecord = {
-      email,
-      name,
-      role: 'club',
-      provider,
-      college_id: collegeId,
-      college_name: collegeName,
-      company_name: existing?.company_name ?? null,
-      role_title: existing?.role_title ?? null,
-      brand_link: existing?.brand_link ?? null,
-      account_type: existing?.account_type ?? null,
-      created_at: existing?.created_at ?? createdAt,
-    }
-    await env.PORTFOLIOS_KV.put(
-      AUTH_USERS_KV_KEY,
-      JSON.stringify([nextRecord, ...users.filter((u) => u.email !== email)]),
-    )
-    persisted = true
-  }
-
-  return jsonResponse({
-    ok: true,
-    persisted,
-    session: {
-      email,
-      name,
-      collegeId,
-      collegeName,
-      role: 'club',
-    },
-  })
-}
-
-async function handleCompleteBrandProfile(request: Request, env: Env): Promise<Response> {
-  if (request.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405)
-  }
-  const body = (await request.json()) as {
-    email?: string
-    name?: string
-    companyName?: string
-    roleTitle?: string
-    brandLink?: string
-    accountType?: string
-    provider?: string
-  }
-
-  const email = (body?.email ?? '').trim().toLowerCase()
-  const name = (body?.name ?? '').trim() || 'Brand Partner'
-  const companyName = (body?.companyName ?? '').trim()
-  const roleTitle = (body?.roleTitle ?? '').trim()
-  const brandLink = (body?.brandLink ?? '').trim()
-  const provider = (body?.provider ?? 'google').trim()
-
-  if (!email || !companyName || !roleTitle) {
-    return jsonResponse(
-      { ok: false, error: 'Company name and role are required.' },
-      400,
-    )
-  }
-
-  const emailDomain = email.split('@')[1] ?? ''
-  const accountType: 'corporate' | 'standard' =
-    body?.accountType === 'standard' || body?.accountType === 'corporate'
-      ? body.accountType
-      : WORKER_PERSONAL_DOMAINS.has(emailDomain)
-        ? 'standard'
-        : 'corporate'
-
-  const createdAt = Date.now()
-  let persisted = false
-
-  if (env.DB) {
-    await ensureAuthTables(env.DB)
-    await env.DB.prepare(
-      `INSERT INTO auth_users (
-         email, name, role, provider, company_name, role_title,
-         brand_link, account_type, created_at
-       )
-       VALUES (?, ?, 'brand', ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET
-         name = excluded.name,
-         role = 'brand',
-         provider = excluded.provider,
-         company_name = excluded.company_name,
-         role_title = excluded.role_title,
-         brand_link = excluded.brand_link,
-         account_type = excluded.account_type`,
-    )
-      .bind(
-        email,
-        name,
-        provider,
-        companyName,
-        roleTitle,
-        brandLink || null,
-        accountType,
-        createdAt,
-      )
-      .run()
-    persisted = true
-  } else if (env.PORTFOLIOS_KV) {
-    const users =
-      ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
-      []
-    const existing = users.find((u) => u.email === email)
-    const nextRecord: AuthUserRecord = {
-      email,
-      name,
-      role: 'brand',
-      provider,
-      college_id: existing?.college_id ?? null,
-      college_name: existing?.college_name ?? null,
-      company_name: companyName,
-      role_title: roleTitle,
-      brand_link: brandLink || null,
-      account_type: accountType,
-      created_at: existing?.created_at ?? createdAt,
-    }
-    await env.PORTFOLIOS_KV.put(
-      AUTH_USERS_KV_KEY,
-      JSON.stringify([nextRecord, ...users.filter((u) => u.email !== email)]),
-    )
-    persisted = true
-  }
-
-  return jsonResponse({
-    ok: true,
-    persisted,
-    session: {
-      email,
-      name,
-      companyName,
-      roleTitle,
-      brandLink: brandLink || undefined,
-      accountType,
-      role: 'brand',
-    },
-  })
-}
-
-async function handleVerifyDomain(request: Request): Promise<Response> {
-  if (request.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405)
-  }
-  const body = (await request.json()) as { domain?: string }
-  const domain = (body?.domain ?? '').trim().toLowerCase()
-
-  if (!domain || !domain.includes('.')) {
-    return jsonResponse({
-      valid: false,
-      hasMx: false,
-      error: 'Enter a valid domain.',
-    })
-  }
-
-  if (WORKER_PERSONAL_DOMAINS.has(domain)) {
-    return jsonResponse({
-      valid: false,
-      hasMx: false,
-      error: 'Personal email providers are not allowed.',
-    })
-  }
-
-  try {
-    const dnsRes = await fetch(
-      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=MX`,
-      { headers: { Accept: 'application/dns-json' } },
-    )
-    if (dnsRes.ok) {
-      const dnsJson = (await dnsRes.json()) as {
-        Status?: number
-        Answer?: Array<{ data?: string }>
-      }
-      const mxRecords =
-        dnsJson.Answer?.map((a) => a.data ?? '').filter(Boolean) ?? []
-      if (dnsJson.Status === 0 && mxRecords.length > 0) {
-        return jsonResponse({ valid: true, hasMx: true, mxRecords })
-      }
-      return jsonResponse({
-        valid: false,
-        hasMx: false,
-        error: `No active mail servers (MX records) found for ${domain}.`,
-      })
-    }
-  } catch {
-    // Graceful network fallback
-  }
-
-  return jsonResponse({ valid: true, hasMx: false })
 }

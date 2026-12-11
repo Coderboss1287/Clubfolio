@@ -5,7 +5,7 @@ import { useAuthSession } from '../hooks/useAuthSession'
 export function ClubPortfolioPortal() {
   const { clubSession } = useAuthSession()
 
-  if (!clubSession || !clubSession.collegeId) {
+  if (!clubSession) {
     return <Navigate to="/club/login" replace />
   }
 

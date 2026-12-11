@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   Check,
   KeyRound,
-  Lock,
   LockOpen,
   LogOut,
   Plus,
@@ -81,20 +80,13 @@ export function ClubPortfolioBuilder() {
   const { showToast } = useToast()
   const { clubSession, signOutClub } = useAuthSession()
 
-  const lockedCollegeId = clubSession?.collegeId ?? ''
-  const resolvedCollegeName =
-    clubSession?.collegeName ||
-    clubSession?.college?.name ||
-    COLLEGES.find((c) => c.id === lockedCollegeId)?.name ||
-    ''
+  const initialCollegeId = clubSession?.collegeId ?? ''
   const initialMode: PortalMode =
     searchParams.get('mode') === 'update' ? 'update' : 'register'
 
   const [mode, setMode] = useState<PortalMode>(initialMode)
   const [portfolios, setPortfolios] = useState<ClubPortfolio[]>(() =>
-    clubfolioService.getCachedPortfolios(
-      lockedCollegeId ? { collegeSlug: lockedCollegeId } : undefined,
-    ),
+    clubfolioService.getCachedPortfolios(),
   )
   const [publishedPreview, setPublishedPreview] =
     useState<ClubPortfolioPrivate | null>(null)
@@ -105,8 +97,8 @@ export function ClubPortfolioBuilder() {
     clubName: string
   } | null>(null)
 
-  // Tab 2 state: Update Existing Club / Head Handover (locked to verified college)
-  const [updateCollegeSlug, setUpdateCollegeSlug] = useState<string>(lockedCollegeId)
+  // Tab 2 state: Update Existing Club / Head Handover
+  const [updateCollegeSlug, setUpdateCollegeSlug] = useState<string>(initialCollegeId)
   const [updateClubId, setUpdateClubId] = useState<string>('')
   const [passcodeInput, setPasscodeInput] = useState('')
   const [passcodeError, setPasscodeError] = useState<string | null>(null)
@@ -126,22 +118,16 @@ export function ClubPortfolioBuilder() {
   })
 
   const refreshPortfolios = useCallback(async () => {
-    if (!lockedCollegeId) return
-    const items = await clubfolioService.listPortfolios({
-      collegeSlug: lockedCollegeId,
-    })
+    const items = await clubfolioService.listPortfolios()
     setPortfolios(items)
-  }, [lockedCollegeId])
+  }, [])
 
   useEffect(() => {
-    if (!lockedCollegeId) return
     let active = true
     const sync = () => {
-      void clubfolioService
-        .listPortfolios({ collegeSlug: lockedCollegeId })
-        .then((items) => {
-          if (active) setPortfolios(items)
-        })
+      void clubfolioService.listPortfolios().then((items) => {
+        if (active) setPortfolios(items)
+      })
     }
     sync()
     window.addEventListener('clubfolio:portfolios-updated', sync)
@@ -149,7 +135,7 @@ export function ClubPortfolioBuilder() {
       active = false
       window.removeEventListener('clubfolio:portfolios-updated', sync)
     }
-  }, [lockedCollegeId])
+  }, [])
 
   // Register form (Tab 1)
   const registerForm = useForm<ClubPortfolioFormValues>({
@@ -157,7 +143,7 @@ export function ClubPortfolioBuilder() {
     mode: 'onBlur',
     defaultValues: {
       ...EMPTY_REGISTER_VALUES,
-      collegeSlug: lockedCollegeId,
+      collegeSlug: initialCollegeId,
       leadName: clubSession?.studentName ?? '',
       contactEmail: clubSession?.studentEmail ?? '',
     },
@@ -169,15 +155,13 @@ export function ClubPortfolioBuilder() {
   })
 
   useEffect(() => {
-    if (!lockedCollegeId) return
-    registerForm.setValue('collegeSlug', lockedCollegeId)
     if (clubSession?.studentName && !registerForm.getValues('leadName')) {
       registerForm.setValue('leadName', clubSession.studentName)
     }
     if (clubSession?.studentEmail && !registerForm.getValues('contactEmail')) {
       registerForm.setValue('contactEmail', clubSession.studentEmail)
     }
-  }, [lockedCollegeId, clubSession, registerForm])
+  }, [clubSession, registerForm])
 
   const updateForm = useForm<ClubPortfolioUpdateFormValues>({
     resolver: zodResolver(clubPortfolioUpdateSchema),
@@ -193,14 +177,12 @@ export function ClubPortfolioBuilder() {
   const getCollegeName = (slug: string) =>
     COLLEGES.find((c) => c.id === slug)?.name ?? slug
 
-  const activeUpdateCollegeSlug = lockedCollegeId || updateCollegeSlug
-
   const registeredClubsForCollege = useMemo(
     () =>
-      activeUpdateCollegeSlug
-        ? portfolios.filter((p) => p.collegeSlug === activeUpdateCollegeSlug)
+      updateCollegeSlug
+        ? portfolios.filter((p) => p.collegeSlug === updateCollegeSlug)
         : [],
-    [portfolios, activeUpdateCollegeSlug],
+    [portfolios, updateCollegeSlug],
   )
 
   const selectedUpdateClub = useMemo(
@@ -376,13 +358,13 @@ export function ClubPortfolioBuilder() {
   const inputClass =
     'w-full min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#000000] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-2'
 
-  if (!clubSession || !lockedCollegeId) {
+  if (!clubSession) {
     return <Navigate to="/club/login" replace />
   }
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-      {/* Standalone Pure White Top Header with Blinking ClubfolioLogo, Locked Campus Badge, Sign Out & Back Button */}
+      {/* Standalone Pure White Top Header with Blinking ClubfolioLogo, Verified Google Account, Sign Out & Back Button */}
       <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <Link
@@ -395,9 +377,10 @@ export function ClubPortfolioBuilder() {
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#0047FF]">
-              <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span className="max-w-[200px] truncate sm:max-w-none">
-                {resolvedCollegeName}
+              <span className="max-w-[220px] truncate sm:max-w-none">
+                {clubSession.name || clubSession.studentName}
+                {(clubSession.email || clubSession.studentEmail) &&
+                  ` · ${clubSession.email || clubSession.studentEmail}`}
               </span>
             </span>
 
@@ -639,39 +622,28 @@ export function ClubPortfolioBuilder() {
                 <div>
                   <label
                     htmlFor="reg-collegeSlug"
-                    className="mb-1.5 flex items-center gap-2 text-sm font-medium text-[#000000]"
+                    className="mb-1.5 block text-sm font-medium text-[#000000]"
                   >
-                    <span>
-                      Verified College <span className="text-[#DC2626]">*</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF2FF] px-2 py-0.5 font-sf-rounded text-[10px] font-bold text-[#0047FF]">
-                      <Lock className="h-3 w-3" aria-hidden="true" />
-                      <span>Locked to your campus</span>
-                    </span>
+                    Select Your College <span className="text-[#DC2626]">*</span>
                   </label>
                   <select
                     id="reg-collegeSlug"
-                    disabled
-                    value={lockedCollegeId}
-                    className={`${inputClass} cursor-not-allowed bg-[#F1F5F9] font-medium`}
+                    {...registerForm.register('collegeSlug')}
+                    className={inputClass}
                   >
+                    <option value="">Select your college campus</option>
                     {COLLEGE_CITIES.map((city) => (
                       <optgroup key={city} label={city}>
                         {COLLEGES.filter((c) => c.city === city).map(
                           (college) => (
                             <option key={college.id} value={college.id}>
-                              {college.name} ({college.location})
+                              {college.name}
                             </option>
                           ),
                         )}
                       </optgroup>
                     ))}
                   </select>
-                  <input
-                    type="hidden"
-                    value={lockedCollegeId}
-                    {...registerForm.register('collegeSlug')}
-                  />
                   {registerForm.formState.errors.collegeSlug && (
                     <p className="mt-1 text-xs font-medium text-[#DC2626]">
                       {registerForm.formState.errors.collegeSlug.message}
@@ -1150,34 +1122,30 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="upd-collegeSlug"
-                  className="mb-1.5 flex items-center gap-2 text-sm font-medium text-[#000000]"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
                 >
-                  <span>
-                    Verified College <span className="text-[#DC2626]">*</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF2FF] px-2 py-0.5 font-sf-rounded text-[10px] font-bold text-[#0047FF]">
-                    <Lock className="h-3 w-3" aria-hidden="true" />
-                    <span>Locked</span>
-                  </span>
+                  Select Your College <span className="text-[#DC2626]">*</span>
                 </label>
                 <select
                   id="upd-collegeSlug"
-                  disabled
-                  value={lockedCollegeId}
+                  value={updateCollegeSlug}
                   onChange={(e) => {
                     setUpdateCollegeSlug(e.target.value)
                     setUpdateClubId('')
                     setPasscodeInput('')
                     setPasscodeError(null)
                     setVerifiedState(null)
+                    setUnlockedPortfolio(null)
+                    setPublishedPreview(null)
                   }}
-                  className={`${inputClass} cursor-not-allowed bg-[#F1F5F9] font-medium`}
+                  className={inputClass}
                 >
+                  <option value="">Select your college campus</option>
                   {COLLEGE_CITIES.map((city) => (
                     <optgroup key={city} label={city}>
                       {COLLEGES.filter((c) => c.city === city).map((college) => (
                         <option key={college.id} value={college.id}>
-                          {college.name} ({college.location})
+                          {college.name}
                         </option>
                       ))}
                     </optgroup>

@@ -56,29 +56,26 @@ function normalizeClubSession(raw: RawSessionShape | null): ClubSession | null {
   if (!raw || typeof raw !== 'object') return null
   if (raw.kind && raw.kind !== 'club' && raw.role !== 'club') return null
 
-  const collegeId = (raw.collegeId ?? raw.college?.id ?? '').trim()
+  const email = (raw.email ?? raw.studentEmail ?? '').trim().toLowerCase()
+  const name = (raw.name ?? raw.studentName ?? '').trim() || email.split('@')[0] || ''
+  if (!email && !name) return null
+
+  const collegeId = (raw.collegeId ?? raw.college?.id ?? '').trim() || undefined
   const matchedCollege = collegeId
     ? COLLEGES.find((c) => c.id === collegeId)
     : undefined
-  const collegeName = (
-    raw.collegeName ??
-    raw.college?.name ??
-    matchedCollege?.name ??
-    ''
-  ).trim()
-  const email = (raw.email ?? raw.studentEmail ?? '').trim().toLowerCase()
-  const name = (raw.name ?? raw.studentName ?? '').trim() || 'Club Lead'
-
-  if (!collegeId || (!email && !name)) return null
+  const collegeName =
+    (raw.collegeName ?? raw.college?.name ?? matchedCollege?.name ?? '').trim() ||
+    undefined
 
   return {
     kind: 'club',
     role: 'club',
-    name,
+    name: name || 'Club Lead',
     email,
-    studentName: name,
+    studentName: name || 'Club Lead',
     collegeId,
-    collegeName: collegeName || collegeId,
+    collegeName,
     studentEmail: email,
     verified: true,
     loggedInAt: raw.loggedInAt || new Date().toISOString(),

@@ -207,24 +207,26 @@ function SponsorConnectModal({
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#475569]">
-                  Your Name
+                  Your Name <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="text"
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
+                  placeholder=""
                   className={inputClass}
                   required
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#475569]">
-                  Company Name
+                  Brand / Company Name <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder=""
                   className={inputClass}
                   required
                 />

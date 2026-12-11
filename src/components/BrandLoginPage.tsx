@@ -1,5 +1,5 @@
-import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { AlertCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
@@ -8,8 +8,6 @@ import {
   inferCompanyName,
   isPersonalEmailDomain,
 } from '../lib/authValidation'
-import { normalizeUrl } from '../lib/validation'
-import { authService } from '../services/authService'
 import type { BrandAccountType } from '../types/auth'
 import { AuthPageShell } from './auth/AuthPageShell'
 
@@ -47,30 +45,12 @@ export function BrandLoginPage() {
     : '/?role=brand'
 
   const oauthFlag = searchParams.get('oauth') === '1'
-  const oauthProvider = searchParams.get('provider') || 'google'
   const oauthEmail = (searchParams.get('email') ?? '').trim().toLowerCase()
   const oauthName = (searchParams.get('name') ?? '').trim()
-  const oauthCompanyName = (searchParams.get('companyName') ?? '').trim()
-  const oauthRoleTitle = (searchParams.get('roleTitle') ?? '').trim()
-  const oauthBrandLink = (searchParams.get('brandLink') ?? '').trim()
-  const oauthAccountType = searchParams.get('accountType')
   const oauthError = searchParams.get('error')
 
-  const emailDomain = extractEmailDomain(oauthEmail)
-  const isStandardProvider = emailDomain ? isPersonalEmailDomain(emailDomain) : true
-  const inferredCorporateCompany =
-    oauthEmail && !isStandardProvider ? inferCompanyName(emailDomain) : ''
-
-  const [companyNameInput, setCompanyNameInput] = useState<string | null>(null)
-  const [roleTitle, setRoleTitle] = useState('')
-  const [brandLink, setBrandLink] = useState('')
-  const [formError, setFormError] = useState<string | null>(null)
   const [dismissedOauthError, setDismissedOauthError] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-
-  const companyName =
-    companyNameInput ?? (oauthCompanyName || inferredCorporateCompany)
-  const displayedError = formError ?? (!dismissedOauthError ? oauthError : null)
+  const displayedError = !dismissedOauthError ? oauthError : null
 
   useDocumentMeta({
     title: 'Brand Partner Login — Clubfolio',
@@ -79,36 +59,32 @@ export function BrandLoginPage() {
     themeColor: '#FFFFFF',
   })
 
-  // Redirect if authenticated session already exists
   useEffect(() => {
     if (brandSession?.verified) {
       navigate(targetBrandUrl, { replace: true })
     }
   }, [brandSession, navigate, targetBrandUrl])
 
-  // Auto-complete login if returning D1 brand user already has companyName saved
   useEffect(() => {
-    if (!oauthFlag || !oauthEmail || !oauthCompanyName) return
-    const resolvedAccountType: BrandAccountType =
-      oauthAccountType === 'standard' || oauthAccountType === 'corporate'
-        ? oauthAccountType
-        : isStandardProvider
-          ? 'standard'
-          : 'corporate'
-    const resolvedDomain =
-      resolvedAccountType === 'corporate' ? emailDomain : oauthBrandLink
+    if (!oauthFlag || !oauthEmail) return
+    const domain = extractEmailDomain(oauthEmail)
+    const isStandard = !domain || isPersonalEmailDomain(domain)
+    const accountType: BrandAccountType = isStandard ? 'standard' : 'corporate'
+    const resolvedName = oauthName || oauthEmail.split('@')[0] || 'Brand Partner'
+    const resolvedCompanyName = !isStandard
+      ? inferCompanyName(domain)
+      : resolvedName
 
     saveBrandSession({
       kind: 'brand',
       role: 'brand',
-      name: oauthName || oauthEmail.split('@')[0] || 'Brand Partner',
-      designation: oauthRoleTitle || 'Partnerships',
-      roleTitle: oauthRoleTitle || 'Partnerships',
+      name: resolvedName,
+      designation: '',
+      roleTitle: '',
       email: oauthEmail,
-      companyName: oauthCompanyName,
-      companyDomain: resolvedDomain,
-      accountType: resolvedAccountType,
-      brandLink: oauthBrandLink || undefined,
+      companyName: resolvedCompanyName,
+      companyDomain: isStandard ? '' : domain,
+      accountType,
       verified: true,
       loggedInAt: new Date().toISOString(),
     })
@@ -118,25 +94,9 @@ export function BrandLoginPage() {
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
     navigate(targetBrandUrl, { replace: true })
-  }, [
-    oauthFlag,
-    oauthEmail,
-    oauthName,
-    oauthCompanyName,
-    oauthRoleTitle,
-    oauthBrandLink,
-    oauthAccountType,
-    isStandardProvider,
-    emailDomain,
-    targetBrandUrl,
-    saveBrandSession,
-    navigate,
-  ])
-
-  const needsBrandSetup = Boolean(oauthFlag && oauthEmail && !oauthCompanyName)
+  }, [oauthFlag, oauthEmail, oauthName, targetBrandUrl, saveBrandSession, navigate])
 
   const startGoogleOAuth = () => {
-    setFormError(null)
     setDismissedOauthError(true)
     const params = new URLSearchParams({ role: 'brand' })
     if (campusRedirect) {
@@ -145,80 +105,11 @@ export function BrandLoginPage() {
     window.location.assign(`/api/auth/oauth/google?${params.toString()}`)
   }
 
-  const handleCompleteBrandProfile = async (e: FormEvent) => {
-    e.preventDefault()
-    setFormError(null)
-    setDismissedOauthError(true)
-
-    if (companyName.trim().length < 2) {
-      setFormError('Please enter your brand or company name.')
-      return
-    }
-    if (roleTitle.trim().length < 2) {
-      setFormError('Please enter your role or designation.')
-      return
-    }
-
-    const normalizedLink = brandLink.trim() ? normalizeUrl(brandLink) : ''
-    const resolvedName = oauthName || oauthEmail.split('@')[0] || 'Brand Partner'
-    const resolvedAccountType: BrandAccountType = isStandardProvider
-      ? 'standard'
-      : 'corporate'
-
-    setSubmitting(true)
-    const res = await authService.completeBrandProfile({
-      email: oauthEmail,
-      name: resolvedName,
-      companyName: companyName.trim(),
-      roleTitle: roleTitle.trim(),
-      brandLink: normalizedLink,
-      accountType: resolvedAccountType,
-      provider: oauthProvider,
-    })
-    setSubmitting(false)
-
-    if (!res.ok || !res.session) {
-      setFormError(res.error ?? 'Unable to save your brand profile. Please retry.')
-      return
-    }
-
-    saveBrandSession({
-      kind: 'brand',
-      role: 'brand',
-      name: res.session.name,
-      designation: res.session.roleTitle,
-      roleTitle: res.session.roleTitle,
-      email: res.session.email,
-      companyName: res.session.companyName,
-      companyDomain:
-        res.session.accountType === 'corporate'
-          ? emailDomain
-          : normalizedLink,
-      accountType: res.session.accountType,
-      brandLink: res.session.brandLink,
-      verified: true,
-      loggedInAt: new Date().toISOString(),
-    })
-
-    if (typeof window !== 'undefined' && import.meta.env.BASE_URL === '/') {
-      window.history.pushState({}, '', targetBrandUrl)
-      window.dispatchEvent(new PopStateEvent('popstate'))
-    }
-    navigate(targetBrandUrl, { replace: true })
-  }
-
-  const inputClass =
-    'w-full min-h-[44px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#000000] transition-colors hover:border-[#CBD5E1] focus:border-[#0047FF] focus:outline-none focus:ring-2 focus:ring-[#0047FF]/15'
-
   return (
     <AuthPageShell
       badge="Brand & Startup Access"
-      title={needsBrandSetup ? 'Complete Brand Profile' : 'Brand Partner Access'}
-      subtitle={
-        needsBrandSetup
-          ? 'Add your brand and role details so college committees know who is connecting.'
-          : 'Sign in with Google to discover registered college committees.'
-      }
+      title="Brand Partner Access"
+      subtitle="Sign in with Google to discover registered college committees."
     >
       {displayedError && (
         <div
@@ -230,116 +121,14 @@ export function BrandLoginPage() {
         </div>
       )}
 
-      {!needsBrandSetup ? (
-        <div className="space-y-4">
-          <button
-            type="button"
-            onClick={startGoogleOAuth}
-            className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
-          >
-            <GoogleIcon />
-            <span>Continue with Google</span>
-          </button>
-
-          <p className="text-center font-sf-text text-xs leading-relaxed text-[#475569]">
-            Supports corporate teams, solo founders, and early-stage brands.
-          </p>
-        </div>
-      ) : (
-        <form onSubmit={handleCompleteBrandProfile} noValidate className="space-y-4">
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
-            <div className="flex items-center gap-2 font-sf-rounded text-xs font-bold text-[#059669]">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Verified via Google</span>
-            </div>
-            <p className="mt-1.5 font-sf-display text-sm font-bold text-[#000000]">
-              {oauthName || 'Brand Partner'}
-            </p>
-            <p className="font-sf-text text-xs text-[#475569]">{oauthEmail}</p>
-          </div>
-
-          <div>
-            <label
-              htmlFor="brand-company-name"
-              className="mb-1.5 block text-sm font-medium text-[#000000]"
-            >
-              Brand / Company Name <span className="text-[#DC2626]">*</span>
-            </label>
-            <input
-              id="brand-company-name"
-              type="text"
-              value={companyName}
-              onChange={(e) => {
-                setCompanyNameInput(e.target.value)
-                setFormError(null)
-                setDismissedOauthError(true)
-              }}
-              placeholder=""
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="brand-role-title"
-              className="mb-1.5 block text-sm font-medium text-[#000000]"
-            >
-              Role / Designation <span className="text-[#DC2626]">*</span>
-            </label>
-            <input
-              id="brand-role-title"
-              type="text"
-              value={roleTitle}
-              onChange={(e) => {
-                setRoleTitle(e.target.value)
-                setFormError(null)
-              }}
-              placeholder=""
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="brand-social-link"
-              className="mb-1.5 block text-sm font-medium text-[#000000]"
-            >
-              Website / Instagram / LinkedIn URL
-            </label>
-            <input
-              id="brand-social-link"
-              type="url"
-              value={brandLink}
-              onChange={(e) => {
-                setBrandLink(e.target.value)
-                setFormError(null)
-              }}
-              placeholder=""
-              className={inputClass}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="mt-2 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:opacity-60"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Saving Brand Profile...</span>
-              </>
-            ) : (
-              <>
-                <span>Continue to Partner Colleges</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </>
-            )}
-          </button>
-        </form>
-      )}
+      <button
+        type="button"
+        onClick={startGoogleOAuth}
+        className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+      >
+        <GoogleIcon />
+        <span>Continue with Google</span>
+      </button>
     </AuthPageShell>
   )
 }
