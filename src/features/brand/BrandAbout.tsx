@@ -7,7 +7,7 @@ export function BrandAbout() {
     <section
       id="about"
       aria-labelledby="brand-about-heading"
-      className="cf-section border-b border-[#E2E8F0]"
+      className="cf-section border-b border-[rgba(246,244,239,0.1)]"
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-5">
@@ -15,32 +15,42 @@ export function BrandAbout() {
             <SectionHeading
               kicker="05 / About Clubfolio"
               headingId="brand-about-heading"
-              title="Direct club discovery without agency bloat"
+              title={
+                <>
+                  Honest discovery,{' '}
+                  <span className="italic">without middleman bloat</span>
+                </>
+              }
               portal="brand"
             />
-            <div className="mt-6 inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+            <div className="mt-8 inline-flex rounded-[10px] border border-[rgba(246,244,239,0.12)] bg-[#202231] p-4">
               <BriefcaseTag
-                size={52}
-                accentColor="#2563EB"
-                strokeColor="#0F172A"
+                size={60}
+                accentColor="#F2B84B"
+                strokeColor="#F6F4EF"
               />
             </div>
           </Reveal>
         </div>
 
         <div className="lg:col-span-7">
-          <Reveal delay={0.06}>
-            <blockquote className="font-sans text-2xl font-semibold leading-snug tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
-              &ldquo;Campus sponsorships perform best when a brand reaches the
-              exact student chapter hosting its target audience.&rdquo;
+          <Reveal delay={0.08}>
+            <blockquote className="font-serif text-[28px] leading-[1.2] tracking-[-0.015em] text-[#F6F4EF] sm:text-4xl">
+              &ldquo;Campus marketing works best when a brand meets the right
+              student community at the right moment—not through blanket pitch
+              decks.&rdquo;
             </blockquote>
 
-            <div className="cf-prose mt-5 space-y-4 text-[#475569]">
+            {/* PLACEHOLDER: Founding team should edit this statement for brand visitors before launch. */}
+            <div className="cf-prose mt-6 space-y-4 text-[#B5B3AC]">
               <p>
-                Clubfolio structures college club calendars, attendee counts, and
-                sponsorship tiers so marketing teams can evaluate campus fit
-                without sifting through inconsistent pitch decks. We connect
-                corporate teams directly with verified student organisers.
+                [Placeholder founder note — replace with your own words before
+                launch.] Clubfolio is an early-stage partnership network built
+                to make campus outreach legible for brand teams. Rather than
+                promising inflated reach metrics, we focus on matching your
+                objective to the exact student clubs, fests, and workshops
+                where your product makes sense. We are currently onboarding
+                initial clubs and brand partners.
               </p>
             </div>
           </Reveal>

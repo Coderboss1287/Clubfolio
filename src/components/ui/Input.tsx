@@ -24,17 +24,26 @@ function FieldChrome({
   required,
   helperText,
   error,
+  portal = 'club',
   children,
 }: FieldChromeProps) {
+  const isLight = portal === 'club'
+  const labelColor = isLight ? 'text-[#101426]' : 'text-[#F6F4EF]'
+  const helperColor = isLight ? 'text-[#4A4E62]' : 'text-[#B5B3AC]'
+  const errorColor = isLight ? 'text-[#B82A1B]' : 'text-[#FF8E7E]'
+
   return (
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
-        className="text-sm font-medium tracking-[-0.01em] text-[#0F172A]"
+        className={cn('text-sm font-medium tracking-[-0.005em]', labelColor)}
       >
         {label}
         {required && (
-          <span className="ml-1 text-[#DC2626]" aria-hidden="true">
+          <span
+            className={cn('ml-1', isLight ? 'text-[#B82A1B]' : 'text-[#F2B84B]')}
+            aria-hidden="true"
+          >
             *
           </span>
         )}
@@ -43,7 +52,7 @@ function FieldChrome({
       {children}
 
       {helperText && !error && (
-        <p id={`${id}-helper`} className="text-xs leading-relaxed text-[#475569]">
+        <p id={`${id}-helper`} className={cn('text-xs leading-relaxed', helperColor)}>
           {helperText}
         </p>
       )}
@@ -52,7 +61,7 @@ function FieldChrome({
         <p
           id={`${id}-error`}
           role="alert"
-          className="text-xs font-medium leading-relaxed text-[#DC2626]"
+          className={cn('text-xs font-medium leading-relaxed', errorColor)}
         >
           {error}
         </p>
@@ -61,12 +70,26 @@ function FieldChrome({
   )
 }
 
-function getControlClasses(hasError: boolean): string {
+function getControlClasses(portal: PortalTone, hasError: boolean): string {
+  const base =
+    'w-full min-h-[44px] rounded-[8px] border px-3.5 py-2.5 text-[15px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#7565F5] focus-visible:outline-offset-2'
+
+  if (portal === 'club') {
+    return cn(
+      base,
+      'bg-[#F6F4EF] text-[#101426] placeholder:text-[#4A4E62]/65',
+      hasError
+        ? 'border-[#B82A1B]'
+        : 'border-[rgba(16,20,38,0.18)] hover:border-[rgba(16,20,38,0.34)]',
+    )
+  }
+
   return cn(
-    'w-full min-h-[42px] rounded-lg border bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-2',
+    base,
+    'bg-[#101426] text-[#F6F4EF] placeholder:text-[#B5B3AC]/55',
     hasError
-      ? 'border-[#DC2626]'
-      : 'border-[#E2E8F0] hover:border-[#CBD5E1]',
+      ? 'border-[#FF8E7E]'
+      : 'border-[rgba(246,244,239,0.2)] hover:border-[rgba(246,244,239,0.38)]',
   )
 }
 
@@ -107,7 +130,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
           required={required}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
-          className={cn(getControlClasses(Boolean(error)), className)}
+          className={cn(getControlClasses(portal, Boolean(error)), className)}
           {...props}
         />
       </FieldChrome>
@@ -165,7 +188,7 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(
           required={required}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
-          className={cn(getControlClasses(Boolean(error)), className)}
+          className={cn(getControlClasses(portal, Boolean(error)), className)}
           {...props}
         >
           <option value="">{placeholderOption}</option>
@@ -229,7 +252,7 @@ export const TextareaField = forwardRef<HTMLTextAreaElement, TextareaFieldProps>
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
           className={cn(
-            getControlClasses(Boolean(error)),
+            getControlClasses(portal, Boolean(error)),
             'min-h-[112px] resize-y',
             className,
           )}
@@ -256,28 +279,33 @@ export function CheckboxGroupField({
   required,
   helperText,
   error,
+  portal = 'brand',
   options,
   selected,
   onToggle,
 }: CheckboxGroupFieldProps) {
   const groupId = useId()
+  const isLight = portal === 'club'
+  const labelColor = isLight ? 'text-[#101426]' : 'text-[#F6F4EF]'
+  const helperColor = isLight ? 'text-[#4A4E62]' : 'text-[#B5B3AC]'
+  const errorColor = isLight ? 'text-[#B82A1B]' : 'text-[#FF8E7E]'
 
   return (
-    <fieldset
-      className="flex flex-col gap-2"
-      aria-describedby={error ? `${groupId}-error` : undefined}
-    >
-      <legend className="text-sm font-medium tracking-[-0.01em] text-[#0F172A]">
+    <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${groupId}-error` : undefined}>
+      <legend className={cn('text-sm font-medium tracking-[-0.005em]', labelColor)}>
         {label}
         {required && (
-          <span className="ml-1 text-[#DC2626]" aria-hidden="true">
+          <span
+            className={cn('ml-1', isLight ? 'text-[#B82A1B]' : 'text-[#F2B84B]')}
+            aria-hidden="true"
+          >
             *
           </span>
         )}
       </legend>
 
       {helperText && !error && (
-        <p className="text-xs leading-relaxed text-[#475569]">{helperText}</p>
+        <p className={cn('text-xs leading-relaxed', helperColor)}>{helperText}</p>
       )}
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -287,17 +315,21 @@ export function CheckboxGroupField({
             <label
               key={option}
               className={cn(
-                'flex min-h-[42px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors duration-150 select-none',
-                isChecked
-                  ? 'border-[#2563EB] bg-[#EFF6FF] text-[#0F172A]'
-                  : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#CBD5E1]',
+                'flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[8px] border px-3 py-2 text-sm transition-colors duration-150 select-none',
+                isLight
+                  ? isChecked
+                    ? 'border-[#101426] bg-[rgba(183,172,255,0.08)] text-[#101426]'
+                    : 'border-[rgba(16,20,38,0.16)] bg-[#F6F4EF] text-[#101426] hover:border-[rgba(16,20,38,0.34)]'
+                  : isChecked
+                    ? 'border-[#F2B84B] bg-[rgba(183,172,255,0.08)] text-[#F6F4EF]'
+                    : 'border-[rgba(246,244,239,0.16)] bg-[#101426] text-[#F6F4EF] hover:border-[rgba(246,244,239,0.36)]',
               )}
             >
               <input
                 type="checkbox"
                 checked={isChecked}
                 onChange={() => onToggle(option)}
-                className="h-4 w-4 shrink-0 rounded border-[#CBD5E1] accent-[#2563EB]"
+                className="h-4 w-4 shrink-0 rounded border-[rgba(246,244,239,0.3)] accent-[#7565F5]"
               />
               <span className="truncate">{option}</span>
             </label>
@@ -309,7 +341,7 @@ export function CheckboxGroupField({
         <p
           id={`${groupId}-error`}
           role="alert"
-          className="text-xs font-medium leading-relaxed text-[#DC2626]"
+          className={cn('text-xs font-medium leading-relaxed', errorColor)}
         >
           {error}
         </p>

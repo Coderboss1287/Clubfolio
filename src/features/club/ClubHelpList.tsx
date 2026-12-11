@@ -7,9 +7,9 @@ import { CLUB_HELP_PILLARS, type HelpPillar } from '../../data/opportunities'
 
 function renderIllustration(kind: HelpPillar['illustration']) {
   const props = {
-    size: 52,
-    accentColor: '#2563EB',
-    strokeColor: '#0F172A',
+    size: 64,
+    accentColor: '#E8553D',
+    strokeColor: '#101426',
   }
 
   switch (kind) {
@@ -27,40 +27,44 @@ export function ClubHelpList() {
     <section
       id="opportunities"
       aria-labelledby="club-help-heading"
-      className="cf-section border-b border-[#E2E8F0]"
+      className="cf-section border-b border-[rgba(16,20,38,0.1)]"
     >
       <div className="cf-container">
         <Reveal>
           <SectionHeading
-            kicker="01 / Partnership Workflow"
+            kicker="01 / Partnership Opportunities"
             headingId="club-help-heading"
-            title="Built for structured sponsorship outreach"
-            description="Replace cold email outreach with category-matched sponsor introductions."
+            title={
+              <>
+                How Clubfolio <span className="italic">helps your club</span>
+              </>
+            }
+            description="Built for student organisers who spend too many hours sending unanswered sponsorship emails."
             portal="club"
           />
         </Reveal>
 
-        <div className="mt-10 border-t border-[#E2E8F0]">
+        <div className="mt-12 border-t border-[rgba(16,20,38,0.14)]">
           {CLUB_HELP_PILLARS.map((pillar, index) => (
-            <Reveal key={pillar.number} delay={index * 0.05}>
-              <div className="grid grid-cols-1 items-center gap-6 border-b border-[#E2E8F0] py-7 md:grid-cols-12 md:gap-8">
+            <Reveal key={pillar.number} delay={index * 0.06}>
+              <div className="grid grid-cols-1 items-center gap-6 border-b border-[rgba(16,20,38,0.14)] py-8 md:grid-cols-12 md:gap-8 md:py-10">
                 <div className="md:col-span-2">
-                  <span className="font-mono text-2xl font-medium tabular-nums text-[#475569]">
+                  <span className="font-mono text-3xl tracking-tight text-[#4A4E62] sm:text-4xl">
                     {pillar.number}
                   </span>
                 </div>
 
-                <div className="md:col-span-7 space-y-2">
-                  <h3 className="cf-display-sub text-[#0F172A]">
+                <div className="md:col-span-7 space-y-2.5">
+                  <h3 className="cf-display-sub text-[#101426]">
                     {pillar.title}
                   </h3>
-                  <p className="cf-prose text-[#475569]">
+                  <p className="cf-prose text-[#4A4E62]">
                     {pillar.description}
                   </p>
                 </div>
 
                 <div className="flex justify-start md:col-span-3 md:justify-end">
-                  <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                  <div className="rounded-[10px] border border-[rgba(16,20,38,0.1)] bg-[#ECE8DF]/55 p-4">
                     {renderIllustration(pillar.illustration)}
                   </div>
                 </div>

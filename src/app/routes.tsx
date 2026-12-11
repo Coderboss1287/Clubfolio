@@ -15,11 +15,11 @@ const BrandPortal = lazy(() =>
 )
 
 function ClubFallback() {
-  return <div className="min-h-screen bg-[#FFFFFF]" aria-busy="true" />
+  return <div className="min-h-screen bg-[#F6F4EF]" aria-busy="true" />
 }
 
 function BrandFallback() {
-  return <div className="min-h-screen bg-[#FFFFFF]" aria-busy="true" />
+  return <div className="min-h-screen bg-[#101426]" aria-busy="true" />
 }
 
 export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {

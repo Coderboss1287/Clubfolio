@@ -90,7 +90,7 @@ export function BrandNetworkForm() {
     const result = await clubfolioService.submitBrandInquiry(values)
     setReceipt(result)
     showToast({
-      title: 'Sponsor brief saved',
+      title: 'Brand inquiry saved',
       description: result.notice,
     })
   }
@@ -105,64 +105,70 @@ export function BrandNetworkForm() {
       aria-labelledby="brand-join-heading"
       className="cf-section"
     >
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-5">
           <Reveal>
             <SectionHeading
               kicker="06 / Join Network"
               headingId="brand-join-heading"
-              title="Submit a Sponsor Brief"
-              description="Specify your target student disciplines, event formats, and sponsorship budget range."
+              title={
+                <>
+                  Join the{' '}
+                  <span className="italic">Brand Network</span>
+                </>
+              }
+              description="Tell us what your team wants to explore on college campuses and the kinds of student communities you want to meet."
               portal="brand"
             />
 
-            <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-6">
+            <div className="mt-8 rounded-[12px] border border-[rgba(246,244,239,0.14)] bg-[#202231] p-6">
               <div className="flex items-start justify-between gap-4">
-                <p className="cf-mono-label text-[#475569]">
-                  Matching Criteria
+                <p className="cf-mono-label text-[#B5B3AC]">
+                  What helps us match
                 </p>
                 <FoldedDocument
-                  size={44}
-                  accentColor="#2563EB"
-                  strokeColor="#0F172A"
+                  size={48}
+                  accentColor="#F2B84B"
+                  strokeColor="#F6F4EF"
                 />
               </div>
-              <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#0F172A]">
-                <li className="tabular-nums">1. Campaign objective (sampling, booths, workshops, or prize tracks).</li>
-                <li className="tabular-nums">2. Target academic streams or fest categories.</li>
-                <li className="tabular-nums">3. Approximate ₹ budget or in-kind product allocation.</li>
+              <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#F6F4EF]">
+                <li>1. Clear campaign goal (sampling, demos, workshops, or event presence).</li>
+                <li>2. Student disciplines or event types your product naturally suits.</li>
+                <li>3. Optional budget indication or in-kind product support details.</li>
               </ul>
-              <p className="mt-5 border-t border-[#E2E8F0] pt-4 text-xs leading-relaxed text-[#475569]">
-                Listing your sponsor brief is free and commits no upfront spend.
+              <p className="mt-5 border-t border-[rgba(246,244,239,0.1)] pt-4 text-xs leading-relaxed text-[#B5B3AC]">
+                Joining the initial discovery network is free and does not
+                guarantee sponsorship placements.
               </p>
             </div>
           </Reveal>
         </div>
 
         <div className="lg:col-span-7">
-          <Reveal delay={0.06}>
-            <div className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-6 sm:p-8">
+          <Reveal delay={0.08}>
+            <div className="rounded-[12px] border border-[rgba(246,244,239,0.14)] bg-[#202231] p-6 sm:p-8">
               {receipt ? (
                 <div className="space-y-6" aria-live="polite">
                   <div className="flex items-center gap-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-[rgba(246,244,239,0.18)] bg-[#101426]">
                       <svg
-                        width="22"
-                        height="22"
+                        width="24"
+                        height="24"
                         viewBox="0 0 24 24"
                         fill="none"
                         aria-hidden="true"
                       >
                         <motion.path
                           d="M5 12.5L9.5 17L19 7.5"
-                          stroke="#2563EB"
+                          stroke="#F2B84B"
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           initial={reduced ? { pathLength: 1 } : { pathLength: 0 }}
                           animate={{ pathLength: 1 }}
                           transition={{
-                            duration: 0.4,
+                            duration: 0.45,
                             ease: [0.22, 1, 0.36, 1],
                           }}
                         />
@@ -170,80 +176,80 @@ export function BrandNetworkForm() {
                     </div>
 
                     <div>
-                      <p className="cf-mono-label tabular-nums text-[#475569]">
+                      <p className="cf-mono-label text-[#B5B3AC]">
                         Reference {receipt.record.id}
                       </p>
-                      <h3 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
-                        Sponsor brief saved
+                      <h3 className="font-serif text-3xl text-[#F6F4EF]">
+                        Brand brief saved on this device
                       </h3>
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                    <p className="text-sm font-medium text-[#0F172A]">
+                  <div className="rounded-[8px] border border-[rgba(242,184,75,0.45)] bg-[#101426] p-4">
+                    <p className="text-sm font-medium text-[#F6F4EF]">
                       {receipt.notice}
                     </p>
                   </div>
 
-                  <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-b border-[#E2E8F0] py-5 text-sm sm:grid-cols-2">
+                  <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-b border-[rgba(246,244,239,0.12)] py-5 text-sm sm:grid-cols-2">
                     <div>
-                      <dt className="cf-mono-label text-[10px] text-[#475569]">
+                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
                         Company &amp; Industry
                       </dt>
-                      <dd className="mt-1 font-medium text-[#0F172A]">
+                      <dd className="mt-1 font-medium text-[#F6F4EF]">
                         {receipt.record.companyName} ({receipt.record.industry})
                       </dd>
                     </div>
                     <div>
-                      <dt className="cf-mono-label text-[10px] text-[#475569]">
+                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
                         Contact Person
                       </dt>
-                      <dd className="mt-1 text-[#0F172A]">
+                      <dd className="mt-1 text-[#F6F4EF]">
                         {receipt.record.contactPerson}
                       </dd>
                     </div>
                     <div>
-                      <dt className="cf-mono-label text-[10px] text-[#475569]">
+                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
                         Work Email &amp; Phone
                       </dt>
-                      <dd className="mt-1 tabular-nums text-[#0F172A]">
+                      <dd className="mt-1 text-[#F6F4EF]">
                         {receipt.record.workEmail} · {receipt.record.phoneNumber}
                       </dd>
                     </div>
                     <div>
-                      <dt className="cf-mono-label text-[10px] text-[#475569]">
+                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
                         Interests
                       </dt>
-                      <dd className="mt-1 text-[#0F172A]">
+                      <dd className="mt-1 text-[#F6F4EF]">
                         {receipt.record.collaborationInterests.join(', ')}
                       </dd>
                     </div>
                     <div className="sm:col-span-2">
-                      <dt className="cf-mono-label text-[10px] text-[#475569]">
+                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
                         Preferred Audience
                       </dt>
-                      <dd className="mt-1 text-[#0F172A]">
+                      <dd className="mt-1 text-[#F6F4EF]">
                         {receipt.record.preferredAudience}
                       </dd>
                     </div>
                   </dl>
 
                   <div>
-                    <p className="cf-mono-label text-[#475569]">
-                      Next Steps
+                    <p className="cf-mono-label text-[#B5B3AC]">
+                      What happens next
                     </p>
-                    <ol className="mt-3 space-y-2 text-sm leading-relaxed text-[#475569]">
-                      <li className="tabular-nums">
-                        1. Our partnerships desk reviews your brief and target
-                        campuses.
+                    <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#B5B3AC]">
+                      <li>
+                        1. Once a live API is connected, your brand brief is
+                        reviewed by the Clubfolio team.
                       </li>
-                      <li className="tabular-nums">
-                        2. We match your objectives against upcoming club event
-                        calendars.
+                      <li>
+                        2. We map your objectives against upcoming college
+                        calendars and relevant student clubs.
                       </li>
-                      <li className="tabular-nums">
-                        3. We share direct introductions so both teams finalize
-                        sponsorship deliverables.
+                      <li>
+                        3. We facilitate direct introductions so your team and
+                        student organisers agree on terms together.
                       </li>
                     </ol>
                   </div>
@@ -257,7 +263,7 @@ export function BrandNetworkForm() {
                         reset()
                       }}
                     >
-                      Submit another brief
+                      Submit another brand brief
                     </Button>
                   </div>
                 </div>
@@ -272,14 +278,14 @@ export function BrandNetworkForm() {
                       ref={errorSummaryRef}
                       tabIndex={-1}
                       role="alert"
-                      className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] p-4 text-sm text-[#0F172A]"
+                      className="rounded-[8px] border border-[#FF8E7E] bg-[#101426] p-4 text-sm text-[#F6F4EF]"
                     >
-                      <p className="font-medium text-[#DC2626]">
+                      <p className="font-medium text-[#FF8E7E]">
                         Please review {errorEntries.length}{' '}
                         {errorEntries.length === 1 ? 'field' : 'fields'} below
                         before submitting:
                       </p>
-                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#0F172A]">
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#F6F4EF]">
                         {errorEntries.map(([fieldKey, err]) => (
                           <li key={fieldKey}>{err?.message}</li>
                         ))}
@@ -351,17 +357,17 @@ export function BrandNetworkForm() {
                   </div>
 
                   <TextareaField
-                    label="Campaign Objective"
+                    label="Marketing Objective"
                     required
                     portal="brand"
-                    placeholder="Describe your target activation (e.g. product sampling at engineering fests, hosting developer workshops)."
+                    placeholder="Tell us what you want to learn or achieve on campus (e.g. product sampling at engineering fests, hosting developer workshops)."
                     error={errors.marketingObjective?.message}
                     {...register('marketingObjective')}
                   />
 
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <TextField
-                      label="Target Student Audience"
+                      label="Preferred Audience"
                       required
                       portal="brand"
                       placeholder="e.g. Engineering students, design clubs"
@@ -369,27 +375,27 @@ export function BrandNetworkForm() {
                       {...register('preferredAudience')}
                     />
                     <TextField
-                      label="Approximate Budget (optional)"
+                      label="Approximate Marketing Budget (optional)"
                       portal="brand"
-                      placeholder="e.g. ₹50,000–₹1,50,000 or in-kind stock"
-                      helperText="Optional — leave blank if scoping options."
+                      placeholder="e.g. In-kind sampling or INR range"
+                      helperText="Optional — leave blank if exploring."
                       error={errors.approximateBudget?.message}
                       {...register('approximateBudget')}
                     />
                   </div>
 
                   <CheckboxGroupField
-                    label="Sponsorship Formats"
+                    label="Collaboration Interests"
                     required
                     portal="brand"
-                    helperText="Select all campus formats your team wants to evaluate."
+                    helperText="Select all formats your team is open to exploring."
                     options={COLLABORATION_INTERESTS}
                     selected={selectedInterests ?? []}
                     onToggle={toggleInterest}
                     error={errors.collaborationInterests?.message}
                   />
 
-                  <div className="border-t border-[#E2E8F0] pt-5">
+                  <div className="border-t border-[rgba(246,244,239,0.12)] pt-5">
                     <Button
                       type="submit"
                       variant="primary"
@@ -398,11 +404,12 @@ export function BrandNetworkForm() {
                       loading={isSubmitting}
                       withArrow
                     >
-                      Submit Sponsor Brief
+                      Join the Brand Network
                     </Button>
 
-                    <p className="mt-3 text-xs leading-relaxed text-[#475569]">
-                      Directory submission is free and carries no obligation.
+                    <p className="mt-3 text-xs leading-relaxed text-[#B5B3AC]">
+                      Joining the initial discovery network is free and does not
+                      guarantee sponsorship placements.
                     </p>
                   </div>
                 </form>

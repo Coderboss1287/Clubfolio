@@ -2,21 +2,16 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Logo } from '../../components/ui/Logo'
-import {
-  HoverExpand_001,
-  type ExpandPanelImage,
-} from '../../components/ui/skiper-ui/skiper52'
+import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
 import {
   PARTNER_BRAND_PANELS,
   PARTNER_COLLEGE_PANELS,
   TIED_UP_CLUB_PANELS,
-  type ShowcasePanelItem,
 } from '../../data/showcase'
 import type { AudienceSide } from '../../hooks/useAudience'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
-
-export type ShowcaseViewMode = 'brands' | 'colleges' | 'clubs'
+import { cn } from '../../lib/cn'
 
 export interface RoleShowcaseViewProps {
   role: AudienceSide
@@ -34,91 +29,67 @@ export function RoleShowcaseView({
   onBackToSelect,
 }: RoleShowcaseViewProps) {
   const reduced = useReducedMotion()
-
-  const selectedCollege: ShowcasePanelItem | undefined =
-    role === 'brand' && selectedCollegeId
-      ? PARTNER_COLLEGE_PANELS.find((c) => c.id === selectedCollegeId)
-      : undefined
-
-  const viewMode: ShowcaseViewMode =
-    role === 'club'
-      ? 'brands'
-      : selectedCollege
-        ? 'clubs'
-        : 'colleges'
-
-  const documentTitle =
-    viewMode === 'brands'
-      ? 'Partner Brands — Clubfolio'
-      : viewMode === 'colleges'
-        ? 'Partner Colleges — Clubfolio'
-        : `${selectedCollege?.title ?? 'Campus'} Clubs — Clubfolio`
-
-  const documentDescription =
-    viewMode === 'brands'
-      ? 'Corporate sponsors supporting college events and student clubs on Clubfolio.'
-      : viewMode === 'colleges'
-        ? 'Review partner campuses, student turnout, and sponsorship ranges across Mumbai & Navi Mumbai.'
-        : `Verified student clubs and campus chapters at ${selectedCollege?.title ?? 'partner campuses'}.`
+  const isClub = role === 'club'
+  const selectedCollege =
+    !isClub && selectedCollegeId
+      ? (PARTNER_COLLEGE_PANELS.find((c) => c.id === selectedCollegeId) ?? null)
+      : null
+  const isCollegeSelect = !isClub && !selectedCollege
 
   useDocumentMeta({
-    title: documentTitle,
-    description: documentDescription,
-    themeColor: '#FFFFFF',
+    title: isClub
+      ? 'Partner Brands — ClubFolio'
+      : selectedCollege
+        ? `${selectedCollege.title} Clubs — ClubFolio`
+        : 'Partner Colleges — ClubFolio',
+    description: isClub
+      ? 'Brands actively sponsoring college events & clubs on ClubFolio.'
+      : selectedCollege
+        ? `Verified student communities & campus chapters at ${selectedCollege.title}.`
+        : 'Select a partner college campus network to explore verified student clubs on ClubFolio.',
+    themeColor: isClub ? '#F6F4EF' : '#FAF9F6',
   })
 
-  const activePanels: ShowcasePanelItem[] =
-    viewMode === 'brands'
-      ? PARTNER_BRAND_PANELS
-      : viewMode === 'colleges'
-        ? PARTNER_COLLEGE_PANELS
-        : TIED_UP_CLUB_PANELS
+  const activePanels = isClub
+    ? PARTNER_BRAND_PANELS
+    : isCollegeSelect
+      ? PARTNER_COLLEGE_PANELS
+      : TIED_UP_CLUB_PANELS
 
-  const handleBackClick = () => {
-    if (viewMode === 'clubs' && onBackToColleges) {
-      onBackToColleges()
-      return
-    }
-    onBackToSelect()
-  }
+  const handleBackClick =
+    !isClub && selectedCollege && onBackToColleges
+      ? onBackToColleges
+      : onBackToSelect
 
-  const handlePanelAction = (item: ExpandPanelImage) => {
-    if (viewMode === 'colleges' && item.id && onSelectCollege) {
-      onSelectCollege(item.id)
-    }
-  }
-
-  const eyebrowText =
-    viewMode === 'brands'
-      ? 'For College Clubs & Organisers'
-      : viewMode === 'colleges'
-        ? 'For Corporate Sponsors'
-        : `For Sponsors · ${selectedCollege?.title ?? 'Partner Campus'}`
-
-  const headingText =
-    viewMode === 'brands'
-      ? 'Partner Brands'
-      : viewMode === 'colleges'
-        ? 'Partner Colleges'
-        : 'Tied-Up College Clubs'
-
-  const subtitleText =
-    viewMode === 'brands'
-      ? 'Corporate sponsors funding college events, hackathons, and student clubs.'
-      : viewMode === 'colleges'
-        ? 'Select a campus to inspect student turnout, typical budgets, and active clubs.'
-        : `Active student chapters and fest committees at ${selectedCollege?.title} (${selectedCollege?.subtitle}).`
+  const backButtonLabel =
+    !isClub && selectedCollege && onBackToColleges
+      ? 'Back to Partner Colleges'
+      : 'Back to Role Select'
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#FFFFFF] text-[#0F172A]">
+    <div
+      className={cn(
+        'flex min-h-[100dvh] flex-col transition-colors duration-300',
+        isClub
+          ? 'bg-[#F6F4EF] text-[#101426]'
+          : 'bg-[#FAF9F6] text-[#111111]',
+      )}
+    >
       {/* Top Header with Logo + Context-Aware Back Button */}
-      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3 sm:px-8">
-        <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-4 lg:w-[85vw]">
+      <header
+        className={cn(
+          'sticky top-0 z-40 border-b px-4 py-3 sm:px-8',
+          isClub
+            ? 'border-[rgba(16,20,38,0.1)] bg-[#F6F4EF]/95'
+            : 'border-[rgba(17,17,17,0.09)] bg-[#FAF9F6]/95 backdrop-blur-sm',
+        )}
+      >
+        <div className="mx-auto flex max-w-[min(1260px,90vw)] items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBackToSelect}
-            aria-label="Back to Clubfolio landing page"
-            className="inline-flex min-h-[40px] items-center rounded-lg cursor-pointer"
+            aria-label="Back to ClubFolio role selection"
+            className="inline-flex min-h-[44px] items-center rounded-[8px] cursor-pointer"
           >
             <Logo variant="light" size="sm" decorative />
           </button>
@@ -126,74 +97,108 @@ export function RoleShowcaseView({
           <button
             type="button"
             onClick={handleBackClick}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8FAFC] hover:border-[#CBD5E1] cursor-pointer sm:px-4"
+            className={cn(
+              'inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer sm:px-4',
+              isClub
+                ? 'border-[rgba(16,20,38,0.16)] text-[#101426] hover:bg-[#ECE8DF]'
+                : 'border-[#111111]/25 bg-[#FAF9F6] text-[#111111] hover:border-[#111111] hover:bg-[#111111] hover:text-[#FAF9F6]',
+            )}
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {viewMode === 'clubs'
-                ? 'Back to Partner Colleges'
-                : 'Back to Role Select'}
-            </span>
+            <span>{backButtonLabel}</span>
           </button>
         </div>
       </header>
 
-      {/* Main Showcase Area */}
-      <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10 lg:w-[85vw] lg:px-0">
+      {/* Main Conditional Showcase */}
+      <main className="mx-auto flex w-full max-w-[min(1280px,92vw)] flex-1 flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">
         <AnimatePresence mode="wait">
           <motion.div
-            key={`${viewMode}-${selectedCollege?.id ?? 'root'}`}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            key={`${role}-${selectedCollege?.id ?? 'overview'}`}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
             animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={{
-              duration: reduced ? 0.14 : 0.22,
-              ease: [0.22, 1, 0.36, 1],
-            }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            transition={{ duration: reduced ? 0.14 : 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="flex w-full flex-col items-center"
           >
             {/* Page Header */}
-            <div className="mx-auto mb-8 max-w-3xl text-center sm:mb-10">
-              <p className="cf-mono-label text-[11px] font-medium text-[#2563EB]">
-                {eyebrowText}
+            <div className="mx-auto mb-7 max-w-2xl text-center sm:mb-9">
+              <p className="cf-mono-label text-[11px] text-[#4A4E62]">
+                {isClub
+                  ? 'For College Clubs & Organisers'
+                  : selectedCollege
+                    ? `Campus Network · ${selectedCollege.title}`
+                    : 'For Brands & Marketing Teams'}
               </p>
 
-              <h1 className="mt-2 font-sf-display text-3xl font-bold leading-tight tracking-[-0.03em] text-[#0F172A] sm:text-4xl md:text-5xl">
-                {headingText}
+              <h1
+                className={cn(
+                  'mt-3 font-serif text-4xl leading-tight tracking-[-0.02em] sm:text-5xl md:text-6xl',
+                  isClub ? 'text-[#101426]' : 'text-[#111111]',
+                )}
+              >
+                {isClub
+                  ? 'Partner Brands'
+                  : isCollegeSelect
+                    ? 'Partner Colleges'
+                    : 'Tied-Up College Clubs'}
               </h1>
 
-              <p className="mt-3 text-base leading-relaxed text-[#475569] sm:text-lg">
-                {subtitleText}
+              <p
+                className={cn(
+                  'mt-3 text-base leading-relaxed sm:text-lg',
+                  isClub ? 'text-[#4A4E62]' : 'text-[#111111]/75',
+                )}
+              >
+                {isClub
+                  ? 'Brands actively sponsoring college events & clubs'
+                  : selectedCollege
+                    ? `Verified student communities & campus chapters at ${selectedCollege.title}${selectedCollege.location ? ` (${selectedCollege.location})` : ''}`
+                    : 'Select a campus network to explore verified student clubs'}
               </p>
             </div>
 
-            {/* Wide 6-Panel Horizontal Accordion */}
+            {/* Skiper52 ExpandOnHover Gallery */}
             <HoverExpand_001
-              key={`gallery-${viewMode}-${selectedCollege?.id ?? 'all'}`}
+              key={`gallery-${role}-${selectedCollege?.id ?? 'overview'}`}
               images={activePanels}
-              onPanelAction={
-                viewMode === 'colleges' ? handlePanelAction : undefined
+              theme="dark"
+              expandedLayout
+              onPanelSelect={
+                isCollegeSelect
+                  ? (panel) => {
+                      if (panel.id && onSelectCollege) {
+                        onSelectCollege(panel.id)
+                      }
+                    }
+                  : undefined
               }
+              className="px-0"
             />
 
-            {/* Portal Action Bar below Gallery */}
+            {/* Helpful Portal Action Bar below Gallery */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-center sm:mt-10">
-              <p className="text-xs text-[#475569] sm:text-sm">
-                {viewMode === 'colleges'
-                  ? 'Hover or select a campus panel, then click Explore Campus Clubs.'
-                  : 'Hover or select any panel to inspect sponsorship details and reach metrics.'}
+              <p className="text-xs text-[#4A4E62] sm:text-sm">
+                {isCollegeSelect
+                  ? 'Hover or tap a campus to preview, then click to explore its clubs.'
+                  : 'Hover or tap any panel to expand details.'}
               </p>
 
               <Link
-                to={role === 'club' ? '/club' : '/brand'}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] sm:text-sm"
+                to={isClub ? '/club' : '/brand'}
+                className={cn(
+                  'inline-flex min-h-[44px] items-center gap-2 rounded-[8px] px-4 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                  isClub
+                    ? 'bg-[#E8553D] text-[#101426] hover:bg-[#DC4830]'
+                    : 'bg-[#F2B84B] text-[#111111] hover:bg-[#E7AC3B] shadow-[0_2px_8px_rgba(17,17,17,0.08)]',
+                )}
               >
                 <span>
-                  {role === 'club'
-                    ? 'Open Club Portal & Application'
-                    : 'Open Sponsor Portal & Inquiry'}
+                  {isClub
+                    ? 'Open Full Club Portal & Application'
+                    : 'Open Full Brand Portal & Inquiry'}
                 </span>
-                <ArrowUpRight className="h-4 w-4 text-white" aria-hidden="true" />
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </motion.div>

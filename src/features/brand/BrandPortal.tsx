@@ -32,7 +32,7 @@ const BRAND_NAV_ITEMS: NavItem[] = [
     sectionId: 'campus-network',
   },
   {
-    label: 'Sponsorship Formats',
+    label: 'Collaboration Opportunities',
     to: '/brand#opportunities',
     sectionId: 'opportunities',
   },
@@ -41,17 +41,17 @@ const BRAND_NAV_ITEMS: NavItem[] = [
     to: '/brand#how-it-works',
     sectionId: 'how-it-works',
   },
-  { label: 'About', to: '/brand#about', sectionId: 'about' },
+  { label: 'About Clubfolio', to: '/brand#about', sectionId: 'about' },
   { label: 'Join Network', to: '/brand#join', sectionId: 'join' },
 ]
 
 const VERTICAL_INDEX = [
   { id: 'overview', num: '01', label: 'Overview' },
-  { id: 'why-campus', num: '02', label: 'Campus Reach' },
-  { id: 'opportunities', num: '03', label: 'Formats' },
+  { id: 'why-campus', num: '02', label: 'Why Campus' },
+  { id: 'opportunities', num: '03', label: 'Opportunities' },
   { id: 'campus-network', num: '04', label: 'Campus Network' },
   { id: 'how-it-works', num: '05', label: 'How It Works' },
-  { id: 'about', num: '06', label: 'About' },
+  { id: 'about', num: '06', label: 'About Clubfolio' },
   { id: 'join', num: '07', label: 'Join Network' },
 ] as const
 
@@ -68,10 +68,10 @@ export function BrandPortal() {
   }, [audience, selectAudience])
 
   useDocumentMeta({
-    title: 'Sponsor Portal — Clubfolio',
+    title: 'Brand Portal — Clubfolio',
     description:
-      'Review student club reach, sponsorship formats, and initiate campus partnerships on Clubfolio.',
-    themeColor: '#FFFFFF',
+      'Connect with student communities, explore campus marketing formats, and join the Brand Network on Clubfolio.',
+    themeColor: '#101426',
   })
 
   const jumpToSection = (id: string) => {
@@ -86,22 +86,23 @@ export function BrandPortal() {
       activeSectionId={activeSectionId}
     >
       <motion.div
-        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
         animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        transition={{ duration: reduced ? 0.14 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: reduced ? 0.15 : 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="cf-container"
       >
+        {/* Distinct B2B editorial layout rhythm: sticky left-aligned vertical section index on desktop */}
         <div className="lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[210px_minmax(0,1fr)] xl:gap-14">
           <aside
             aria-label="Section index"
-            className="hidden lg:block lg:border-r lg:border-[#E2E8F0] lg:pr-6 lg:pt-14"
+            className="hidden lg:block lg:border-r lg:border-[rgba(246,244,239,0.1)] lg:pr-6 lg:pt-14"
           >
-            <div className="sticky top-28 space-y-5">
-              <p className="cf-mono-label text-[10px] text-[#475569]">
+            <div className="sticky top-28 space-y-6">
+              <p className="cf-mono-label text-[10px] text-[#B5B3AC]">
                 Section Index
               </p>
               <nav aria-label="On this page">
-                <ul className="space-y-1">
+                <ul className="space-y-1.5">
                   {VERTICAL_INDEX.map((item) => {
                     const isActive = activeSectionId === item.id
                     return (
@@ -111,16 +112,16 @@ export function BrandPortal() {
                           onClick={() => jumpToSection(item.id)}
                           aria-current={isActive ? 'location' : undefined}
                           className={cn(
-                            'flex min-h-[36px] w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer',
+                            'flex min-h-[38px] w-full items-center gap-2.5 rounded-[6px] px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer',
                             isActive
-                              ? 'bg-[#F8FAFC] font-medium text-[#0F172A]'
-                              : 'text-[#475569] hover:text-[#0F172A]',
+                              ? 'bg-[rgba(183,172,255,0.08)] text-[#F6F4EF] font-medium'
+                              : 'text-[#B5B3AC] hover:text-[#F6F4EF]',
                           )}
                         >
                           <span
                             className={cn(
-                              'font-mono text-[11px] tabular-nums',
-                              isActive ? 'text-[#2563EB]' : 'text-[#94A3B8]',
+                              'font-mono text-[11px]',
+                              isActive ? 'text-[#F2B84B]' : 'text-[#B5B3AC]/70',
                             )}
                           >
                             {item.num}

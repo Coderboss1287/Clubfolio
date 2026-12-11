@@ -81,21 +81,21 @@ export const CLUB_TIMELINE_STEPS: TimelineStep[] = [
 export const WHY_CAMPUS_PILLARS: WhyCampusPillar[] = [
   {
     number: '01',
-    title: 'Verified Student Reach',
+    title: 'Reach Young Audiences',
     description:
-      'Review documented attendee counts and chapter rosters across engineering, management, design, and cultural boards.',
+      'Connect with college students and specialised campus communities when they are actively building habits, testing tools, and discovering new products.',
   },
   {
     number: '02',
-    title: 'On-Ground Product Trials',
+    title: 'Real-World Engagement',
     description:
-      'Run product sampling booths, hardware demo zones, technical workshops, and sponsored competition tracks directly on campus.',
+      'Move beyond passive online ads with product sampling, live demonstrations, technical workshops, and hands-on event activations.',
   },
   {
     number: '03',
-    title: 'Category-Matched Clubs',
+    title: 'Relevant Partnerships',
     description:
-      'Filter student societies and festival committees by academic discipline, event calendar, and ₹ sponsorship tier.',
+      'Match your campaign goals to the specific clubs and campus events that naturally fit your category—whether engineering, design, culture, or athletics.',
   },
 ]
 

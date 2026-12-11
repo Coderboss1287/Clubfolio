@@ -46,6 +46,7 @@ export function PortalShell({
 
   const isClub = portal === 'club'
 
+  // Escape key, focus trap, and scroll lock for mobile drawer
   useEffect(() => {
     if (!menuOpen) return
 
@@ -127,26 +128,40 @@ export function PortalShell({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#0F172A]">
+    <div
+      className={cn(
+        'min-h-screen flex flex-col',
+        isClub
+          ? 'bg-[#F6F4EF] text-[#101426]'
+          : 'bg-[#101426] text-[#F6F4EF]',
+      )}
+    >
       <a href="#main-content" className="cf-skip-link">
         Skip to main content
       </a>
 
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF]">
+      {/* Sticky Editorial Header */}
+      <header
+        className={cn(
+          'sticky top-0 z-40 border-b',
+          isClub
+            ? 'border-[rgba(16,20,38,0.1)] bg-[#F6F4EF]'
+            : 'border-[rgba(246,244,239,0.1)] bg-[#101426]',
+        )}
+      >
         <div className="cf-container flex h-16 items-center justify-between gap-4 sm:h-[72px]">
           <Link
             to={isClub ? '/club' : '/brand'}
             aria-label={`Clubfolio ${isClub ? 'Club' : 'Brand'} Portal home`}
-            className="inline-flex min-h-[40px] items-center rounded-lg"
+            className="inline-flex min-h-[44px] items-center rounded-[6px]"
           >
-            <Logo variant="light" size="sm" decorative />
+            <Logo variant={isClub ? 'light' : 'dark'} size="sm" decorative />
           </Link>
 
           {/* Desktop Navigation */}
           <nav
             aria-label={`${isClub ? 'Club' : 'Brand'} portal navigation`}
-            className="hidden items-center gap-4 lg:flex xl:gap-6"
+            className="hidden items-center gap-3.5 lg:flex xl:gap-7"
           >
             {navItems.map((item) => {
               const active = isNavItemActive(item)
@@ -158,10 +173,14 @@ export function PortalShell({
                   data-active={active ? 'true' : 'false'}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'cf-link-underline py-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap',
-                    active
-                      ? 'text-[#0F172A]'
-                      : 'text-[#475569] hover:text-[#0F172A]',
+                    'cf-link-underline py-1.5 text-[12.5px] font-medium tracking-[-0.005em] transition-colors whitespace-nowrap xl:text-[13.5px]',
+                    isClub
+                      ? active
+                        ? 'text-[#101426]'
+                        : 'text-[#4A4E62] hover:text-[#101426]'
+                      : active
+                        ? 'text-[#F6F4EF]'
+                        : 'text-[#B5B3AC] hover:text-[#F6F4EF]',
                   )}
                 >
                   {item.label}
@@ -175,10 +194,15 @@ export function PortalShell({
             <button
               type="button"
               onClick={handleSwitchPortal}
-              className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC] hover:border-[#CBD5E1] cursor-pointer whitespace-nowrap"
+              className={cn(
+                'hidden sm:inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap xl:gap-2 xl:px-3.5',
+                isClub
+                  ? 'border-[rgba(16,20,38,0.18)] text-[#101426] hover:bg-[#ECE8DF]'
+                  : 'border-[rgba(246,244,239,0.2)] text-[#F6F4EF] hover:bg-[#202231]',
+              )}
             >
-              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-[#475569]" aria-hidden="true" />
-              <span>{isClub ? 'Switch to Sponsor view' : 'Switch to Club view'}</span>
+              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isClub ? 'Switch to Brand view' : 'Switch to Club view'}</span>
             </button>
 
             <button
@@ -188,7 +212,12 @@ export function PortalShell({
               aria-label="Open navigation menu"
               aria-expanded={menuOpen}
               aria-controls="mobile-portal-drawer"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] text-[#0F172A] hover:bg-[#F8FAFC] lg:hidden cursor-pointer"
+              className={cn(
+                'inline-flex h-11 w-11 items-center justify-center rounded-[8px] border lg:hidden cursor-pointer',
+                isClub
+                  ? 'border-[rgba(16,20,38,0.16)] text-[#101426] hover:bg-[#ECE8DF]'
+                  : 'border-[rgba(246,244,239,0.18)] text-[#F6F4EF] hover:bg-[#202231]',
+              )}
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -196,18 +225,18 @@ export function PortalShell({
         </div>
       </header>
 
-      {/* Mobile Drawer */}
+      {/* Mobile full-height slide-in drawer */}
       <AnimatePresence>
         {menuOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <motion.div
-              className="fixed inset-0 bg-[#0F172A]/45"
+              className="fixed inset-0 bg-[#101426]/65"
               aria-hidden="true"
               onClick={() => setMenuOpen(false)}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: reduced ? 0.1 : 0.18 }}
+              transition={{ duration: reduced ? 0.1 : 0.2 }}
             />
 
             <motion.div
@@ -219,12 +248,17 @@ export function PortalShell({
               initial={reduced ? { opacity: 0 } : { x: '100%' }}
               animate={reduced ? { opacity: 1 } : { x: 0 }}
               exit={reduced ? { opacity: 0 } : { x: '100%' }}
-              transition={{ duration: reduced ? 0.14 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-y-0 right-0 flex w-full max-w-sm flex-col justify-between border-l border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#0F172A]"
+              transition={{ duration: reduced ? 0.15 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className={cn(
+                'fixed inset-y-0 right-0 flex w-full max-w-sm flex-col justify-between border-l p-6',
+                isClub
+                  ? 'border-[rgba(16,20,38,0.14)] bg-[#F6F4EF] text-[#101426]'
+                  : 'border-[rgba(246,244,239,0.14)] bg-[#101426] text-[#F6F4EF]',
+              )}
             >
               <div>
-                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
-                  <Logo variant="light" size="sm" decorative />
+                <div className="flex items-center justify-between border-b border-current/10 pb-4">
+                  <Logo variant={isClub ? 'light' : 'dark'} size="sm" decorative />
                   <button
                     type="button"
                     onClick={() => {
@@ -232,7 +266,12 @@ export function PortalShell({
                       menuTriggerRef.current?.focus()
                     }}
                     aria-label="Close navigation menu"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] cursor-pointer"
+                    className={cn(
+                      'inline-flex h-11 w-11 items-center justify-center rounded-[8px] border cursor-pointer',
+                      isClub
+                        ? 'border-[rgba(16,20,38,0.16)] hover:bg-[#ECE8DF]'
+                        : 'border-[rgba(246,244,239,0.18)] hover:bg-[#202231]',
+                    )}
                   >
                     <X className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -240,7 +279,7 @@ export function PortalShell({
 
                 <nav
                   aria-label="Mobile portal links"
-                  className="mt-6 flex flex-col divide-y divide-[#E2E8F0]"
+                  className="mt-6 flex flex-col divide-y divide-current/10"
                 >
                   {navItems.map((item, idx) => {
                     const active = isNavItemActive(item)
@@ -251,11 +290,17 @@ export function PortalShell({
                         onClick={() => handleNavClick(item)}
                         className={cn(
                           'flex min-h-[48px] items-center justify-between py-3 text-base font-medium',
-                          active ? 'text-[#2563EB]' : 'text-[#475569]',
+                          active
+                            ? isClub
+                              ? 'text-[#101426]'
+                              : 'text-[#F6F4EF]'
+                            : isClub
+                              ? 'text-[#4A4E62]'
+                              : 'text-[#B5B3AC]',
                         )}
                       >
                         <span>{item.label}</span>
-                        <span className="cf-mono-label text-[11px] tabular-nums text-[#94A3B8]">
+                        <span className="cf-mono-label text-[11px] opacity-65">
                           0{idx + 1}
                         </span>
                       </Link>
@@ -264,21 +309,29 @@ export function PortalShell({
                 </nav>
               </div>
 
-              <div className="space-y-3 border-t border-[#E2E8F0] pt-5">
+              <div className="space-y-3 border-t border-current/10 pt-5">
                 <button
                   type="button"
                   onClick={handleSwitchPortal}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+                  className={cn(
+                    'flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] border px-4 py-2.5 text-sm font-medium cursor-pointer',
+                    isClub
+                      ? 'border-[rgba(16,20,38,0.2)] text-[#101426] hover:bg-[#ECE8DF]'
+                      : 'border-[rgba(246,244,239,0.22)] text-[#F6F4EF] hover:bg-[#202231]',
+                  )}
                 >
-                  <ArrowLeftRight className="h-4 w-4 text-[#475569]" aria-hidden="true" />
-                  <span>{isClub ? 'Switch to Sponsor view' : 'Switch to Club view'}</span>
+                  <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                  <span>{isClub ? 'Switch to Brand view' : 'Switch to Club view'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleChangeSelection}
-                  className="flex min-h-[40px] w-full items-center justify-center rounded-lg text-xs font-mono uppercase tracking-[0.08em] text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                  className={cn(
+                    'flex min-h-[44px] w-full items-center justify-center rounded-[8px] text-xs font-mono uppercase tracking-[0.12em] cursor-pointer',
+                    isClub ? 'text-[#4A4E62] hover:text-[#101426]' : 'text-[#B5B3AC] hover:text-[#F6F4EF]',
+                  )}
                 >
-                  Back to role select
+                  Change selection
                 </button>
               </div>
             </motion.div>
@@ -292,23 +345,45 @@ export function PortalShell({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A]">
+      <footer
+        className={cn(
+          'border-t',
+          isClub
+            ? 'border-[rgba(16,20,38,0.12)] bg-[#ECE8DF]/55 text-[#101426]'
+            : 'border-[rgba(246,244,239,0.12)] bg-[#101426] text-[#F6F4EF]',
+        )}
+      >
         <div className="cf-container py-12 md:py-16">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-            <div className="md:col-span-5 space-y-3">
-              <Logo variant="light" size="md" />
-              <p className="cf-mono-label text-[#475569]">
-                Campus Sponsorship Directory
+            <div className="md:col-span-5 space-y-4">
+              <Logo variant={isClub ? 'light' : 'dark'} size="md" />
+              <p
+                className={cn(
+                  'cf-mono-label',
+                  isClub ? 'text-[#4A4E62]' : 'text-[#B5B3AC]',
+                )}
+              >
+                Where Brands Meet Campus.
               </p>
-              <p className="max-w-md text-sm leading-relaxed text-[#475569]">
-                Clubfolio lists campus event calendars, verified footfall data,
-                and sponsor categories for direct partnership outreach.
+              <p
+                className={cn(
+                  'max-w-md text-sm leading-relaxed',
+                  isClub ? 'text-[#4A4E62]' : 'text-[#B5B3AC]',
+                )}
+              >
+                Clubfolio is an early-stage network. Brands shown are illustrative
+                prospects, not confirmed partners.
               </p>
             </div>
 
             <div className="md:col-span-4 space-y-3">
-              <p className="cf-mono-label text-[#475569]">
-                {isClub ? 'Club Portal' : 'Sponsor Portal'}
+              <p
+                className={cn(
+                  'cf-mono-label',
+                  isClub ? 'text-[#4A4E62]' : 'text-[#B5B3AC]',
+                )}
+              >
+                {isClub ? 'Club Portal' : 'Brand Portal'}
               </p>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
                 {navItems.map((item) => (
@@ -316,7 +391,10 @@ export function PortalShell({
                     <Link
                       to={item.to}
                       onClick={() => handleNavClick(item)}
-                      className="cf-link-underline py-1 text-sm text-[#0F172A]"
+                      className={cn(
+                        'cf-link-underline py-1 text-sm',
+                        isClub ? 'text-[#101426]' : 'text-[#F6F4EF]',
+                      )}
                     >
                       {item.label}
                     </Link>
@@ -326,44 +404,64 @@ export function PortalShell({
             </div>
 
             <div className="md:col-span-3 space-y-3">
-              <p className="cf-mono-label text-[#475569]">
-                Contact &amp; Navigation
+              <p
+                className={cn(
+                  'cf-mono-label',
+                  isClub ? 'text-[#4A4E62]' : 'text-[#B5B3AC]',
+                )}
+              >
+                Contact &amp; Switching
               </p>
               <div className="space-y-2 text-sm">
                 <p>
                   <a
                     href="mailto:hello@clubfolio.example"
-                    className="cf-link-underline py-0.5 text-[#0F172A]"
+                    className="cf-link-underline py-0.5"
                   >
                     hello@clubfolio.example
                   </a>
-                  <span className="mt-0.5 block text-xs text-[#475569]">
-                    Direct partnership inquiries
+                  <span
+                    className={cn(
+                      'block text-xs mt-0.5',
+                      isClub ? 'text-[#4A4E62]' : 'text-[#B5B3AC]',
+                    )}
+                  >
+                    Placeholder email — replace before launch
                   </span>
                 </p>
                 <div className="pt-2 flex flex-col items-start gap-1">
                   <button
                     type="button"
                     onClick={handleSwitchPortal}
-                    className="cf-link-underline min-h-[40px] py-1.5 text-sm font-medium text-[#2563EB] cursor-pointer"
+                    className="cf-link-underline min-h-[44px] py-2 text-sm font-medium cursor-pointer"
                   >
-                    {isClub ? 'Switch to Sponsor view' : 'Switch to Club view'}
+                    {isClub ? 'Switch to Brand view' : 'Switch to Club view'}
                   </button>
                   <button
                     type="button"
                     onClick={handleChangeSelection}
-                    className="cf-link-underline min-h-[40px] py-1.5 text-sm text-[#475569] cursor-pointer"
+                    className={cn(
+                      'cf-link-underline min-h-[44px] py-2 text-sm cursor-pointer',
+                      isClub ? 'text-[#4A4E62]' : 'text-[#B5B3AC]',
+                    )}
                   >
-                    Back to role select
+                    Change selection
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col gap-2 border-t border-[#E2E8F0] pt-6 text-xs text-[#475569] sm:flex-row sm:items-center sm:justify-between">
-            <p>Clubfolio — Campus &amp; Corporate Sponsorship Directory.</p>
-            <p className="cf-mono-label text-[11px]">Directory Preview</p>
+          <div
+            className={cn(
+              'mt-10 flex flex-col gap-2 border-t pt-6 text-xs sm:flex-row sm:items-center sm:justify-between',
+              isClub
+                ? 'border-[rgba(16,20,38,0.1)] text-[#4A4E62]'
+                : 'border-[rgba(246,244,239,0.1)] text-[#B5B3AC]',
+            )}
+          >
+            <p>Clubfolio — Independent campus partnership network.</p>
+            <p className="cf-mono-label text-[11px]">Early-stage demo preview</p>
           </div>
         </div>
       </footer>

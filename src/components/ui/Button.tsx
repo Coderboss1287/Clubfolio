@@ -1,6 +1,8 @@
+import { motion } from 'framer-motion'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
@@ -19,26 +21,35 @@ interface BaseButtonProps {
 
 function getButtonClasses(
   variant: ButtonVariant,
-  _portal: PortalTone,
+  portal: PortalTone,
   size: ButtonSize,
   className?: string,
 ): string {
   const base =
-    'group inline-flex items-center justify-center gap-2 rounded-lg font-sf-rounded font-semibold transition-colors duration-150 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none'
+    'group inline-flex items-center justify-center gap-2.5 rounded-[8px] font-sans font-medium transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none'
 
   const sizeClasses =
     size === 'lg'
-      ? 'min-h-[46px] px-5 py-2.5 text-[15px]'
-      : 'min-h-[40px] px-4 py-2 text-sm'
+      ? 'min-h-[48px] px-6 py-3 text-[15px]'
+      : 'min-h-[44px] px-5 py-2.5 text-sm'
 
-  const variantClasses: Record<ButtonVariant, string> = {
-    primary: 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] active:bg-[#1E40AF]',
-    secondary:
-      'bg-[#FFFFFF] border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] hover:border-[#CBD5E1]',
-    ghost: 'bg-transparent !px-0 text-[#475569] hover:text-[#0F172A]',
+  const variantClasses: Record<ButtonVariant, Record<PortalTone, string>> = {
+    primary: {
+      club: 'bg-[#E8553D] text-[#101426] hover:bg-[#DC4830] active:bg-[#D13F27]',
+      brand: 'bg-[#F2B84B] text-[#101426] hover:bg-[#E7AC3B] active:bg-[#DCA02D]',
+    },
+    secondary: {
+      club: 'bg-transparent border border-[rgba(16,20,38,0.22)] text-[#101426] hover:bg-[#ECE8DF] hover:border-[rgba(16,20,38,0.42)]',
+      brand:
+        'bg-transparent border border-[rgba(246,244,239,0.24)] text-[#F6F4EF] hover:bg-[#202231] hover:border-[rgba(246,244,239,0.44)]',
+    },
+    ghost: {
+      club: 'bg-transparent !px-0 text-[#101426] hover:text-[#101426]',
+      brand: 'bg-transparent !px-0 text-[#F6F4EF] hover:text-[#F6F4EF]',
+    },
   }
 
-  return cn(base, sizeClasses, variantClasses[variant], className)
+  return cn(base, sizeClasses, variantClasses[variant][portal], className)
 }
 
 type NativeButtonProps = BaseButtonProps &
@@ -56,28 +67,36 @@ export function Button({
   type = 'button',
   ...rest
 }: NativeButtonProps) {
+  const reduced = useReducedMotion()
   const isDisabled = disabled || loading
 
   return (
-    <button
-      type={type}
-      disabled={isDisabled}
-      className={getButtonClasses(variant, portal, size, className)}
-      {...rest}
+    <motion.div
+      className="inline-flex"
+      whileHover={reduced || isDisabled ? undefined : { y: -2 }}
+      whileTap={reduced || isDisabled ? undefined : { scale: 0.98 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
     >
-      {loading && (
-        <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
-      )}
-      <span className={variant === 'ghost' ? 'cf-link-underline' : undefined}>
-        {children}
-      </span>
-      {withArrow && !loading && (
-        <ArrowRight
-          className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
-      )}
-    </button>
+      <button
+        type={type}
+        disabled={isDisabled}
+        className={getButtonClasses(variant, portal, size, className)}
+        {...rest}
+      >
+        {loading && (
+          <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+        )}
+        <span className={variant === 'ghost' ? 'cf-link-underline' : undefined}>
+          {children}
+        </span>
+        {withArrow && !loading && (
+          <ArrowRight
+            className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+            aria-hidden="true"
+          />
+        )}
+      </button>
+    </motion.div>
   )
 }
 
@@ -93,21 +112,30 @@ export function LinkButton({
   children,
   ...rest
 }: RouterLinkButtonProps) {
+  const reduced = useReducedMotion()
+
   return (
-    <Link
-      className={getButtonClasses(variant, portal, size, className)}
-      {...rest}
+    <motion.div
+      className="inline-flex"
+      whileHover={reduced ? undefined : { y: -2 }}
+      whileTap={reduced ? undefined : { scale: 0.98 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
     >
-      <span className={variant === 'ghost' ? 'cf-link-underline' : undefined}>
-        {children}
-      </span>
-      {withArrow && (
-        <ArrowRight
-          className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
-      )}
-    </Link>
+      <Link
+        className={getButtonClasses(variant, portal, size, className)}
+        {...rest}
+      >
+        <span className={variant === 'ghost' ? 'cf-link-underline' : undefined}>
+          {children}
+        </span>
+        {withArrow && (
+          <ArrowRight
+            className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+            aria-hidden="true"
+          />
+        )}
+      </Link>
+    </motion.div>
   )
 }
 
@@ -123,20 +151,29 @@ export function AnchorButton({
   children,
   ...rest
 }: AnchorButtonProps) {
+  const reduced = useReducedMotion()
+
   return (
-    <a
-      className={getButtonClasses(variant, portal, size, className)}
-      {...rest}
+    <motion.div
+      className="inline-flex"
+      whileHover={reduced ? undefined : { y: -2 }}
+      whileTap={reduced ? undefined : { scale: 0.98 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
     >
-      <span className={variant === 'ghost' ? 'cf-link-underline' : undefined}>
-        {children}
-      </span>
-      {withArrow && (
-        <ArrowRight
-          className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
-      )}
-    </a>
+      <a
+        className={getButtonClasses(variant, portal, size, className)}
+        {...rest}
+      >
+        <span className={variant === 'ghost' ? 'cf-link-underline' : undefined}>
+          {children}
+        </span>
+        {withArrow && (
+          <ArrowRight
+            className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+            aria-hidden="true"
+          />
+        )}
+      </a>
+    </motion.div>
   )
 }

@@ -29,7 +29,7 @@ function HeroTransitionLayer({
       className={
         isPresent
           ? 'relative min-h-[100dvh]'
-          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#FFFFFF]'
+          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#F4EDE0]'
       }
     >
       <HalftoneHandsHero onSelectRole={onSelectRole} />
@@ -66,7 +66,7 @@ function ShowcaseTransitionLayer({
       className={
         isPresent
           ? 'relative min-h-[100dvh]'
-          : 'pointer-events-none fixed inset-0 z-30 overflow-hidden'
+          : 'pointer-events-none fixed inset-0 z-30 overflow-hidden bg-[#FAF9F6]'
       }
     >
       <RoleShowcaseView
@@ -88,8 +88,8 @@ function LandingShowcaseGate() {
   const rawRole = searchParams.get('role')
   const activeRole: AudienceSide | null =
     rawRole === 'club' || rawRole === 'brand' ? rawRole : null
-  const selectedCollegeId =
-    activeRole === 'brand' ? searchParams.get('college') : null
+  const activeCampusId =
+    activeRole === 'brand' ? searchParams.get('campus') : null
 
   const handleSelectRole = (role: AudienceSide) => {
     selectAudience(role)
@@ -97,7 +97,7 @@ function LandingShowcaseGate() {
   }
 
   const handleSelectCollege = (collegeId: string) => {
-    setSearchParams({ role: 'brand', college: collegeId })
+    setSearchParams({ role: 'brand', campus: collegeId })
   }
 
   const handleBackToColleges = () => {
@@ -123,7 +123,7 @@ function LandingShowcaseGate() {
             key="role-showcase"
             reduced={reduced}
             role={activeRole}
-            selectedCollegeId={selectedCollegeId}
+            selectedCollegeId={activeCampusId}
             onSelectCollege={handleSelectCollege}
             onBackToColleges={handleBackToColleges}
             onBackToSelect={handleBackToSelect}

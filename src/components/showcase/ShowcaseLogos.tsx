@@ -1,373 +1,277 @@
-import type { ReactNode } from 'react'
+export type ShowcaseLogoId =
+  | 'red-bull'
+  | 'notion'
+  | 'spotify'
+  | 'monster-energy'
+  | 'github'
+  | 'boat'
+  | 'sies-gst'
+  | 'dy-patil'
+  | 'pillai-college'
+  | 'bharati-vidyapeeth'
+  | 'vjti-mumbai'
+  | 'nmims-mumbai'
 
-/**
- * Flat inline logo/crest lockup for Partner Brands and Partner Colleges
- * without nested border boxes or drop shadows.
- */
-function LogoLockup({
-  children,
-  label,
-}: {
-  children: ReactNode
-  label: string
-}) {
+function RedBullLogo() {
   return (
-    <div
-      className="inline-flex items-center gap-2 text-[#0F172A]"
-      aria-label={label}
-    >
-      {children}
-    </div>
+    <span className="inline-flex items-center gap-2">
+      <svg viewBox="0 0 44 26" className="h-5 w-auto shrink-0" aria-hidden="true">
+        {/* Golden sun disc */}
+        <circle cx="22" cy="13" r="8" fill="#FFCC00" />
+        {/* Left charging bull silhouette */}
+        <path
+          d="M5 17c3-4 6.5-5.5 11-5.5 1.8 0 3.4.5 4.6 1.5l-1.3 2.4c-1.5-.7-3-.8-4.5-.2l-2.3 3.3H9.8l1.2-2.2c-1.8.2-3.4.9-4.7 1.8L5 17zm1.2-5.3c1.6-.9 3.2-1 4.6-.4-.8-1.4-2.1-2-3.9-1.7.7.6 1 1.2-.7 2.1z"
+          fill="#DB0A40"
+        />
+        {/* Right charging bull silhouette */}
+        <path
+          d="M39 17c-3-4-6.5-5.5-11-5.5-1.8 0-3.4.5-4.6 1.5l1.3 2.4c1.5-.7 3-.8 4.5-.2l2.3 3.3h2.7l-1.2-2.2c1.8.2 3.4.9 4.7 1.8L39 17zm-1.2-5.3c-1.6-.9-3.2-1-4.6-.4.8-1.4 2.1-2 3.9-1.7-.7.6-1 1.2.7 2.1z"
+          fill="#DB0A40"
+        />
+      </svg>
+      <span className="font-sans text-xs font-extrabold tracking-tight text-[#DB0A40]">
+        Red Bull
+      </span>
+    </span>
   )
 }
 
-export function BrandOfficialLogo({ id }: { id: string }): ReactNode {
-  switch (id) {
-    case 'red-bull':
-      return (
-        <LogoLockup label="Red Bull official logo">
-          <svg
-            viewBox="0 0 64 36"
-            className="h-6 w-auto shrink-0"
-            aria-hidden="true"
-          >
-            <circle cx="32" cy="18" r="10.5" fill="#FFCC00" />
-            <path
-              d="M9 21.5c2.8-2.4 6.2-3.4 9.5-3.2 2.4.2 4.5 1.3 6.2 2.9 1 .9 2.2 1.2 3.3.7-.9-1.8-.3-3.6 1.4-4.7-2.6-.9-4.7-2.5-6.6-4.1-2-1.7-4.8-2-7.5-.7-2.4 1.1-4.8 3.2-6.3 5.5-.9 1.3-.8 2.9 0 3.7z"
-              fill="#DB0A40"
-            />
-            <path
-              d="M27.8 18.2c1.2-.8 2.7-.9 3.7-.3-.5 1.1-1.7 1.9-3.1 2l-.6-1.7z"
-              fill="#DB0A40"
-            />
-            <path
-              d="M55 21.5c-2.8-2.4-6.2-3.4-9.5-3.2-2.4.2-4.5 1.3-6.2 2.9-1 .9-2.2 1.2-3.3.7.9-1.8.3-3.6-1.4-4.7 2.6-.9 4.7-2.5 6.6-4.1 2-1.7 4.8-2 7.5-.7 2.4 1.1 4.8 3.2 6.3 5.5.9 1.3.8 2.9 0 3.7z"
-              fill="#DB0A40"
-            />
-            <path
-              d="M36.2 18.2c-1.2-.8-2.7-.9-3.7-.3.5 1.1 1.7 1.9 3.1 2l.6-1.7z"
-              fill="#DB0A40"
-            />
-          </svg>
-          <span className="font-sans text-sm font-bold tracking-tight text-[#DB0A40]">
-            Red Bull
-          </span>
-        </LogoLockup>
-      )
-
-    case 'notion':
-      return (
-        <LogoLockup label="Notion official logo">
-          <svg
-            viewBox="0 0 36 36"
-            className="h-6 w-6 shrink-0"
-            aria-hidden="true"
-          >
-            <path
-              d="M7.5 6.8L22.6 5.6c1.2-.1 1.9.1 2.7.7l4.6 3.2c.6.4.8.9.8 1.6v17.8c0 1.2-.5 1.8-1.7 1.9L10.3 32c-1.1.1-1.7-.2-2.3-.9L4.7 26.8c-.6-.7-.8-1.3-.8-2.2V8.8c0-1.1.6-1.8 1.6-2h2z"
-              fill="#FFFFFF"
-              stroke="#0F172A"
-              strokeWidth="2.1"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M9.6 11.2v15.4M14 11.1l8.2 12.6V10.7"
-              stroke="#0F172A"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M7.6 11.2h4.2M20.2 10.6h4M7.8 26.6h3.9"
-              stroke="#0F172A"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span className="font-sans text-sm font-semibold tracking-tight text-[#0F172A]">
-            Notion
-          </span>
-        </LogoLockup>
-      )
-
-    case 'spotify':
-      return (
-        <LogoLockup label="Spotify official logo">
-          <svg
-            viewBox="0 0 36 36"
-            className="h-6 w-6 shrink-0"
-            aria-hidden="true"
-          >
-            <circle cx="18" cy="18" r="16" fill="#1DB954" />
-            <path
-              d="M10.4 14.2c5.3-1.6 11.9-1.3 16.5.9"
-              stroke="#FFFFFF"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d="M11.6 18.8c4.4-1.3 9.9-1 13.7.8"
-              stroke="#FFFFFF"
-              strokeWidth="2.3"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d="M12.8 23.1c3.5-1 7.8-.7 10.9.7"
-              stroke="#FFFFFF"
-              strokeWidth="2"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </svg>
-          <span className="font-sans text-sm font-semibold tracking-tight text-[#0F172A]">
-            Spotify
-          </span>
-        </LogoLockup>
-      )
-
-    case 'monster-energy':
-      return (
-        <LogoLockup label="Monster Energy official logo">
-          <svg
-            viewBox="0 0 36 36"
-            className="h-6 w-6 shrink-0"
-            aria-hidden="true"
-          >
-            <rect width="36" height="36" rx="6" fill="#0F172A" />
-            <path
-              d="M9.5 8.5l2.5 2.5-1.4 16.5 1.8 1.5-2.6-20.5zM16.8 7.5l2.2 2.4-1 18.2 1.6 1.4-2.8-22zM23.5 9l2.4 2.2-1.4 15.8 1.7 1.3-2.7-19.3z"
-              fill="#65A30D"
-            />
-            <path
-              d="M10.8 10.5l1.2 17M17.9 9.5l.6 19M24.6 11l-.2 16"
-              stroke="#84CC16"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span className="font-sans text-sm font-bold tracking-tight text-[#0F172A]">
-            Monster Energy
-          </span>
-        </LogoLockup>
-      )
-
-    case 'github':
-      return (
-        <LogoLockup label="GitHub official logo">
-          <svg
-            viewBox="0 0 36 36"
-            className="h-6 w-6 shrink-0"
-            aria-hidden="true"
-          >
-            <path
-              fillRule="evenodd"
-              clipRule="evenodd"
-              d="M18 3C9.71 3 3 9.72 3 18c0 6.63 4.29 12.24 10.25 14.23.75.14 1.03-.32 1.03-.72 0-.36-.02-1.55-.02-2.81-3.77.69-4.74-.92-5.04-1.76-.17-.43-.9-1.76-1.54-2.12-.52-.28-1.27-.98-.02-1 1.18-.02 2.02 1.09 2.3 1.54 1.35 2.27 3.51 1.63 4.37 1.24.13-.97.52-1.63.95-2.01-3.34-.38-6.84-1.67-6.84-7.42 0-1.64.59-2.99 1.54-4.04-.15-.38-.67-1.92.15-3.99 0 0 1.26-.4 4.13 1.54 1.2-.33 2.48-.5 3.75-.5 1.27 0 2.55.17 3.75.5 2.87-1.95 4.13-1.54 4.13-1.54.82 2.07.3 3.61.15 3.99.96 1.05 1.54 2.39 1.54 4.04 0 5.77-3.51 7.04-6.86 7.41.54.46 1.01 1.36 1.01 2.75 0 1.99-.02 3.59-.02 4.09 0 .4.28.87 1.03.72C28.71 30.24 33 24.62 33 18c0-8.28-6.72-15-15-15z"
-              fill="#0F172A"
-            />
-          </svg>
-          <span className="font-sans text-sm font-semibold tracking-tight text-[#0F172A]">
-            GitHub
-          </span>
-        </LogoLockup>
-      )
-
-    case 'boat':
-      return (
-        <LogoLockup label="boAt official logo">
-          <svg
-            viewBox="0 0 36 36"
-            className="h-6 w-6 shrink-0"
-            aria-hidden="true"
-          >
-            <path d="M18 4L6.5 29h6.8L18 17.5 22.7 29h6.8L18 4z" fill="#E21A22" />
-            <path d="M18 14.5l-3.8 8.2h7.6L18 14.5z" fill="#0F172A" />
-          </svg>
-          <span className="font-sans text-sm font-bold tracking-tight text-[#0F172A]">
-            bo<span className="text-[#E21A22]">A</span>t
-          </span>
-        </LogoLockup>
-      )
-
-    default:
-      return null
-  }
+function NotionLogo() {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <svg viewBox="0 0 28 28" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <path
+          d="M5.2 4.3L18.4 3.3c1.1-.1 1.4 0 2.1.5l3.3 2.4c.5.4.7.5.7 1.1v16.1c0 1-.4 1.6-1.6 1.7l-15 .9c-1 .1-1.5-.1-2-.8L3.4 21.8c-.6-.8-.8-1.4-.8-2.2V6c0-1 .4-1.6 1.6-1.7h1z"
+          fill="#FFFFFF"
+          stroke="#111111"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M9.6 10.6v9.8m0-9.8l7.3 9.4V10.1"
+          stroke="#111111"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </svg>
+      <span className="font-sans text-xs font-bold tracking-tight text-[#111111]">
+        Notion
+      </span>
+    </span>
+  )
 }
 
-export function CollegeCrestLogo({ id }: { id: string }): ReactNode {
-  switch (id) {
-    case 'sies-gst':
-      return (
-        <LogoLockup label="SIES GST crest">
-          <svg viewBox="0 0 36 36" className="h-6 w-6 shrink-0" aria-hidden="true">
-            <path
-              d="M6 5h24v14c0 7.2-5.1 11.4-12 13.5C11.1 30.4 6 26.2 6 19V5z"
-              fill="#0F172A"
-            />
-            <circle cx="18" cy="17" r="4.5" stroke="#FFFFFF" strokeWidth="2.2" fill="none" />
-            <path
-              d="M18 10v2.5M18 21.5V24M11 17h2.5M22.5 17H25"
-              stroke="#FFFFFF"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <div className="leading-tight">
-            <span className="block font-sans text-xs font-semibold tracking-tight text-[#0F172A]">
-              SIES GST
-            </span>
-            <span className="block font-mono text-[10px] uppercase tracking-wider text-[#475569]">
-              Nerul
-            </span>
-          </div>
-        </LogoLockup>
-      )
+function SpotifyLogo() {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <svg viewBox="0 0 28 28" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <circle cx="14" cy="14" r="13" fill="#1DB954" />
+        <path
+          d="M8.2 11.2c4.2-1.2 8.7-.9 12.1.9M9 14.7c3.5-1 7.2-.7 10 .8M9.8 18c2.8-.7 5.8-.5 8.1.7"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="font-sans text-xs font-extrabold tracking-tight text-[#111111]">
+        Spotify
+      </span>
+    </span>
+  )
+}
 
-    case 'dy-patil':
-      return (
-        <LogoLockup label="DY Patil University crest">
-          <svg viewBox="0 0 36 36" className="h-6 w-6 shrink-0" aria-hidden="true">
-            <path
-              d="M6 5h24v14c0 7.2-5.1 11.4-12 13.5C11.1 30.4 6 26.2 6 19V5z"
-              fill="#1E293B"
-            />
-            <path
-              d="M18 8.5c1.8 2 2.4 3.5 1.4 5-.4.6-1 .9-1.4.9s-1-.3-1.4-.9c-1-1.5-.4-3 1.4-5z"
-              fill="#F59E0B"
-            />
-            <path
-              d="M12 16.5h12M13.5 16.5v8M18 16.5v8M22.5 16.5v8M11 25h14"
-              stroke="#FFFFFF"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-            />
-          </svg>
-          <div className="leading-tight">
-            <span className="block font-sans text-xs font-semibold tracking-tight text-[#0F172A]">
-              DY PATIL
-            </span>
-            <span className="block font-mono text-[10px] uppercase tracking-wider text-[#475569]">
-              Navi Mumbai
-            </span>
-          </div>
-        </LogoLockup>
-      )
+function MonsterLogo() {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <svg viewBox="0 0 28 28" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <rect x="1" y="1" width="26" height="26" rx="6" fill="#111111" />
+        {/* Triple claw slash M */}
+        <path
+          d="M7.5 7.5c.9 2.8.8 8.3.4 13M14 6.5c.8 3.3.9 9.5.3 15M20.5 7.8c.7 2.8.6 8 .2 12.5"
+          stroke="#82C91E"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <path
+          d="M6.2 7.5L9 8.2M12.7 6.5L15.4 7.1M19.2 7.8L21.8 8.4"
+          stroke="#82C91E"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="font-sans text-[11px] font-black uppercase tracking-wider text-[#111111]">
+        Monster
+      </span>
+    </span>
+  )
+}
 
-    case 'pillai-college':
-      return (
-        <LogoLockup label="Pillai College crest">
-          <svg viewBox="0 0 36 36" className="h-6 w-6 shrink-0" aria-hidden="true">
-            <path
-              d="M6 5h24v14c0 7.2-5.1 11.4-12 13.5C11.1 30.4 6 26.2 6 19V5z"
-              fill="#047857"
-            />
-            <path
-              d="M11 19.5c2.4-1.2 4.8-1.2 7 0 2.2-1.2 4.6-1.2 7 0v5.5c-2.4-1.1-4.8-1.1-7 0-2.2-1.1-4.6-1.1-7 0v-5.5z"
-              fill="#FFFFFF"
-            />
-            <path
-              d="M18 9l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4L18 9z"
-              fill="#FDE047"
-            />
-          </svg>
-          <div className="leading-tight">
-            <span className="block font-sans text-xs font-semibold tracking-tight text-[#0F172A]">
-              PILLAI
-            </span>
-            <span className="block font-mono text-[10px] uppercase tracking-wider text-[#475569]">
-              Panvel
-            </span>
-          </div>
-        </LogoLockup>
-      )
+function GitHubLogo() {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <path
+          fill="#181717"
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.6 3 8.6 7.2 10 .5.1.7-.2.7-.5v-1.8c-2.9.6-3.5-1.4-3.5-1.4-.5-1.2-1.2-1.5-1.2-1.5-1-.7.1-.7.1-.7 1.1.1 1.6 1.1 1.6 1.1 1 1.6 2.5 1.2 3.1.9.1-.7.4-1.2.7-1.4-2.3-.3-4.8-1.2-4.8-5.2 0-1.1.4-2.1 1.1-2.8-.1-.3-.5-1.3.1-2.7 0 0 .9-.3 2.9 1.1a10 10 0 0 1 5.2 0c2-1.4 2.9-1.1 2.9-1.1.6 1.4.2 2.4.1 2.7.7.7 1.1 1.7 1.1 2.8 0 4-2.5 4.9-4.8 5.2.4.3.7 1 .7 2v2.9c0 .3.2.6.7.5 4.2-1.4 7.2-5.4 7.2-10C22.5 6.2 17.8 1.5 12 1.5z"
+        />
+      </svg>
+      <span className="font-sans text-xs font-bold tracking-tight text-[#181717]">
+        GitHub
+      </span>
+    </span>
+  )
+}
 
-    case 'bharati-vidyapeeth':
-      return (
-        <LogoLockup label="Bharati Vidyapeeth crest">
-          <svg viewBox="0 0 36 36" className="h-6 w-6 shrink-0" aria-hidden="true">
-            <path
-              d="M6 5h24v14c0 7.2-5.1 11.4-12 13.5C11.1 30.4 6 26.2 6 19V5z"
-              fill="#C2410C"
-            />
-            <circle cx="18" cy="14" r="3.2" fill="#FFFFFF" />
-            <path
-              d="M18 8.5v1.6M13.5 10.5l1.1 1.1M22.5 10.5l-1.1 1.1M11.5 19.5c2.2 0 4.5 1.4 6.5 4.2 2-2.8 4.3-4.2 6.5-4.2-1.4 3.4-3.7 5.6-6.5 6.3-2.8-.7-5.1-2.9-6.5-6.3z"
-              stroke="#FFFFFF"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="#FFFFFF"
-              fillOpacity="0.25"
-            />
-          </svg>
-          <div className="leading-tight">
-            <span className="block font-sans text-xs font-semibold tracking-tight text-[#0F172A]">
-              BVCOENM
-            </span>
-            <span className="block font-mono text-[10px] uppercase tracking-wider text-[#475569]">
-              Kharghar
-            </span>
-          </div>
-        </LogoLockup>
-      )
+function BoatLogo() {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <svg viewBox="0 0 28 28" className="h-5 w-5 shrink-0" aria-hidden="true">
+        <path
+          d="M14 3L25 22.5H3L14 3z"
+          fill="#E31837"
+        />
+        <path d="M14 11.5L18.5 19.5H9.5L14 11.5z" fill="#FFFFFF" />
+      </svg>
+      <span className="font-sans text-xs font-black tracking-tight text-[#111111]">
+        bo<span className="text-[#E31837]">A</span>t
+      </span>
+    </span>
+  )
+}
 
-    case 'vjti-mumbai':
-      return (
-        <LogoLockup label="VJTI Mumbai crest">
-          <svg viewBox="0 0 36 36" className="h-6 w-6 shrink-0" aria-hidden="true">
-            <path
-              d="M6 5h24v14c0 7.2-5.1 11.4-12 13.5C11.1 30.4 6 26.2 6 19V5z"
-              fill="#1D4ED8"
-            />
-            <path
-              d="M12.5 25V15.5a5.5 5.5 0 0111 0V25"
-              stroke="#FFFFFF"
-              strokeWidth="2.1"
-              fill="none"
-            />
-            <circle cx="18" cy="15.5" r="2.6" fill="#93C5FD" />
-            <path d="M10.5 25h15" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <div className="leading-tight">
-            <span className="block font-sans text-xs font-semibold tracking-tight text-[#0F172A]">
-              VJTI
-            </span>
-            <span className="block font-mono text-[10px] uppercase tracking-wider text-[#475569]">
-              Matunga
-            </span>
-          </div>
-        </LogoLockup>
-      )
+function CollegeCrest({
+  monogram,
+  primary,
+  accent,
+  label,
+  motif,
+}: {
+  monogram: string
+  primary: string
+  accent: string
+  label: string
+  motif: 'gear' | 'torch' | 'pillars' | 'lotus' | 'cog' | 'crown'
+}) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <svg viewBox="0 0 32 34" className="h-6 w-6 shrink-0" aria-hidden="true">
+        {/* Classic Academic Shield */}
+        <path
+          d="M4 3.5h24v13.5c0 7.2-5.2 12-12 14.5C9.2 29 4 24.2 4 17V3.5z"
+          fill={primary}
+          stroke={accent}
+          strokeWidth="1.6"
+        />
+        {/* Inner top chevron / bar */}
+        <path d="M4 10.5h24" stroke={accent} strokeWidth="1.1" strokeOpacity="0.65" />
+        {/* Motif icon at top center */}
+        {motif === 'gear' && (
+          <circle cx="16" cy="7" r="2.2" fill={accent} />
+        )}
+        {motif === 'torch' && (
+          <path d="M16 4.6l1.7 2.6-1.7 1.7-1.7-1.7L16 4.6z" fill={accent} />
+        )}
+        {motif === 'pillars' && (
+          <path d="M11.5 5.2v3.6M16 5.2v3.6M20.5 5.2v3.6" stroke={accent} strokeWidth="1.5" strokeLinecap="round" />
+        )}
+        {motif === 'lotus' && (
+          <path d="M12.5 8.5c1-2.5 2.5-3.2 3.5-3.2s2.5.7 3.5 3.2c-1.2-.5-2.3-.5-3.5 0-1.2-.5-2.3-.5-3.5 0z" fill={accent} />
+        )}
+        {motif === 'cog' && (
+          <circle cx="16" cy="7" r="2.1" stroke={accent} strokeWidth="1.5" fill="none" />
+        )}
+        {motif === 'crown' && (
+          <path d="M12 8.5l1.3-2.6 2.7 1.6 2.7-1.6 1.3 2.6H12z" fill={accent} />
+        )}
+        <text
+          x="16"
+          y="21.5"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontFamily="ui-sans-serif, system-ui, sans-serif"
+          fontSize={monogram.length > 3 ? '6.6' : '7.5'}
+          fontWeight="800"
+          letterSpacing="0.03em"
+        >
+          {monogram}
+        </text>
+      </svg>
+      <span className="font-sans text-[11px] font-bold tracking-tight text-[#111111]">
+        {label}
+      </span>
+    </span>
+  )
+}
 
-    case 'nmims-mumbai':
-      return (
-        <LogoLockup label="NMIMS Mumbai crest">
-          <svg viewBox="0 0 36 36" className="h-6 w-6 shrink-0" aria-hidden="true">
-            <path
-              d="M6 5h24v14c0 7.2-5.1 11.4-12 13.5C11.1 30.4 6 26.2 6 19V5z"
-              fill="#0F172A"
-            />
-            <path
-              d="M11 22l1.8-7.5 5.2 3.8 5.2-3.8L25 22H11z"
-              fill="#FFFFFF"
-            />
-            <circle cx="18" cy="11.5" r="1.7" fill="#2563EB" />
-            <path d="M11 24.5h14" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <div className="leading-tight">
-            <span className="block font-sans text-xs font-semibold tracking-tight text-[#0F172A]">
-              NMIMS
-            </span>
-            <span className="block font-mono text-[10px] uppercase tracking-wider text-[#475569]">
-              Vile Parle
-            </span>
-          </div>
-        </LogoLockup>
-      )
-
-    default:
-      return null
-  }
+export function ShowcaseLogoBadge({ logoId }: { logoId: ShowcaseLogoId }) {
+  return (
+    <span className="inline-flex h-9 items-center rounded-xl bg-white px-3 shadow-[0_2px_10px_rgba(0,0,0,0.14)] ring-1 ring-black/10">
+      {logoId === 'red-bull' && <RedBullLogo />}
+      {logoId === 'notion' && <NotionLogo />}
+      {logoId === 'spotify' && <SpotifyLogo />}
+      {logoId === 'monster-energy' && <MonsterLogo />}
+      {logoId === 'github' && <GitHubLogo />}
+      {logoId === 'boat' && <BoatLogo />}
+      {logoId === 'sies-gst' && (
+        <CollegeCrest
+          monogram="SIES"
+          primary="#B81414"
+          accent="#FFD166"
+          label="SIES GST"
+          motif="gear"
+        />
+      )}
+      {logoId === 'dy-patil' && (
+        <CollegeCrest
+          monogram="DYP"
+          primary="#2B2D42"
+          accent="#FFD166"
+          label="DY Patil Univ."
+          motif="torch"
+        />
+      )}
+      {logoId === 'pillai-college' && (
+        <CollegeCrest
+          monogram="MES"
+          primary="#2D8A3E"
+          accent="#FFE066"
+          label="Pillai College"
+          motif="pillars"
+        />
+      )}
+      {logoId === 'bharati-vidyapeeth' && (
+        <CollegeCrest
+          monogram="BVP"
+          primary="#E05304"
+          accent="#FFF3BF"
+          label="Bharati Vidyapeeth"
+          motif="lotus"
+        />
+      )}
+      {logoId === 'vjti-mumbai' && (
+        <CollegeCrest
+          monogram="VJTI"
+          primary="#023E8A"
+          accent="#90E0EF"
+          label="VJTI Mumbai"
+          motif="cog"
+        />
+      )}
+      {logoId === 'nmims-mumbai' && (
+        <CollegeCrest
+          monogram="NMIMS"
+          primary="#7B2CBF"
+          accent="#FFD6E0"
+          label="NMIMS Mumbai"
+          motif="crown"
+        />
+      )}
+    </span>
+  )
 }

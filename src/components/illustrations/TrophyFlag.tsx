@@ -3,7 +3,7 @@ import type { IllustrationProps } from './IllustrationProps'
 export function TrophyFlag({
   className,
   size = 64,
-  accentColor = '#2563EB',
+  accentColor = '#E8553D',
   strokeColor = 'currentColor',
 }: IllustrationProps) {
   return (

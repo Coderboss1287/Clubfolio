@@ -21,7 +21,8 @@ export function Modal({
   onClose,
   titleId,
   children,
-  maxWidthClass = 'max-w-xl',
+  surface = 'paper',
+  maxWidthClass = 'max-w-2xl',
 }: ModalProps) {
   const reduced = useReducedMotion()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -34,6 +35,7 @@ export function Modal({
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
+    // Move focus into the dialog after mount
     const rafId = window.requestAnimationFrame(() => {
       const container = dialogRef.current
       if (!container) return
@@ -81,18 +83,20 @@ export function Modal({
     }
   }, [open, onClose])
 
+  const isPaper = surface === 'paper'
+
   return (
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
           <motion.div
-            className="fixed inset-0 bg-[#0F172A]/45"
+            className="fixed inset-0 bg-[#101426]/65"
             aria-hidden="true"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0.12 : 0.18 }}
+            transition={{ duration: reduced ? 0.12 : 0.2 }}
           />
 
           <motion.div
@@ -102,19 +106,28 @@ export function Modal({
             aria-labelledby={titleId}
             tabIndex={-1}
             className={cn(
-              'relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-5 text-[#0F172A] sm:p-6',
+              'relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-[12px] border p-6 sm:p-8',
               maxWidthClass,
+              isPaper
+                ? 'border-[rgba(16,20,38,0.14)] bg-[#F6F4EF] text-[#101426]'
+                : 'border-[rgba(246,244,239,0.16)] bg-[#202231] text-[#F6F4EF]',
             )}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+            style={{ boxShadow: 'var(--cf-shadow)' }}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
             animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-            transition={{ duration: reduced ? 0.12 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+            transition={{ duration: reduced ? 0.14 : 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
             <button
               type="button"
               onClick={onClose}
               aria-label="Close details dialog"
-              className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
+              className={cn(
+                'absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-[8px] border transition-colors cursor-pointer',
+                isPaper
+                  ? 'border-[rgba(16,20,38,0.12)] text-[#101426] hover:bg-[#ECE8DF]'
+                  : 'border-[rgba(246,244,239,0.14)] text-[#F6F4EF] hover:bg-[#101426]',
+              )}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

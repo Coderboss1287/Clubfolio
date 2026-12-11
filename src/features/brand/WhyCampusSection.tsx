@@ -7,31 +7,37 @@ export function WhyCampusSection() {
     <section
       id="why-campus"
       aria-labelledby="why-campus-heading"
-      className="cf-section border-b border-[#E2E8F0]"
+      className="cf-section border-b border-[rgba(246,244,239,0.1)]"
     >
       <Reveal>
         <SectionHeading
-          kicker="01 / Campus Reach"
+          kicker="01 / Why Campus Marketing"
           headingId="why-campus-heading"
-          title="Direct access to active student cohorts"
+          title={
+            <>
+              Meet students where{' '}
+              <span className="italic">attention is earned</span>
+            </>
+          }
           portal="brand"
         />
       </Reveal>
 
-      <div className="mt-10 border-t border-b border-[#E2E8F0]">
-        <div className="grid grid-cols-1 divide-y divide-[#E2E8F0] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+      {/* Editorial 3-column layout separated by vertical hairlines */}
+      <div className="mt-12 border-t border-b border-[rgba(246,244,239,0.12)]">
+        <div className="grid grid-cols-1 divide-y divide-[rgba(246,244,239,0.12)] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
           {WHY_CAMPUS_PILLARS.map((pillar, index) => (
-            <Reveal key={pillar.number} delay={index * 0.05}>
-              <div className="flex h-full flex-col justify-between py-7 lg:px-7 lg:py-8 first:lg:pl-0 last:lg:pr-0">
-                <span className="font-mono text-2xl font-medium tabular-nums text-[#475569]">
+            <Reveal key={pillar.number} delay={index * 0.06}>
+              <div className="flex h-full flex-col justify-between py-8 lg:px-8 lg:py-10 first:lg:pl-0 last:lg:pr-0">
+                <span className="font-mono text-3xl text-[#B5B3AC]">
                   {pillar.number}
                 </span>
 
-                <div className="mt-6 space-y-2.5">
-                  <h3 className="cf-display-sub text-[#0F172A]">
+                <div className="mt-8 space-y-3">
+                  <h3 className="cf-display-sub text-[#F6F4EF]">
                     {pillar.title}
                   </h3>
-                  <p className="text-sm leading-relaxed text-[#475569]">
+                  <p className="text-[15px] leading-relaxed text-[#B5B3AC]">
                     {pillar.description}
                   </p>
                 </div>

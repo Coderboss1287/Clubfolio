@@ -76,57 +76,67 @@ export function AssociateClubForm() {
       className="cf-section"
     >
       <div className="cf-container">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-12">
+          {/* Left explanation panel */}
           <div className="lg:col-span-5">
             <Reveal>
               <SectionHeading
-                kicker="05 / Apply"
+                kicker="05 / Join Network"
                 headingId="club-join-heading"
-                title="Apply as an Associate Club"
-                description="Register your college chapter, event schedule, and attendee range to receive relevant sponsor introductions."
+                title={
+                  <>
+                    Apply as an{' '}
+                    <span className="italic">Associate Club</span>
+                  </>
+                }
+                description="Tell us about your student community and upcoming events so we can introduce you when relevant brands match."
                 portal="club"
               />
 
-              <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-6">
+              <div className="mt-8 rounded-[12px] border border-[rgba(16,20,38,0.12)] bg-[#ECE8DF]/55 p-6">
                 <div className="flex items-start justify-between gap-4">
-                  <p className="cf-mono-label text-[#475569]">
-                    Review Checklist
+                  <p className="cf-mono-label text-[#4A4E62]">
+                    What we review
                   </p>
                   <FoldedDocument
-                    size={44}
-                    accentColor="#2563EB"
-                    strokeColor="#0F172A"
+                    size={48}
+                    accentColor="#E8553D"
+                    strokeColor="#101426"
                   />
                 </div>
-                <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#0F172A]">
-                  <li className="tabular-nums">1. Active college society, fest board, or student chapter.</li>
-                  <li className="tabular-nums">2. Public website or social handle documenting past events.</li>
-                  <li className="tabular-nums">3. Verified estimate of typical event attendance.</li>
+                <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#101426]">
+                  <li>1. Active college society, fest board, or student chapter.</li>
+                  <li>2. Public website or social handle showing recent work.</li>
+                  <li>3. Realistic estimate of typical event attendance.</li>
                 </ul>
-                <p className="mt-5 border-t border-[#E2E8F0] pt-4 text-xs leading-relaxed text-[#475569]">
-                  Registration is free and does not guarantee sponsorship funding.
+                <p className="mt-5 border-t border-[rgba(16,20,38,0.1)] pt-4 text-xs leading-relaxed text-[#4A4E62]">
+                  Initial association is free and does not guarantee sponsorship.
                 </p>
               </div>
             </Reveal>
           </div>
 
+          {/* Right form or confirmation state */}
           <div className="lg:col-span-7">
-            <Reveal delay={0.06}>
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-6 sm:p-8">
+            <Reveal delay={0.08}>
+              <div
+                className="rounded-[12px] border border-[rgba(16,20,38,0.14)] bg-[#F6F4EF] p-6 sm:p-8"
+                style={{ boxShadow: 'var(--cf-shadow)' }}
+              >
                 {receipt ? (
                   <div className="space-y-6" aria-live="polite">
                     <div className="flex items-center gap-4">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-[rgba(16,20,38,0.16)] bg-[#ECE8DF]">
                         <svg
-                          width="22"
-                          height="22"
+                          width="24"
+                          height="24"
                           viewBox="0 0 24 24"
                           fill="none"
                           aria-hidden="true"
                         >
                           <motion.path
                             d="M5 12.5L9.5 17L19 7.5"
-                            stroke="#2563EB"
+                            stroke="#101426"
                             strokeWidth="2"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -135,7 +145,7 @@ export function AssociateClubForm() {
                             }
                             animate={{ pathLength: 1 }}
                             transition={{
-                              duration: 0.4,
+                              duration: 0.45,
                               ease: [0.22, 1, 0.36, 1],
                             }}
                           />
@@ -143,89 +153,89 @@ export function AssociateClubForm() {
                       </div>
 
                       <div>
-                        <p className="cf-mono-label tabular-nums text-[#475569]">
+                        <p className="cf-mono-label text-[#4A4E62]">
                           Reference {receipt.record.id}
                         </p>
-                        <h3 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
-                          Application saved
+                        <h3 className="font-serif text-3xl text-[#101426]">
+                          Application saved on this device
                         </h3>
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                      <p className="text-sm font-medium text-[#0F172A]">
+                    <div className="rounded-[8px] border border-[rgba(16,20,38,0.18)] bg-[#ECE8DF] p-4">
+                      <p className="text-sm font-medium text-[#101426]">
                         {receipt.notice}
                       </p>
                     </div>
 
-                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-b border-[#E2E8F0] py-5 text-sm sm:grid-cols-2">
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-b border-[rgba(16,20,38,0.1)] py-5 text-sm sm:grid-cols-2">
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#475569]">
+                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
                           College
                         </dt>
-                        <dd className="mt-1 font-medium text-[#0F172A]">
+                        <dd className="mt-1 font-medium text-[#101426]">
                           {receipt.record.collegeName}
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#475569]">
+                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
                           Club &amp; Category
                         </dt>
-                        <dd className="mt-1 font-medium text-[#0F172A]">
+                        <dd className="mt-1 font-medium text-[#101426]">
                           {receipt.record.clubName} ({receipt.record.clubCategory})
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#475569]">
+                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
                           Contact Person
                         </dt>
-                        <dd className="mt-1 text-[#0F172A]">
+                        <dd className="mt-1 text-[#101426]">
                           {receipt.record.contactPerson}
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#475569]">
+                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
                           Official Email
                         </dt>
-                        <dd className="mt-1 text-[#0F172A]">
+                        <dd className="mt-1 text-[#101426]">
                           {receipt.record.officialEmail}
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#475569]">
+                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
                           Phone &amp; Audience
                         </dt>
-                        <dd className="mt-1 tabular-nums text-[#0F172A]">
+                        <dd className="mt-1 text-[#101426]">
                           {receipt.record.phoneNumber} ·{' '}
                           {receipt.record.approximateAudience}
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#475569]">
+                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
                           Link
                         </dt>
-                        <dd className="mt-1 break-all text-[#0F172A]">
+                        <dd className="mt-1 break-all text-[#101426]">
                           {receipt.record.socialOrWebsite}
                         </dd>
                       </div>
                     </dl>
 
                     <div>
-                      <p className="cf-mono-label text-[#475569]">
-                        Next Steps
+                      <p className="cf-mono-label text-[#4A4E62]">
+                        What happens next
                       </p>
-                      <ol className="mt-3 space-y-2 text-sm leading-relaxed text-[#475569]">
-                        <li className="tabular-nums">
-                          1. Our team reviews your club profile and public event
-                          links.
+                      <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#4A4E62]">
+                        <li>
+                          1. Once connected to a live backend, our team reviews
+                          your club profile and public links.
                         </li>
-                        <li className="tabular-nums">
-                          2. Your event dates are indexed for sponsors seeking
-                          matching student cohorts.
+                        <li>
+                          2. We keep your event calendar on file for brands
+                          looking for matching student audiences.
                         </li>
-                        <li className="tabular-nums">
-                          3. When a sponsor fits your event, we connect both
-                          teams directly.
+                        <li>
+                          3. When a mutual fit exists, we introduce you directly
+                          to discuss terms.
                         </li>
                       </ol>
                     </div>
@@ -254,14 +264,14 @@ export function AssociateClubForm() {
                         ref={errorSummaryRef}
                         tabIndex={-1}
                         role="alert"
-                        className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] p-4 text-sm text-[#0F172A]"
+                        className="rounded-[8px] border border-[#B82A1B] bg-[#ECE8DF] p-4 text-sm text-[#101426]"
                       >
-                        <p className="font-medium text-[#DC2626]">
+                        <p className="font-medium text-[#B82A1B]">
                           Please review {errorEntries.length}{' '}
                           {errorEntries.length === 1 ? 'field' : 'fields'} below
                           before submitting:
                         </p>
-                        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#0F172A]">
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#101426]">
                           {errorEntries.map(([fieldKey, err]) => (
                             <li key={fieldKey}>{err?.message}</li>
                           ))}
@@ -353,7 +363,7 @@ export function AssociateClubForm() {
                       />
                     </div>
 
-                    <div className="border-t border-[#E2E8F0] pt-5">
+                    <div className="border-t border-[rgba(16,20,38,0.1)] pt-5">
                       <Button
                         type="submit"
                         variant="primary"
@@ -362,11 +372,12 @@ export function AssociateClubForm() {
                         loading={isSubmitting}
                         withArrow
                       >
-                        Apply as Associate Club
+                        Apply for Associate Club Status
                       </Button>
 
-                      <p className="mt-3 text-xs leading-relaxed text-[#475569]">
-                        Registration is free and does not guarantee sponsorship.
+                      <p className="mt-3 text-xs leading-relaxed text-[#4A4E62]">
+                        Initial association is free and does not guarantee
+                        sponsorship.
                       </p>
                     </div>
                   </form>
