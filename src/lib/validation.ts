@@ -136,11 +136,12 @@ export const sponsorshipTierSchema = z.object({
 })
 
 export const CLUB_DOMAIN_TAGS = [
-  'Tech & Coding',
-  'Cultural & Arts',
-  'Entrepreneurship',
-  'Design & Media',
+  'Technical',
+  'Cultural',
   'Sports',
+  'Entrepreneurship',
+  'Social',
+  'Design & Media',
   'Robotics & Hardware',
   'Other',
 ] as const

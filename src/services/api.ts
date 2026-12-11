@@ -581,8 +581,10 @@ class HybridPortfolioAdapter implements ClubfolioService {
     const local = readPublicLocalList()
 
     try {
-      const res = await fetch('/api/portfolios', {
-        method: 'PUT',
+      const res = await fetch(
+        `/api/portfolios/${encodeURIComponent(input.id)}`,
+        {
+          method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',

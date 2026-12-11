@@ -356,11 +356,15 @@ async function handleVerifyPasscode(request: Request, env: Env): Promise<Respons
   return jsonResponse({ persisted: false, verified: false })
 }
 
-async function handlePortfoliosApi(request: Request, env: Env): Promise<Response> {
+async function handlePortfoliosApi(
+  request: Request,
+  env: Env,
+  pathId?: string,
+): Promise<Response> {
   const url = new URL(request.url)
   const college = url.searchParams.get('college')
   const club = url.searchParams.get('club')
-  const deleteId = url.searchParams.get('id')
+  const deleteId = pathId || url.searchParams.get('id')
 
   if (request.method === 'GET') {
     if (env.DB) {
@@ -541,7 +545,8 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
 
   if (request.method === 'PUT') {
     const body = (await request.json()) as Partial<UpdatePortfolioRequest>
-    if (!body?.id || !body?.collegeSlug || !body?.clubName) {
+    const targetId = pathId || body?.id
+    if (!targetId || !body?.collegeSlug || !body?.clubName) {
       return jsonResponse({ error: 'Invalid update payload.' }, 400)
     }
 
@@ -555,7 +560,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
       const { results } = await env.DB.prepare(
         'SELECT * FROM club_portfolios WHERE id = ? LIMIT 1',
       )
-        .bind(body.id)
+        .bind(targetId)
         .all<PortfolioRow>()
 
       const existing = results[0] ? rowToStored(results[0]) : undefined
@@ -644,7 +649,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
       const stored =
         ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioStored[] | null) ??
         []
-      const existing = stored.find((item) => item.id === body.id)
+      const existing = stored.find((item) => item.id === targetId)
       if (!existing) {
         return jsonResponse({ error: 'Club record not found.' }, 404)
       }
@@ -734,6 +739,14 @@ export default {
     }
     if (url.pathname === '/api/portfolios') {
       return handlePortfoliosApi(request, env)
+    }
+    if (url.pathname.startsWith('/api/portfolios/')) {
+      const pathId = decodeURIComponent(
+        url.pathname.slice('/api/portfolios/'.length),
+      )
+      if (pathId) {
+        return handlePortfoliosApi(request, env, pathId)
+      }
     }
 
     const assetRes = await env.ASSETS.fetch(request)
