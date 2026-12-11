@@ -3,10 +3,8 @@ import { ArrowLeft, ArrowUpRight, Check, ExternalLink, Pencil, Plus, Trash2 } fr
 import { useCallback, useEffect, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { Link, useSearchParams } from 'react-router-dom'
-import {
-  PARTNER_COLLEGE_PANELS,
-  TIED_UP_CLUB_PANELS,
-} from '../../data/showcase'
+import { COLLEGES, COLLEGE_CITIES } from '../../data/colleges'
+import { TIED_UP_CLUB_PANELS } from '../../data/showcase'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import {
   clubPortfolioSchema,
@@ -87,7 +85,7 @@ export function ClubPortfolioBuilder() {
     mode: 'onBlur',
     defaultValues: {
       ...EMPTY_FORM_VALUES,
-      collegeSlug: PARTNER_COLLEGE_PANELS.some((c) => c.id === preselectedCollege)
+      collegeSlug: COLLEGES.some((c) => c.id === preselectedCollege)
         ? preselectedCollege
         : '',
       committeeSlug: TIED_UP_CLUB_PANELS.some((c) => c.id === preselectedClub)
@@ -147,7 +145,7 @@ export function ClubPortfolioBuilder() {
     setPublishedPreview(null)
     reset({
       ...EMPTY_FORM_VALUES,
-      collegeSlug: PARTNER_COLLEGE_PANELS.some((c) => c.id === preselectedCollege)
+      collegeSlug: COLLEGES.some((c) => c.id === preselectedCollege)
         ? preselectedCollege
         : '',
       committeeSlug: TIED_UP_CLUB_PANELS.some((c) => c.id === preselectedClub)
@@ -172,7 +170,7 @@ export function ClubPortfolioBuilder() {
   }
 
   const getCollegeName = (slug: string) =>
-    PARTNER_COLLEGE_PANELS.find((c) => c.id === slug)?.title ?? slug
+    COLLEGES.find((c) => c.id === slug)?.name ?? slug
   const getCommitteeName = (slug: string) =>
     TIED_UP_CLUB_PANELS.find((c) => c.id === slug)?.title ?? slug
 
@@ -336,10 +334,16 @@ export function ClubPortfolioBuilder() {
                   {...register('collegeSlug')}
                 >
                   <option value="">Select partner college</option>
-                  {PARTNER_COLLEGE_PANELS.map((college) => (
-                    <option key={college.id} value={college.id}>
-                      {college.title} ({college.location})
-                    </option>
+                  {COLLEGE_CITIES.map((city) => (
+                    <optgroup key={city} label={city}>
+                      {COLLEGES.filter((college) => college.city === city).map(
+                        (college) => (
+                          <option key={college.id} value={college.id}>
+                            {college.name} ({college.location})
+                          </option>
+                        ),
+                      )}
+                    </optgroup>
                   ))}
                 </select>
                 {errors.collegeSlug && (

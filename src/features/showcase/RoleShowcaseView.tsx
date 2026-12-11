@@ -9,6 +9,7 @@ import {
   PARTNER_COLLEGE_PANELS,
   TIED_UP_CLUB_PANELS,
 } from '../../data/showcase'
+import { COLLEGES } from '../../data/colleges'
 import type { AudienceSide } from '../../hooks/useAudience'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
@@ -149,7 +150,7 @@ export function RoleShowcaseView({
               className="w-full"
             >
               <PartnerCollegesScrollShowcase
-                colleges={PARTNER_COLLEGE_PANELS}
+                colleges={COLLEGES}
                 onSelectCollege={(collegeId) => {
                   onSelectCollege?.(collegeId)
                 }}

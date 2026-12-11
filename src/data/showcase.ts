@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ShowcaseLogoId } from '../components/showcase/ShowcaseLogos'
+import { COLLEGES, COLLEGE_PALETTES } from './colleges'
 
 export interface ShowcasePanelItem {
   id: string
@@ -34,44 +35,7 @@ export interface ShowcasePanelItem {
   customIcon?: ReactNode
 }
 
-const SHADE_PALETTES = {
-  crimson: {
-    gradientStyle:
-      'linear-gradient(180deg, #FF4B4B 0%, #FF4B4B 22%, #DC1E1E 22%, #DC1E1E 50%, #B81414 50%, #B81414 76%, #800909 76%, #800909 100%)',
-    accentColor: '#FFE5E5',
-    textTone: 'light' as const,
-  },
-  slate: {
-    gradientStyle:
-      'linear-gradient(180deg, #4E5273 0%, #4E5273 22%, #3D405B 22%, #3D405B 50%, #32354C 50%, #32354C 76%, #2B2D42 76%, #2B2D42 100%)',
-    accentColor: '#E8EAF6',
-    textTone: 'light' as const,
-  },
-  emerald: {
-    gradientStyle:
-      'linear-gradient(180deg, #7AC74F 0%, #7AC74F 22%, #48A842 22%, #48A842 50%, #2D8A3E 50%, #2D8A3E 76%, #1D682B 76%, #1D682B 100%)',
-    accentColor: '#E9FCE4',
-    textTone: 'light' as const,
-  },
-  amber: {
-    gradientStyle:
-      'linear-gradient(180deg, #FFA600 0%, #FFA600 22%, #F98902 22%, #F98902 50%, #F25C05 50%, #F25C05 76%, #D64904 76%, #D64904 100%)',
-    accentColor: '#141414',
-    textTone: 'dark' as const,
-  },
-  cobalt: {
-    gradientStyle:
-      'linear-gradient(180deg, #00B4D8 0%, #00B4D8 22%, #008EC4 22%, #008EC4 50%, #005B9E 50%, #005B9E 76%, #023E8A 76%, #023E8A 100%)',
-    accentColor: '#E0F7FF',
-    textTone: 'light' as const,
-  },
-  maroonPurple: {
-    gradientStyle:
-      'linear-gradient(180deg, #7B2CBF 0%, #7B2CBF 22%, #921B6B 22%, #921B6B 50%, #A4133C 50%, #A4133C 76%, #590D22 76%, #590D22 100%)',
-    accentColor: '#FDE8EF',
-    textTone: 'light' as const,
-  },
-}
+const SHADE_PALETTES = COLLEGE_PALETTES
 
 export const PARTNER_BRAND_PANELS: ShowcasePanelItem[] = [
   {
@@ -217,89 +181,20 @@ export const TIED_UP_CLUB_PANELS: ShowcasePanelItem[] = [
   },
 ]
 
-export const PARTNER_COLLEGE_PANELS: ShowcasePanelItem[] = [
-  {
-    id: 'sies-gst',
-    alt: 'SIES GST campus in Nerul, Navi Mumbai',
-    code: '# 01',
-    title: 'SIES GST',
-    location: 'Nerul, Navi Mumbai',
-    subtitle: 'Engineering & Tech Campus',
-    detail: 'Flagship engineering campus known for annual tech fests, IEEE & CSI chapters, and 24-hour collegiate hackathons.',
-    tierOrReach: '4,500+ Students · 14 Active Clubs',
+export const PARTNER_COLLEGE_PANELS: ShowcasePanelItem[] = COLLEGES.map(
+  (college) => ({
+    id: college.id,
+    alt: `${college.name} in ${college.location}`,
+    code: college.code,
+    title: college.shortName,
+    location: college.location,
+    subtitle: college.category,
+    detail: college.description,
+    tierOrReach: `${college.students} · ${college.activeClubs} Active Clubs`,
     ctaLabel: 'Explore Campus Clubs',
-    logoId: 'sies-gst',
-    iconName: 'terminal',
-    ...SHADE_PALETTES.crimson,
-  },
-  {
-    id: 'dy-patil',
-    alt: 'DY Patil University campus in Navi Mumbai',
-    code: '# 02',
-    title: 'DY Patil University',
-    location: 'Navi Mumbai',
-    subtitle: 'Multidisciplinary & Cultural Hub',
-    detail: 'Sprawling university hub hosting high-footfall cultural festivals, stadium sports leagues, and lifestyle activations.',
-    tierOrReach: '18,000+ Footfall · 28 Active Clubs',
-    ctaLabel: 'Explore Campus Clubs',
-    logoId: 'dy-patil',
-    iconName: 'ticket',
-    ...SHADE_PALETTES.slate,
-  },
-  {
-    id: 'pillai-college',
-    alt: 'Pillai College campus in Panvel',
-    code: '# 03',
-    title: 'Pillai College',
-    location: 'Panvel',
-    subtitle: 'Arts, Commerce & Engineering Campus',
-    detail: 'Vibrant multidisciplinary campus home to Alegria festival, student entrepreneurship cells, and active media societies.',
-    tierOrReach: '12,000+ Students · 22 Active Clubs',
-    ctaLabel: 'Explore Campus Clubs',
-    logoId: 'pillai-college',
     iconName: 'graduation-cap',
-    ...SHADE_PALETTES.emerald,
-  },
-  {
-    id: 'bharati-vidyapeeth',
-    alt: 'Bharati Vidyapeeth institute in Kharghar',
-    code: '# 04',
-    title: 'Bharati Vidyapeeth',
-    location: 'Kharghar',
-    subtitle: 'Engineering & Management Institute',
-    detail: 'Focused engineering and management campus running technical symposiums, E-Summits, and inter-college case sprints.',
-    tierOrReach: '7,500+ Students · 16 Active Clubs',
-    ctaLabel: 'Explore Campus Clubs',
-    logoId: 'bharati-vidyapeeth',
-    iconName: 'building-2',
-    ...SHADE_PALETTES.amber,
-  },
-  {
-    id: 'vjti-mumbai',
-    alt: 'VJTI Mumbai campus in Matunga',
-    code: '# 05',
-    title: 'VJTI Mumbai',
-    location: 'Matunga',
-    subtitle: 'Premier Technical & Robotics Institute',
-    detail: 'Historic premier engineering institute behind Technovanza & Pratibimb, drawing top student builders and robotics teams.',
-    tierOrReach: '20,000+ Fest Footfall · 24 Active Clubs',
-    ctaLabel: 'Explore Campus Clubs',
-    logoId: 'vjti-mumbai',
-    iconName: 'cpu',
-    ...SHADE_PALETTES.cobalt,
-  },
-  {
-    id: 'nmims-mumbai',
-    alt: 'NMIMS Mumbai campus in Vile Parle',
-    code: '# 06',
-    title: 'NMIMS Mumbai',
-    location: 'Vile Parle',
-    subtitle: 'Business, Design & Innovation Campus',
-    detail: 'Premier metro business, tech, and design campus driving brand case challenges, startup expos, and creator showcases.',
-    tierOrReach: '15,000+ Students · 30 Active Clubs',
-    ctaLabel: 'Explore Campus Clubs',
-    logoId: 'nmims-mumbai',
-    iconName: 'rocket',
-    ...SHADE_PALETTES.maroonPurple,
-  },
-]
+    gradientStyle: college.gradientStyle,
+    accentColor: college.accentColor,
+    textTone: college.textTone,
+  }),
+)

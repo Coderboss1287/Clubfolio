@@ -9,10 +9,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  PARTNER_COLLEGE_PANELS,
-  TIED_UP_CLUB_PANELS,
-} from '../../data/showcase'
+import { COLLEGES } from '../../data/colleges'
+import { TIED_UP_CLUB_PANELS } from '../../data/showcase'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { clubfolioService } from '../../services/api'
 import type { ClubPortfolio } from '../../types/portfolio'
@@ -31,10 +29,10 @@ export function BrandCommitteePortfolioView({
   collegeSlug,
   committeeSlug,
 }: BrandCommitteePortfolioViewProps) {
-  const college = PARTNER_COLLEGE_PANELS.find((c) => c.id === collegeSlug)
+  const college = COLLEGES.find((c) => c.id === collegeSlug)
   const committee = TIED_UP_CLUB_PANELS.find((c) => c.id === committeeSlug)
 
-  const collegeName = college?.title ?? collegeSlug
+  const collegeName = college?.name ?? collegeSlug
   const committeeName = committee?.title ?? committeeSlug
 
   const currentScopeKey = `${collegeSlug}::${committeeSlug}`
@@ -89,7 +87,7 @@ export function BrandCommitteePortfolioView({
         {/* Top Context Header */}
         <div className="border-b border-[#E2E8F0] pb-6">
           <Link
-            to={`/?role=brand&college=${encodeURIComponent(collegeSlug)}`}
+            to={`/?role=brand&campus=${encodeURIComponent(collegeSlug)}`}
             className="inline-flex items-center gap-1.5 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:text-[#0F172A]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
