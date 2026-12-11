@@ -139,19 +139,6 @@ export function BrandCommitteePortfolioView({
               appear here as soon as a student lead from {collegeName}{' '}
               publishes their club portfolio.
             </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-[#E2E8F0] pt-5">
-              <Link
-                to={`/club/portfolio?college=${encodeURIComponent(collegeSlug)}`}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-sm font-semibold text-[#0047FF] transition-colors hover:border-[#0047FF] hover:bg-[#EDF2FF]"
-              >
-                <span>
-                  Are you a club lead at {collegeName}? Add your club &amp;
-                  portfolio
-                </span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
           </div>
         ) : (
           /* Populated State: Dynamically rendered real club portfolio(s) */

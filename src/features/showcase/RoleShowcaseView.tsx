@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Logo } from '../../components/ui/Logo'
@@ -275,18 +275,6 @@ export function RoleShowcaseView({
                     Once a club from {selectedCollege.name} publishes its
                     portfolio, it will appear here.
                   </p>
-                  <div className="mt-6 flex justify-center border-t border-[#E2E8F0] pt-6">
-                    <Link
-                      to={`/club/portfolio?college=${encodeURIComponent(selectedCollege.id)}`}
-                      className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2.5 font-sf-rounded text-sm font-bold text-white transition-colors hover:bg-[#0039CC]"
-                    >
-                      <span>
-                        Are you a club lead at {selectedCollege.name}? Add your
-                        club &amp; portfolio
-                      </span>
-                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    </Link>
-                  </div>
                 </div>
               ) : (
                 /* Skiper52 ExpandOnHover Gallery (Partner Brands or Dynamic Real Campus Clubs) */
