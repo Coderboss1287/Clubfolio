@@ -58,15 +58,15 @@ export function Logo({
         strokeLinejoin="round"
       />
 
-      {/* Custom typographic wordmark in Instrument Serif */}
+      {/* Custom typographic wordmark in SF Pro Rounded */}
       <text
         x="29"
         y="25.5"
         fill={wordmarkColor}
-        fontFamily="'Instrument Serif', Georgia, 'Times New Roman', serif"
-        fontSize="27"
-        fontWeight="400"
-        letterSpacing="-0.02em"
+        fontFamily='"SF Pro Rounded", ui-rounded, "Nunito", -apple-system, BlinkMacSystemFont, sans-serif'
+        fontSize="24"
+        fontWeight="700"
+        letterSpacing="-0.025em"
       >
         clubfolio
       </text>

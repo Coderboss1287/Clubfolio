@@ -694,16 +694,16 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
           </p>
 
           <h1
-            className="mt-2.5 font-serif font-normal uppercase tracking-[-0.025em] text-[#14213D]"
+            className="mt-2.5 font-sf-display font-extrabold uppercase tracking-[-0.03em] text-[#14213D]"
             style={{
-              fontSize: 'clamp(3.35rem, 8.8vw, 7.25rem)',
-              lineHeight: 0.94,
+              fontSize: 'clamp(3.35rem, 8.8vw, 6.75rem)',
+              lineHeight: 0.96,
             }}
           >
             CLUBFOLIO
           </h1>
 
-          <p className="mt-3 font-serif text-2xl italic tracking-[-0.01em] text-[#14213D] sm:text-3xl md:text-[34px]">
+          <p className="mt-3 font-sf-rounded text-xl font-semibold tracking-[-0.015em] text-[#14213D] sm:text-2xl md:text-[28px]">
             Make the connection stronger.
           </p>
         </motion.div>
@@ -795,7 +795,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                   whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   className={cn(
-                    'group inline-flex min-h-[54px] items-center gap-3 rounded-full border-2 px-8 py-3.5 text-lg font-semibold transition-all duration-200 cursor-pointer sm:min-h-[58px] sm:px-11 sm:py-4 sm:text-[1.125rem] disabled:cursor-default',
+                    'group inline-flex min-h-[54px] items-center gap-3 rounded-full border-2 px-8 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 cursor-pointer sm:min-h-[58px] sm:px-11 sm:py-4 sm:text-[1.125rem] disabled:cursor-default',
                     isBrandHovered
                       ? 'border-[#FF6B5B] bg-[#1B2C52] text-[#F4EDE0] shadow-[0_12px_28px_rgba(20,33,61,0.26)]'
                       : 'border-[#14213D] bg-[#14213D] text-[#F4EDE0] shadow-[0_6px_18px_rgba(20,33,61,0.16)] hover:border-[#FF6B5B]',
@@ -833,7 +833,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                   whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   className={cn(
-                    'group inline-flex min-h-[54px] items-center gap-3 rounded-full border-2 px-8 py-3.5 text-lg font-semibold transition-all duration-200 cursor-pointer sm:min-h-[58px] sm:px-11 sm:py-4 sm:text-[1.125rem] disabled:cursor-default',
+                    'group inline-flex min-h-[54px] items-center gap-3 rounded-full border-2 px-8 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 cursor-pointer sm:min-h-[58px] sm:px-11 sm:py-4 sm:text-[1.125rem] disabled:cursor-default',
                     isClubHovered
                       ? 'border-[#FF6B5B] bg-[#1B2C52] text-[#F4EDE0] shadow-[0_12px_28px_rgba(20,33,61,0.26)]'
                       : 'border-[#14213D] bg-[#14213D] text-[#F4EDE0] shadow-[0_6px_18px_rgba(20,33,61,0.16)] hover:border-[#FF6B5B]',

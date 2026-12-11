@@ -36,7 +36,7 @@ export function AudienceSelection({
       <header className="relative z-20 shrink-0 border-b border-[rgba(16,20,38,0.11)] bg-[#F6F4EF] px-5 py-3.5 sm:px-8 md:py-6">
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
           <Logo variant="light" size="sm" className="md:h-8" />
-          <h1 className="mt-2 font-serif text-[26px] leading-tight tracking-[-0.02em] text-[#101426] sm:text-3xl md:mt-3 md:text-4xl">
+          <h1 className="mt-2 font-sf-display text-[26px] font-bold leading-tight tracking-[-0.03em] text-[#101426] sm:text-3xl md:mt-3 md:text-4xl">
             Welcome to Clubfolio.
           </h1>
           <p className="mt-0.5 text-xs text-[#4A4E62] sm:text-sm md:mt-1 md:text-base">
@@ -104,8 +104,8 @@ export function AudienceSelection({
           </div>
 
           <div className="my-auto max-w-md py-2 md:py-6">
-            <h2 className="font-serif text-[30px] leading-[1.06] tracking-[-0.02em] text-[#101426] sm:text-4xl md:text-5xl">
-              I&apos;m a <span className="italic">College Club</span>
+            <h2 className="font-sf-display text-[30px] font-bold leading-[1.06] tracking-[-0.03em] text-[#101426] sm:text-4xl md:text-5xl">
+              I&apos;m a College Club
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#4A4E62] md:mt-4 md:text-[17px]">
               We organise events, build communities and are looking for meaningful
@@ -176,8 +176,8 @@ export function AudienceSelection({
           </div>
 
           <div className="my-auto max-w-md py-2 md:py-6">
-            <h2 className="font-serif text-[30px] leading-[1.06] tracking-[-0.02em] text-[#F6F4EF] sm:text-4xl md:text-5xl">
-              I&apos;m a <span className="italic">Brand</span>
+            <h2 className="font-sf-display text-[30px] font-bold leading-[1.06] tracking-[-0.03em] text-[#F6F4EF] sm:text-4xl md:text-5xl">
+              I&apos;m a Brand
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#B5B3AC] md:mt-4 md:text-[17px]">
               We want to connect with college communities and explore campus

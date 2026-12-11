@@ -98,7 +98,7 @@ export function RoleShowcaseView({
             type="button"
             onClick={handleBackClick}
             className={cn(
-              'inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer sm:px-4',
+              'inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 font-sf-rounded text-xs font-semibold transition-colors cursor-pointer sm:px-4',
               isClub
                 ? 'border-[rgba(16,20,38,0.16)] text-[#101426] hover:bg-[#ECE8DF]'
                 : 'border-[#111111]/25 bg-[#FAF9F6] text-[#111111] hover:border-[#111111] hover:bg-[#111111] hover:text-[#FAF9F6]',
@@ -133,7 +133,7 @@ export function RoleShowcaseView({
 
               <h1
                 className={cn(
-                  'mt-3 font-serif text-4xl leading-tight tracking-[-0.02em] sm:text-5xl md:text-6xl',
+                  'mt-3 font-sf-display text-4xl font-bold leading-tight tracking-[-0.03em] sm:text-5xl md:text-6xl',
                   isClub ? 'text-[#101426]' : 'text-[#111111]',
                 )}
               >
@@ -187,7 +187,7 @@ export function RoleShowcaseView({
               <Link
                 to={isClub ? '/club' : '/brand'}
                 className={cn(
-                  'inline-flex min-h-[44px] items-center gap-2 rounded-[8px] px-4 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                  'inline-flex min-h-[44px] items-center gap-2 rounded-[8px] px-4 py-2 font-sf-rounded text-xs font-semibold transition-colors sm:text-sm',
                   isClub
                     ? 'bg-[#E8553D] text-[#101426] hover:bg-[#DC4830]'
                     : 'bg-[#F2B84B] text-[#111111] hover:bg-[#E7AC3B] shadow-[0_2px_8px_rgba(17,17,17,0.08)]',

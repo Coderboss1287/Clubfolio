@@ -201,7 +201,7 @@ export function BrandDirectoryView() {
           ) : (
             <div className="rounded-[12px] border border-[rgba(16,20,38,0.14)] bg-[#ECE8DF]/55 px-6 py-14 text-center">
               <p className="cf-mono-label text-[#4A4E62]">Empty Result</p>
-              <h3 className="mt-2 font-serif text-3xl text-[#101426]">
+              <h3 className="mt-2 font-sf-display text-3xl font-bold tracking-[-0.02em] text-[#101426]">
                 No brands match that search
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#4A4E62]">

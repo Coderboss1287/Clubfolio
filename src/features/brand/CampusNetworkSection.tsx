@@ -57,7 +57,7 @@ export function CampusNetworkSection() {
                       <span className="font-mono text-xs text-[#B5B3AC]">
                         {community.index}
                       </span>
-                      <h3 className="font-serif text-2xl text-[#F6F4EF] sm:text-[28px]">
+                      <h3 className="font-sf-display text-2xl font-bold tracking-[-0.015em] text-[#F6F4EF] sm:text-[26px]">
                         {community.name}
                       </h3>
                     </div>

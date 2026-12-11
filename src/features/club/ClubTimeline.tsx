@@ -49,7 +49,7 @@ export function ClubTimeline() {
               <Reveal key={step.number} delay={index * 0.07}>
                 <li className="relative flex flex-col">
                   <div className="flex items-center gap-3">
-                    <span className="relative z-10 inline-flex h-11 w-11 items-center justify-center rounded-[8px] border border-[rgba(16,20,38,0.2)] bg-[#F6F4EF] font-mono text-xs font-medium text-[#101426]">
+                    <span className="relative z-10 inline-flex h-11 w-11 items-center justify-center rounded-[8px] border border-[rgba(16,20,38,0.2)] bg-[#F6F4EF] font-sf-rounded text-xs font-bold tabular-nums text-[#101426]">
                       {step.number}
                     </span>
                     <span
@@ -58,7 +58,7 @@ export function ClubTimeline() {
                     />
                   </div>
 
-                  <h3 className="mt-5 font-serif text-[26px] leading-snug text-[#101426]">
+                  <h3 className="mt-5 font-sf-display text-[24px] font-bold leading-snug tracking-[-0.015em] text-[#101426]">
                     {step.title}
                   </h3>
                   <p className="mt-2.5 text-sm leading-relaxed text-[#4A4E62]">

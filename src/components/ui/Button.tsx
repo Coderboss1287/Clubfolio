@@ -26,7 +26,7 @@ function getButtonClasses(
   className?: string,
 ): string {
   const base =
-    'group inline-flex items-center justify-center gap-2.5 rounded-[8px] font-sans font-medium transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none'
+    'group inline-flex items-center justify-center gap-2.5 rounded-[8px] font-sf-rounded font-semibold transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none'
 
   const sizeClasses =
     size === 'lg'

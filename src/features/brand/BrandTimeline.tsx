@@ -47,7 +47,7 @@ export function BrandTimeline() {
                     aria-hidden="true"
                   />
                 </div>
-                <h3 className="mt-5 font-serif text-2xl text-[#F6F4EF]">
+                <h3 className="mt-5 font-sf-display text-2xl font-bold tracking-[-0.015em] text-[#F6F4EF]">
                   {step.title}
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#B5B3AC]">

@@ -346,7 +346,7 @@ const HoverExpand_001 = ({
                           <div className="min-w-0 text-left">
                             <p
                               className={cn(
-                                "truncate font-serif text-xl",
+                                "truncate font-sf-display text-xl font-bold tracking-[-0.015em]",
                                 isPanelDarkText ? "text-[#141414]" : "text-[#FFFFFF]",
                               )}
                             >
@@ -385,7 +385,7 @@ const HoverExpand_001 = ({
 
                       <span
                         className={cn(
-                          "font-mono text-[11px] font-semibold tracking-wider",
+                          "font-sf-rounded text-[11px] font-bold tabular-nums tracking-wider",
                           isPanelDarkText ? "text-[#141414]/85" : "text-white/95",
                         )}
                       >
@@ -419,7 +419,7 @@ const HoverExpand_001 = ({
                           )}
                           <span
                             className={cn(
-                              "whitespace-nowrap font-mono text-xs font-semibold tracking-wider",
+                              "whitespace-nowrap font-sf-rounded text-xs font-bold tabular-nums tracking-wider",
                               isPanelDarkText ? "text-[#141414]/85" : "text-white/90",
                             )}
                           >
@@ -430,9 +430,9 @@ const HoverExpand_001 = ({
                         {image.tierOrReach && (
                           <span
                             className={cn(
-                              "rounded-full border px-3 py-1 text-right font-mono text-[10px] font-medium uppercase leading-snug tracking-[0.11em]",
+                              "rounded-full border px-3 py-1 text-right font-sf-rounded text-[10px] font-bold uppercase leading-snug tracking-[0.08em] tabular-nums",
                               isPanelDarkText
-                                ? "border-[#141414]/20 bg-white/85 font-semibold text-[#141414] shadow-[0_1px_3px_rgba(17,17,17,0.06)]"
+                                ? "border-[#141414]/20 bg-white/85 text-[#141414] shadow-[0_1px_3px_rgba(17,17,17,0.06)]"
                                 : "border-white/30 bg-black/20 text-[#FFFFFF]",
                             )}
                           >
@@ -446,7 +446,7 @@ const HoverExpand_001 = ({
                           {image.location && (
                             <span
                               className={cn(
-                                "mb-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.11em]",
+                                "mb-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold uppercase tracking-[0.08em]",
                                 isPanelDarkText
                                   ? "border-[#141414]/20 bg-white/80 text-[#141414]"
                                   : "border-white/30 bg-black/20 text-[#FFFFFF]",
@@ -459,10 +459,10 @@ const HoverExpand_001 = ({
                           {image.subtitle && (
                             <p
                               className={cn(
-                                "font-mono text-[11px] uppercase tracking-[0.12em]",
+                                "font-sf-rounded text-[11px] uppercase tracking-[0.08em]",
                                 isPanelDarkText
-                                  ? "font-semibold text-[#141414]/85"
-                                  : "font-medium text-white/90",
+                                  ? "font-bold text-[#141414]/85"
+                                  : "font-semibold text-white/90",
                               )}
                             >
                               {image.subtitle}
@@ -470,7 +470,7 @@ const HoverExpand_001 = ({
                           )}
                           <h3
                             className={cn(
-                              "mt-1 font-serif text-2xl leading-tight sm:text-3xl",
+                              "mt-1 font-sf-display text-2xl font-bold leading-tight tracking-[-0.015em] sm:text-3xl",
                               expandedLayout && "lg:text-[34px]",
                               isPanelDarkText ? "text-[#141414]" : "text-[#FFFFFF]",
                             )}
@@ -491,7 +491,7 @@ const HoverExpand_001 = ({
                             <div className="mt-4">
                               <span
                                 className={cn(
-                                  "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold shadow-sm transition-colors",
+                                  "inline-flex items-center gap-2 rounded-full px-4 py-2 font-sf-rounded text-xs font-bold shadow-sm transition-colors",
                                   isPanelDarkText
                                     ? "bg-[#141414] text-[#FFFFFF] group-hover/panel:bg-[#2A2A2A]"
                                     : "bg-[#FFFFFF] text-[#111111] group-hover/panel:bg-[#FAF9F6]",

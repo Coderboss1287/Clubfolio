@@ -179,7 +179,7 @@ export function BrandNetworkForm() {
                       <p className="cf-mono-label text-[#B5B3AC]">
                         Reference {receipt.record.id}
                       </p>
-                      <h3 className="font-serif text-3xl text-[#F6F4EF]">
+                      <h3 className="font-sf-display text-3xl font-bold tracking-[-0.015em] text-[#F6F4EF]">
                         Brand brief saved on this device
                       </h3>
                     </div>

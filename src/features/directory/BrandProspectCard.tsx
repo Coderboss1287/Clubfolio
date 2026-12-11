@@ -34,7 +34,7 @@ export function BrandProspectCard({
           <p className="cf-mono-label text-[11px] text-[#4A4E62]">
             {brand.category}
           </p>
-          <h3 className="mt-1 font-serif text-[28px] leading-tight tracking-[-0.015em] text-[#101426]">
+          <h3 className="mt-1 font-sf-display text-[26px] font-bold leading-tight tracking-[-0.015em] text-[#101426]">
             {brand.name}
           </h3>
           <p className="mt-2 text-sm leading-relaxed text-[#4A4E62]">

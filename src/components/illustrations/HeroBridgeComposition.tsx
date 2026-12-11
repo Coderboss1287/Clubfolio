@@ -25,7 +25,7 @@ export function HeroBridgeComposition() {
               aria-hidden="true"
             />
           </div>
-          <p className="mt-3 font-serif text-[26px] leading-tight text-[#101426]">
+          <p className="mt-3 font-sf-display text-[24px] font-bold leading-tight tracking-[-0.015em] text-[#101426]">
             Annual Campus Summit
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-[#4A4E62]">
@@ -87,7 +87,7 @@ export function HeroBridgeComposition() {
               key={tile.code}
               className="flex items-center gap-2.5 rounded-[10px] border border-[rgba(16,20,38,0.12)] bg-[#F6F4EF] px-3 py-2.5 sm:flex-col sm:items-start sm:gap-2"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[rgba(16,20,38,0.12)] bg-[#ECE8DF] font-serif text-base text-[#101426]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[rgba(16,20,38,0.12)] bg-[#ECE8DF] font-sf-rounded text-base font-bold text-[#101426]">
                 {tile.code}
               </div>
               <div className="min-w-0">

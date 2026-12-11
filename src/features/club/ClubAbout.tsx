@@ -36,7 +36,7 @@ export function ClubAbout() {
 
           <div className="lg:col-span-7">
             <Reveal delay={0.08}>
-              <blockquote className="font-serif text-[28px] leading-[1.2] tracking-[-0.015em] text-[#101426] sm:text-4xl">
+              <blockquote className="font-sf-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#101426] sm:text-4xl">
                 &ldquo;Student organisers build vibrant campus moments every
                 semester, while brands search for genuine ways to meet students
                 in person. Yet both sides rarely have a straightforward way to

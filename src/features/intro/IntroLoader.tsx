@@ -55,7 +55,7 @@ export function IntroLoader({ onComplete }: IntroLoaderProps) {
       {/* Centered wordmark split across the seam */}
       <div className="relative z-10 flex flex-col items-center px-6">
         <div
-          className="flex items-baseline justify-center font-serif tracking-[-0.025em]"
+          className="flex items-baseline justify-center font-sf-display font-bold tracking-[-0.03em]"
           style={{ fontSize: 'clamp(3.15rem, 8vw, 5.75rem)', lineHeight: 1 }}
           aria-label="clubfolio"
         >
@@ -136,7 +136,7 @@ export function IntroLoader({ onComplete }: IntroLoaderProps) {
           </motion.span>
         </div>
 
-        {/* Tagline in Geist Mono */}
+        {/* Tagline in SF Pro Rounded */}
         <motion.p
           className="cf-mono-label mt-5 text-center text-[#B5B3AC]"
           initial={{ opacity: 0 }}
@@ -158,7 +158,7 @@ export function IntroLoader({ onComplete }: IntroLoaderProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.25 }}
-          className="fixed bottom-6 right-6 z-20 min-h-[44px] px-3 py-2 font-mono text-xs uppercase tracking-[0.14em] text-[#B5B3AC] transition-colors hover:text-[#F6F4EF] cursor-pointer"
+          className="fixed bottom-6 right-6 z-20 min-h-[44px] px-3 py-2 font-sf-rounded text-xs font-semibold uppercase tracking-[0.12em] text-[#B5B3AC] transition-colors hover:text-[#F6F4EF] cursor-pointer"
         >
           Skip
         </motion.button>

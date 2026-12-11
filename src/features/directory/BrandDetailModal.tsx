@@ -37,7 +37,7 @@ export function BrandDetailModal({
               </p>
               <h3
                 id={titleId}
-                className="font-serif text-3xl leading-tight tracking-[-0.02em] text-[#101426] sm:text-4xl"
+                className="font-sf-display text-3xl font-bold leading-tight tracking-[-0.02em] text-[#101426] sm:text-4xl"
               >
                 {brand.name}
               </h3>

@@ -35,7 +35,7 @@ export function BrandAbout() {
 
         <div className="lg:col-span-7">
           <Reveal delay={0.08}>
-            <blockquote className="font-serif text-[28px] leading-[1.2] tracking-[-0.015em] text-[#F6F4EF] sm:text-4xl">
+            <blockquote className="font-sf-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#F6F4EF] sm:text-4xl">
               &ldquo;Campus marketing works best when a brand meets the right
               student community at the right moment—not through blanket pitch
               decks.&rdquo;

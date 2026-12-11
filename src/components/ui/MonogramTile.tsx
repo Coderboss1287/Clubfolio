@@ -19,7 +19,7 @@ export function MonogramTile({
     <div
       aria-hidden="true"
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-[8px] border font-serif tracking-tight select-none',
+        'flex shrink-0 items-center justify-center rounded-[8px] border font-sf-rounded font-bold tracking-tight select-none',
         size === 'lg' ? 'h-14 w-14 text-2xl' : 'h-12 w-12 text-xl',
         isPaper
           ? 'border-[rgba(16,20,38,0.12)] bg-[#ECE8DF] text-[#101426]'

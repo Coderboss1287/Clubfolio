@@ -195,7 +195,7 @@ export function PortalShell({
               type="button"
               onClick={handleSwitchPortal}
               className={cn(
-                'hidden sm:inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap xl:gap-2 xl:px-3.5',
+                'hidden sm:inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3 py-2 font-sf-rounded text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap xl:gap-2 xl:px-3.5',
                 isClub
                   ? 'border-[rgba(16,20,38,0.18)] text-[#101426] hover:bg-[#ECE8DF]'
                   : 'border-[rgba(246,244,239,0.2)] text-[#F6F4EF] hover:bg-[#202231]',

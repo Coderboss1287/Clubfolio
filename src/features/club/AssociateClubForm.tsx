@@ -156,7 +156,7 @@ export function AssociateClubForm() {
                         <p className="cf-mono-label text-[#4A4E62]">
                           Reference {receipt.record.id}
                         </p>
-                        <h3 className="font-serif text-3xl text-[#101426]">
+                        <h3 className="font-sf-display text-3xl font-bold tracking-[-0.015em] text-[#101426]">
                           Application saved on this device
                         </h3>
                       </div>
