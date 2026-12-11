@@ -33,6 +33,10 @@ export function BrandLoginPage() {
   const [designation, setDesignation] = useState('')
   const [workEmail, setWorkEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [confirmPasswordError, setConfirmPasswordError] = useState<string | null>(
+    null,
+  )
   const [otp, setOtp] = useState('')
   const [demoOtpHint, setDemoOtpHint] = useState<string | null>(null)
 
@@ -107,6 +111,13 @@ export function BrandLoginPage() {
       setFormError('Password must be at least 6 characters.')
       return
     }
+    if (!confirmPassword || password !== confirmPassword) {
+      setConfirmPasswordError(
+        'Passwords do not match. Please enter the same password.',
+      )
+      return
+    }
+    setConfirmPasswordError(null)
 
     setSubmitting(true)
     const domainOk = await runDomainValidation(workEmail)
@@ -394,11 +405,46 @@ export function BrandLoginPage() {
               id="brand-password"
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value
+                setPassword(next)
+                if (confirmPasswordError && next === confirmPassword) {
+                  setConfirmPasswordError(null)
+                }
+              }}
               placeholder=""
               className={inputClass}
               required
             />
+          </div>
+
+          <div>
+            <label
+              htmlFor="brand-confirm-password"
+              className="mb-1.5 block text-sm font-medium text-[#000000]"
+            >
+              Confirm Password <span className="text-[#DC2626]">*</span>
+            </label>
+            <input
+              id="brand-confirm-password"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => {
+                const next = e.target.value
+                setConfirmPassword(next)
+                if (confirmPasswordError && password === next) {
+                  setConfirmPasswordError(null)
+                }
+              }}
+              placeholder=""
+              className={inputClass}
+              required
+            />
+            {confirmPasswordError && (
+              <p className="mt-1.5 text-xs font-medium text-[#DC2626]">
+                {confirmPasswordError}
+              </p>
+            )}
           </div>
 
           <button
