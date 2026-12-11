@@ -237,7 +237,7 @@ function SponsorConnectModal({
                   type="tel"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="+91 98765 43210"
+                  placeholder=""
                   className={inputClass}
                   required
                 />
@@ -298,7 +298,7 @@ function SponsorConnectModal({
                 type="text"
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
-                placeholder="e.g. ₹25,000 – ₹75,000"
+                placeholder=""
                 className={inputClass}
               />
             </div>

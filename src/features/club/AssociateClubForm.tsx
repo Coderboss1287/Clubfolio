@@ -314,7 +314,7 @@ export function AssociateClubForm() {
                         label="College Name"
                         required
                         portal="club"
-                        placeholder="e.g. National Institute of Technology"
+                        placeholder=""
                         error={errors.collegeName?.message}
                         {...register('collegeName')}
                       />
@@ -322,7 +322,7 @@ export function AssociateClubForm() {
                         label="Club Name"
                         required
                         portal="club"
-                        placeholder="e.g. Association of Computing Students"
+                        placeholder=""
                         error={errors.clubName?.message}
                         {...register('clubName')}
                       />
@@ -342,7 +342,7 @@ export function AssociateClubForm() {
                         label="Contact Person"
                         required
                         portal="club"
-                        placeholder="Full name & role (e.g. General Secretary)"
+                        placeholder=""
                         error={errors.contactPerson?.message}
                         {...register('contactPerson')}
                       />
@@ -354,7 +354,7 @@ export function AssociateClubForm() {
                         type="email"
                         required
                         portal="club"
-                        placeholder="club@college.edu"
+                        placeholder=""
                         helperText="Use an official club or college email address."
                         error={errors.officialEmail?.message}
                         {...register('officialEmail')}
@@ -364,7 +364,7 @@ export function AssociateClubForm() {
                         type="tel"
                         required
                         portal="club"
-                        placeholder="+91 98765 43210"
+                        placeholder=""
                         helperText="10-digit Indian mobile number (optional +91)."
                         error={errors.phoneNumber?.message}
                         {...register('phoneNumber')}
@@ -377,7 +377,7 @@ export function AssociateClubForm() {
                         type="url"
                         required
                         portal="club"
-                        placeholder="instagram.com/yourclub"
+                        placeholder=""
                         helperText="Domains accepted with or without https://."
                         error={errors.socialOrWebsite?.message}
                         {...register('socialOrWebsite')}

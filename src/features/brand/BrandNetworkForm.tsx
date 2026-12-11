@@ -555,7 +555,7 @@ export function BrandNetworkForm({
                       label="Company Name"
                       required
                       portal={formPortal}
-                      placeholder="e.g. Acme Consumer Goods"
+                      placeholder=""
                       error={errors.companyName?.message}
                       {...register('companyName')}
                     />
@@ -576,7 +576,7 @@ export function BrandNetworkForm({
                       type="url"
                       required
                       portal={formPortal}
-                      placeholder="yourbrand.in"
+                      placeholder=""
                       helperText="Domains accepted with or without https://."
                       error={errors.website?.message}
                       {...register('website')}
@@ -585,7 +585,7 @@ export function BrandNetworkForm({
                       label="Contact Person"
                       required
                       portal={formPortal}
-                      placeholder="Full name & role"
+                      placeholder=""
                       error={errors.contactPerson?.message}
                       {...register('contactPerson')}
                     />
@@ -597,7 +597,7 @@ export function BrandNetworkForm({
                       type="email"
                       required
                       portal={formPortal}
-                      placeholder="name@company.com"
+                      placeholder=""
                       error={errors.workEmail?.message}
                       {...register('workEmail')}
                     />
@@ -606,7 +606,7 @@ export function BrandNetworkForm({
                       type="tel"
                       required
                       portal={formPortal}
-                      placeholder="+91 98765 43210"
+                      placeholder=""
                       helperText="10-digit Indian phone number (optional +91)."
                       error={errors.phoneNumber?.message}
                       {...register('phoneNumber')}
@@ -617,7 +617,7 @@ export function BrandNetworkForm({
                     label="Marketing Objective"
                     required
                     portal={formPortal}
-                    placeholder="Tell us what you want to learn or achieve on campus (e.g. product sampling at engineering fests, hosting developer workshops)."
+                    placeholder=""
                     error={errors.marketingObjective?.message}
                     {...register('marketingObjective')}
                   />
@@ -627,14 +627,14 @@ export function BrandNetworkForm({
                       label="Preferred Audience"
                       required
                       portal={formPortal}
-                      placeholder="e.g. Engineering students, design clubs"
+                      placeholder=""
                       error={errors.preferredAudience?.message}
                       {...register('preferredAudience')}
                     />
                     <TextField
                       label="Approximate Marketing Budget (optional)"
                       portal={formPortal}
-                      placeholder="e.g. In-kind sampling or ₹ range"
+                      placeholder=""
                       helperText="Optional — leave blank if exploring."
                       error={errors.approximateBudget?.message}
                       {...register('approximateBudget')}

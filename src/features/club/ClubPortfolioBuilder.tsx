@@ -660,7 +660,7 @@ export function ClubPortfolioBuilder() {
                   <input
                     id="reg-clubName"
                     type="text"
-                    placeholder="e.g. CSI SIESGST or PISB PICT"
+                    placeholder=""
                     className={inputClass}
                     {...registerForm.register('clubName')}
                   />
@@ -709,7 +709,7 @@ export function ClubPortfolioBuilder() {
                     id="reg-passcode"
                     type="password"
                     maxLength={6}
-                    placeholder="e.g. 4829 or CSI27"
+                    placeholder=""
                     className={`${inputClass} font-sf-rounded tracking-widest`}
                     {...registerForm.register('passcode')}
                   />
@@ -743,7 +743,7 @@ export function ClubPortfolioBuilder() {
                   <input
                     id="reg-leadName"
                     type="text"
-                    placeholder="e.g. Aarav Kulkarni"
+                    placeholder=""
                     className={inputClass}
                     {...registerForm.register('leadName')}
                   />
@@ -764,7 +764,7 @@ export function ClubPortfolioBuilder() {
                   <input
                     id="reg-contactEmail"
                     type="email"
-                    placeholder="e.g. csi@siesgst.ac.in"
+                    placeholder=""
                     className={inputClass}
                     {...registerForm.register('contactEmail')}
                   />
@@ -785,7 +785,7 @@ export function ClubPortfolioBuilder() {
                   <input
                     id="reg-contactPhone"
                     type="tel"
-                    placeholder="+91 98765 43210"
+                    placeholder=""
                     className={inputClass}
                     {...registerForm.register('contactPhone')}
                   />
@@ -815,7 +815,7 @@ export function ClubPortfolioBuilder() {
                   <input
                     id="reg-eventTitle"
                     type="text"
-                    placeholder="e.g. ByteCamp 2027 Hackathon"
+                    placeholder=""
                     className={inputClass}
                     {...registerForm.register('eventTitle')}
                   />
@@ -836,7 +836,7 @@ export function ClubPortfolioBuilder() {
                   <input
                     id="reg-eventSchedule"
                     type="text"
-                    placeholder="e.g. 14–16 February 2027"
+                    placeholder=""
                     className={inputClass}
                     {...registerForm.register('eventSchedule')}
                   />
@@ -860,7 +860,7 @@ export function ClubPortfolioBuilder() {
                     type="number"
                     min={20}
                     step={10}
-                    placeholder="e.g. 1500"
+                    placeholder=""
                     className={`${inputClass} tabular-nums`}
                     {...registerForm.register('expectedFootfall', {
                       valueAsNumber: true,
@@ -884,7 +884,7 @@ export function ClubPortfolioBuilder() {
                   <input
                     id="reg-targetAudience"
                     type="text"
-                    placeholder="e.g. B.E. CS, IT, AI&DS undergraduates"
+                    placeholder=""
                     className={inputClass}
                     {...registerForm.register('targetAudience')}
                   />
@@ -943,7 +943,7 @@ export function ClubPortfolioBuilder() {
                           <input
                             id={`reg-tier-name-${index}`}
                             type="text"
-                            placeholder="e.g. Title Sponsor"
+                            placeholder=""
                             className={inputClass}
                             {...registerForm.register(
                               `sponsorshipTiers.${index}.tierName`,
@@ -974,7 +974,7 @@ export function ClubPortfolioBuilder() {
                             type="number"
                             min={1000}
                             step={500}
-                            placeholder="e.g. 75000"
+                            placeholder=""
                             className={`${inputClass} tabular-nums`}
                             {...registerForm.register(
                               `sponsorshipTiers.${index}.amountInr`,
@@ -1017,7 +1017,7 @@ export function ClubPortfolioBuilder() {
                           <input
                             id={`reg-tier-deliverables-${index}`}
                             type="text"
-                            placeholder="e.g. Main stage logo lockup, 6x6ft booth, keynote & problem track"
+                            placeholder=""
                             className={inputClass}
                             {...registerForm.register(
                               `sponsorshipTiers.${index}.deliverables`,
@@ -1052,7 +1052,7 @@ export function ClubPortfolioBuilder() {
                   <textarea
                     id="reg-pastTrackRecord"
                     rows={3}
-                    placeholder="e.g. 2026 edition hosted 900 hackers with GitHub Education & Red Bull."
+                    placeholder=""
                     className={`${inputClass} min-h-[88px] resize-y`}
                     {...registerForm.register('pastTrackRecord')}
                   />
@@ -1068,7 +1068,7 @@ export function ClubPortfolioBuilder() {
                   <input
                     id="reg-deckUrl"
                     type="url"
-                    placeholder="https://drive.google.com/file/d/..."
+                    placeholder=""
                     className={inputClass}
                     {...registerForm.register('deckUrl')}
                   />
@@ -1235,7 +1235,7 @@ export function ClubPortfolioBuilder() {
                         setPasscodeInput(e.target.value)
                         setPasscodeError(null)
                       }}
-                      placeholder="Enter club passcode"
+                      placeholder=""
                       aria-label="Club Management Passcode"
                       className={`${inputClass} font-sf-rounded tracking-widest`}
                     />
@@ -1362,7 +1362,7 @@ export function ClubPortfolioBuilder() {
                         id="upd-newPasscode"
                         type="password"
                         maxLength={6}
-                        placeholder="Leave blank to keep current PIN"
+                        placeholder=""
                         className={`${inputClass} font-sf-rounded tracking-widest`}
                         {...updateForm.register('newPasscode')}
                       />
@@ -1523,9 +1523,12 @@ export function ClubPortfolioBuilder() {
                         >
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                             <div className="sm:col-span-5">
+                              <label className="mb-1 block text-xs font-medium text-[#475569]">
+                                Tier Name
+                              </label>
                               <input
                                 type="text"
-                                placeholder="Tier Name"
+                                placeholder=""
                                 aria-label="Tier Name"
                                 className={inputClass}
                                 {...updateForm.register(
@@ -1534,11 +1537,14 @@ export function ClubPortfolioBuilder() {
                               />
                             </div>
                             <div className="sm:col-span-4">
+                              <label className="mb-1 block text-xs font-medium text-[#475569]">
+                                Amount (₹ INR)
+                              </label>
                               <input
                                 type="number"
                                 min={1000}
                                 step={500}
-                                placeholder="Amount (₹)"
+                                placeholder=""
                                 aria-label="Amount in INR"
                                 className={`${inputClass} tabular-nums`}
                                 {...updateForm.register(
@@ -1547,12 +1553,12 @@ export function ClubPortfolioBuilder() {
                                 )}
                               />
                             </div>
-                            <div className="flex items-center sm:col-span-3 sm:justify-end">
+                            <div className="flex items-end sm:col-span-3 sm:justify-end">
                               {updateTiers.fields.length > 1 && (
                                 <button
                                   type="button"
                                   onClick={() => updateTiers.remove(index)}
-                                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
+                                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                   <span>Remove</span>
@@ -1560,9 +1566,12 @@ export function ClubPortfolioBuilder() {
                               )}
                             </div>
                             <div className="sm:col-span-12">
+                              <label className="mb-1 block text-xs font-medium text-[#475569]">
+                                Deliverables
+                              </label>
                               <input
                                 type="text"
-                                placeholder="Deliverables"
+                                placeholder=""
                                 aria-label="Tier Deliverables"
                                 className={inputClass}
                                 {...updateForm.register(

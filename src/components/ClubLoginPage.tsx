@@ -322,7 +322,7 @@ export function ClubLoginPage() {
               type="text"
               value={studentName}
               onChange={(e) => setStudentName(e.target.value)}
-              placeholder="e.g. Aarav Kulkarni"
+              placeholder=""
               className={inputClass}
               required
             />
@@ -388,11 +388,7 @@ export function ClubLoginPage() {
                   )
                 }
               }}
-              placeholder={
-                selectedCollege
-                  ? `e.g. name@${selectedCollege.domain}`
-                  : 'e.g. name@siesgst.ac.in or name@pict.edu'
-              }
+              placeholder=""
               className={inputClass}
               required
             />
@@ -435,7 +431,7 @@ export function ClubLoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
+              placeholder=""
               className={inputClass}
               required
             />
@@ -489,7 +485,7 @@ export function ClubLoginPage() {
               maxLength={6}
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-              placeholder="123456"
+              placeholder=""
               className={`${inputClass} text-center font-sf-rounded text-lg font-bold tracking-[0.28em] tabular-nums`}
               required
             />
@@ -536,7 +532,7 @@ export function ClubLoginPage() {
               type="email"
               value={studentEmail}
               onChange={(e) => setStudentEmail(e.target.value)}
-              placeholder="e.g. name@siesgst.ac.in"
+              placeholder=""
               className={inputClass}
               required
             />
@@ -554,7 +550,7 @@ export function ClubLoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder=""
               className={inputClass}
               required
             />

@@ -48,7 +48,7 @@ export const associateClubSchema = z.object({
   officialEmail: z
     .string()
     .trim()
-    .email('Please enter a valid college email like name@college.edu.'),
+    .email('Please enter a valid college email address.'),
   phoneNumber: z
     .string()
     .trim()
@@ -60,8 +60,7 @@ export const associateClubSchema = z.object({
     .string()
     .trim()
     .refine((val) => URL_OR_DOMAIN_REGEX.test(val), {
-      message:
-        'Please enter a valid domain or link, such as instagram.com/yourclub or yourclub.org.',
+      message: 'Please enter a valid domain or link.',
     }),
   approximateAudience: z.enum(AUDIENCE_RANGES, {
     message: 'Please select an approximate audience range for your events.',
@@ -82,8 +81,7 @@ export const brandNetworkSchema = z.object({
     .string()
     .trim()
     .refine((val) => URL_OR_DOMAIN_REGEX.test(val), {
-      message:
-        'Please enter a valid company website, such as yourbrand.in or https://yourbrand.com.',
+      message: 'Please enter a valid company website.',
     }),
   contactPerson: z
     .string()
@@ -92,7 +90,7 @@ export const brandNetworkSchema = z.object({
   workEmail: z
     .string()
     .trim()
-    .email('Please enter a valid work email like name@company.com.'),
+    .email('Please enter a valid work email address.'),
   phoneNumber: z
     .string()
     .trim()
@@ -126,7 +124,7 @@ export const sponsorshipTierSchema = z.object({
   tierName: z
     .string()
     .trim()
-    .min(2, 'Enter a tier name (e.g. Title Sponsor).'),
+    .min(2, 'Enter a tier name.'),
   amountInr: z
     .number({ message: 'Enter a valid ₹ sponsorship amount.' })
     .min(1000, 'Amount should be at least ₹1,000.')
@@ -180,7 +178,7 @@ export const clubPortfolioSchema = z.object({
   eventSchedule: z
     .string()
     .trim()
-    .min(2, 'Enter the event dates or month (e.g. Feb 2027).'),
+    .min(2, 'Enter the event dates or month.'),
   expectedFootfall: z
     .number({ message: 'Enter expected student footfall as a number.' })
     .int('Footfall must be a whole number.')

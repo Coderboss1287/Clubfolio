@@ -301,7 +301,7 @@ export function BrandLoginPage() {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Rahul Sharma"
+              placeholder=""
               className={inputClass}
               required
             />
@@ -319,7 +319,7 @@ export function BrandLoginPage() {
               type="text"
               value={designation}
               onChange={(e) => setDesignation(e.target.value)}
-              placeholder="e.g. Brand Partnerships Manager"
+              placeholder=""
               className={inputClass}
               required
             />
@@ -354,7 +354,7 @@ export function BrandLoginPage() {
                   void runDomainValidation(workEmail)
                 }
               }}
-              placeholder="e.g. rahul@redbull.com"
+              placeholder=""
               className={inputClass}
               required
             />
@@ -395,7 +395,7 @@ export function BrandLoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
+              placeholder=""
               className={inputClass}
               required
             />
@@ -447,7 +447,7 @@ export function BrandLoginPage() {
               maxLength={6}
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-              placeholder="123456"
+              placeholder=""
               className={`${inputClass} text-center font-sf-rounded text-lg font-bold tracking-[0.28em] tabular-nums`}
               required
             />
@@ -491,7 +491,7 @@ export function BrandLoginPage() {
               type="email"
               value={workEmail}
               onChange={(e) => setWorkEmail(e.target.value)}
-              placeholder="e.g. rahul@redbull.com"
+              placeholder=""
               className={inputClass}
               required
             />
@@ -509,7 +509,7 @@ export function BrandLoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder=""
               className={inputClass}
               required
             />
