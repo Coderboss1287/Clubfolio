@@ -1,4 +1,10 @@
-import { AlertCircle, ArrowRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  ShieldCheck,
+} from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -10,7 +16,9 @@ import {
   isPersonalEmailDomain,
 } from '../lib/authValidation'
 import { cn } from '../lib/cn'
+import { normalizeUrl } from '../lib/validation'
 import { authService } from '../services/authService'
+import type { BrandAccountType } from '../types/auth'
 import { AuthPageShell } from './auth/AuthPageShell'
 
 type AuthMode = 'signup' | 'signin'
@@ -30,6 +38,8 @@ export function BrandLoginPage() {
   const [step, setStep] = useState<SignupStep>('identity')
 
   const [fullName, setFullName] = useState('')
+  const [companyName, setCompanyName] = useState('')
+  const [brandLink, setBrandLink] = useState('')
   const [designation, setDesignation] = useState('')
   const [workEmail, setWorkEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -40,17 +50,19 @@ export function BrandLoginPage() {
   const [otp, setOtp] = useState('')
   const [demoOtpHint, setDemoOtpHint] = useState<string | null>(null)
 
-  const [domainStatus, setDomainStatus] = useState<
-    'idle' | 'checking' | 'verified' | 'invalid'
+  const [emailStatus, setEmailStatus] = useState<
+    'idle' | 'checking' | 'corporate-verified' | 'standard-email' | 'invalid'
   >('idle')
-  const [domainMessage, setDomainMessage] = useState<string | null>(null)
+  const [emailStatusMessage, setEmailStatusMessage] = useState<string | null>(
+    null,
+  )
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   useDocumentMeta({
-    title: 'Brand Corporate Login — Clubfolio',
+    title: 'Brand Partner Login — Clubfolio',
     description:
-      'Verify your corporate work email with live domain checks and inbox OTP to access Clubfolio.',
+      'Sign up with your corporate or business email to connect with registered college committees on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
@@ -61,37 +73,45 @@ export function BrandLoginPage() {
   }, [brandSession, navigate, targetBrandUrl])
 
   const emailDomain = extractEmailDomain(workEmail)
-  const inferredCompany = emailDomain ? inferCompanyName(emailDomain) : ''
+  const isStandardProvider = emailDomain
+    ? isPersonalEmailDomain(emailDomain)
+    : false
+  const accountType: BrandAccountType = isStandardProvider
+    ? 'standard'
+    : 'corporate'
 
-  const runDomainValidation = async (emailVal: string): Promise<boolean> => {
+  const runEmailValidation = async (emailVal: string): Promise<boolean> => {
     if (!isBasicEmailFormat(emailVal)) {
-      setDomainStatus('invalid')
-      setDomainMessage('Enter a valid corporate email address.')
+      setEmailStatus('invalid')
+      setEmailStatusMessage('Enter a valid email address.')
       return false
     }
 
     const domain = extractEmailDomain(emailVal)
     if (isPersonalEmailDomain(domain)) {
-      setDomainStatus('invalid')
-      setDomainMessage(
-        'Please use your official company email ID. Personal email providers are not allowed for Brand accounts.',
-      )
-      return false
+      setEmailStatus('standard-email')
+      setEmailStatusMessage(null)
+      return true
     }
 
-    setDomainStatus('checking')
-    setDomainMessage(null)
+    // Custom corporate domain: auto-populate company name if empty & verify DNS MX
+    if (!companyName.trim()) {
+      setCompanyName(inferCompanyName(domain))
+    }
+
+    setEmailStatus('checking')
+    setEmailStatusMessage(null)
     const result = await authService.verifyDomain(domain)
     if (!result.valid) {
-      setDomainStatus('invalid')
-      setDomainMessage(
+      setEmailStatus('invalid')
+      setEmailStatusMessage(
         result.error ?? `Could not verify mail servers for ${domain}.`,
       )
       return false
     }
 
-    setDomainStatus('verified')
-    setDomainMessage(null)
+    setEmailStatus('corporate-verified')
+    setEmailStatusMessage(null)
     return true
   }
 
@@ -101,6 +121,10 @@ export function BrandLoginPage() {
 
     if (fullName.trim().length < 2) {
       setFormError('Please enter your full name.')
+      return
+    }
+    if (companyName.trim().length < 2) {
+      setFormError('Please enter your brand or company name.')
       return
     }
     if (designation.trim().length < 2) {
@@ -120,17 +144,21 @@ export function BrandLoginPage() {
     setConfirmPasswordError(null)
 
     setSubmitting(true)
-    const domainOk = await runDomainValidation(workEmail)
-    if (!domainOk) {
+    const emailOk = await runEmailValidation(workEmail)
+    if (!emailOk) {
       setSubmitting(false)
       return
     }
+
+    const resolvedCompanyName =
+      companyName.trim() ||
+      (!isPersonalEmailDomain(emailDomain) ? inferCompanyName(emailDomain) : '')
 
     const res = await authService.sendOtp({
       kind: 'brand',
       email: workEmail,
       name: fullName.trim(),
-      companyName: inferredCompany,
+      companyName: resolvedCompanyName,
     })
     setSubmitting(false)
 
@@ -148,17 +176,24 @@ export function BrandLoginPage() {
     setFormError(null)
 
     if (!/^\d{6}$/.test(otp.trim())) {
-      setFormError('Please enter the 6-digit OTP sent to your work email.')
+      setFormError('Please enter the 6-digit OTP sent to your email inbox.')
       return
     }
 
     setSubmitting(true)
-    const profile = {
+    const normalizedLink = brandLink.trim() ? normalizeUrl(brandLink) : ''
+    const resolvedCompany =
+      companyName.trim() ||
+      (!isStandardProvider ? inferCompanyName(emailDomain) : 'Startup Partner')
+
+    const profile: Record<string, string> = {
       name: fullName.trim(),
       designation: designation.trim(),
       email: workEmail.trim().toLowerCase(),
-      companyName: inferredCompany,
-      companyDomain: emailDomain,
+      companyName: resolvedCompany,
+      companyDomain: isStandardProvider ? normalizedLink : emailDomain,
+      accountType,
+      brandLink: normalizedLink,
     }
 
     const res = await authService.verifyOtp({
@@ -182,6 +217,8 @@ export function BrandLoginPage() {
       email: profile.email,
       companyName: profile.companyName,
       companyDomain: profile.companyDomain,
+      accountType,
+      brandLink: normalizedLink || undefined,
       verified: true,
       loggedInAt: new Date().toISOString(),
     })
@@ -193,14 +230,7 @@ export function BrandLoginPage() {
     setFormError(null)
 
     if (!isBasicEmailFormat(workEmail)) {
-      setFormError('Enter your corporate email address.')
-      return
-    }
-    const domain = extractEmailDomain(workEmail)
-    if (isPersonalEmailDomain(domain)) {
-      setFormError(
-        'Please use your official company email ID. Personal email providers are not allowed for Brand accounts.',
-      )
+      setFormError('Enter a valid email address.')
       return
     }
     if (!password) {
@@ -221,14 +251,31 @@ export function BrandLoginPage() {
       return
     }
 
-    const resolvedDomain = res.profile?.companyDomain || domain
+    const domain = extractEmailDomain(workEmail)
+    const resolvedAccountType: BrandAccountType =
+      res.profile?.accountType === 'standard' ||
+      res.profile?.accountType === 'corporate'
+        ? res.profile.accountType
+        : isPersonalEmailDomain(domain)
+          ? 'standard'
+          : 'corporate'
+    const resolvedDomain =
+      res.profile?.companyDomain ||
+      (resolvedAccountType === 'corporate' ? domain : '')
+
     saveBrandSession({
       kind: 'brand',
       name: res.profile?.name || fullName.trim() || 'Brand Partner',
       designation: res.profile?.designation || 'Partnerships',
       email: res.profile?.email || workEmail.trim().toLowerCase(),
-      companyName: res.profile?.companyName || inferCompanyName(resolvedDomain),
+      companyName:
+        res.profile?.companyName ||
+        (resolvedAccountType === 'corporate'
+          ? inferCompanyName(domain)
+          : 'Startup Partner'),
       companyDomain: resolvedDomain,
+      accountType: resolvedAccountType,
+      brandLink: res.profile?.brandLink || undefined,
       verified: true,
       loggedInAt: new Date().toISOString(),
     })
@@ -240,9 +287,9 @@ export function BrandLoginPage() {
 
   return (
     <AuthPageShell
-      badge="Brand Corporate Verification"
+      badge="Brand & Startup Verification"
       title="Brand Partner Access"
-      subtitle="Verify your corporate work email to explore registered colleges and connect with active campus committees."
+      subtitle="Sign up with your corporate or business email to connect with registered college committees."
     >
       {/* Mode Toggle */}
       <div
@@ -258,6 +305,7 @@ export function BrandLoginPage() {
             setMode('signup')
             setStep('identity')
             setFormError(null)
+            setConfirmPasswordError(null)
           }}
           className={cn(
             'cursor-pointer rounded-lg px-3 py-2 font-sf-rounded text-xs font-bold transition-colors',
@@ -276,6 +324,7 @@ export function BrandLoginPage() {
             setMode('signin')
             setStep('identity')
             setFormError(null)
+            setConfirmPasswordError(null)
           }}
           className={cn(
             'cursor-pointer rounded-lg px-3 py-2 font-sf-rounded text-xs font-bold transition-colors',
@@ -311,10 +360,54 @@ export function BrandLoginPage() {
               id="brand-name"
               type="text"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              onChange={(e) => {
+                setFullName(e.target.value)
+                setFormError(null)
+              }}
               placeholder=""
               className={inputClass}
               required
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="brand-company-name"
+              className="mb-1.5 block text-sm font-medium text-[#000000]"
+            >
+              Brand / Company Name <span className="text-[#DC2626]">*</span>
+            </label>
+            <input
+              id="brand-company-name"
+              type="text"
+              value={companyName}
+              onChange={(e) => {
+                setCompanyName(e.target.value)
+                setFormError(null)
+              }}
+              placeholder=""
+              className={inputClass}
+              required
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="brand-link"
+              className="mb-1.5 block text-sm font-medium text-[#000000]"
+            >
+              Website / Instagram / LinkedIn URL
+            </label>
+            <input
+              id="brand-link"
+              type="url"
+              value={brandLink}
+              onChange={(e) => {
+                setBrandLink(e.target.value)
+                setFormError(null)
+              }}
+              placeholder=""
+              className={inputClass}
             />
           </div>
 
@@ -329,7 +422,10 @@ export function BrandLoginPage() {
               id="brand-role"
               type="text"
               value={designation}
-              onChange={(e) => setDesignation(e.target.value)}
+              onChange={(e) => {
+                setDesignation(e.target.value)
+                setFormError(null)
+              }}
               placeholder=""
               className={inputClass}
               required
@@ -341,28 +437,36 @@ export function BrandLoginPage() {
               htmlFor="brand-email"
               className="mb-1.5 block text-sm font-medium text-[#000000]"
             >
-              Work / Company Email ID <span className="text-[#DC2626]">*</span>
+              Work / Business Email ID <span className="text-[#DC2626]">*</span>
             </label>
             <input
               id="brand-email"
               type="email"
               value={workEmail}
               onChange={(e) => {
-                setWorkEmail(e.target.value)
-                const domain = extractEmailDomain(e.target.value)
-                if (domain && isPersonalEmailDomain(domain)) {
-                  setDomainStatus('invalid')
-                  setDomainMessage(
-                    'Please use your official company email ID. Personal email providers are not allowed for Brand accounts.',
-                  )
+                const nextVal = e.target.value
+                setWorkEmail(nextVal)
+                setFormError(null)
+                const domain = extractEmailDomain(nextVal)
+                if (isBasicEmailFormat(nextVal) && domain) {
+                  if (isPersonalEmailDomain(domain)) {
+                    setEmailStatus('standard-email')
+                    setEmailStatusMessage(null)
+                  } else {
+                    if (!companyName.trim()) {
+                      setCompanyName(inferCompanyName(domain))
+                    }
+                    setEmailStatus('idle')
+                    setEmailStatusMessage(null)
+                  }
                 } else {
-                  setDomainStatus('idle')
-                  setDomainMessage(null)
+                  setEmailStatus('idle')
+                  setEmailStatusMessage(null)
                 }
               }}
               onBlur={() => {
                 if (workEmail.trim()) {
-                  void runDomainValidation(workEmail)
+                  void runEmailValidation(workEmail)
                 }
               }}
               placeholder=""
@@ -370,26 +474,32 @@ export function BrandLoginPage() {
               required
             />
 
-            {domainStatus === 'checking' && (
+            {emailStatus === 'checking' && (
               <p className="mt-2 flex items-center gap-1.5 text-xs text-[#475569]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0047FF]" />
                 <span>Checking corporate DNS MX records for {emailDomain}...</span>
               </p>
             )}
 
-            {domainStatus === 'verified' && emailDomain && (
+            {emailStatus === 'corporate-verified' && emailDomain && (
               <p className="mt-2 flex items-center gap-1.5 rounded-lg border border-[#16A34A]/30 bg-[#F0FDF4] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#15803D]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>✓ Corporate Domain Verified: {emailDomain}</span>
+              </p>
+            )}
+
+            {emailStatus === 'standard-email' && emailDomain && (
+              <p className="mt-2 flex items-center gap-1.5 rounded-lg border border-[#0047FF]/25 bg-[#EDF2FF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#0047FF]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  ✓ Verified Corporate Domain: {emailDomain} ({inferredCompany}{' '}
-                  · Registered Company)
+                  ✓ Business Email — Inbox OTP Verification Required
                 </span>
               </p>
             )}
 
-            {domainStatus === 'invalid' && domainMessage && (
+            {emailStatus === 'invalid' && emailStatusMessage && (
               <p className="mt-2 text-xs font-medium text-[#DC2626]">
-                {domainMessage}
+                {emailStatusMessage}
               </p>
             )}
           </div>
@@ -408,6 +518,7 @@ export function BrandLoginPage() {
               onChange={(e) => {
                 const next = e.target.value
                 setPassword(next)
+                setFormError(null)
                 if (confirmPasswordError && next === confirmPassword) {
                   setConfirmPasswordError(null)
                 }
@@ -432,6 +543,7 @@ export function BrandLoginPage() {
               onChange={(e) => {
                 const next = e.target.value
                 setConfirmPassword(next)
+                setFormError(null)
                 if (confirmPasswordError && password === next) {
                   setConfirmPasswordError(null)
                 }
@@ -453,7 +565,7 @@ export function BrandLoginPage() {
             className="mt-2 flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:opacity-60"
           >
             <span>
-              {submitting ? 'Verifying Corporate Domain...' : 'Send 6-Digit Work Inbox OTP'}
+              {submitting ? 'Sending Verification OTP...' : 'Send 6-Digit Inbox OTP'}
             </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -465,12 +577,12 @@ export function BrandLoginPage() {
           <div className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-4">
             <div className="flex items-center gap-2 font-sf-display text-sm font-bold text-[#000000]">
               <ShieldCheck className="h-4 w-4 text-[#0047FF]" aria-hidden="true" />
-              <span>Verify Work Inbox OTP</span>
+              <span>Verify Inbox OTP</span>
             </div>
             <p className="mt-1 text-xs text-[#475569]">
               Enter the 6-digit code sent to{' '}
               <strong className="text-[#000000]">{workEmail}</strong> (
-              {inferredCompany}).
+              {companyName.trim()}).
             </p>
             {demoOtpHint && (
               <p className="mt-2 rounded-md border border-[#0047FF]/25 bg-[#EDF2FF] px-3 py-1.5 font-sf-rounded text-xs font-bold tabular-nums text-[#0047FF]">
@@ -492,7 +604,10 @@ export function BrandLoginPage() {
               inputMode="numeric"
               maxLength={6}
               value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => {
+                setOtp(e.target.value.replace(/\D/g, ''))
+                setFormError(null)
+              }}
               placeholder=""
               className={`${inputClass} text-center font-sf-rounded text-lg font-bold tracking-[0.28em] tabular-nums`}
               required
@@ -530,13 +645,16 @@ export function BrandLoginPage() {
               htmlFor="brand-signin-email"
               className="mb-1.5 block text-sm font-medium text-[#000000]"
             >
-              Work / Company Email ID <span className="text-[#DC2626]">*</span>
+              Work / Business Email ID <span className="text-[#DC2626]">*</span>
             </label>
             <input
               id="brand-signin-email"
               type="email"
               value={workEmail}
-              onChange={(e) => setWorkEmail(e.target.value)}
+              onChange={(e) => {
+                setWorkEmail(e.target.value)
+                setFormError(null)
+              }}
               placeholder=""
               className={inputClass}
               required
@@ -554,7 +672,10 @@ export function BrandLoginPage() {
               id="brand-signin-password"
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                setFormError(null)
+              }}
               placeholder=""
               className={inputClass}
               required

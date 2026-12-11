@@ -1,4 +1,10 @@
-import { AlertCircle, ArrowRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  ShieldCheck,
+} from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { COLLEGES, COLLEGE_CITIES } from '../data/colleges'
@@ -84,7 +90,7 @@ export function ClubLoginPage() {
       return false
     }
 
-    if (!matchCollegeEmailDomain(domain, college.domain)) {
+    if (!matchCollegeEmailDomain(domain, college.allowedEmailDomains)) {
       setDomainStatus('invalid')
       setDomainMessage(
         `This email domain does not match ${college.name}. Please enter your official college-issued student email ID.`,
@@ -239,7 +245,9 @@ export function ClubLoginPage() {
 
     const matchedCollege =
       COLLEGES.find((c) => c.id === res.profile?.collegeId) ??
-      COLLEGES.find((c) => matchCollegeEmailDomain(domain, c.domain))
+      COLLEGES.find((c) =>
+        matchCollegeEmailDomain(domain, c.allowedEmailDomains),
+      )
 
     saveClubSession({
       kind: 'club',
@@ -279,6 +287,7 @@ export function ClubLoginPage() {
             setMode('signup')
             setStep('identity')
             setFormError(null)
+            setConfirmPasswordError(null)
           }}
           className={cn(
             'cursor-pointer rounded-lg px-3 py-2 font-sf-rounded text-xs font-bold transition-colors',
@@ -297,6 +306,7 @@ export function ClubLoginPage() {
             setMode('signin')
             setStep('identity')
             setFormError(null)
+            setConfirmPasswordError(null)
           }}
           className={cn(
             'cursor-pointer rounded-lg px-3 py-2 font-sf-rounded text-xs font-bold transition-colors',
@@ -332,7 +342,10 @@ export function ClubLoginPage() {
               id="club-student-name"
               type="text"
               value={studentName}
-              onChange={(e) => setStudentName(e.target.value)}
+              onChange={(e) => {
+                setStudentName(e.target.value)
+                setFormError(null)
+              }}
               placeholder=""
               className={inputClass}
               required
@@ -352,6 +365,7 @@ export function ClubLoginPage() {
               onChange={(e) => {
                 const nextCollege = e.target.value
                 setSelectedCollegeId(nextCollege)
+                setFormError(null)
                 setDomainStatus('idle')
                 setDomainMessage(null)
                 if (studentEmail.trim() && nextCollege) {
@@ -366,7 +380,7 @@ export function ClubLoginPage() {
                 <optgroup key={city} label={city}>
                   {COLLEGES.filter((c) => c.city === city).map((college) => (
                     <option key={college.id} value={college.id}>
-                      {college.name} ({college.domain})
+                      {college.name}
                     </option>
                   ))}
                 </optgroup>
@@ -388,6 +402,7 @@ export function ClubLoginPage() {
               value={studentEmail}
               onChange={(e) => {
                 setStudentEmail(e.target.value)
+                setFormError(null)
                 setDomainStatus('idle')
                 setDomainMessage(null)
               }}
@@ -444,6 +459,7 @@ export function ClubLoginPage() {
               onChange={(e) => {
                 const next = e.target.value
                 setPassword(next)
+                setFormError(null)
                 if (confirmPasswordError && next === confirmPassword) {
                   setConfirmPasswordError(null)
                 }
@@ -468,6 +484,7 @@ export function ClubLoginPage() {
               onChange={(e) => {
                 const next = e.target.value
                 setConfirmPassword(next)
+                setFormError(null)
                 if (confirmPasswordError && password === next) {
                   setConfirmPasswordError(null)
                 }
@@ -530,7 +547,10 @@ export function ClubLoginPage() {
               inputMode="numeric"
               maxLength={6}
               value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => {
+                setOtp(e.target.value.replace(/\D/g, ''))
+                setFormError(null)
+              }}
               placeholder=""
               className={`${inputClass} text-center font-sf-rounded text-lg font-bold tracking-[0.28em] tabular-nums`}
               required
@@ -577,7 +597,10 @@ export function ClubLoginPage() {
               id="club-signin-email"
               type="email"
               value={studentEmail}
-              onChange={(e) => setStudentEmail(e.target.value)}
+              onChange={(e) => {
+                setStudentEmail(e.target.value)
+                setFormError(null)
+              }}
               placeholder=""
               className={inputClass}
               required
@@ -595,7 +618,10 @@ export function ClubLoginPage() {
               id="club-signin-password"
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                setFormError(null)
+              }}
               placeholder=""
               className={inputClass}
               required

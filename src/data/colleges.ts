@@ -19,6 +19,7 @@ export interface CollegeItem {
   students: string
   description: string
   domain: string
+  allowedEmailDomains: string[]
   logoUrl: string
   paletteKey: CollegePaletteKey
   gradientStyle: string
@@ -106,6 +107,7 @@ interface RawCollegeSeed {
   students: string
   description: string
   domain: string
+  allowedEmailDomains: string[]
 }
 
 const RAW_COLLEGES: readonly RawCollegeSeed[] = [
@@ -121,6 +123,12 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Engineering campus known for annual tech fests, IEEE & CSI chapters, and 24-hour collegiate hackathons.',
     domain: 'siesgst.edu.in',
+    allowedEmailDomains: [
+      'gst.sies.edu.in',
+      'sies.edu.in',
+      'siesgst.edu.in',
+      'siesgst.ac.in',
+    ],
   },
   {
     id: 'dy-patil',
@@ -133,6 +141,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'University hub hosting high-footfall cultural festivals, stadium sports leagues, and lifestyle activations.',
     domain: 'dypatil.edu',
+    allowedEmailDomains: ['dypatil.edu', 'rait.ac.in', 'students.dypatil.edu'],
   },
   {
     id: 'pillai-college',
@@ -145,6 +154,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Home to Alegria festival, student entrepreneurship cells, and active media and developer societies.',
     domain: 'pce.ac.in',
+    allowedEmailDomains: ['pce.ac.in', 'student.mes.ac.in', 'mes.ac.in'],
   },
   {
     id: 'bharati-vidyapeeth',
@@ -157,6 +167,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Focused engineering and management campus running technical symposiums, E-Summits, and case sprints.',
     domain: 'bvcoenm.edu.in',
+    allowedEmailDomains: ['bvcoenm.edu.in', 'bharatividyapeeth.edu'],
   },
   {
     id: 'fcrit-vashi',
@@ -169,6 +180,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Technical campus hosting EtaMax festival, national robotics competitions, and coding workshops.',
     domain: 'fcrit.ac.in',
+    allowedEmailDomains: ['fcrit.ac.in'],
   },
   {
     id: 'terna-nerul',
@@ -181,6 +193,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Active engineering community organizing Revive cultural nights, hackathons, and campus gaming events.',
     domain: 'ternaengg.ac.in',
+    allowedEmailDomains: ['ternaengg.ac.in', 'terna.org'],
   },
   {
     id: 'mgm-kamothe',
@@ -193,6 +206,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Engineering and applied science campus driving student startup summits, hardware builds, and sports meets.',
     domain: 'mgmcet.ac.in',
+    allowedEmailDomains: ['mgmcet.ac.in', 'mgmu.ac.in'],
   },
   {
     id: 'dmce-airoli',
@@ -205,6 +219,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Airoli engineering hub hosting Technitude, GDSC workshops, and annual inter-college cultural programs.',
     domain: 'dmce.ac.in',
+    allowedEmailDomains: ['dmce.ac.in'],
   },
 
   // Mumbai (8)
@@ -219,6 +234,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Host of Mood Indigo, Techfest, and E-Summit with nationwide student participation and brand showcases.',
     domain: 'iitb.ac.in',
+    allowedEmailDomains: ['iitb.ac.in'],
   },
   {
     id: 'vjti-mumbai',
@@ -231,6 +247,13 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Historic engineering institute behind Technovanza & Pratibimb, drawing student builders and robotics teams.',
     domain: 'vjti.ac.in',
+    allowedEmailDomains: [
+      'vjti.ac.in',
+      'ce.vjti.ac.in',
+      'el.vjti.ac.in',
+      'it.vjti.ac.in',
+      'me.vjti.ac.in',
+    ],
   },
   {
     id: 'nmims-mumbai',
@@ -243,6 +266,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Metro business, engineering, and design campus running case competitions, startup expos, and brand fests.',
     domain: 'nmims.edu',
+    allowedEmailDomains: ['nmims.edu', 'nmims.edu.in', 'nmims.in'],
   },
   {
     id: 'djsce-mumbai',
@@ -255,6 +279,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Autonomous engineering institute celebrated for Trinity fest, formula student racing, and 24-hour hackathons.',
     domain: 'djsce.ac.in',
+    allowedEmailDomains: ['djsce.ac.in', 'svkm.ac.in'],
   },
   {
     id: 'spit-mumbai',
@@ -267,6 +292,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Tech-driven campus running Oculus fest, competitive programming leagues, and entrepreneurship incubation events.',
     domain: 'spit.ac.in',
+    allowedEmailDomains: ['spit.ac.in'],
   },
   {
     id: 'kjsce-mumbai',
@@ -279,6 +305,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Expansive Vidyavihar campus hosting Symphony, Abhiyantriki, and inter-university sports tournaments.',
     domain: 'somaiya.edu',
+    allowedEmailDomains: ['somaiya.edu'],
   },
   {
     id: 'tsec-mumbai',
@@ -291,6 +318,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Bandra engineering campus recognized for TSEC Hacks, Trifles cultural nights, and student developer clubs.',
     domain: 'tsec.edu',
+    allowedEmailDomains: ['tsec.edu'],
   },
   {
     id: 'st-xaviers-mumbai',
@@ -303,6 +331,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Iconic South Mumbai college hosting Malhar festival, media workshops, and youth brand activations.',
     domain: 'xaviers.edu',
+    allowedEmailDomains: ['xaviers.edu', 'xaviers.edu.in'],
   },
 
   // Pune (8)
@@ -317,6 +346,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Flagship Pune engineering university home to MindSpark, Regatta boat club, and student startup guilds.',
     domain: 'coeptech.ac.in',
+    allowedEmailDomains: ['coeptech.ac.in', 'coep.ac.in', 'coep.org.in'],
   },
   {
     id: 'pict-pune',
@@ -329,6 +359,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Premier software engineering institute powering Impetus & Concepts (InC), ACM chapters, and coding hackathons.',
     domain: 'pict.edu',
+    allowedEmailDomains: ['pict.edu', 'ms.pict.edu'],
   },
   {
     id: 'vit-pune',
@@ -341,6 +372,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Known for Vishwakarandak, Melange cultural fest, and high-participation robotics and software societies.',
     domain: 'vit.edu',
+    allowedEmailDomains: ['vit.edu'],
   },
   {
     id: 'mit-wpu-pune',
@@ -353,6 +385,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Large multidisciplinary Pune campus hosting Aarohan fest, summit sports leagues, and product design showcases.',
     domain: 'mitwpu.edu.in',
+    allowedEmailDomains: ['mitwpu.edu.in'],
   },
   {
     id: 'sit-pune',
@@ -365,6 +398,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Hilltop engineering campus running TechFest, Reverb cultural festival, and national motorsport student teams.',
     domain: 'sitpune.edu.in',
+    allowedEmailDomains: ['sitpune.edu.in', 'siu.edu.in'],
   },
   {
     id: 'pccoe-pune',
@@ -377,6 +411,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'PCMC engineering hub organizing Techlligent, automotive design challenges, and campus startup fairs.',
     domain: 'pccoepune.com',
+    allowedEmailDomains: ['pccoepune.com', 'pccoepune.org'],
   },
   {
     id: 'cummins-pune',
@@ -389,6 +424,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Leading women engineering institute hosting Innovation tech fest, Gandhaar, and developer community chapters.',
     domain: 'cumminscollege.org',
+    allowedEmailDomains: ['cumminscollege.in', 'cumminscollege.org'],
   },
   {
     id: 'fergusson-pune',
@@ -401,6 +437,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     description:
       'Historic Pune campus running Spandan cultural fest, media & film societies, and high-visibility youth events.',
     domain: 'fergusson.edu',
+    allowedEmailDomains: ['fergusson.edu'],
   },
 ]
 

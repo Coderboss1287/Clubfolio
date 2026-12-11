@@ -4,6 +4,7 @@ import type {
   AssociateClubFormValues,
   BrandNetworkFormValues,
 } from '../lib/validation'
+import type { BrandAccountType } from '../types/auth'
 import type {
   ClubPortfolio,
   ClubPortfolioInput,
@@ -15,12 +16,19 @@ export interface StoredClubSubmission extends AssociateClubFormValues {
   submittedAt: string
 }
 
+export type BrandVerificationTier =
+  | 'Verified Corporate Domain'
+  | 'Startup / Standard Email'
+
 export interface StoredBrandSubmission extends BrandNetworkFormValues {
   id: string
   submittedAt: string
   targetPortfolioId?: string
   targetClubName?: string
   targetEventTitle?: string
+  brandLink?: string
+  accountType?: BrandAccountType
+  verificationTier?: BrandVerificationTier
 }
 
 export interface SubmissionReceipt<T> {
@@ -56,6 +64,9 @@ export interface ClubfolioService {
       targetPortfolioId?: string
       targetClubName?: string
       targetEventTitle?: string
+      brandLink?: string
+      accountType?: BrandAccountType
+      verificationTier?: BrandVerificationTier
     },
   ): Promise<SubmissionReceipt<StoredBrandSubmission>>
   listClubApplications(): StoredClubSubmission[]
@@ -153,6 +164,9 @@ class HybridPortfolioAdapter implements ClubfolioService {
       targetPortfolioId?: string
       targetClubName?: string
       targetEventTitle?: string
+      brandLink?: string
+      accountType?: BrandAccountType
+      verificationTier?: BrandVerificationTier
     },
   ): Promise<SubmissionReceipt<StoredBrandSubmission>> {
     await new Promise((resolve) => window.setTimeout(resolve, 300))

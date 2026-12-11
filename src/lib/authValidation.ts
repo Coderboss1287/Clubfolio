@@ -48,40 +48,27 @@ export function inferCompanyName(domain: string): string {
     .join(' ')
 }
 
-function stripInstitutionalSuffix(domain: string): string {
-  return domain
-    .toLowerCase()
-    .replace(/\.(edu\.in|ac\.in|co\.in|org\.in|ac\.uk|edu|ac|org|com|in)$/i, '')
-}
-
 /**
- * Checks whether an email domain belongs to a college's official domain,
- * supporting subdomains (e.g. mail.iitb.ac.in) and institutional TLD variants
- * (e.g. siesgst.ac.in vs siesgst.edu.in).
+ * Checks whether an email domain matches any allowed domain for a college,
+ * supporting exact matches and official subdomains.
  */
 export function matchCollegeEmailDomain(
   emailDomain: string,
-  collegeDomain: string,
+  allowedDomains: string | readonly string[],
 ): boolean {
   const normalizedEmail = emailDomain.trim().toLowerCase()
-  const normalizedCollege = collegeDomain.trim().toLowerCase()
-  if (!normalizedEmail || !normalizedCollege) return false
+  if (!normalizedEmail) return false
   if (isPersonalEmailDomain(normalizedEmail)) return false
 
-  if (
-    normalizedEmail === normalizedCollege ||
-    normalizedEmail.endsWith(`.${normalizedCollege}`)
-  ) {
-    return true
-  }
+  const candidates = Array.isArray(allowedDomains)
+    ? allowedDomains
+    : [allowedDomains]
 
-  const emailStem = stripInstitutionalSuffix(normalizedEmail)
-  const collegeStem = stripInstitutionalSuffix(normalizedCollege)
-  if (!emailStem || !collegeStem) return false
-
-  const isAcademicTld = /\.(edu|ac)(\.[a-z]{2})?$/i.test(normalizedEmail)
-  return (
-    isAcademicTld &&
-    (emailStem === collegeStem || emailStem.endsWith(`.${collegeStem}`))
-  )
+  return candidates.some((candidate) => {
+    const clean = candidate.trim().toLowerCase()
+    if (!clean) return false
+    return (
+      normalizedEmail === clean || normalizedEmail.endsWith(`.${clean}`)
+    )
+  })
 }

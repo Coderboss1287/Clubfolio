@@ -8,7 +8,11 @@ const AUTH_EVENT = 'clubfolio:auth-updated'
 
 function readBrandSession(): BrandSession | null {
   const data = safeGetLocalJson<BrandSession | null>(BRAND_SESSION_KEY, null)
-  return data && data.kind === 'brand' && data.verified ? data : null
+  if (!data || data.kind !== 'brand' || !data.verified) return null
+  return {
+    ...data,
+    accountType: data.accountType ?? 'corporate',
+  }
 }
 
 function readClubSession(): ClubSession | null {

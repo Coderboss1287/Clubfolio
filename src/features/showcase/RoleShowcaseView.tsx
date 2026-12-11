@@ -46,11 +46,20 @@ function SponsorConnectModal({
   onClose: () => void
 }) {
   const { showToast } = useToast()
+  const accountType = brandSession?.accountType ?? 'corporate'
+  const verificationTier =
+    accountType === 'standard'
+      ? 'Startup / Standard Email'
+      : 'Verified Corporate Domain'
+
   const [contactName, setContactName] = useState(brandSession?.name ?? '')
   const [companyName, setCompanyName] = useState(brandSession?.companyName ?? '')
   const [workEmail, setWorkEmail] = useState(brandSession?.email ?? '')
-  const [companyDomain, setCompanyDomain] = useState(
-    brandSession?.companyDomain ?? '',
+  const [brandLink, setBrandLink] = useState(
+    brandSession?.brandLink ||
+      (brandSession?.accountType === 'corporate'
+        ? brandSession.companyDomain
+        : ''),
   )
   const [phoneNumber, setPhoneNumber] = useState('')
   const [industry, setIndustry] = useState<(typeof BRAND_INDUSTRIES)[number]>(
@@ -95,10 +104,11 @@ function SponsorConnectModal({
     }
 
     setSubmitting(true)
+    const cleanLink = brandLink.trim()
     const receipt = await clubfolioService.submitBrandInquiry({
       companyName: companyName.trim(),
       industry,
-      website: companyDomain.trim() || 'company.com',
+      website: cleanLink || brandSession?.companyDomain || 'company.com',
       contactPerson: contactName.trim(),
       workEmail: workEmail.trim(),
       phoneNumber: phoneNumber.trim(),
@@ -108,6 +118,9 @@ function SponsorConnectModal({
       approximateBudget: budget.trim(),
       targetPortfolioId: club.id,
       targetClubName: club.clubName,
+      brandLink: cleanLink || undefined,
+      accountType,
+      verificationTier,
     })
     setSubmitting(false)
     setSubmitted(true)
@@ -140,6 +153,16 @@ function SponsorConnectModal({
             >
               Connect with {club.clubName}
             </h2>
+            <span
+              className={cn(
+                'mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider',
+                accountType === 'standard'
+                  ? 'border-[#0047FF]/25 bg-[#EDF2FF] text-[#0047FF]'
+                  : 'border-[#16A34A]/30 bg-[#F0FDF4] text-[#15803D]',
+              )}
+            >
+              {verificationTier}
+            </span>
           </div>
 
           <button
@@ -161,8 +184,9 @@ function SponsorConnectModal({
               Inquiry Sent to {club.clubName}
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm text-[#475569]">
-              Your verified company profile ({companyName} · {companyDomain})
-              has been shared for {collegeName}.
+              Your {verificationTier.toLowerCase()} profile ({companyName}
+              {brandLink ? ` · ${brandLink}` : ''}) has been shared with{' '}
+              {club.clubName} ({collegeName}).
             </p>
             <button
               type="button"
@@ -207,26 +231,27 @@ function SponsorConnectModal({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#475569]">
-                  Verified Work Email
+                  Verified Email
                 </label>
                 <input
                   type="email"
                   value={workEmail}
                   onChange={(e) => setWorkEmail(e.target.value)}
+                  placeholder=""
                   className={inputClass}
                   required
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#475569]">
-                  Company Domain
+                  Website / Social URL
                 </label>
                 <input
                   type="text"
-                  value={companyDomain}
-                  onChange={(e) => setCompanyDomain(e.target.value)}
+                  value={brandLink}
+                  onChange={(e) => setBrandLink(e.target.value)}
+                  placeholder=""
                   className={inputClass}
-                  required
                 />
               </div>
               <div>

@@ -1,3 +1,5 @@
+export type BrandAccountType = 'corporate' | 'standard'
+
 export interface BrandSession {
   kind: 'brand'
   name: string
@@ -5,6 +7,8 @@ export interface BrandSession {
   email: string
   companyName: string
   companyDomain: string
+  accountType: BrandAccountType
+  brandLink?: string
   verified: true
   loggedInAt: string
 }

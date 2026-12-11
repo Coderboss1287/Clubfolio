@@ -72,7 +72,7 @@ export function BrandNetworkForm({
     : undefined
 
   const initialAudience = targetPortfolio
-    ? `${targetPortfolio.clubName} — ${targetPortfolio.eventTitle}`
+    ? targetPortfolio.clubName
     : preselectedClub
       ? preselectedCollege
         ? `${preselectedClub.title} at ${preselectedCollege.name}`
@@ -82,7 +82,7 @@ export function BrandNetworkForm({
         : ''
 
   const initialObjective = targetPortfolio
-    ? `Interested in sponsoring ${targetPortfolio.eventTitle} organised by ${targetPortfolio.clubName} (${targetPortfolio.eventSchedule}).`
+    ? `Interested in sponsoring ${targetPortfolio.clubName}.`
     : preselectedClub
       ? `Exploring sponsorship partnership with ${preselectedClub.title}${preselectedCollege ? ` at ${preselectedCollege.name}` : ''}.`
       : ''
@@ -106,7 +106,8 @@ export function BrandNetworkForm({
     defaultValues: {
       companyName: brandSession?.companyName ?? '',
       industry: undefined,
-      website: brandSession?.companyDomain ?? '',
+      website:
+        brandSession?.brandLink || brandSession?.companyDomain || '',
       contactPerson: brandSession?.name ?? '',
       workEmail: brandSession?.email ?? '',
       phoneNumber: '',
@@ -119,13 +120,10 @@ export function BrandNetworkForm({
 
   useEffect(() => {
     if (targetPortfolio) {
-      setValue(
-        'preferredAudience',
-        `${targetPortfolio.clubName} — ${targetPortfolio.eventTitle}`,
-      )
+      setValue('preferredAudience', targetPortfolio.clubName)
       setValue(
         'marketingObjective',
-        `Interested in sponsoring ${targetPortfolio.eventTitle} organised by ${targetPortfolio.clubName} (${targetPortfolio.eventSchedule}).`,
+        `Interested in sponsoring ${targetPortfolio.clubName}.`,
       )
     }
   }, [targetPortfolio, setValue])
@@ -156,11 +154,21 @@ export function BrandNetworkForm({
   }
 
   const onValidSubmit = async (values: BrandNetworkFormValues) => {
+    const accountType = brandSession?.accountType
+    const verificationTier =
+      accountType === 'standard'
+        ? 'Startup / Standard Email'
+        : accountType === 'corporate'
+          ? 'Verified Corporate Domain'
+          : undefined
+
     const result = await clubfolioService.submitBrandInquiry({
       ...values,
       targetPortfolioId: targetPortfolio?.id,
       targetClubName: targetPortfolio?.clubName,
-      targetEventTitle: targetPortfolio?.eventTitle,
+      brandLink: brandSession?.brandLink,
+      accountType,
+      verificationTier,
     })
     setReceipt(result)
     showToast({
@@ -200,7 +208,7 @@ export function BrandNetworkForm({
               }
               description={
                 targetPortfolio
-                  ? `Send a sponsorship inquiry directly for ${targetPortfolio.eventTitle} (${targetPortfolio.eventSchedule}).`
+                  ? `Send a sponsorship inquiry directly to ${targetPortfolio.clubName}.`
                   : 'Tell us what your team wants to explore on college campuses and the kinds of student communities you want to meet.'
               }
               portal={formPortal}
@@ -508,7 +516,6 @@ export function BrandNetworkForm({
                         {[
                           preselectedCollege?.name,
                           targetPortfolio?.clubName ?? preselectedClub?.title,
-                          targetPortfolio?.eventTitle,
                         ]
                           .filter(Boolean)
                           .join(' · ')}
