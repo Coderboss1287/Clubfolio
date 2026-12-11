@@ -14,7 +14,7 @@ function HeroTransitionLayer({
   onSelectRole,
 }: {
   reduced: boolean
-  onSelectRole: (role: AudienceSide) => void
+  onSelectRole: (role: AudienceSide, campusId?: string) => void
 }) {
   const isPresent = useIsPresent()
 
@@ -30,7 +30,7 @@ function HeroTransitionLayer({
       className={
         isPresent
           ? 'relative min-h-[100dvh]'
-          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#F4EDE0]'
+          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#FFFFFF]'
       }
     >
       <HalftoneHandsHero onSelectRole={onSelectRole} />
@@ -92,8 +92,12 @@ function LandingShowcaseGate() {
   const activeCampusId =
     activeRole === 'brand' ? searchParams.get('campus') : null
 
-  const handleSelectRole = (role: AudienceSide) => {
+  const handleSelectRole = (role: AudienceSide, campusId?: string) => {
     selectAudience(role)
+    if (role === 'brand' && campusId) {
+      setSearchParams({ role, campus: campusId })
+      return
+    }
     setSearchParams({ role })
   }
 

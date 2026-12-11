@@ -13,8 +13,26 @@ import {
 import { Logo } from './ui/Logo'
 
 export interface HalftoneHandsHeroProps {
-  onSelectRole: (role: AudienceSide) => void
+  onSelectRole: (role: AudienceSide, campusId?: string) => void
 }
+
+const CAMPUS_PILLS = [
+  { id: 'sies-gst', label: 'SIES GST', committees: 6 },
+  { id: 'vjti-mumbai', label: 'VJTI Mumbai', committees: 6 },
+  { id: 'nmims-mumbai', label: 'NMIMS', committees: 6 },
+  { id: 'dy-patil', label: 'DY Patil', committees: 6 },
+  { id: 'pillai-college', label: 'Pillai College', committees: 6 },
+  { id: 'bharati-vidyapeeth', label: 'Bharati Vidyapeeth', committees: 6 },
+] as const
+
+const SPONSOR_CHIPS = [
+  { id: 'red-bull', label: 'Red Bull', category: 'Energy & Campus Drops' },
+  { id: 'notion', label: 'Notion', category: 'Productivity & Club Grants' },
+  { id: 'spotify', label: 'Spotify', category: 'Audio & Festival Stages' },
+  { id: 'github', label: 'GitHub', category: 'Hackathons & Tech' },
+  { id: 'boat', label: 'boAt', category: 'Audio Gear & Cultural Fests' },
+  { id: 'monster-energy', label: 'Monster', category: 'Esports & Sports Meets' },
+] as const
 
 const DOT_SPACING = 4
 const MIN_DOT_RADIUS = 0.3
@@ -133,10 +151,18 @@ function computeSobelEdge(
 export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   const reduced = useReducedMotion()
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
+  const [flankHovered, setFlankHovered] = useState(false)
+  const [hoveredCampusId, setHoveredCampusId] = useState<string | null>(null)
+  const [hoveredSponsorId, setHoveredSponsorId] = useState<string | null>(null)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hoveredRef = useRef<AudienceSide | null>(null)
+  const hoverTargetRef = useRef<{ left: boolean; right: boolean; both: boolean }>({
+    left: false,
+    right: false,
+    both: false,
+  })
   const onSelectRoleRef = useRef(onSelectRole)
 
   const liveIdlePoseRef = useRef<IdlePoseSnapshot>({ ...INITIAL_IDLE_POSE })
@@ -144,12 +170,14 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   const connectRef = useRef<{
     active: boolean
     role: AudienceSide | null
+    campusId: string | null
     startTime: number
     didCommit: boolean
     snap: IdlePoseSnapshot
   }>({
     active: false,
     role: null,
+    campusId: null,
     startTime: 0,
     didCommit: false,
     snap: { ...INITIAL_IDLE_POSE },
@@ -159,29 +187,35 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     title: 'CLUBFOLIO — Make the connection stronger.',
     description:
       'Choose your side on ClubFolio: connect brands with college clubs and student communities.',
-    themeColor: '#F4EDE0',
+    themeColor: '#FFFFFF',
   })
 
   useEffect(() => {
     hoveredRef.current = hoveredRole
-  }, [hoveredRole])
+    hoverTargetRef.current = {
+      left: flankHovered || hoveredRole === 'brand',
+      right: flankHovered || hoveredRole === 'club',
+      both: flankHovered,
+    }
+  }, [hoveredRole, flankHovered])
 
   useEffect(() => {
     onSelectRoleRef.current = onSelectRole
   }, [onSelectRole])
 
-  const triggerConnect = (role: AudienceSide) => {
+  const triggerConnect = (role: AudienceSide, campusId?: string) => {
     if (connectRef.current.active) return
 
     setConnectingRole(role)
     if (reduced) {
-      onSelectRoleRef.current(role)
+      onSelectRoleRef.current(role, campusId)
       return
     }
 
     connectRef.current = {
       active: true,
       role,
+      campusId: campusId ?? null,
       startTime: performance.now(),
       didCommit: false,
       snap: { ...liveIdlePoseRef.current },
@@ -323,8 +357,9 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
 
       const t = reduced ? 0 : (now - startTime) * 0.001
       const currentHover = hoveredRef.current
-      const targetLeftHover = currentHover === 'brand' ? 1 : 0
-      const targetRightHover = currentHover === 'club' ? 1 : 0
+      const hoverTarget = hoverTargetRef.current
+      const targetLeftHover = hoverTarget.left ? 1 : 0
+      const targetRightHover = hoverTarget.right ? 1 : 0
       leftHoverVal += (targetLeftHover - leftHoverVal) * 0.12
       rightHoverVal += (targetRightHover - rightHoverVal) * 0.12
 
@@ -348,7 +383,10 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
 
         if (elapsed >= ZOOM_START_MS && !activeConnect.didCommit && activeConnect.role) {
           activeConnect.didCommit = true
-          onSelectRoleRef.current(activeConnect.role)
+          onSelectRoleRef.current(
+            activeConnect.role,
+            activeConnect.campusId ?? undefined,
+          )
         }
 
         const { snap } = activeConnect
@@ -422,9 +460,9 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         contactCssY = (-contactProjected.y * 0.5 + 0.5) * cssH
       } else {
         // Default autonomous reaching float & finger motion
-        const leftDriftX = Math.sin(t * 0.85) * 0.08 + leftHoverVal * 0.17
+        const leftDriftX = Math.sin(t * 0.85) * 0.08 + leftHoverVal * 0.22
         const leftDriftY =
-          Math.sin(t * 0.72 + 0.4) * 0.045 - leftHoverVal * 0.045
+          Math.sin(t * 0.72 + 0.4) * 0.045 - leftHoverVal * 0.05
         const leftRotZ =
           (-115 * Math.PI) / 180 + (reduced ? 0 : Math.sin(t * 0.64) * 0.025)
         const leftWristX = reduced ? 0 : Math.sin(t * 0.9) * 0.035
@@ -435,9 +473,9 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         updateArticulatedHandAnimation(leftRig, t, leftHoverVal, reduced, 0)
 
         const rightDriftX =
-          -Math.sin(t * 0.85 + 1.35) * 0.08 - rightHoverVal * 0.17
+          -Math.sin(t * 0.85 + 1.35) * 0.08 - rightHoverVal * 0.22
         const rightDriftY =
-          Math.sin(t * 0.72 + 1.95) * 0.045 + rightHoverVal * 0.04
+          Math.sin(t * 0.72 + 1.95) * 0.045 + rightHoverVal * 0.045
         const rightRotZ =
           (72 * Math.PI) / 180 +
           (reduced ? 0 : Math.sin(t * 0.64 + 1.1) * 0.025)
@@ -489,16 +527,18 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
       const maxXFade = cssW * 0.975
 
       const isContactActive = activeConnect.active
-      const leftAlpha = isContactActive
-        ? 0.96
-        : currentHover === 'club'
-          ? 0.6
-          : 0.93 + leftHoverVal * 0.07
-      const rightAlpha = isContactActive
-        ? 0.96
-        : currentHover === 'brand'
-          ? 0.6
-          : 0.93 + rightHoverVal * 0.07
+      const leftAlpha =
+        isContactActive || hoverTarget.both
+          ? 0.96
+          : currentHover === 'club'
+            ? 0.58
+            : 0.93 + leftHoverVal * 0.07
+      const rightAlpha =
+        isContactActive || hoverTarget.both
+          ? 0.96
+          : currentHover === 'brand'
+            ? 0.58
+            : 0.93 + rightHoverVal * 0.07
       const splitX = cssW * 0.5
 
       const maxRippleR = Math.min(cssW * 0.3, Math.max(108, cssH * 0.45))
@@ -514,7 +554,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         sideAlpha: number,
         hoverFactor: number,
       ) => {
-        ctx2d.fillStyle = `rgba(20, 33, 61, ${sideAlpha.toFixed(3)})`
+        ctx2d.fillStyle = `rgba(10, 10, 10, ${sideAlpha.toFixed(3)})`
         ctx2d.beginPath()
 
         const startX = side === 'left' ? gridStep * 0.5 : splitX
@@ -654,70 +694,229 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   const isConnecting = connectingRole !== null
   const isBrandHovered = !isConnecting && hoveredRole === 'brand'
   const isClubHovered = !isConnecting && hoveredRole === 'club'
+  const hoveredCampus = CAMPUS_PILLS.find((c) => c.id === hoveredCampusId)
+  const hoveredSponsor = SPONSOR_CHIPS.find((s) => s.id === hoveredSponsorId)
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-[#F4EDE0] text-[#14213D]">
+    <div className="relative flex h-dvh max-h-dvh flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#000000]">
       {/* Minimal Editorial Top Header */}
       <motion.header
         animate={{ opacity: isConnecting ? 0 : 1 }}
         transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'px-5 py-5 sm:px-8 sm:py-6',
+          'shrink-0 px-5 py-3.5 sm:px-8 sm:py-4',
           isConnecting && 'pointer-events-none',
         )}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <Logo variant="navy" size="sm" />
-          <span className="cf-mono-label whitespace-nowrap text-[10px] tracking-[0.14em] text-[#14213D]/80 sm:text-[11px] sm:tracking-[0.18em]">
+          <Logo variant="black" size="sm" />
+          <span className="cf-mono-label whitespace-nowrap text-[10px] font-medium tracking-[0.14em] text-[#000000] sm:text-[11px] sm:tracking-[0.18em]">
             Where Brands Meet Campus.
           </span>
         </div>
       </motion.header>
 
       {/* Main Editorial Centerpiece */}
-      <main className="flex flex-1 flex-col justify-center py-3 sm:py-6">
+      <main className="flex min-h-0 flex-1 flex-col justify-center py-1 sm:py-2">
         <motion.div
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
           animate={
             isConnecting
               ? { opacity: 0, y: reduced ? 0 : -10 }
               : { opacity: 1, y: 0 }
           }
-          transition={{ duration: isConnecting ? 0.42 : 0.6, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            'mx-auto max-w-4xl px-5 text-center sm:px-8',
+            'mx-auto w-full max-w-4xl px-5 text-center sm:px-8',
             isConnecting && 'pointer-events-none',
           )}
         >
-          <p className="cf-mono-label text-[11px] font-semibold text-[#FF6B5B]">
-            CAMPUS PARTNERSHIP NETWORK
-          </p>
+          {/* Upper Solid White Mask Layer so tagline slides cleanly down from behind CLUBFOLIO */}
+          <div className="relative z-20 bg-[#FFFFFF] pb-0.5">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#0047FF] md:text-base">
+              CAMPUS PARTNERSHIP NETWORK
+            </p>
 
-          <h1
-            className="mt-2.5 font-sf-display font-extrabold uppercase tracking-[-0.03em] text-[#14213D]"
-            style={{
-              fontSize: 'clamp(3.35rem, 8.8vw, 6.75rem)',
-              lineHeight: 0.96,
+            <h1
+              className="mt-1.5 font-sf-display font-extrabold uppercase tracking-[-0.03em] text-[#000000]"
+              style={{
+                fontSize: 'clamp(2.85rem, 6.8vw, 5.25rem)',
+                lineHeight: 0.96,
+              }}
+            >
+              CLUBFOLIO
+            </h1>
+          </div>
+
+          <motion.p
+            initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: '-110%' }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: reduced ? 0 : 0.7,
+              delay: reduced ? 0 : 0.08,
+              ease: [0.16, 1, 0.3, 1],
             }}
+            className="relative z-10 mt-1.5 font-sf-rounded text-lg font-semibold tracking-[-0.015em] text-[#000000] sm:mt-2 sm:text-xl md:text-2xl"
           >
-            CLUBFOLIO
-          </h1>
-
-          <p className="mt-3 font-sf-rounded text-xl font-semibold tracking-[-0.015em] text-[#14213D] sm:text-2xl md:text-[28px]">
             Make the connection stronger.
-          </p>
+          </motion.p>
         </motion.div>
 
-        {/* 3D Articulated Halftone Dot-Matrix Canvas Stage */}
+        {/* 3D Articulated Halftone Dot-Matrix Canvas Stage with Interactive Desktop Flanks */}
         <section
           aria-label="Choose Brand or Club"
-          className="relative mx-auto mt-3 w-full max-w-[1440px] sm:mt-5"
+          className="relative mx-auto mt-1.5 w-full max-w-[1440px] sm:mt-2"
         >
+          {/* Left Flank: Campus Network Interactive Card */}
+          <motion.aside
+            aria-label="Active partner campuses"
+            animate={{ opacity: isConnecting ? 0 : 1 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            onMouseEnter={() => {
+              if (!isConnecting) setFlankHovered(true)
+            }}
+            onMouseLeave={() => {
+              setFlankHovered(false)
+              setHoveredCampusId(null)
+            }}
+            className={cn(
+              'hidden lg:flex absolute left-8 xl:left-14 top-1/2 -translate-y-1/2 z-20 w-[236px] xl:w-[260px] flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-[#000000]',
+              isConnecting && 'pointer-events-none',
+            )}
+          >
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+              <span className="font-sf-display text-[11px] font-bold uppercase tracking-[0.12em] text-[#000000] tabular-nums">
+                ACTIVE CAMPUSES · 06
+              </span>
+              <span
+                className="h-2 w-2 rounded-full bg-[#0047FF]"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {CAMPUS_PILLS.map((campus) => {
+                const active = hoveredCampusId === campus.id
+                return (
+                  <button
+                    key={campus.id}
+                    type="button"
+                    disabled={isConnecting}
+                    onClick={() => triggerConnect('brand', campus.id)}
+                    onMouseEnter={() => setHoveredCampusId(campus.id)}
+                    onMouseLeave={() => setHoveredCampusId(null)}
+                    onFocus={() => {
+                      setFlankHovered(true)
+                      setHoveredCampusId(campus.id)
+                    }}
+                    onBlur={() => {
+                      setFlankHovered(false)
+                      setHoveredCampusId(null)
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-md border px-2.5 py-1 text-left font-sf-text text-[11px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#0047FF] disabled:cursor-default',
+                      active
+                        ? 'border-[#000000] bg-[#000000] text-[#FFFFFF]'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#000000] hover:border-[#000000]',
+                    )}
+                  >
+                    {campus.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            <p className="border-t border-[#E2E8F0] pt-2.5 font-sf-text text-[11px] text-[#475569] tabular-nums">
+              {hoveredCampus ? (
+                <span>
+                  <strong className="font-semibold text-[#000000]">
+                    {hoveredCampus.label}
+                  </strong>{' '}
+                  · {hoveredCampus.committees} Committees
+                </span>
+              ) : (
+                'Click any campus · 6 Committees'
+              )}
+            </p>
+          </motion.aside>
+
+          {/* Right Flank: Partner Brands Interactive Card */}
+          <motion.aside
+            aria-label="Live brand sponsors"
+            animate={{ opacity: isConnecting ? 0 : 1 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            onMouseEnter={() => {
+              if (!isConnecting) setFlankHovered(true)
+            }}
+            onMouseLeave={() => {
+              setFlankHovered(false)
+              setHoveredSponsorId(null)
+            }}
+            className={cn(
+              'hidden lg:flex absolute right-8 xl:right-14 top-1/2 -translate-y-1/2 z-20 w-[236px] xl:w-[260px] flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-[#000000]',
+              isConnecting && 'pointer-events-none',
+            )}
+          >
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+              <span className="font-sf-display text-[11px] font-bold uppercase tracking-[0.12em] text-[#000000] tabular-nums">
+                BRAND SPONSORS · LIVE
+              </span>
+              <span
+                className="h-2 w-2 rounded-full bg-[#0047FF]"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {SPONSOR_CHIPS.map((sponsor) => {
+                const active = hoveredSponsorId === sponsor.id
+                return (
+                  <button
+                    key={sponsor.id}
+                    type="button"
+                    disabled={isConnecting}
+                    onClick={() => triggerConnect('club')}
+                    onMouseEnter={() => setHoveredSponsorId(sponsor.id)}
+                    onMouseLeave={() => setHoveredSponsorId(null)}
+                    onFocus={() => {
+                      setFlankHovered(true)
+                      setHoveredSponsorId(sponsor.id)
+                    }}
+                    onBlur={() => {
+                      setFlankHovered(false)
+                      setHoveredSponsorId(null)
+                    }}
+                    className={cn(
+                      'cursor-pointer rounded-md border px-2.5 py-1 text-left font-sf-text text-[11px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#0047FF] disabled:cursor-default',
+                      active
+                        ? 'border-[#000000] bg-[#000000] text-[#FFFFFF]'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#000000] hover:border-[#000000]',
+                    )}
+                  >
+                    {sponsor.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            <p className="border-t border-[#E2E8F0] pt-2.5 font-sf-text text-[11px] text-[#475569] tabular-nums">
+              {hoveredSponsor ? (
+                <span>
+                  <strong className="font-semibold text-[#000000]">
+                    {hoveredSponsor.label}
+                  </strong>{' '}
+                  · {hoveredSponsor.category}
+                </span>
+              ) : (
+                '36+ Campus Committees · Direct Deals'
+              )}
+            </p>
+          </motion.aside>
+
           <div className="relative w-full overflow-hidden select-none">
             <canvas
               ref={canvasRef}
               aria-hidden="true"
-              className="block h-[240px] w-full sm:h-[330px] md:h-[380px] lg:h-[420px]"
+              className="block h-[175px] w-full sm:h-[220px] md:h-[245px] lg:h-[265px] xl:h-[300px]"
             />
 
             {/* Direct interactive hit zones over Left (Brand) & Right (Club) hands */}
@@ -740,7 +939,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                 }}
                 onBlur={() => setHoveredRole(null)}
                 aria-label="Enter as a Brand"
-                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#FF6B5B] focus-visible:outline-offset-[-4px] disabled:cursor-default"
+                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-[-4px] disabled:cursor-default"
               />
               <button
                 type="button"
@@ -755,12 +954,12 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                 }}
                 onBlur={() => setHoveredRole(null)}
                 aria-label="Enter as a Club"
-                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#FF6B5B] focus-visible:outline-offset-[-4px] disabled:cursor-default"
+                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-[-4px] disabled:cursor-default"
               />
             </div>
           </div>
 
-          {/* Role Prompt + Prominent Pill Controls beneath Left (Brand) & Right (Club) Hands */}
+          {/* Role Prompt + Solid Black Controls shifted upward into single viewport */}
           <motion.div
             animate={
               isConnecting
@@ -769,16 +968,16 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
             }
             transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'mx-auto mt-3 max-w-4xl px-5 sm:mt-4 sm:px-8',
+              'mx-auto mt-1.5 max-w-4xl px-5 sm:mt-2 sm:px-8',
               isConnecting && 'pointer-events-none',
             )}
           >
-            <p className="mb-3.5 text-center text-sm font-medium tracking-[-0.01em] text-[#14213D] sm:mb-4 sm:text-base">
+            <p className="mb-2.5 text-center text-sm font-medium tracking-[-0.01em] text-[#000000] sm:mb-3 sm:text-base">
               Are you entering as a Brand or a Club?
             </p>
 
-            <div className="grid grid-cols-2 gap-4 sm:gap-10">
-              <div className="flex justify-center sm:justify-end sm:pr-6">
+            <div className="grid grid-cols-2 gap-4 sm:gap-8">
+              <div className="flex justify-center sm:justify-end sm:pr-4">
                 <motion.button
                   type="button"
                   disabled={isConnecting}
@@ -795,16 +994,12 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                   whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   className={cn(
-                    'group inline-flex min-h-[54px] items-center gap-3 rounded-full border-2 px-8 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 cursor-pointer sm:min-h-[58px] sm:px-11 sm:py-4 sm:text-[1.125rem] disabled:cursor-default',
+                    'group inline-flex min-h-[50px] items-center gap-3 rounded-lg border border-[#000000] px-7 py-3 font-sf-rounded text-base font-bold transition-colors duration-200 cursor-pointer sm:min-h-[54px] sm:px-10 sm:py-3.5 sm:text-lg disabled:cursor-default',
                     isBrandHovered
-                      ? 'border-[#FF6B5B] bg-[#1B2C52] text-[#F4EDE0] shadow-[0_12px_28px_rgba(20,33,61,0.26)]'
-                      : 'border-[#14213D] bg-[#14213D] text-[#F4EDE0] shadow-[0_6px_18px_rgba(20,33,61,0.16)] hover:border-[#FF6B5B]',
+                      ? 'bg-[#1A1A1A] text-[#FFFFFF] ring-2 ring-[#0047FF]/35'
+                      : 'bg-[#000000] text-[#FFFFFF] hover:bg-[#1A1A1A]',
                   )}
                 >
-                  <span
-                    className="h-2.5 w-2.5 rounded-full bg-[#FF6B5B] transition-transform duration-200 group-hover:scale-110"
-                    aria-hidden="true"
-                  />
                   <span>Brand</span>
                   <ArrowRight
                     className={cn(
@@ -816,7 +1011,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                 </motion.button>
               </div>
 
-              <div className="flex justify-center sm:justify-start sm:pl-6">
+              <div className="flex justify-center sm:justify-start sm:pl-4">
                 <motion.button
                   type="button"
                   disabled={isConnecting}
@@ -833,16 +1028,12 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
                   whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   className={cn(
-                    'group inline-flex min-h-[54px] items-center gap-3 rounded-full border-2 px-8 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 cursor-pointer sm:min-h-[58px] sm:px-11 sm:py-4 sm:text-[1.125rem] disabled:cursor-default',
+                    'group inline-flex min-h-[50px] items-center gap-3 rounded-lg border border-[#000000] px-7 py-3 font-sf-rounded text-base font-bold transition-colors duration-200 cursor-pointer sm:min-h-[54px] sm:px-10 sm:py-3.5 sm:text-lg disabled:cursor-default',
                     isClubHovered
-                      ? 'border-[#FF6B5B] bg-[#1B2C52] text-[#F4EDE0] shadow-[0_12px_28px_rgba(20,33,61,0.26)]'
-                      : 'border-[#14213D] bg-[#14213D] text-[#F4EDE0] shadow-[0_6px_18px_rgba(20,33,61,0.16)] hover:border-[#FF6B5B]',
+                      ? 'bg-[#1A1A1A] text-[#FFFFFF] ring-2 ring-[#0047FF]/35'
+                      : 'bg-[#000000] text-[#FFFFFF] hover:bg-[#1A1A1A]',
                   )}
                 >
-                  <span
-                    className="h-2.5 w-2.5 rounded-full bg-[#FF6B5B] transition-transform duration-200 group-hover:scale-110"
-                    aria-hidden="true"
-                  />
                   <span>Club</span>
                   <ArrowRight
                     className={cn(
@@ -863,13 +1054,13 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         animate={{ opacity: isConnecting ? 0 : 1 }}
         transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'border-t border-[#14213D]/14 px-5 py-4 sm:px-8',
+          'shrink-0 border-t border-[#E2E8F0] px-5 py-3 sm:px-8',
           isConnecting && 'pointer-events-none',
         )}
       >
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#14213D]/80 sm:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1.5 text-center text-xs text-[#000000]/75 sm:flex-row">
           <p>Select Brand or Club to open the interactive showcase.</p>
-          <p className="cf-mono-label text-[10px] text-[#14213D]/75">
+          <p className="cf-mono-label text-[10px] text-[#000000]/70">
             Where Brands Meet Campus
           </p>
         </div>

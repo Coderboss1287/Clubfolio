@@ -5,9 +5,10 @@ export interface LogoProps {
   /**
    * "light" renders dark ink wordmark for light (Paper) surfaces.
    * "dark" renders warm paper wordmark for dark (Ink) surfaces.
-   * "navy" renders deep Navy (#14213D) wordmark for Cream (#F4EDE0) landing surface.
+   * "navy" renders deep Navy (#14213D) wordmark.
+   * "black" renders pure Black (#000000) wordmark for crisp white landing surface.
    */
-  variant?: 'light' | 'dark' | 'navy'
+  variant?: 'light' | 'dark' | 'navy' | 'black'
   size?: 'sm' | 'md' | 'lg'
   className?: string
   decorative?: boolean
@@ -25,12 +26,14 @@ export function Logo({
   className,
   decorative = false,
 }: LogoProps) {
-  const isNavy = variant === 'navy'
-  const wordmarkColor = isNavy
-    ? '#14213D'
-    : variant === 'light'
-      ? '#101426'
-      : '#F6F4EF'
+  const wordmarkColor =
+    variant === 'black'
+      ? '#000000'
+      : variant === 'navy'
+        ? '#14213D'
+        : variant === 'light'
+          ? '#101426'
+          : '#F6F4EF'
 
   return (
     <span
