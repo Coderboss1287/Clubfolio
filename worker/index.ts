@@ -834,8 +834,8 @@ function buildLoginRedirect(
 
 async function getOAuthStateKey(env: Env): Promise<CryptoKey> {
   const secret =
-    env.OAUTH_STATE_SECRET ||
-    env.GOOGLE_CLIENT_SECRET ||
+    (env.OAUTH_STATE_SECRET || '').trim() ||
+    (env.GOOGLE_CLIENT_SECRET || '').trim() ||
     'clubfolio-oauth-state-fallback'
   return crypto.subtle.importKey(
     'raw',
@@ -1019,8 +1019,9 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
   const url = new URL(request.url)
   const role = normalizeRoleParam(url.searchParams.get('role'))
   const campus = url.searchParams.get('campus') || undefined
+  const clientId = (env.GOOGLE_CLIENT_ID || '').trim()
 
-  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+  if (!clientId) {
     return buildLoginRedirect(url.origin, role, {
       error: 'Google OAuth secret not configured',
       campus,
@@ -1037,7 +1038,7 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
     : role
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
-  authUrl.searchParams.set('client_id', env.GOOGLE_CLIENT_ID)
+  authUrl.searchParams.set('client_id', clientId)
   authUrl.searchParams.set('redirect_uri', `${url.origin}/api/auth/oauth/google/callback`)
   authUrl.searchParams.set('response_type', 'code')
   authUrl.searchParams.set('scope', 'openid email profile')
@@ -1066,9 +1067,13 @@ async function handleGoogleOAuthCallback(request: Request, env: Env): Promise<Re
   }
 
   const code = url.searchParams.get('code')
-  if (!stateData || !code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+  const clientId = (env.GOOGLE_CLIENT_ID || '').trim()
+  const clientSecret = (env.GOOGLE_CLIENT_SECRET || '').trim()
+  if (!stateData || !code || !clientId || !clientSecret) {
     return buildLoginRedirect(url.origin, role, {
-      error: 'Google authentication could not be verified. Please try again.',
+      error: !clientId || !clientSecret
+        ? 'Google OAuth secret not configured'
+        : 'Google authentication could not be verified. Please try again.',
       campus,
     })
   }
@@ -1079,8 +1084,8 @@ async function handleGoogleOAuthCallback(request: Request, env: Env): Promise<Re
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code,
-        client_id: env.GOOGLE_CLIENT_ID,
-        client_secret: env.GOOGLE_CLIENT_SECRET,
+        client_id: clientId,
+        client_secret: clientSecret,
         redirect_uri: `${url.origin}/api/auth/oauth/google/callback`,
         grant_type: 'authorization_code',
       }).toString(),
