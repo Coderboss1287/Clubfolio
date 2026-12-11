@@ -11,6 +11,7 @@ export interface DomainVerifyResult {
 export interface SendOtpResult {
   sent: boolean
   demoOtp?: string
+  otpToken?: string
   error?: string
 }
 
@@ -33,7 +34,8 @@ interface LocalAccountRecord {
 }
 
 interface LocalOtpEntry {
-  otp: string
+  otp?: string
+  otpToken?: string
   expiresAt: number
 }
 
@@ -128,6 +130,20 @@ export const authService = {
       if (contentType.includes('application/json')) {
         const data = (await res.json()) as SendOtpResult & { persisted?: boolean }
         if (data.sent) {
+          if (data.otpToken) {
+            try {
+              window.sessionStorage.setItem(
+                `${LOCAL_OTP_PREFIX}${payload.kind}:${email}`,
+                JSON.stringify({
+                  otp: data.demoOtp,
+                  otpToken: data.otpToken,
+                  expiresAt: Date.now() + 10 * 60 * 1000,
+                } satisfies LocalOtpEntry),
+              )
+            } catch {
+              // Ignore storage error
+            }
+          }
           return data
         }
         if (data.error) {
@@ -163,7 +179,21 @@ export const authService = {
     profile: Record<string, string>
   }): Promise<VerifyOtpResult> {
     const email = normalizeEmail(payload.email)
-    const enteredOtp = payload.otp.trim()
+    const enteredOtp = payload.otp.replace(/\D/g, '').slice(0, 6)
+
+    let storedToken: string | undefined
+    let localEntry: LocalOtpEntry | null = null
+    try {
+      const raw = window.sessionStorage.getItem(
+        `${LOCAL_OTP_PREFIX}${payload.kind}:${email}`,
+      )
+      if (raw) {
+        localEntry = JSON.parse(raw) as LocalOtpEntry
+        storedToken = localEntry.otpToken
+      }
+    } catch {
+      // Ignore storage read error
+    }
 
     try {
       const res = await fetch('/api/auth/verify-otp', {
@@ -172,15 +202,29 @@ export const authService = {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({ ...payload, email, otp: enteredOtp }),
+        body: JSON.stringify({
+          ...payload,
+          email,
+          otp: enteredOtp,
+          code: enteredOtp,
+          otpToken: storedToken,
+        }),
       })
       const contentType = res.headers.get('content-type') ?? ''
       if (contentType.includes('application/json')) {
         const data = (await res.json()) as VerifyOtpResult & {
           persisted?: boolean
+          tokenVerified?: boolean
         }
-        if (data.persisted) {
+        if (data.persisted || data.tokenVerified !== undefined) {
           if (data.verified) {
+            try {
+              window.sessionStorage.removeItem(
+                `${LOCAL_OTP_PREFIX}${payload.kind}:${email}`,
+              )
+            } catch {
+              // Ignore storage error
+            }
             saveLocalAccount(payload.kind, email, payload.password, payload.profile)
           }
           return data
@@ -191,23 +235,19 @@ export const authService = {
     }
 
     try {
-      const raw = window.sessionStorage.getItem(
-        `${LOCAL_OTP_PREFIX}${payload.kind}:${email}`,
-      )
-      if (!raw) {
+      if (!localEntry || !localEntry.otp) {
         return {
           verified: false,
           error: 'OTP expired or not sent. Request a fresh 6-digit code.',
         }
       }
-      const parsed = JSON.parse(raw) as LocalOtpEntry
-      if (Date.now() > parsed.expiresAt) {
+      if (Date.now() > localEntry.expiresAt) {
         return {
           verified: false,
           error: 'This OTP has expired. Request a fresh 6-digit code.',
         }
       }
-      if (parsed.otp !== enteredOtp) {
+      if (localEntry.otp !== enteredOtp) {
         return {
           verified: false,
           error: 'Incorrect 6-digit OTP code. Please check and retry.',

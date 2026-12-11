@@ -175,7 +175,8 @@ export function BrandLoginPage() {
     e.preventDefault()
     setFormError(null)
 
-    if (!/^\d{6}$/.test(otp.trim())) {
+    const cleanOtp = otp.replace(/\D/g, '').slice(0, 6)
+    if (!/^\d{6}$/.test(cleanOtp)) {
       setFormError('Please enter the 6-digit OTP sent to your email inbox.')
       return
     }
@@ -198,8 +199,8 @@ export function BrandLoginPage() {
 
     const res = await authService.verifyOtp({
       kind: 'brand',
-      email: workEmail,
-      otp: otp.trim(),
+      email: workEmail.trim().toLowerCase(),
+      otp: cleanOtp,
       password,
       profile,
     })
@@ -602,10 +603,9 @@ export function BrandLoginPage() {
               id="brand-otp"
               type="text"
               inputMode="numeric"
-              maxLength={6}
               value={otp}
               onChange={(e) => {
-                setOtp(e.target.value.replace(/\D/g, ''))
+                setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
                 setFormError(null)
               }}
               placeholder=""

@@ -761,19 +761,30 @@ export default {
 
 interface AuthOtpRecord {
   email: string
-  kind: 'brand' | 'club'
-  otp: string
+  code: string
+  payload_json: string | null
   expires_at: number
 }
 
 interface AuthUserRecord {
-  key: string
-  kind: 'brand' | 'club'
   email: string
+  name: string
+  role: string
+  college_id: string | null
+  college_name: string | null
+  company_name: string | null
+  role_title: string | null
+  brand_link: string | null
+  account_type: string | null
   password_hash: string
-  profile_json: string
-  verified: number
-  updated_at: string
+  created_at: number
+}
+
+interface LegacyAuthOtpPayload {
+  kind?: 'brand' | 'club'
+  name?: string
+  companyName?: string
+  collegeName?: string
 }
 
 const AUTH_USERS_KV_KEY = 'clubfolio_auth_users_v1'
@@ -786,25 +797,154 @@ async function sha256Hex(value: string): Promise<string> {
     .join('')
 }
 
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i])
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function base64UrlDecode(str: string): Uint8Array<ArrayBuffer> {
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4)
+  const binary = atob(padded)
+  const out = new Uint8Array(new ArrayBuffer(binary.length))
+  for (let i = 0; i < binary.length; i += 1) {
+    out[i] = binary.charCodeAt(i)
+  }
+  return out
+}
+
+async function getOtpHmacKey(env: Env): Promise<CryptoKey> {
+  const secret = env.RESEND_API_KEY
+    ? `clubfolio-otp:${env.RESEND_API_KEY}`
+    : 'clubfolio-otp-local-ephemeral-secret'
+  const keyBytes = new TextEncoder().encode(secret)
+  return crypto.subtle.importKey(
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  )
+}
+
+async function signOtpToken(
+  env: Env,
+  payload: { email: string; kind: 'brand' | 'club'; otpHash: string; expiresAt: number },
+): Promise<string> {
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(payload))
+  const encodedPayload = base64UrlEncode(jsonBytes)
+  const key = await getOtpHmacKey(env)
+  const sig = new Uint8Array(
+    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encodedPayload)),
+  )
+  return `${encodedPayload}.${base64UrlEncode(sig)}`
+}
+
+async function verifyOtpToken(
+  env: Env,
+  token: string,
+  expectedEmail: string,
+  expectedKind: 'brand' | 'club',
+  cleanCode: string,
+): Promise<{ valid: boolean; expired?: boolean }> {
+  const parts = token.split('.')
+  if (parts.length !== 2) return { valid: false }
+  const [encodedPayload, encodedSig] = parts
+  try {
+    const key = await getOtpHmacKey(env)
+    const sigBytes = base64UrlDecode(encodedSig)
+    const okSig = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes,
+      new TextEncoder().encode(encodedPayload),
+    )
+    if (!okSig) return { valid: false }
+
+    const decoded = new TextDecoder().decode(base64UrlDecode(encodedPayload))
+    const payload = JSON.parse(decoded) as {
+      email?: string
+      kind?: string
+      otpHash?: string
+      expiresAt?: number
+    }
+    if (
+      (payload.email ?? '').trim().toLowerCase() !== expectedEmail ||
+      payload.kind !== expectedKind ||
+      !payload.expiresAt ||
+      !payload.otpHash
+    ) {
+      return { valid: false }
+    }
+    if (Date.now() > Number(payload.expiresAt)) {
+      return { valid: false, expired: true }
+    }
+    const candidateHash = await sha256Hex(`${expectedEmail}:${cleanCode}`)
+    return { valid: candidateHash === payload.otpHash }
+  } catch {
+    return { valid: false }
+  }
+}
+
 async function ensureAuthTables(db: D1Database): Promise<void> {
   await db.exec(`
     CREATE TABLE IF NOT EXISTS auth_otps (
-      otp_key TEXT PRIMARY KEY,
-      email TEXT NOT NULL,
-      kind TEXT NOT NULL,
-      otp TEXT NOT NULL,
+      email TEXT PRIMARY KEY,
+      code TEXT NOT NULL,
+      payload_json TEXT,
       expires_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS auth_users (
-      key TEXT PRIMARY KEY,
-      kind TEXT NOT NULL,
-      email TEXT NOT NULL,
+      email TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      role TEXT NOT NULL,
+      college_id TEXT,
+      college_name TEXT,
+      company_name TEXT,
+      role_title TEXT,
+      brand_link TEXT,
+      account_type TEXT,
       password_hash TEXT NOT NULL,
-      profile_json TEXT NOT NULL,
-      verified INTEGER NOT NULL DEFAULT 1,
-      updated_at TEXT NOT NULL
+      created_at INTEGER NOT NULL
     );
   `)
+
+  const otpCols = await db.prepare('PRAGMA table_info(auth_otps)').all<{ name: string }>()
+  const otpColSet = new Set(otpCols.results.map((c) => c.name))
+  if (!otpColSet.has('code') || !otpColSet.has('payload_json')) {
+    await db.exec(`
+      DROP TABLE IF EXISTS auth_otps;
+      CREATE TABLE auth_otps (
+        email TEXT PRIMARY KEY,
+        code TEXT NOT NULL,
+        payload_json TEXT,
+        expires_at INTEGER NOT NULL
+      );
+    `)
+  }
+
+  const userCols = await db.prepare('PRAGMA table_info(auth_users)').all<{ name: string }>()
+  const userColSet = new Set(userCols.results.map((c) => c.name))
+  if (!userColSet.has('role') || !userColSet.has('created_at')) {
+    await db.exec(`
+      DROP TABLE IF EXISTS auth_users;
+      CREATE TABLE auth_users (
+        email TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL,
+        college_id TEXT,
+        college_name TEXT,
+        company_name TEXT,
+        role_title TEXT,
+        brand_link TEXT,
+        account_type TEXT,
+        password_hash TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+    `)
+  }
 }
 
 async function handleVerifyDomain(request: Request): Promise<Response> {
@@ -880,23 +1020,40 @@ async function handleSendOtp(request: Request, env: Env): Promise<Response> {
   crypto.getRandomValues(otpBytes)
   const otp = String(100000 + (otpBytes[0] % 900000))
   const expiresAt = Date.now() + 10 * 60 * 1000
-  const otpKey = `${kind}:${email}`
+  const payloadMeta: LegacyAuthOtpPayload = {
+    kind,
+    name: body.name?.trim(),
+    companyName: body.companyName?.trim(),
+    collegeName: body.collegeName?.trim(),
+  }
+  const payloadJson = JSON.stringify(payloadMeta)
 
+  let persisted = false
   if (env.DB) {
     await ensureAuthTables(env.DB)
     await env.DB.prepare(
-      `INSERT INTO auth_otps (otp_key, email, kind, otp, expires_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(otp_key) DO UPDATE SET otp = excluded.otp, expires_at = excluded.expires_at`,
+      `INSERT INTO auth_otps (email, code, payload_json, expires_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(email) DO UPDATE SET
+         code = excluded.code,
+         payload_json = excluded.payload_json,
+         expires_at = excluded.expires_at`,
     )
-      .bind(otpKey, email, kind, otp, expiresAt)
+      .bind(email, otp, payloadJson, expiresAt)
       .run()
+    persisted = true
   } else if (env.PORTFOLIOS_KV) {
     await env.PORTFOLIOS_KV.put(
-      `auth_otp:${otpKey}`,
-      JSON.stringify({ email, kind, otp, expires_at: expiresAt }),
+      `auth_otp:${email}`,
+      JSON.stringify({ email, code: otp, payload_json: payloadJson, expires_at: expiresAt }),
     )
+    persisted = true
   }
+
+  const otpHash = await sha256Hex(`${email}:${otp}`)
+  const otpToken = persisted
+    ? undefined
+    : await signOtpToken(env, { email, kind, otpHash, expiresAt })
 
   if (env.RESEND_API_KEY) {
     try {
@@ -919,7 +1076,7 @@ async function handleSendOtp(request: Request, env: Env): Promise<Response> {
         }),
       })
       if (emailRes.ok) {
-        return jsonResponse({ persisted: true, sent: true })
+        return jsonResponse({ persisted, sent: true, otpToken })
       }
     } catch {
       // Fall through cleanly
@@ -927,8 +1084,9 @@ async function handleSendOtp(request: Request, env: Env): Promise<Response> {
   }
 
   return jsonResponse({
-    persisted: Boolean(env.DB || env.PORTFOLIOS_KV),
+    persisted,
     sent: true,
+    otpToken,
     demoOtp: otp,
   })
 }
@@ -941,101 +1099,182 @@ async function handleVerifyOtp(request: Request, env: Env): Promise<Response> {
     kind?: 'brand' | 'club'
     email?: string
     otp?: string
+    code?: string
+    otpToken?: string
     password?: string
     profile?: Record<string, string>
   }
 
   const kind = body?.kind === 'brand' || body?.kind === 'club' ? body.kind : null
   const email = (body?.email ?? '').trim().toLowerCase()
-  const otp = (body?.otp ?? '').trim()
+  const cleanCode = String(body?.otp ?? body?.code ?? '').replace(/\D/g, '')
   const password = body?.password ?? ''
-  if (!kind || !email || !otp || password.length < 6) {
+
+  if (!kind || !email || cleanCode.length !== 6 || password.length < 6) {
     return jsonResponse(
       { persisted: true, verified: false, error: 'Missing required verification fields.' },
       400,
     )
   }
 
-  const key = `${kind}:${email}`
-  let storedOtp: AuthOtpRecord | null = null
+  const profile = body.profile ?? {}
+  const userName =
+    (profile.studentName || profile.name || '').trim() || 'User'
+  const collegeId = profile.collegeId?.trim() || null
+  const collegeName = profile.collegeName?.trim() || null
+  const companyName = profile.companyName?.trim() || null
+  const roleTitle = profile.designation?.trim() || null
+  const brandLink = profile.brandLink?.trim() || null
+  const accountType = profile.accountType?.trim() || null
+  const passwordHash = await sha256Hex(`${email}:${password}`)
+  const createdAt = Date.now()
 
   if (env.DB) {
     await ensureAuthTables(env.DB)
     const { results } = await env.DB.prepare(
-      'SELECT * FROM auth_otps WHERE otp_key = ? LIMIT 1',
+      'SELECT email, code, payload_json, expires_at FROM auth_otps WHERE email = ? LIMIT 1',
     )
-      .bind(key)
+      .bind(email)
       .all<AuthOtpRecord>()
-    storedOtp = results[0] ?? null
-  } else if (env.PORTFOLIOS_KV) {
-    storedOtp = (await env.PORTFOLIOS_KV.get(
-      `auth_otp:${key}`,
-      'json',
-    )) as AuthOtpRecord | null
-  } else {
-    return jsonResponse({ persisted: false, verified: false })
-  }
+    const storedOtp = results[0] ?? null
 
-  if (!storedOtp || Date.now() > storedOtp.expires_at) {
-    return jsonResponse(
-      {
-        persisted: true,
-        verified: false,
-        error: 'OTP expired or not requested. Request a new code.',
-      },
-      400,
-    )
-  }
+    if (!storedOtp || Date.now() > Number(storedOtp.expires_at)) {
+      return jsonResponse(
+        {
+          persisted: true,
+          verified: false,
+          error: 'OTP expired or not sent. Request a fresh 6-digit code.',
+        },
+        400,
+      )
+    }
 
-  if (storedOtp.otp !== otp) {
-    return jsonResponse(
-      {
-        persisted: true,
-        verified: false,
-        error: 'Incorrect 6-digit verification code.',
-      },
-      401,
-    )
-  }
+    const storedCode = String(storedOtp.code ?? '').replace(/\D/g, '')
+    if (storedCode !== cleanCode) {
+      return jsonResponse(
+        {
+          persisted: true,
+          verified: false,
+          error: 'Incorrect 6-digit verification code.',
+        },
+        401,
+      )
+    }
 
-  const passwordHash = await sha256Hex(`${key}:${password}`)
-  const profileJson = JSON.stringify(body.profile ?? {})
-  const now = new Date().toISOString()
-
-  if (env.DB) {
-    await env.DB.prepare('DELETE FROM auth_otps WHERE otp_key = ?').bind(key).run()
+    // Insert or update verified user BEFORE removing the used OTP row
     await env.DB.prepare(
-      `INSERT INTO auth_users (key, kind, email, password_hash, profile_json, verified, updated_at)
-       VALUES (?, ?, ?, ?, ?, 1, ?)
-       ON CONFLICT(key) DO UPDATE SET
-         password_hash = excluded.password_hash,
-         profile_json = excluded.profile_json,
-         verified = 1,
-         updated_at = excluded.updated_at`,
+      `INSERT INTO auth_users (
+         email, name, role, college_id, college_name, company_name,
+         role_title, brand_link, account_type, password_hash, created_at
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(email) DO UPDATE SET
+         name = excluded.name,
+         role = excluded.role,
+         college_id = excluded.college_id,
+         college_name = excluded.college_name,
+         company_name = excluded.company_name,
+         role_title = excluded.role_title,
+         brand_link = excluded.brand_link,
+         account_type = excluded.account_type,
+         password_hash = excluded.password_hash`,
     )
-      .bind(key, kind, email, passwordHash, profileJson, now)
+      .bind(
+        email,
+        userName,
+        kind,
+        collegeId,
+        collegeName,
+        companyName,
+        roleTitle,
+        brandLink,
+        accountType,
+        passwordHash,
+        createdAt,
+      )
       .run()
+
+    await env.DB.prepare('DELETE FROM auth_otps WHERE email = ?').bind(email).run()
     return jsonResponse({ persisted: true, verified: true })
   }
 
   if (env.PORTFOLIOS_KV) {
+    const storedOtp = (await env.PORTFOLIOS_KV.get(
+      `auth_otp:${email}`,
+      'json',
+    )) as AuthOtpRecord | null
+
+    if (!storedOtp || Date.now() > Number(storedOtp.expires_at)) {
+      return jsonResponse(
+        {
+          persisted: true,
+          verified: false,
+          error: 'OTP expired or not sent. Request a fresh 6-digit code.',
+        },
+        400,
+      )
+    }
+
+    const storedCode = String(storedOtp.code ?? '').replace(/\D/g, '')
+    if (storedCode !== cleanCode) {
+      return jsonResponse(
+        {
+          persisted: true,
+          verified: false,
+          error: 'Incorrect 6-digit verification code.',
+        },
+        401,
+      )
+    }
+
     const users =
       ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
       []
     const nextUsers: AuthUserRecord[] = [
       {
-        key,
-        kind,
         email,
+        name: userName,
+        role: kind,
+        college_id: collegeId,
+        college_name: collegeName,
+        company_name: companyName,
+        role_title: roleTitle,
+        brand_link: brandLink,
+        account_type: accountType,
         password_hash: passwordHash,
-        profile_json: profileJson,
-        verified: 1,
-        updated_at: now,
+        created_at: createdAt,
       },
-      ...users.filter((u) => u.key !== key),
+      ...users.filter((u) => u.email !== email),
     ]
     await env.PORTFOLIOS_KV.put(AUTH_USERS_KV_KEY, JSON.stringify(nextUsers))
     return jsonResponse({ persisted: true, verified: true })
+  }
+
+  if (body.otpToken) {
+    const tokenCheck = await verifyOtpToken(env, body.otpToken, email, kind, cleanCode)
+    if (tokenCheck.expired) {
+      return jsonResponse(
+        {
+          persisted: false,
+          tokenVerified: false,
+          verified: false,
+          error: 'This OTP has expired. Request a fresh 6-digit code.',
+        },
+        400,
+      )
+    }
+    if (!tokenCheck.valid) {
+      return jsonResponse(
+        {
+          persisted: false,
+          tokenVerified: false,
+          verified: false,
+          error: 'Incorrect 6-digit verification code.',
+        },
+        401,
+      )
+    }
+    return jsonResponse({ persisted: false, tokenVerified: true, verified: true })
   }
 
   return jsonResponse({ persisted: false, verified: false })
@@ -1058,28 +1297,27 @@ async function handleAuthLogin(request: Request, env: Env): Promise<Response> {
     return jsonResponse({ persisted: true, ok: false, error: 'Email and password are required.' }, 400)
   }
 
-  const key = `${kind}:${email}`
-  const passwordHash = await sha256Hex(`${key}:${password}`)
+  const passwordHash = await sha256Hex(`${email}:${password}`)
   let user: AuthUserRecord | null = null
 
   if (env.DB) {
     await ensureAuthTables(env.DB)
     const { results } = await env.DB.prepare(
-      'SELECT * FROM auth_users WHERE key = ? LIMIT 1',
+      'SELECT * FROM auth_users WHERE email = ? LIMIT 1',
     )
-      .bind(key)
+      .bind(email)
       .all<AuthUserRecord>()
     user = results[0] ?? null
   } else if (env.PORTFOLIOS_KV) {
     const users =
       ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
       []
-    user = users.find((u) => u.key === key) ?? null
+    user = users.find((u) => u.email === email) ?? null
   } else {
     return jsonResponse({ persisted: false, ok: false })
   }
 
-  if (!user) {
+  if (!user || user.role !== kind) {
     return jsonResponse(
       {
         persisted: true,
@@ -1101,12 +1339,25 @@ async function handleAuthLogin(request: Request, env: Env): Promise<Response> {
     )
   }
 
-  let profile: Record<string, string> = {}
-  try {
-    profile = JSON.parse(user.profile_json) as Record<string, string>
-  } catch {
-    profile = {}
-  }
+  const emailDomain = user.email.split('@')[1] ?? ''
+  const profile: Record<string, string> =
+    kind === 'club'
+      ? {
+          studentName: user.name,
+          collegeId: user.college_id ?? '',
+          collegeName: user.college_name ?? '',
+          studentEmail: user.email,
+        }
+      : {
+          name: user.name,
+          designation: user.role_title ?? '',
+          email: user.email,
+          companyName: user.company_name ?? '',
+          companyDomain:
+            user.account_type === 'standard' ? (user.brand_link ?? '') : emailDomain,
+          accountType: user.account_type ?? 'corporate',
+          brandLink: user.brand_link ?? '',
+        }
 
   return jsonResponse({ persisted: true, ok: true, profile })
 }

@@ -139,7 +139,7 @@ export function ClubLoginPage() {
 
     const cleanEmail = email.trim().toLowerCase()
     const cleanName = fullName.trim()
-    const cleanOtp = otp.trim()
+    const cleanOtp = otp.replace(/\D/g, '').slice(0, 6)
 
     if (cleanOtp.length !== 6) {
       setFormError('Please enter the 6-digit verification code sent to your inbox.')
@@ -451,7 +451,6 @@ export function ClubLoginPage() {
               id="club-otp-input"
               type="text"
               inputMode="numeric"
-              maxLength={6}
               required
               value={otp}
               onChange={(e) => {
