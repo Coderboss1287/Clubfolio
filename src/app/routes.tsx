@@ -45,6 +45,14 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
         }
       />
       <Route
+        path="/club/portfolio"
+        element={
+          <Suspense fallback={<ClubFallback />}>
+            <ClubPortal />
+          </Suspense>
+        }
+      />
+      <Route
         path="/club/overview"
         element={<Navigate to="/club#overview" replace />}
       />

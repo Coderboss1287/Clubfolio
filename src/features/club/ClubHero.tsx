@@ -36,14 +36,23 @@ export function ClubHero() {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Button
+                <LinkButton
+                  to="/club/portfolio"
                   variant="primary"
                   portal="club"
                   size="lg"
                   withArrow
+                >
+                  Upload / Manage Club Portfolio
+                </LinkButton>
+
+                <Button
+                  variant="secondary"
+                  portal="club"
+                  size="lg"
                   onClick={scrollToJoin}
                 >
-                  Join as an Associate Club
+                  Apply as Associate Club
                 </Button>
 
                 <LinkButton

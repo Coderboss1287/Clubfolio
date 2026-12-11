@@ -121,3 +121,71 @@ export const brandNetworkSchema = z.object({
 })
 
 export type BrandNetworkFormValues = z.infer<typeof brandNetworkSchema>
+
+export const sponsorshipTierSchema = z.object({
+  tierName: z
+    .string()
+    .trim()
+    .min(2, 'Enter a tier name (e.g. Title Sponsor).'),
+  amountInr: z
+    .number({ message: 'Enter a valid ₹ sponsorship amount.' })
+    .min(1000, 'Amount should be at least ₹1,000.')
+    .max(100000000, 'Enter a realistic ₹ sponsorship amount.'),
+  deliverables: z
+    .string()
+    .trim()
+    .min(6, 'Describe the deliverables included in this tier.'),
+})
+
+export const clubPortfolioSchema = z.object({
+  collegeSlug: z.string().trim().min(1, 'Please select a partner college.'),
+  committeeSlug: z.string().trim().min(1, 'Please select a committee category.'),
+  clubName: z
+    .string()
+    .trim()
+    .min(2, 'Enter your official club or committee name.'),
+  leadName: z
+    .string()
+    .trim()
+    .min(2, 'Enter the faculty or student lead name.'),
+  contactEmail: z
+    .string()
+    .trim()
+    .email('Enter a valid official contact email.'),
+  contactPhone: z
+    .string()
+    .trim()
+    .refine(isValidIndianPhone, {
+      message: 'Enter a valid 10-digit Indian phone number (with or without +91).',
+    }),
+  eventTitle: z
+    .string()
+    .trim()
+    .min(2, 'Enter the flagship event title.'),
+  eventSchedule: z
+    .string()
+    .trim()
+    .min(2, 'Enter the event dates or month (e.g. Feb 2027).'),
+  expectedFootfall: z
+    .number({ message: 'Enter expected student footfall as a number.' })
+    .int('Footfall must be a whole number.')
+    .min(20, 'Footfall must be at least 20.')
+    .max(500000, 'Enter a realistic student footfall figure.'),
+  targetAudience: z
+    .string()
+    .trim()
+    .min(3, 'Describe the target audience or departments.'),
+  sponsorshipTiers: z
+    .array(sponsorshipTierSchema)
+    .min(1, 'Add at least one sponsorship tier with ₹ amount and deliverables.'),
+  pastTrackRecord: z.string().trim().optional(),
+  deckUrl: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => !val || URL_OR_DOMAIN_REGEX.test(val), {
+      message: 'Enter a valid Google Drive, PDF, or deck URL.',
+    }),
+})
+
+export type ClubPortfolioFormValues = z.infer<typeof clubPortfolioSchema>

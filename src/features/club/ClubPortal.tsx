@@ -19,6 +19,12 @@ const BrandDirectoryView = lazy(() =>
   })),
 )
 
+const ClubPortfolioBuilder = lazy(() =>
+  import('./ClubPortfolioBuilder').then((mod) => ({
+    default: mod.ClubPortfolioBuilder,
+  })),
+)
+
 const CLUB_SECTION_IDS = [
   'overview',
   'opportunities',
@@ -30,6 +36,11 @@ const CLUB_SECTION_IDS = [
 
 const CLUB_NAV_ITEMS: NavItem[] = [
   { label: 'Overview', to: '/club#overview', sectionId: 'overview' },
+  {
+    label: 'Portfolio Builder',
+    to: '/club/portfolio',
+    exactPath: '/club/portfolio',
+  },
   {
     label: 'Discover Brands',
     to: '/club/discover',
@@ -81,23 +92,40 @@ export function ClubPortal() {
   }, [audience, selectAudience])
 
   const isDiscover = location.pathname === '/club/discover'
-  const activeSectionId = useScrollSpy(CLUB_SECTION_IDS, !isDiscover)
+  const isPortfolioBuilder = location.pathname === '/club/portfolio'
+  const isSubView = isDiscover || isPortfolioBuilder
+  const activeSectionId = useScrollSpy(CLUB_SECTION_IDS, !isSubView)
 
   return (
     <PortalShell
       portal="club"
       navItems={CLUB_NAV_ITEMS}
-      activeSectionId={!isDiscover ? activeSectionId : undefined}
+      activeSectionId={!isSubView ? activeSectionId : undefined}
+      lightHeader={isPortfolioBuilder}
     >
       <AnimatePresence mode="wait">
         <motion.div
-          key={isDiscover ? 'discover' : 'overview'}
+          key={
+            isPortfolioBuilder
+              ? 'portfolio'
+              : isDiscover
+                ? 'discover'
+                : 'overview'
+          }
           initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
           animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
           transition={{ duration: reduced ? 0.15 : 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          {isDiscover ? (
+          {isPortfolioBuilder ? (
+            <Suspense
+              fallback={
+                <div className="min-h-[60vh] bg-[#FFFFFF]" aria-busy="true" />
+              }
+            >
+              <ClubPortfolioBuilder />
+            </Suspense>
+          ) : isDiscover ? (
             <Suspense
               fallback={
                 <div className="min-h-[60vh] bg-[#F6F4EF]" aria-busy="true" />

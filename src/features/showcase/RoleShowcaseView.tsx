@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { ArrowLeft, Plus } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Logo } from '../../components/ui/Logo'
 import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
 import {
@@ -95,19 +95,31 @@ export function RoleShowcaseView({
             <Logo variant="light" size="sm" decorative />
           </button>
 
-          <button
-            type="button"
-            onClick={handleBackClick}
-            className={cn(
-              'inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 font-sf-rounded text-xs font-semibold transition-colors cursor-pointer sm:px-4',
-              isClub
-                ? 'border-[rgba(16,20,38,0.16)] text-[#101426] hover:bg-[#ECE8DF]'
-                : 'border-[#111111]/25 bg-[#FAF9F6] text-[#111111] hover:border-[#111111] hover:bg-[#111111] hover:text-[#FAF9F6]',
+          <div className="flex items-center gap-2.5">
+            {isClub && (
+              <Link
+                to="/club/portfolio"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] bg-[#0047FF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#0039CC] sm:px-4"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Upload Club Portfolio</span>
+              </Link>
             )}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{backButtonLabel}</span>
-          </button>
+
+            <button
+              type="button"
+              onClick={handleBackClick}
+              className={cn(
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 font-sf-rounded text-xs font-semibold transition-colors cursor-pointer sm:px-4',
+                isClub
+                  ? 'border-[rgba(16,20,38,0.16)] text-[#101426] hover:bg-[#ECE8DF]'
+                  : 'border-[#111111]/25 bg-[#FAF9F6] text-[#111111] hover:border-[#111111] hover:bg-[#111111] hover:text-[#FAF9F6]',
+              )}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{backButtonLabel}</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -184,7 +196,7 @@ export function RoleShowcaseView({
                 if (selectedCollege?.id) params.set('college', selectedCollege.id)
                 if (panel.id) params.set('club', panel.id)
                 const query = params.toString()
-                navigate(query ? `/brand?${query}#join` : '/brand#join')
+                navigate(query ? `/brand?${query}` : '/brand')
               }}
               className="px-0"
             />

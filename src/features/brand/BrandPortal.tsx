@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PortalShell, type NavItem } from '../../app/PortalShell'
 import { useAudience } from '../../hooks/useAudience'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
@@ -7,6 +8,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useScrollSpy } from '../../hooks/useScrollSpy'
 import { cn } from '../../lib/cn'
 import { BrandAbout } from './BrandAbout'
+import { BrandCommitteePortfolioView } from './BrandCommitteePortfolioView'
 import { BrandHero } from './BrandHero'
 import { BrandNetworkForm } from './BrandNetworkForm'
 import { BrandTimeline } from './BrandTimeline'
@@ -56,9 +58,18 @@ const VERTICAL_INDEX = [
 ] as const
 
 export function BrandPortal() {
+  const [searchParams] = useSearchParams()
   const reduced = useReducedMotion()
   const { audience, selectAudience } = useAudience()
-  const activeSectionId = useScrollSpy(BRAND_SECTION_IDS, true)
+
+  const collegeParam = searchParams.get('college')
+  const clubParam = searchParams.get('club')
+  const isCommitteePortfolioView = Boolean(collegeParam && clubParam)
+
+  const activeSectionId = useScrollSpy(
+    BRAND_SECTION_IDS,
+    !isCommitteePortfolioView,
+  )
   const [expandedFormatId, setExpandedFormatId] = useState<string>('tech-fests')
 
   useEffect(() => {
@@ -70,13 +81,24 @@ export function BrandPortal() {
   useDocumentMeta({
     title: 'Brand Portal — Clubfolio',
     description:
-      'Connect with student communities, explore campus marketing formats, and join the Brand Network on Clubfolio.',
-    themeColor: '#101426',
+      'Connect with student communities, review published club portfolios, and submit sponsorship inquiries on Clubfolio.',
+    themeColor: isCommitteePortfolioView ? '#FFFFFF' : '#101426',
   })
 
   const jumpToSection = (id: string) => {
     const el = document.getElementById(id)
     el?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  }
+
+  if (isCommitteePortfolioView && collegeParam && clubParam) {
+    return (
+      <PortalShell portal="brand" navItems={BRAND_NAV_ITEMS} lightHeader>
+        <BrandCommitteePortfolioView
+          collegeSlug={collegeParam}
+          committeeSlug={clubParam}
+        />
+      </PortalShell>
+    )
   }
 
   return (

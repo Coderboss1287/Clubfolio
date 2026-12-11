@@ -24,6 +24,7 @@ import {
   TIED_UP_CLUB_PANELS,
 } from '../../data/showcase'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
+import { cn } from '../../lib/cn'
 import {
   brandNetworkSchema,
   type BrandNetworkFormValues,
@@ -33,6 +34,7 @@ import {
   type StoredBrandSubmission,
   type SubmissionReceipt,
 } from '../../services/api'
+import type { ClubPortfolio } from '../../types/portfolio'
 
 const CLUB_TO_INTERESTS: Record<string, CollaborationInterest[]> = {
   'tech-societies': ['Hackathons', 'Workshops'],
@@ -43,7 +45,15 @@ const CLUB_TO_INTERESTS: Record<string, CollaborationInterest[]> = {
   'robotics-guilds': ['Sponsorship', 'Hackathons'],
 }
 
-export function BrandNetworkForm() {
+export interface BrandNetworkFormProps {
+  targetPortfolio?: ClubPortfolio | null
+  lightSurface?: boolean
+}
+
+export function BrandNetworkForm({
+  targetPortfolio = null,
+  lightSurface = false,
+}: BrandNetworkFormProps = {}) {
   const [searchParams] = useSearchParams()
   const { showToast } = useToast()
   const reduced = useReducedMotion()
@@ -61,21 +71,27 @@ export function BrandNetworkForm() {
     ? TIED_UP_CLUB_PANELS.find((c) => c.id === preselectedClubId)
     : undefined
 
-  const initialAudience = preselectedClub
-    ? preselectedCollege
-      ? `${preselectedClub.title} at ${preselectedCollege.title}`
-      : preselectedClub.title
-    : preselectedCollege
-      ? `${preselectedCollege.title} student communities`
-      : ''
+  const initialAudience = targetPortfolio
+    ? `${targetPortfolio.clubName} — ${targetPortfolio.eventTitle}`
+    : preselectedClub
+      ? preselectedCollege
+        ? `${preselectedClub.title} at ${preselectedCollege.title}`
+        : preselectedClub.title
+      : preselectedCollege
+        ? `${preselectedCollege.title} student communities`
+        : ''
 
-  const initialObjective = preselectedClub
-    ? `Exploring sponsorship partnership with ${preselectedClub.title}${preselectedCollege ? ` at ${preselectedCollege.title}` : ''}.`
-    : ''
+  const initialObjective = targetPortfolio
+    ? `Interested in sponsoring ${targetPortfolio.eventTitle} organised by ${targetPortfolio.clubName} (${targetPortfolio.eventSchedule}).`
+    : preselectedClub
+      ? `Exploring sponsorship partnership with ${preselectedClub.title}${preselectedCollege ? ` at ${preselectedCollege.title}` : ''}.`
+      : ''
 
   const initialInterests = preselectedClubId
     ? (CLUB_TO_INTERESTS[preselectedClubId] ?? [])
     : []
+
+  const formPortal = lightSurface ? 'club' : 'brand'
 
   const {
     register,
@@ -100,6 +116,19 @@ export function BrandNetworkForm() {
       approximateBudget: '',
     },
   })
+
+  useEffect(() => {
+    if (targetPortfolio) {
+      setValue(
+        'preferredAudience',
+        `${targetPortfolio.clubName} — ${targetPortfolio.eventTitle}`,
+      )
+      setValue(
+        'marketingObjective',
+        `Interested in sponsoring ${targetPortfolio.eventTitle} organised by ${targetPortfolio.clubName} (${targetPortfolio.eventSchedule}).`,
+      )
+    }
+  }, [targetPortfolio, setValue])
 
   const selectedInterests = useWatch({
     control,
@@ -127,7 +156,12 @@ export function BrandNetworkForm() {
   }
 
   const onValidSubmit = async (values: BrandNetworkFormValues) => {
-    const result = await clubfolioService.submitBrandInquiry(values)
+    const result = await clubfolioService.submitBrandInquiry({
+      ...values,
+      targetPortfolioId: targetPortfolio?.id,
+      targetClubName: targetPortfolio?.clubName,
+      targetEventTitle: targetPortfolio?.eventTitle,
+    })
     setReceipt(result)
     showToast({
       title: 'Brand inquiry saved',
@@ -143,43 +177,78 @@ export function BrandNetworkForm() {
     <section
       id="join"
       aria-labelledby="brand-join-heading"
-      className="cf-section"
+      className={lightSurface ? 'py-2' : 'cf-section'}
     >
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-5">
           <Reveal>
             <SectionHeading
-              kicker="06 / Join Network"
+              kicker={
+                targetPortfolio
+                  ? 'Sponsor This Committee'
+                  : '06 / Join Network'
+              }
               headingId="brand-join-heading"
               title={
-                <>
-                  Join the{' '}
-                  <span className="italic">Brand Network</span>
-                </>
+                targetPortfolio ? (
+                  <>Sponsor {targetPortfolio.clubName}</>
+                ) : (
+                  <>
+                    Join the <span className="italic">Brand Network</span>
+                  </>
+                )
               }
-              description="Tell us what your team wants to explore on college campuses and the kinds of student communities you want to meet."
-              portal="brand"
+              description={
+                targetPortfolio
+                  ? `Send a sponsorship inquiry directly for ${targetPortfolio.eventTitle} (${targetPortfolio.eventSchedule}).`
+                  : 'Tell us what your team wants to explore on college campuses and the kinds of student communities you want to meet.'
+              }
+              portal={formPortal}
             />
 
-            <div className="mt-8 rounded-[12px] border border-[rgba(246,244,239,0.14)] bg-[#202231] p-6">
+            <div
+              className={cn(
+                'mt-8 rounded-[12px] border p-6',
+                lightSurface
+                  ? 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A]'
+                  : 'border-[rgba(246,244,239,0.14)] bg-[#202231]',
+              )}
+            >
               <div className="flex items-start justify-between gap-4">
-                <p className="cf-mono-label text-[#B5B3AC]">
+                <p
+                  className={cn(
+                    'cf-mono-label',
+                    lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                  )}
+                >
                   What helps us match
                 </p>
                 <FoldedDocument
                   size={48}
-                  accentColor="#F2B84B"
-                  strokeColor="#F6F4EF"
+                  accentColor={lightSurface ? '#0047FF' : '#F2B84B'}
+                  strokeColor={lightSurface ? '#0F172A' : '#F6F4EF'}
                 />
               </div>
-              <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#F6F4EF]">
+              <ul
+                className={cn(
+                  'mt-4 space-y-2.5 text-sm leading-relaxed',
+                  lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                )}
+              >
                 <li>1. Clear campaign goal (sampling, demos, workshops, or event presence).</li>
-                <li>2. Student disciplines or event types your product naturally suits.</li>
-                <li>3. Optional budget indication or in-kind product support details.</li>
+                <li>2. Preferred sponsorship tier or in-kind product support details.</li>
+                <li>3. Direct brand point of contact for the committee lead.</li>
               </ul>
-              <p className="mt-5 border-t border-[rgba(246,244,239,0.1)] pt-4 text-xs leading-relaxed text-[#B5B3AC]">
-                Joining the initial discovery network is free and does not
-                guarantee sponsorship placements.
+              <p
+                className={cn(
+                  'mt-5 border-t pt-4 text-xs leading-relaxed',
+                  lightSurface
+                    ? 'border-[#E2E8F0] text-[#475569]'
+                    : 'border-[rgba(246,244,239,0.1)] text-[#B5B3AC]',
+                )}
+              >
+                Submitting a sponsorship inquiry is free and initiates direct
+                review with the organising committee.
               </p>
             </div>
           </Reveal>
@@ -187,11 +256,25 @@ export function BrandNetworkForm() {
 
         <div className="lg:col-span-7">
           <Reveal delay={0.08}>
-            <div className="rounded-[12px] border border-[rgba(246,244,239,0.14)] bg-[#202231] p-6 sm:p-8">
+            <div
+              className={cn(
+                'rounded-[12px] border p-6 sm:p-8',
+                lightSurface
+                  ? 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A]'
+                  : 'border-[rgba(246,244,239,0.14)] bg-[#202231]',
+              )}
+            >
               {receipt ? (
                 <div className="space-y-6" aria-live="polite">
                   <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-[rgba(246,244,239,0.18)] bg-[#101426]">
+                    <div
+                      className={cn(
+                        'flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border',
+                        lightSurface
+                          ? 'border-[#0047FF] bg-[#EDF2FF]'
+                          : 'border-[rgba(246,244,239,0.18)] bg-[#101426]',
+                      )}
+                    >
                       <svg
                         width="24"
                         height="24"
@@ -201,7 +284,7 @@ export function BrandNetworkForm() {
                       >
                         <motion.path
                           d="M5 12.5L9.5 17L19 7.5"
-                          stroke="#F2B84B"
+                          stroke={lightSurface ? '#0047FF' : '#F2B84B'}
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -216,80 +299,171 @@ export function BrandNetworkForm() {
                     </div>
 
                     <div>
-                      <p className="cf-mono-label text-[#B5B3AC]">
+                      <p
+                        className={cn(
+                          'cf-mono-label',
+                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        )}
+                      >
                         Reference {receipt.record.id}
                       </p>
-                      <h3 className="font-sf-display text-3xl font-bold tracking-[-0.015em] text-[#F6F4EF]">
-                        Brand brief saved on this device
+                      <h3
+                        className={cn(
+                          'font-sf-display text-3xl font-bold tracking-[-0.015em]',
+                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        )}
+                      >
+                        {receipt.record.targetClubName
+                          ? `Inquiry saved for ${receipt.record.targetClubName}`
+                          : 'Brand brief saved on this device'}
                       </h3>
                     </div>
                   </div>
 
-                  <div className="rounded-[8px] border border-[rgba(242,184,75,0.45)] bg-[#101426] p-4">
-                    <p className="text-sm font-medium text-[#F6F4EF]">
+                  <div
+                    className={cn(
+                      'rounded-[8px] border p-4',
+                      lightSurface
+                        ? 'border-[#0047FF] bg-[#FFFFFF]'
+                        : 'border-[rgba(242,184,75,0.45)] bg-[#101426]',
+                    )}
+                  >
+                    <p
+                      className={cn(
+                        'text-sm font-medium',
+                        lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                      )}
+                    >
                       {receipt.notice}
                     </p>
                   </div>
 
-                  <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-b border-[rgba(246,244,239,0.12)] py-5 text-sm sm:grid-cols-2">
+                  <dl
+                    className={cn(
+                      'grid grid-cols-1 gap-x-6 gap-y-3 border-t border-b py-5 text-sm sm:grid-cols-2',
+                      lightSurface
+                        ? 'border-[#E2E8F0]'
+                        : 'border-[rgba(246,244,239,0.12)]',
+                    )}
+                  >
                     <div>
-                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                      <dt
+                        className={cn(
+                          'cf-mono-label text-[10px]',
+                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        )}
+                      >
                         Company &amp; Industry
                       </dt>
-                      <dd className="mt-1 font-medium text-[#F6F4EF]">
+                      <dd
+                        className={cn(
+                          'mt-1 font-medium',
+                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        )}
+                      >
                         {receipt.record.companyName} ({receipt.record.industry})
                       </dd>
                     </div>
                     <div>
-                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                      <dt
+                        className={cn(
+                          'cf-mono-label text-[10px]',
+                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        )}
+                      >
                         Contact Person
                       </dt>
-                      <dd className="mt-1 text-[#F6F4EF]">
+                      <dd
+                        className={cn(
+                          'mt-1',
+                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        )}
+                      >
                         {receipt.record.contactPerson}
                       </dd>
                     </div>
                     <div>
-                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                      <dt
+                        className={cn(
+                          'cf-mono-label text-[10px]',
+                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        )}
+                      >
                         Work Email &amp; Phone
                       </dt>
-                      <dd className="mt-1 text-[#F6F4EF]">
+                      <dd
+                        className={cn(
+                          'mt-1 tabular-nums',
+                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        )}
+                      >
                         {receipt.record.workEmail} · {receipt.record.phoneNumber}
                       </dd>
                     </div>
                     <div>
-                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                      <dt
+                        className={cn(
+                          'cf-mono-label text-[10px]',
+                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        )}
+                      >
                         Interests
                       </dt>
-                      <dd className="mt-1 text-[#F6F4EF]">
+                      <dd
+                        className={cn(
+                          'mt-1',
+                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        )}
+                      >
                         {receipt.record.collaborationInterests.join(', ')}
                       </dd>
                     </div>
                     <div className="sm:col-span-2">
-                      <dt className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                      <dt
+                        className={cn(
+                          'cf-mono-label text-[10px]',
+                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        )}
+                      >
                         Preferred Audience
                       </dt>
-                      <dd className="mt-1 text-[#F6F4EF]">
+                      <dd
+                        className={cn(
+                          'mt-1',
+                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        )}
+                      >
                         {receipt.record.preferredAudience}
                       </dd>
                     </div>
                   </dl>
 
                   <div>
-                    <p className="cf-mono-label text-[#B5B3AC]">
+                    <p
+                      className={cn(
+                        'cf-mono-label',
+                        lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                      )}
+                    >
                       What happens next
                     </p>
-                    <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#B5B3AC]">
+                    <ol
+                      className={cn(
+                        'mt-3 space-y-2.5 text-sm leading-relaxed',
+                        lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                      )}
+                    >
                       <li>
-                        1. Once a live API is connected, your brand brief is
-                        reviewed by the Clubfolio team.
+                        1. Your sponsorship inquiry is routed for the selected
+                        committee event.
                       </li>
                       <li>
-                        2. We map your objectives against upcoming college
-                        calendars and relevant student clubs.
+                        2. We match your deliverables against the committee&apos;s
+                        event schedule.
                       </li>
                       <li>
-                        3. We facilitate direct introductions so your team and
-                        student organisers agree on terms together.
+                        3. Both teams connect directly to finalize sponsorship
+                        terms.
                       </li>
                     </ol>
                   </div>
@@ -297,7 +471,7 @@ export function BrandNetworkForm() {
                   <div className="pt-2">
                     <Button
                       variant="secondary"
-                      portal="brand"
+                      portal={formPortal}
                       onClick={() => {
                         setReceipt(null)
                         reset()
@@ -314,12 +488,28 @@ export function BrandNetworkForm() {
                   className="space-y-5"
                 >
                   {(preselectedCollege || preselectedClub) && (
-                    <div className="rounded-[8px] border border-[rgba(242,184,75,0.45)] bg-[#101426] px-4 py-3 text-xs text-[#F6F4EF]">
-                      <span className="cf-mono-label text-[10px] text-[#F2B84B]">
+                    <div
+                      className={cn(
+                        'rounded-[8px] border px-4 py-3 text-xs',
+                        lightSurface
+                          ? 'border-[#0047FF] bg-[#FFFFFF] text-[#0F172A]'
+                          : 'border-[rgba(242,184,75,0.45)] bg-[#101426] text-[#F6F4EF]',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'cf-mono-label text-[10px]',
+                          lightSurface ? 'text-[#0047FF]' : 'text-[#F2B84B]',
+                        )}
+                      >
                         Pre-selected Target:{' '}
                       </span>
                       <span className="font-medium">
-                        {[preselectedCollege?.title, preselectedClub?.title]
+                        {[
+                          preselectedCollege?.title,
+                          preselectedClub?.title,
+                          targetPortfolio?.clubName,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
@@ -330,14 +520,29 @@ export function BrandNetworkForm() {
                       ref={errorSummaryRef}
                       tabIndex={-1}
                       role="alert"
-                      className="rounded-[8px] border border-[#FF8E7E] bg-[#101426] p-4 text-sm text-[#F6F4EF]"
+                      className={cn(
+                        'rounded-[8px] border p-4 text-sm',
+                        lightSurface
+                          ? 'border-[#DC2626] bg-[#FEF2F2] text-[#0F172A]'
+                          : 'border-[#FF8E7E] bg-[#101426] text-[#F6F4EF]',
+                      )}
                     >
-                      <p className="font-medium text-[#FF8E7E]">
+                      <p
+                        className={cn(
+                          'font-medium',
+                          lightSurface ? 'text-[#DC2626]' : 'text-[#FF8E7E]',
+                        )}
+                      >
                         Please review {errorEntries.length}{' '}
                         {errorEntries.length === 1 ? 'field' : 'fields'} below
                         before submitting:
                       </p>
-                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#F6F4EF]">
+                      <ul
+                        className={cn(
+                          'mt-2 list-disc space-y-1 pl-5 text-xs',
+                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        )}
+                      >
                         {errorEntries.map(([fieldKey, err]) => (
                           <li key={fieldKey}>{err?.message}</li>
                         ))}
@@ -349,7 +554,7 @@ export function BrandNetworkForm() {
                     <TextField
                       label="Company Name"
                       required
-                      portal="brand"
+                      portal={formPortal}
                       placeholder="e.g. Acme Consumer Goods"
                       error={errors.companyName?.message}
                       {...register('companyName')}
@@ -357,7 +562,7 @@ export function BrandNetworkForm() {
                     <SelectField
                       label="Industry"
                       required
-                      portal="brand"
+                      portal={formPortal}
                       options={BRAND_INDUSTRIES}
                       placeholderOption="Choose industry"
                       error={errors.industry?.message}
@@ -370,7 +575,7 @@ export function BrandNetworkForm() {
                       label="Website"
                       type="url"
                       required
-                      portal="brand"
+                      portal={formPortal}
                       placeholder="yourbrand.in"
                       helperText="Domains accepted with or without https://."
                       error={errors.website?.message}
@@ -379,7 +584,7 @@ export function BrandNetworkForm() {
                     <TextField
                       label="Contact Person"
                       required
-                      portal="brand"
+                      portal={formPortal}
                       placeholder="Full name & role"
                       error={errors.contactPerson?.message}
                       {...register('contactPerson')}
@@ -391,7 +596,7 @@ export function BrandNetworkForm() {
                       label="Work Email"
                       type="email"
                       required
-                      portal="brand"
+                      portal={formPortal}
                       placeholder="name@company.com"
                       error={errors.workEmail?.message}
                       {...register('workEmail')}
@@ -400,7 +605,7 @@ export function BrandNetworkForm() {
                       label="Phone Number"
                       type="tel"
                       required
-                      portal="brand"
+                      portal={formPortal}
                       placeholder="+91 98765 43210"
                       helperText="10-digit Indian phone number (optional +91)."
                       error={errors.phoneNumber?.message}
@@ -411,7 +616,7 @@ export function BrandNetworkForm() {
                   <TextareaField
                     label="Marketing Objective"
                     required
-                    portal="brand"
+                    portal={formPortal}
                     placeholder="Tell us what you want to learn or achieve on campus (e.g. product sampling at engineering fests, hosting developer workshops)."
                     error={errors.marketingObjective?.message}
                     {...register('marketingObjective')}
@@ -421,15 +626,15 @@ export function BrandNetworkForm() {
                     <TextField
                       label="Preferred Audience"
                       required
-                      portal="brand"
+                      portal={formPortal}
                       placeholder="e.g. Engineering students, design clubs"
                       error={errors.preferredAudience?.message}
                       {...register('preferredAudience')}
                     />
                     <TextField
                       label="Approximate Marketing Budget (optional)"
-                      portal="brand"
-                      placeholder="e.g. In-kind sampling or INR range"
+                      portal={formPortal}
+                      placeholder="e.g. In-kind sampling or ₹ range"
                       helperText="Optional — leave blank if exploring."
                       error={errors.approximateBudget?.message}
                       {...register('approximateBudget')}
@@ -439,7 +644,7 @@ export function BrandNetworkForm() {
                   <CheckboxGroupField
                     label="Collaboration Interests"
                     required
-                    portal="brand"
+                    portal={formPortal}
                     helperText="Select all formats your team is open to exploring."
                     options={COLLABORATION_INTERESTS}
                     selected={selectedInterests ?? []}
@@ -447,21 +652,40 @@ export function BrandNetworkForm() {
                     error={errors.collaborationInterests?.message}
                   />
 
-                  <div className="border-t border-[rgba(246,244,239,0.12)] pt-5">
+                  <div
+                    className={cn(
+                      'border-t pt-5',
+                      lightSurface
+                        ? 'border-[#E2E8F0]'
+                        : 'border-[rgba(246,244,239,0.12)]',
+                    )}
+                  >
                     <Button
                       type="submit"
                       variant="primary"
-                      portal="brand"
+                      portal={formPortal}
                       size="lg"
                       loading={isSubmitting}
                       withArrow
+                      className={
+                        lightSurface
+                          ? 'bg-[#0047FF] text-white hover:bg-[#0039CC]'
+                          : undefined
+                      }
                     >
-                      Join the Brand Network
+                      {targetPortfolio
+                        ? 'Send Sponsorship Inquiry'
+                        : 'Join the Brand Network'}
                     </Button>
 
-                    <p className="mt-3 text-xs leading-relaxed text-[#B5B3AC]">
-                      Joining the initial discovery network is free and does not
-                      guarantee sponsorship placements.
+                    <p
+                      className={cn(
+                        'mt-3 text-xs leading-relaxed',
+                        lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                      )}
+                    >
+                      Submitting a sponsorship inquiry is free and initiates
+                      direct review.
                     </p>
                   </div>
                 </form>
