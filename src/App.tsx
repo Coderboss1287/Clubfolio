@@ -3,6 +3,7 @@ import { BrowserRouter, useSearchParams } from 'react-router-dom'
 import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
+import { DrawingCursor } from './components/ui/DrawingCursor'
 import { ToastProvider } from './components/ui/Toast'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
@@ -139,6 +140,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <ToastProvider>
+          <DrawingCursor />
           <ScrollManager />
           <AppRoutes landingElement={<LandingShowcaseGate />} />
         </ToastProvider>
