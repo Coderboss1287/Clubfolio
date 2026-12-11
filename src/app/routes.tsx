@@ -8,6 +8,12 @@ const ClubPortal = lazy(() =>
   })),
 )
 
+const ClubPortfolioBuilder = lazy(() =>
+  import('../features/club/ClubPortfolioBuilder').then((mod) => ({
+    default: mod.ClubPortfolioBuilder,
+  })),
+)
+
 const BrandPortal = lazy(() =>
   import('../features/brand/BrandPortal').then((mod) => ({
     default: mod.BrandPortal,
@@ -15,7 +21,7 @@ const BrandPortal = lazy(() =>
 )
 
 function ClubFallback() {
-  return <div className="min-h-screen bg-[#F6F4EF]" aria-busy="true" />
+  return <div className="min-h-screen bg-[#FFFFFF]" aria-busy="true" />
 }
 
 function BrandFallback() {
@@ -48,7 +54,7 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
         path="/club/portfolio"
         element={
           <Suspense fallback={<ClubFallback />}>
-            <ClubPortal />
+            <ClubPortfolioBuilder />
           </Suspense>
         }
       />

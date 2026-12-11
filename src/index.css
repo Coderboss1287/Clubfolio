@@ -61,8 +61,8 @@
 
   body {
     margin: 0;
-    background-color: var(--cf-ink);
-    color: var(--cf-paper);
+    background-color: #ffffff;
+    color: #0f172a;
     font-family: var(--font-sf-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

@@ -153,11 +153,11 @@ export const clubPortfolioSchema = z.object({
     .string()
     .trim()
     .min(2, 'Enter your official club or committee name.'),
-  domainTag: z.string().trim().optional(),
+  domainTag: z.string().trim().min(1, 'Please select a club domain tag.'),
   leadName: z
     .string()
     .trim()
-    .min(2, 'Enter the faculty or student lead name.'),
+    .min(2, 'Enter the current club head full name.'),
   contactEmail: z
     .string()
     .trim()
@@ -168,6 +168,11 @@ export const clubPortfolioSchema = z.object({
     .refine(isValidIndianPhone, {
       message: 'Enter a valid 10-digit Indian phone number (with or without +91).',
     }),
+  passcode: z
+    .string()
+    .trim()
+    .min(4, 'Set a 4–6 character Club Management Passcode.')
+    .max(6, 'Passcode cannot exceed 6 characters.'),
   eventTitle: z
     .string()
     .trim()
@@ -199,3 +204,60 @@ export const clubPortfolioSchema = z.object({
 })
 
 export type ClubPortfolioFormValues = z.infer<typeof clubPortfolioSchema>
+
+export const clubPortfolioUpdateSchema = z.object({
+  domainTag: z.string().trim().optional(),
+  leadName: z
+    .string()
+    .trim()
+    .min(2, 'Enter the club head full name.'),
+  contactEmail: z
+    .string()
+    .trim()
+    .email('Enter a valid official contact email.'),
+  contactPhone: z
+    .string()
+    .trim()
+    .refine(isValidIndianPhone, {
+      message: 'Enter a valid 10-digit Indian phone number (with or without +91).',
+    }),
+  newPasscode: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => !val || (val.length >= 4 && val.length <= 6), {
+      message: 'New passcode must be 4–6 characters (or leave blank to keep existing).',
+    }),
+  eventTitle: z
+    .string()
+    .trim()
+    .min(2, 'Enter the upcoming event title.'),
+  eventSchedule: z
+    .string()
+    .trim()
+    .min(2, 'Enter the event dates or month.'),
+  expectedFootfall: z
+    .number({ message: 'Enter expected student footfall as a number.' })
+    .int('Footfall must be a whole number.')
+    .min(20, 'Footfall must be at least 20.')
+    .max(500000, 'Enter a realistic student footfall figure.'),
+  targetAudience: z
+    .string()
+    .trim()
+    .min(3, 'Describe the target audience or departments.'),
+  sponsorshipTiers: z
+    .array(sponsorshipTierSchema)
+    .min(1, 'Add at least one sponsorship tier with ₹ amount and deliverables.'),
+  pastTrackRecord: z.string().trim().optional(),
+  deckUrl: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => !val || URL_OR_DOMAIN_REGEX.test(val), {
+      message: 'Enter a valid Google Drive, PDF, or deck URL.',
+    }),
+})
+
+export type ClubPortfolioUpdateFormValues = z.infer<
+  typeof clubPortfolioUpdateSchema
+>

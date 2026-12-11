@@ -19,12 +19,6 @@ const BrandDirectoryView = lazy(() =>
   })),
 )
 
-const ClubPortfolioBuilder = lazy(() =>
-  import('./ClubPortfolioBuilder').then((mod) => ({
-    default: mod.ClubPortfolioBuilder,
-  })),
-)
-
 const CLUB_SECTION_IDS = [
   'overview',
   'opportunities',
@@ -92,40 +86,23 @@ export function ClubPortal() {
   }, [audience, selectAudience])
 
   const isDiscover = location.pathname === '/club/discover'
-  const isPortfolioBuilder = location.pathname === '/club/portfolio'
-  const isSubView = isDiscover || isPortfolioBuilder
-  const activeSectionId = useScrollSpy(CLUB_SECTION_IDS, !isSubView)
+  const activeSectionId = useScrollSpy(CLUB_SECTION_IDS, !isDiscover)
 
   return (
     <PortalShell
       portal="club"
       navItems={CLUB_NAV_ITEMS}
-      activeSectionId={!isSubView ? activeSectionId : undefined}
-      lightHeader={isPortfolioBuilder}
+      activeSectionId={!isDiscover ? activeSectionId : undefined}
     >
       <AnimatePresence mode="wait">
         <motion.div
-          key={
-            isPortfolioBuilder
-              ? 'portfolio'
-              : isDiscover
-                ? 'discover'
-                : 'overview'
-          }
+          key={isDiscover ? 'discover' : 'overview'}
           initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
           animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
           transition={{ duration: reduced ? 0.15 : 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          {isPortfolioBuilder ? (
-            <Suspense
-              fallback={
-                <div className="min-h-[60vh] bg-[#FFFFFF]" aria-busy="true" />
-              }
-            >
-              <ClubPortfolioBuilder />
-            </Suspense>
-          ) : isDiscover ? (
+          {isDiscover ? (
             <Suspense
               fallback={
                 <div className="min-h-[60vh] bg-[#F6F4EF]" aria-busy="true" />
