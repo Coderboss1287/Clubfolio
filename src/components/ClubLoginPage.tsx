@@ -168,6 +168,9 @@ export function ClubLoginPage() {
 
     saveClubSession({
       kind: 'club',
+      role: 'club',
+      name: cleanName,
+      email: cleanEmail,
       studentName: cleanName,
       collegeId: selectedCollege.id,
       collegeName: selectedCollege.name,
@@ -175,6 +178,14 @@ export function ClubLoginPage() {
       verified: true,
       loggedInAt: new Date().toISOString(),
     })
+    if (
+      typeof window !== 'undefined' &&
+      import.meta.env.BASE_URL === '/' &&
+      window.location.pathname !== '/club/portfolio'
+    ) {
+      window.history.pushState({}, '', '/club/portfolio')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
     navigate('/club/portfolio', { replace: true })
   }
 
@@ -220,15 +231,29 @@ export function ClubLoginPage() {
       return
     }
 
+    const resolvedName = result.profile.studentName || result.profile.name || 'Club Lead'
+    const resolvedEmail = result.profile.studentEmail || result.profile.email || cleanEmail
+
     saveClubSession({
       kind: 'club',
-      studentName: result.profile.studentName || 'Club Lead',
+      role: 'club',
+      name: resolvedName,
+      email: resolvedEmail,
+      studentName: resolvedName,
       collegeId: resolvedCollegeId,
       collegeName: resolvedCollegeName,
-      studentEmail: result.profile.studentEmail || cleanEmail,
+      studentEmail: resolvedEmail,
       verified: true,
       loggedInAt: new Date().toISOString(),
     })
+    if (
+      typeof window !== 'undefined' &&
+      import.meta.env.BASE_URL === '/' &&
+      window.location.pathname !== '/club/portfolio'
+    ) {
+      window.history.pushState({}, '', '/club/portfolio')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
     navigate('/club/portfolio', { replace: true })
   }
 

@@ -139,41 +139,71 @@ async function hashLocalPasscode(id: string, passcode: string): Promise<string> 
 }
 
 function sanitizeToPublic(item: {
-  id: string
-  collegeSlug: string
-  clubSlug?: string
-  committeeSlug?: string
-  clubName: string
-  domainTag?: string
-  hasPasscode?: boolean
-  createdAt: string
-  updatedAt: string
+  id?: unknown
+  collegeSlug?: unknown
+  clubSlug?: unknown
+  committeeSlug?: unknown
+  clubName?: unknown
+  domainTag?: unknown
+  hasPasscode?: unknown
+  createdAt?: unknown
+  updatedAt?: unknown
 }): ClubPortfolio {
+  const clubName = typeof item.clubName === 'string' ? item.clubName : ''
+  const collegeSlug = typeof item.collegeSlug === 'string' ? item.collegeSlug : ''
+  const id = typeof item.id === 'string' ? item.id : ''
+  const rawClubSlug = typeof item.clubSlug === 'string' ? item.clubSlug : ''
+  const rawCommitteeSlug =
+    typeof item.committeeSlug === 'string' ? item.committeeSlug : ''
   const resolvedSlug =
-    item.clubSlug || item.committeeSlug || slugifyClubName(item.clubName)
+    rawClubSlug || rawCommitteeSlug || (clubName ? slugifyClubName(clubName) : '')
   return {
-    id: item.id,
-    collegeSlug: item.collegeSlug,
+    id,
+    collegeSlug,
     clubSlug: resolvedSlug,
-    committeeSlug: item.committeeSlug || resolvedSlug,
-    clubName: item.clubName,
-    domainTag: item.domainTag,
-    hasPasscode: item.hasPasscode ?? true,
-    createdAt: item.createdAt,
-    updatedAt: item.updatedAt,
+    committeeSlug: rawCommitteeSlug || resolvedSlug,
+    clubName,
+    domainTag: typeof item.domainTag === 'string' ? item.domainTag : undefined,
+    hasPasscode: typeof item.hasPasscode === 'boolean' ? item.hasPasscode : true,
+    createdAt:
+      typeof item.createdAt === 'string'
+        ? item.createdAt
+        : new Date().toISOString(),
+    updatedAt:
+      typeof item.updatedAt === 'string'
+        ? item.updatedAt
+        : new Date().toISOString(),
   }
+}
+
+function normalizePortfolioArray(raw: unknown): ClubPortfolio[] {
+  const list = Array.isArray(raw)
+    ? raw
+    : raw &&
+        typeof raw === 'object' &&
+        Array.isArray((raw as { portfolios?: unknown }).portfolios)
+      ? (raw as { portfolios: unknown[] }).portfolios
+      : []
+
+  return list
+    .filter(
+      (item): item is Record<string, unknown> =>
+        Boolean(item) && typeof item === 'object',
+    )
+    .map((item) => sanitizeToPublic(item))
+    .filter((item) => Boolean(item.id && item.collegeSlug && item.clubName))
 }
 
 function writePublicLocalList(items: ClubPortfolio[]) {
   safeSetLocalJson<ClubPortfolio[]>(
     CLUB_PORTFOLIOS_PUBLIC_KEY,
-    items.map(sanitizeToPublic),
+    normalizePortfolioArray(items),
   )
 }
 
 function readPublicLocalList(): ClubPortfolio[] {
-  const raw = safeGetLocalJson<ClubPortfolio[]>(CLUB_PORTFOLIOS_PUBLIC_KEY, [])
-  return raw.map(sanitizeToPublic)
+  const raw = safeGetLocalJson<unknown>(CLUB_PORTFOLIOS_PUBLIC_KEY, [])
+  return normalizePortfolioArray(raw)
 }
 
 function saveSessionPrivateRecord(record: SessionPrivateRecord) {
@@ -339,14 +369,20 @@ class HybridPortfolioAdapter implements ClubfolioService {
       if (res.ok && contentType.includes('application/json')) {
         const data = (await res.json()) as {
           persisted?: boolean
-          portfolios?: ClubPortfolio[]
-        }
-        if (data.persisted && Array.isArray(data.portfolios)) {
-          const sanitized = data.portfolios.map(sanitizeToPublic)
+          portfolios?: unknown
+        } | unknown[]
+        const hasPersistedPortfolios =
+          Array.isArray(data) ||
+          (Boolean(data) &&
+            typeof data === 'object' &&
+            (data.persisted !== false) &&
+            Array.isArray(data.portfolios))
+        if (hasPersistedPortfolios) {
+          const sanitized = normalizePortfolioArray(data)
           if (!filter?.collegeSlug && !filter?.committeeSlug) {
             writePublicLocalList(sanitized)
           }
-          return sanitized
+          return filterPortfolios(sanitized, filter)
         }
       }
     } catch {

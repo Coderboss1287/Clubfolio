@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
+import { ClubPortfolioPortal } from './components/ClubPortfolioPortal'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
 import { DrawingCursor } from './components/ui/DrawingCursor'
@@ -148,6 +149,10 @@ function LandingShowcaseGate() {
   const handleBackToSelect = () => {
     clearAudience()
     setSearchParams({})
+  }
+
+  if (requestedRole === 'club' && clubSession?.collegeId) {
+    return <ClubPortfolioPortal />
   }
 
   return (

@@ -1,28 +1,13 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { BrandLoginPage } from '../components/BrandLoginPage'
+import { ClubLoginPage } from '../components/ClubLoginPage'
+import { ClubPortfolioPortal } from '../components/ClubPortfolioPortal'
 import { NotFoundPage } from '../features/common/NotFoundPage'
 
 const ClubPortal = lazy(() =>
   import('../features/club/ClubPortal').then((mod) => ({
     default: mod.ClubPortal,
-  })),
-)
-
-const ClubPortfolioBuilder = lazy(() =>
-  import('../features/club/ClubPortfolioBuilder').then((mod) => ({
-    default: mod.ClubPortfolioBuilder,
-  })),
-)
-
-const BrandLoginPage = lazy(() =>
-  import('../components/BrandLoginPage').then((mod) => ({
-    default: mod.BrandLoginPage,
-  })),
-)
-
-const ClubLoginPage = lazy(() =>
-  import('../components/ClubLoginPage').then((mod) => ({
-    default: mod.ClubLoginPage,
   })),
 )
 
@@ -62,22 +47,8 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
           </Suspense>
         }
       />
-      <Route
-        path="/club/login"
-        element={
-          <Suspense fallback={<ClubFallback />}>
-            <ClubLoginPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/club/portfolio"
-        element={
-          <Suspense fallback={<ClubFallback />}>
-            <ClubPortfolioBuilder />
-          </Suspense>
-        }
-      />
+      <Route path="/club/login" element={<ClubLoginPage />} />
+      <Route path="/club/portfolio" element={<ClubPortfolioPortal />} />
       <Route
         path="/club/overview"
         element={<Navigate to="/club#overview" replace />}
@@ -94,14 +65,7 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
       <Route path="/club/join" element={<Navigate to="/club#join" replace />} />
 
       {/* Brand Login & Portal */}
-      <Route
-        path="/brand/login"
-        element={
-          <Suspense fallback={<ClubFallback />}>
-            <BrandLoginPage />
-          </Suspense>
-        }
-      />
+      <Route path="/brand/login" element={<BrandLoginPage />} />
       <Route
         path="/brand"
         element={

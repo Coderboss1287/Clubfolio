@@ -213,8 +213,10 @@ export function BrandLoginPage() {
 
     saveBrandSession({
       kind: 'brand',
+      role: 'brand',
       name: profile.name,
       designation: profile.designation,
+      roleTitle: profile.designation,
       email: profile.email,
       companyName: profile.companyName,
       companyDomain: profile.companyDomain,
@@ -223,6 +225,13 @@ export function BrandLoginPage() {
       verified: true,
       loggedInAt: new Date().toISOString(),
     })
+    if (
+      typeof window !== 'undefined' &&
+      import.meta.env.BASE_URL === '/'
+    ) {
+      window.history.pushState({}, '', targetBrandUrl)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
     navigate(targetBrandUrl, { replace: true })
   }
 
@@ -264,10 +273,13 @@ export function BrandLoginPage() {
       res.profile?.companyDomain ||
       (resolvedAccountType === 'corporate' ? domain : '')
 
+    const resolvedDesignation = res.profile?.designation || 'Partnerships'
     saveBrandSession({
       kind: 'brand',
+      role: 'brand',
       name: res.profile?.name || fullName.trim() || 'Brand Partner',
-      designation: res.profile?.designation || 'Partnerships',
+      designation: resolvedDesignation,
+      roleTitle: resolvedDesignation,
       email: res.profile?.email || workEmail.trim().toLowerCase(),
       companyName:
         res.profile?.companyName ||
@@ -280,6 +292,13 @@ export function BrandLoginPage() {
       verified: true,
       loggedInAt: new Date().toISOString(),
     })
+    if (
+      typeof window !== 'undefined' &&
+      import.meta.env.BASE_URL === '/'
+    ) {
+      window.history.pushState({}, '', targetBrandUrl)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
     navigate(targetBrandUrl, { replace: true })
   }
 

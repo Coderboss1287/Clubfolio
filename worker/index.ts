@@ -755,7 +755,24 @@ export default {
       return handlePortfoliosApi(request, env)
     }
 
-    return env.ASSETS.fetch(request)
+    const assetRes = await env.ASSETS.fetch(request)
+    if (assetRes.status === 404 && request.method === 'GET') {
+      const hasFileExtension = /\.[a-zA-Z0-9]+$/.test(url.pathname)
+      if (!hasFileExtension) {
+        const indexRequest = new Request(new URL('/index.html', url.origin), {
+          method: 'GET',
+          headers: request.headers,
+        })
+        const indexRes = await env.ASSETS.fetch(indexRequest)
+        if (indexRes.ok) {
+          return new Response(indexRes.body, {
+            status: 200,
+            headers: indexRes.headers,
+          })
+        }
+      }
+    }
+    return assetRes
   },
 }
 
