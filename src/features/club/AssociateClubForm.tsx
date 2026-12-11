@@ -2,13 +2,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useSearchParams } from 'react-router-dom'
 import { FoldedDocument } from '../../components/illustrations/FoldedDocument'
 import { Button } from '../../components/ui/Button'
 import { SelectField, TextField } from '../../components/ui/Input'
 import { Reveal } from '../../components/ui/Reveal'
 import { SectionHeading } from '../../components/ui/SectionHeading'
 import { useToast } from '../../components/ui/toastContext'
-import { AUDIENCE_RANGES, CLUB_CATEGORIES } from '../../data/categories'
+import { AUDIENCE_RANGES, CLUB_CATEGORIES, type ClubCategory } from '../../data/categories'
+import { PARTNER_BRAND_PANELS } from '../../data/showcase'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import {
   associateClubSchema,
@@ -20,13 +22,31 @@ import {
   type SubmissionReceipt,
 } from '../../services/api'
 
+const BRAND_TO_CLUB_CATEGORY: Record<string, ClubCategory> = {
+  'red-bull': 'Sports',
+  notion: 'Technical',
+  spotify: 'Cultural',
+  'monster-energy': 'Sports',
+  github: 'Technical',
+  boat: 'Cultural',
+}
+
 export function AssociateClubForm() {
+  const [searchParams] = useSearchParams()
   const { showToast } = useToast()
   const reduced = useReducedMotion()
   const errorSummaryRef = useRef<HTMLDivElement>(null)
   const [submitCountFailed, setSubmitCountFailed] = useState(0)
   const [receipt, setReceipt] =
     useState<SubmissionReceipt<StoredClubSubmission> | null>(null)
+
+  const preselectedBrandId = searchParams.get('brand')
+  const preselectedBrand = preselectedBrandId
+    ? PARTNER_BRAND_PANELS.find((b) => b.id === preselectedBrandId)
+    : undefined
+  const initialCategory = preselectedBrandId
+    ? BRAND_TO_CLUB_CATEGORY[preselectedBrandId]
+    : undefined
 
   const {
     register,
@@ -39,7 +59,7 @@ export function AssociateClubForm() {
     defaultValues: {
       collegeName: '',
       clubName: '',
-      clubCategory: undefined,
+      clubCategory: initialCategory,
       contactPerson: '',
       officialEmail: '',
       phoneNumber: '',
@@ -259,6 +279,16 @@ export function AssociateClubForm() {
                     noValidate
                     className="space-y-5"
                   >
+                    {preselectedBrand && (
+                      <div className="rounded-[8px] border border-[rgba(16,20,38,0.18)] bg-[#ECE8DF] px-4 py-3 text-xs text-[#101426]">
+                        <span className="cf-mono-label text-[10px] text-[#E8553D]">
+                          Selected Brand:{' '}
+                        </span>
+                        <span className="font-medium">
+                          {preselectedBrand.title} ({preselectedBrand.subtitle})
+                        </span>
+                      </div>
+                    )}
                     {submitCountFailed > 0 && errorEntries.length > 0 && (
                       <div
                         ref={errorSummaryRef}

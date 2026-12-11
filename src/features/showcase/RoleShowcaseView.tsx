@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowUpRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { Logo } from '../../components/ui/Logo'
 import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
 import {
@@ -28,6 +28,7 @@ export function RoleShowcaseView({
   onBackToColleges,
   onBackToSelect,
 }: RoleShowcaseViewProps) {
+  const navigate = useNavigate()
   const reduced = useReducedMotion()
   const isClub = role === 'club'
   const selectedCollege =
@@ -111,7 +112,7 @@ export function RoleShowcaseView({
       </header>
 
       {/* Main Conditional Showcase */}
-      <main className="mx-auto flex w-full max-w-[min(1280px,92vw)] flex-1 flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">
+      <main className="mx-auto flex w-full max-w-[min(1280px,92vw)] flex-1 flex-col justify-center px-4 py-6 sm:px-6 sm:py-8">
         <AnimatePresence mode="wait">
           <motion.div
             key={`${role}-${selectedCollege?.id ?? 'overview'}`}
@@ -122,7 +123,7 @@ export function RoleShowcaseView({
             className="flex w-full flex-col items-center"
           >
             {/* Page Header */}
-            <div className="mx-auto mb-7 max-w-2xl text-center sm:mb-9">
+            <div className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
               <p className="cf-mono-label text-[11px] text-[#4A4E62]">
                 {isClub
                   ? 'For College Clubs & Organisers'
@@ -164,43 +165,29 @@ export function RoleShowcaseView({
               images={activePanels}
               theme="dark"
               expandedLayout
-              onPanelSelect={
-                isCollegeSelect
-                  ? (panel) => {
-                      if (panel.id && onSelectCollege) {
-                        onSelectCollege(panel.id)
-                      }
-                    }
-                  : undefined
-              }
+              onPanelSelect={(panel) => {
+                if (isClub) {
+                  if (panel.id) {
+                    navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
+                  } else {
+                    navigate('/club#join')
+                  }
+                  return
+                }
+                if (isCollegeSelect) {
+                  if (panel.id && onSelectCollege) {
+                    onSelectCollege(panel.id)
+                  }
+                  return
+                }
+                const params = new URLSearchParams()
+                if (selectedCollege?.id) params.set('college', selectedCollege.id)
+                if (panel.id) params.set('club', panel.id)
+                const query = params.toString()
+                navigate(query ? `/brand?${query}#join` : '/brand#join')
+              }}
               className="px-0"
             />
-
-            {/* Helpful Portal Action Bar below Gallery */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-center sm:mt-10">
-              <p className="text-xs text-[#4A4E62] sm:text-sm">
-                {isCollegeSelect
-                  ? 'Hover or tap a campus to preview, then click to explore its clubs.'
-                  : 'Hover or tap any panel to expand details.'}
-              </p>
-
-              <Link
-                to={isClub ? '/club' : '/brand'}
-                className={cn(
-                  'inline-flex min-h-[44px] items-center gap-2 rounded-[8px] px-4 py-2 font-sf-rounded text-xs font-semibold transition-colors sm:text-sm',
-                  isClub
-                    ? 'bg-[#E8553D] text-[#101426] hover:bg-[#DC4830]'
-                    : 'bg-[#F2B84B] text-[#111111] hover:bg-[#E7AC3B] shadow-[0_2px_8px_rgba(17,17,17,0.08)]',
-                )}
-              >
-                <span>
-                  {isClub
-                    ? 'Open Full Club Portal & Application'
-                    : 'Open Full Brand Portal & Inquiry'}
-                </span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
           </motion.div>
         </AnimatePresence>
       </main>

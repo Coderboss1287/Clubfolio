@@ -19,7 +19,7 @@ import {
   Trophy,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "swiper/css";
 import "swiper/css/effect-creative";
 import "swiper/css/pagination";
@@ -157,6 +157,7 @@ const HoverExpand_001 = ({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [viewportTier, setViewportTier] = useState<ViewportTier>(getViewportTier);
   const [hoverCapable, setHoverCapable] = useState<boolean>(detectHoverCapable);
+  const lastPointerTypeRef = useRef<string>("mouse");
 
   useEffect(() => {
     const updateEnvironment = () => {
@@ -272,6 +273,9 @@ const HoverExpand_001 = ({
                 }
                 animate={useFlexHorizontal ? undefined : panelAnimate}
                 transition={useFlexHorizontal ? undefined : { duration: 0.3, ease: "easeInOut" }}
+                onPointerDown={(event) => {
+                  lastPointerTypeRef.current = event.pointerType;
+                }}
                 onClick={() => {
                   if (onPanelSelect && (useStrictHover || isActive)) {
                     onPanelSelect(image, index);
@@ -285,9 +289,16 @@ const HoverExpand_001 = ({
                 }}
                 onMouseEnter={useStrictHover ? () => setHoveredIndex(index) : undefined}
                 onMouseLeave={useStrictHover ? () => setHoveredIndex(null) : undefined}
-                onFocus={() => setHoveredIndex(index)}
-                onBlur={() => setHoveredIndex(null)}
+                onFocus={() => {
+                  if (lastPointerTypeRef.current === "touch") return;
+                  setHoveredIndex(index);
+                }}
+                onBlur={() => {
+                  lastPointerTypeRef.current = "mouse";
+                  setHoveredIndex(null);
+                }}
                 onKeyDown={(event) => {
+                  lastPointerTypeRef.current = "keyboard";
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     if (onPanelSelect && isActive) {

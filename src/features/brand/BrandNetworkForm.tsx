@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { useSearchParams } from 'react-router-dom'
 import { FoldedDocument } from '../../components/illustrations/FoldedDocument'
 import { Button } from '../../components/ui/Button'
 import {
@@ -18,6 +19,10 @@ import {
   COLLABORATION_INTERESTS,
   type CollaborationInterest,
 } from '../../data/categories'
+import {
+  PARTNER_COLLEGE_PANELS,
+  TIED_UP_CLUB_PANELS,
+} from '../../data/showcase'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import {
   brandNetworkSchema,
@@ -29,13 +34,48 @@ import {
   type SubmissionReceipt,
 } from '../../services/api'
 
+const CLUB_TO_INTERESTS: Record<string, CollaborationInterest[]> = {
+  'tech-societies': ['Hackathons', 'Workshops'],
+  'cultural-committees': ['Festivals', 'Sponsorship'],
+  'e-cells': ['Sponsorship', 'Workshops'],
+  'design-media-clubs': ['Workshops', 'Sponsorship'],
+  'sports-boards': ['Sampling', 'Sponsorship'],
+  'robotics-guilds': ['Sponsorship', 'Hackathons'],
+}
+
 export function BrandNetworkForm() {
+  const [searchParams] = useSearchParams()
   const { showToast } = useToast()
   const reduced = useReducedMotion()
   const errorSummaryRef = useRef<HTMLDivElement>(null)
   const [submitCountFailed, setSubmitCountFailed] = useState(0)
   const [receipt, setReceipt] =
     useState<SubmissionReceipt<StoredBrandSubmission> | null>(null)
+
+  const preselectedCollegeId = searchParams.get('college')
+  const preselectedClubId = searchParams.get('club')
+  const preselectedCollege = preselectedCollegeId
+    ? PARTNER_COLLEGE_PANELS.find((c) => c.id === preselectedCollegeId)
+    : undefined
+  const preselectedClub = preselectedClubId
+    ? TIED_UP_CLUB_PANELS.find((c) => c.id === preselectedClubId)
+    : undefined
+
+  const initialAudience = preselectedClub
+    ? preselectedCollege
+      ? `${preselectedClub.title} at ${preselectedCollege.title}`
+      : preselectedClub.title
+    : preselectedCollege
+      ? `${preselectedCollege.title} student communities`
+      : ''
+
+  const initialObjective = preselectedClub
+    ? `Exploring sponsorship partnership with ${preselectedClub.title}${preselectedCollege ? ` at ${preselectedCollege.title}` : ''}.`
+    : ''
+
+  const initialInterests = preselectedClubId
+    ? (CLUB_TO_INTERESTS[preselectedClubId] ?? [])
+    : []
 
   const {
     register,
@@ -54,9 +94,9 @@ export function BrandNetworkForm() {
       contactPerson: '',
       workEmail: '',
       phoneNumber: '',
-      marketingObjective: '',
-      preferredAudience: '',
-      collaborationInterests: [],
+      marketingObjective: initialObjective,
+      preferredAudience: initialAudience,
+      collaborationInterests: initialInterests,
       approximateBudget: '',
     },
   })
@@ -273,6 +313,18 @@ export function BrandNetworkForm() {
                   noValidate
                   className="space-y-5"
                 >
+                  {(preselectedCollege || preselectedClub) && (
+                    <div className="rounded-[8px] border border-[rgba(242,184,75,0.45)] bg-[#101426] px-4 py-3 text-xs text-[#F6F4EF]">
+                      <span className="cf-mono-label text-[10px] text-[#F2B84B]">
+                        Pre-selected Target:{' '}
+                      </span>
+                      <span className="font-medium">
+                        {[preselectedCollege?.title, preselectedClub?.title]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </div>
+                  )}
                   {submitCountFailed > 0 && errorEntries.length > 0 && (
                     <div
                       ref={errorSummaryRef}
