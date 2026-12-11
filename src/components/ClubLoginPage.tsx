@@ -1,251 +1,162 @@
-import { AlertCircle, ArrowRight, Loader2, ShieldCheck } from 'lucide-react'
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Lock } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { COLLEGE_CITIES, COLLEGES } from '../data/colleges'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
-import { isBasicEmailFormat } from '../lib/authValidation'
-import { cn } from '../lib/cn'
 import { authService } from '../services/authService'
 import { AuthPageShell } from './auth/AuthPageShell'
 
-type AuthMode = 'signup' | 'signin'
-type SignupStep = 'identity' | 'otp'
+function GoogleIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5 shrink-0"
+      aria-hidden="true"
+    >
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+      />
+    </svg>
+  )
+}
 
 export function ClubLoginPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { clubSession, saveClubSession } = useAuthSession()
 
-  const [mode, setMode] = useState<AuthMode>('signup')
-  const [step, setStep] = useState<SignupStep>('identity')
+  const oauthFlag = searchParams.get('oauth') === '1'
+  const oauthProvider = searchParams.get('provider') || 'google'
+  const oauthEmail = (searchParams.get('email') ?? '').trim().toLowerCase()
+  const oauthName = (searchParams.get('name') ?? '').trim()
+  const oauthCollegeId = (searchParams.get('collegeId') ?? '').trim()
+  const oauthCollegeName = (searchParams.get('collegeName') ?? '').trim()
+  const oauthError = searchParams.get('error')
 
-  const [fullName, setFullName] = useState('')
   const [collegeId, setCollegeId] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [confirmPasswordError, setConfirmPasswordError] = useState<string | null>(
-    null,
-  )
-  const [otp, setOtp] = useState('')
-  const [demoOtpHint, setDemoOtpHint] = useState<string | null>(null)
-
   const [formError, setFormError] = useState<string | null>(null)
+  const [dismissedOauthError, setDismissedOauthError] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const displayedError = formError ?? (!dismissedOauthError ? oauthError : null)
 
   useDocumentMeta({
     title: 'Club Lead Login | Clubfolio',
     description:
-      'Sign in or register as a student club lead to publish and manage your college club portfolio on Clubfolio.',
+      'Continue with Google and select your college campus to publish and manage your club portfolio on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
+  // Redirect if an authenticated session is already stored
   useEffect(() => {
-    if (clubSession?.verified) {
+    if (clubSession?.collegeId) {
       navigate('/club/portfolio', { replace: true })
     }
   }, [clubSession, navigate])
 
-  const selectedCollege = collegeId
-    ? COLLEGES.find((c) => c.id === collegeId)
-    : undefined
-
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode)
-    setStep('identity')
-    setFormError(null)
-    setConfirmPasswordError(null)
-    setOtp('')
-    setDemoOtpHint(null)
-  }
-
-  const handlePasswordChange = (value: string) => {
-    setPassword(value)
-    setFormError(null)
-    if (confirmPassword && value === confirmPassword) {
-      setConfirmPasswordError(null)
-    }
-  }
-
-  const handleConfirmPasswordChange = (value: string) => {
-    setConfirmPassword(value)
-    setFormError(null)
-    if (!value || value === password) {
-      setConfirmPasswordError(null)
-    } else {
-      setConfirmPasswordError('Passwords do not match. Please enter the same password.')
-    }
-  }
-
-  const handleSendOtp = async (event: FormEvent) => {
-    event.preventDefault()
-    setFormError(null)
-
-    const cleanName = fullName.trim()
-    const cleanEmail = email.trim().toLowerCase()
-
-    if (!cleanName) {
-      setFormError('Please enter your full name.')
-      return
-    }
-    if (!selectedCollege) {
-      setFormError('Please select your college campus.')
-      return
-    }
-    if (!isBasicEmailFormat(cleanEmail)) {
-      setFormError('Please enter a valid email address.')
-      return
-    }
-    if (password.trim().length < 6) {
-      setFormError('Please create a password of at least 6 characters.')
-      return
-    }
-    if (!confirmPassword || password !== confirmPassword) {
-      setConfirmPasswordError(
-        'Passwords do not match. Please enter the same password.',
-      )
-      setFormError('Passwords do not match. Please enter the same password.')
-      return
-    }
-
-    setIsSubmitting(true)
-    const otpResult = await authService.sendOtp({
-      kind: 'club',
-      email: cleanEmail,
-      name: cleanName,
-      collegeName: selectedCollege.name,
-    })
-    setIsSubmitting(false)
-
-    if (!otpResult.sent) {
-      setFormError(
-        otpResult.error ?? 'Unable to send OTP right now. Please try again.',
-      )
-      return
-    }
-
-    setDemoOtpHint(otpResult.demoOtp ?? null)
-    setStep('otp')
-  }
-
-  const handleVerifyOtp = async (event: FormEvent) => {
-    event.preventDefault()
-    setFormError(null)
-
-    if (!selectedCollege) {
-      setFormError('College selection is missing. Please go back and select your college.')
-      return
-    }
-
-    const cleanEmail = email.trim().toLowerCase()
-    const cleanName = fullName.trim()
-    const cleanOtp = otp.replace(/\D/g, '').slice(0, 6)
-
-    if (cleanOtp.length !== 6) {
-      setFormError('Please enter the 6-digit verification code sent to your inbox.')
-      return
-    }
-
-    setIsSubmitting(true)
-    const result = await authService.verifyOtp({
-      kind: 'club',
-      email: cleanEmail,
-      otp: cleanOtp,
-      password,
-      profile: {
-        studentName: cleanName,
-        collegeId: selectedCollege.id,
-        collegeName: selectedCollege.name,
-        studentEmail: cleanEmail,
-      },
-    })
-    setIsSubmitting(false)
-
-    if (!result.verified) {
-      setFormError(result.error ?? 'Incorrect verification code. Please try again.')
-      return
-    }
-
-    saveClubSession({
-      kind: 'club',
-      role: 'club',
-      name: cleanName,
-      email: cleanEmail,
-      studentName: cleanName,
-      collegeId: selectedCollege.id,
-      collegeName: selectedCollege.name,
-      studentEmail: cleanEmail,
-      verified: true,
-      loggedInAt: new Date().toISOString(),
-    })
-    if (
-      typeof window !== 'undefined' &&
-      import.meta.env.BASE_URL === '/' &&
-      window.location.pathname !== '/club/portfolio'
-    ) {
-      window.history.pushState({}, '', '/club/portfolio')
-      window.dispatchEvent(new PopStateEvent('popstate'))
-    }
-    navigate('/club/portfolio', { replace: true })
-  }
-
-  const handleSignIn = async (event: FormEvent) => {
-    event.preventDefault()
-    setFormError(null)
-
-    const cleanEmail = email.trim().toLowerCase()
-    if (!isBasicEmailFormat(cleanEmail)) {
-      setFormError('Please enter a valid email address.')
-      return
-    }
-    if (!password) {
-      setFormError('Please enter your password.')
-      return
-    }
-
-    setIsSubmitting(true)
-    const result = await authService.loginWithPassword({
-      kind: 'club',
-      email: cleanEmail,
-      password,
-    })
-    setIsSubmitting(false)
-
-    if (!result.ok || !result.profile) {
-      setFormError(
-        result.error ??
-          'Account not found or incorrect password. Verify your email via Sign Up first.',
-      )
-      return
-    }
-
-    const resolvedCollegeId = result.profile.collegeId ?? ''
-    const matchedCollege = resolvedCollegeId
-      ? COLLEGES.find((c) => c.id === resolvedCollegeId)
-      : undefined
-    const resolvedCollegeName =
-      result.profile.collegeName || matchedCollege?.name || ''
-
-    if (!resolvedCollegeId || !resolvedCollegeName) {
-      setFormError('College profile is missing for this account. Please sign up again.')
-      return
-    }
-
-    const resolvedName = result.profile.studentName || result.profile.name || 'Club Lead'
-    const resolvedEmail = result.profile.studentEmail || result.profile.email || cleanEmail
+  // Auto-complete login if returning D1 user already has a locked collegeId
+  useEffect(() => {
+    if (!oauthFlag || !oauthEmail || !oauthCollegeId) return
+    const matched = COLLEGES.find((c) => c.id === oauthCollegeId)
+    const resolvedCollegeName = oauthCollegeName || matched?.name || oauthCollegeId
+    const resolvedName = oauthName || oauthEmail.split('@')[0] || 'Club Lead'
 
     saveClubSession({
       kind: 'club',
       role: 'club',
       name: resolvedName,
-      email: resolvedEmail,
+      email: oauthEmail,
       studentName: resolvedName,
-      collegeId: resolvedCollegeId,
+      collegeId: oauthCollegeId,
       collegeName: resolvedCollegeName,
-      studentEmail: resolvedEmail,
+      studentEmail: oauthEmail,
       verified: true,
       loggedInAt: new Date().toISOString(),
     })
+
+    if (
+      typeof window !== 'undefined' &&
+      import.meta.env.BASE_URL === '/' &&
+      window.location.pathname !== '/club/portfolio'
+    ) {
+      window.history.pushState({}, '', '/club/portfolio')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
+    navigate('/club/portfolio', { replace: true })
+  }, [
+    oauthFlag,
+    oauthEmail,
+    oauthName,
+    oauthCollegeId,
+    oauthCollegeName,
+    saveClubSession,
+    navigate,
+  ])
+
+  const needsCollegeSetup = Boolean(oauthFlag && oauthEmail && !oauthCollegeId)
+  const selectedCollege = collegeId
+    ? COLLEGES.find((c) => c.id === collegeId)
+    : undefined
+
+  const handleGoogleLogin = () => {
+    setFormError(null)
+    setDismissedOauthError(true)
+    window.location.assign('/api/auth/oauth/google?role=club')
+  }
+
+  const handleCompleteProfile = async (event: FormEvent) => {
+    event.preventDefault()
+    setFormError(null)
+    setDismissedOauthError(true)
+
+    if (!selectedCollege) {
+      setFormError('Please select your college campus.')
+      return
+    }
+
+    const resolvedName = oauthName || oauthEmail.split('@')[0] || 'Club Lead'
+    setIsSubmitting(true)
+    const res = await authService.completeClubProfile({
+      email: oauthEmail,
+      name: resolvedName,
+      collegeId: selectedCollege.id,
+      collegeName: selectedCollege.name,
+      provider: oauthProvider,
+    })
+    setIsSubmitting(false)
+
+    if (!res.ok || !res.session) {
+      setFormError(res.error ?? 'Unable to save your campus selection. Please retry.')
+      return
+    }
+
+    saveClubSession({
+      kind: 'club',
+      role: 'club',
+      name: res.session.name,
+      email: res.session.email,
+      studentName: res.session.name,
+      collegeId: res.session.collegeId,
+      collegeName: res.session.collegeName,
+      studentEmail: res.session.email,
+      verified: true,
+      loggedInAt: new Date().toISOString(),
+    })
+
     if (
       typeof window !== 'undefined' &&
       import.meta.env.BASE_URL === '/' &&
@@ -257,82 +168,61 @@ export function ClubLoginPage() {
     navigate('/club/portfolio', { replace: true })
   }
 
-  const inputClass =
-    'mt-1.5 w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2.5 font-sf-text text-sm text-[#000000] transition-colors focus:border-[#0047FF] focus:outline-none focus:ring-2 focus:ring-[#0047FF]/15'
-
   return (
     <AuthPageShell
       badge="Club Lead Access"
-      title="Club Lead Portal"
-      subtitle="Sign up with your email and select your college campus to manage your club portfolio."
+      title={needsCollegeSetup ? 'Select Your Campus' : 'Club Lead Portal'}
+      subtitle={
+        needsCollegeSetup
+          ? 'Choose your college campus to lock your club management workspace.'
+          : 'Sign in with Google to register or manage your college club portfolio.'
+      }
     >
-      <div className="mb-6 grid grid-cols-2 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-1">
-        <button
-          type="button"
-          onClick={() => switchMode('signup')}
-          className={cn(
-            'min-h-[40px] rounded-lg font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
-            mode === 'signup'
-              ? 'bg-[#0047FF] text-[#FFFFFF]'
-              : 'text-[#475569] hover:text-[#000000]',
-          )}
-        >
-          Sign Up
-        </button>
-        <button
-          type="button"
-          onClick={() => switchMode('signin')}
-          className={cn(
-            'min-h-[40px] rounded-lg font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
-            mode === 'signin'
-              ? 'bg-[#0047FF] text-[#FFFFFF]'
-              : 'text-[#475569] hover:text-[#000000]',
-          )}
-        >
-          Sign In
-        </button>
-      </div>
-
-      {formError && (
+      {displayedError && (
         <div
           role="alert"
           className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
-          <span>{formError}</span>
+          <span>{displayedError}</span>
         </div>
       )}
 
-      {mode === 'signup' && step === 'identity' && (
-        <form onSubmit={handleSendOtp} noValidate className="space-y-4">
-          <div>
-            <label
-              htmlFor="club-full-name"
-              className="block font-sf-text text-xs font-semibold text-[#000000]"
-            >
-              Full Name *
-            </label>
-            <input
-              id="club-full-name"
-              type="text"
-              required
-              autoComplete="name"
-              value={fullName}
-              onChange={(e) => {
-                setFullName(e.target.value)
-                setFormError(null)
-              }}
-              placeholder=""
-              className={inputClass}
-            />
+      {!needsCollegeSetup ? (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+          >
+            <GoogleIcon />
+            <span>Continue with Google</span>
+          </button>
+
+          <p className="text-center font-sf-text text-xs leading-relaxed text-[#475569]">
+            Returning club leads sign straight into their campus portal. First-time leads pick their college once.
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={handleCompleteProfile} noValidate className="space-y-5">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
+            <div className="flex items-center gap-2 font-sf-rounded text-xs font-bold text-[#059669]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Verified via Google</span>
+            </div>
+            <p className="mt-1.5 font-sf-display text-sm font-bold text-[#000000]">
+              {oauthName || 'Club Lead'}
+            </p>
+            <p className="font-sf-text text-xs text-[#475569]">{oauthEmail}</p>
           </div>
 
           <div>
             <label
               htmlFor="club-college-select"
-              className="block font-sf-text text-xs font-semibold text-[#000000]"
+              className="flex items-center gap-1.5 font-sf-text text-xs font-semibold text-[#000000]"
             >
-              Select Your College *
+              <span>Select Your College *</span>
+              <Lock className="h-3 w-3 text-[#0047FF]" aria-hidden="true" />
             </label>
             <select
               id="club-college-select"
@@ -341,8 +231,9 @@ export function ClubLoginPage() {
               onChange={(e) => {
                 setCollegeId(e.target.value)
                 setFormError(null)
+                setDismissedOauthError(true)
               }}
-              className={inputClass}
+              className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2.5 font-sf-text text-sm text-[#000000] transition-colors focus:border-[#0047FF] focus:outline-none focus:ring-2 focus:ring-[#0047FF]/15"
             >
               <option value="">Select your college campus</option>
               {COLLEGE_CITIES.map((city) => (
@@ -357,231 +248,20 @@ export function ClubLoginPage() {
             </select>
           </div>
 
-          <div>
-            <label
-              htmlFor="club-email"
-              className="block font-sf-text text-xs font-semibold text-[#000000]"
-            >
-              Email ID *
-            </label>
-            <input
-              id="club-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                setFormError(null)
-              }}
-              placeholder=""
-              className={inputClass}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="club-password"
-              className="block font-sf-text text-xs font-semibold text-[#000000]"
-            >
-              Password *
-            </label>
-            <input
-              id="club-password"
-              type="password"
-              required
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => handlePasswordChange(e.target.value)}
-              placeholder=""
-              className={inputClass}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="club-confirm-password"
-              className="block font-sf-text text-xs font-semibold text-[#000000]"
-            >
-              Confirm Password *
-            </label>
-            <input
-              id="club-confirm-password"
-              type="password"
-              required
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => handleConfirmPasswordChange(e.target.value)}
-              placeholder=""
-              className={inputClass}
-            />
-            {confirmPasswordError && (
-              <p className="mt-1.5 font-sf-text text-xs font-medium text-[#DC2626]">
-                {confirmPasswordError}
-              </p>
-            )}
-          </div>
-
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#0047FF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0047FF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Sending 6-Digit OTP...</span>
+                <span>Locking Campus...</span>
               </>
             ) : (
               <>
-                <span>Continue with Email OTP</span>
-                <ArrowRight className="h-4 w-4" />
-              </>
-            )}
-          </button>
-        </form>
-      )}
-
-      {mode === 'signup' && step === 'otp' && (
-        <form onSubmit={handleVerifyOtp} noValidate className="space-y-4">
-          <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] p-4">
-            <div className="flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0047FF]" />
-              <div className="font-sf-text text-xs text-[#1E3A8A]">
-                <p className="font-semibold">
-                  Enter the 6-digit verification code sent to {email.trim().toLowerCase()}
-                </p>
-                {selectedCollege && (
-                  <p className="mt-1 text-[#1D4ED8]">
-                    Campus lock: {selectedCollege.name}
-                  </p>
-                )}
-              </div>
-            </div>
-            {demoOtpHint && (
-              <p className="mt-2.5 rounded-lg border border-[#BFDBFE] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-bold tabular-nums text-[#0047FF]">
-                Verification code: {demoOtpHint}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="club-otp-input"
-              className="block font-sf-text text-xs font-semibold text-[#000000]"
-            >
-              6-Digit Verification Code *
-            </label>
-            <input
-              id="club-otp-input"
-              type="text"
-              inputMode="numeric"
-              required
-              value={otp}
-              onChange={(e) => {
-                setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
-                setFormError(null)
-              }}
-              placeholder=""
-              className={cn(
-                inputClass,
-                'text-center font-sf-rounded text-lg font-bold tracking-[0.35em] tabular-nums',
-              )}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <button
-              type="button"
-              onClick={() => {
-                setStep('identity')
-                setFormError(null)
-              }}
-              className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2.5 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000]"
-            >
-              Edit Details
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex min-h-[46px] flex-[2] items-center justify-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:opacity-60"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Verifying...</span>
-                </>
-              ) : (
-                <>
-                  <span>Verify & Open Club Portal</span>
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {mode === 'signin' && (
-        <form onSubmit={handleSignIn} noValidate className="space-y-4">
-          <div>
-            <label
-              htmlFor="club-signin-email"
-              className="block font-sf-text text-xs font-semibold text-[#000000]"
-            >
-              Email ID *
-            </label>
-            <input
-              id="club-signin-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                setFormError(null)
-              }}
-              placeholder=""
-              className={inputClass}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="club-signin-password"
-              className="block font-sf-text text-xs font-semibold text-[#000000]"
-            >
-              Password *
-            </label>
-            <input
-              id="club-signin-password"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                setFormError(null)
-              }}
-              placeholder=""
-              className={inputClass}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#0047FF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Signing In...</span>
-              </>
-            ) : (
-              <>
-                <span>Sign In to Club Portal</span>
-                <ArrowRight className="h-4 w-4" />
+                <span>Lock Campus &amp; Open Club Portal</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </>
             )}
           </button>
