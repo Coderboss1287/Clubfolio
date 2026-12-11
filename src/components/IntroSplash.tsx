@@ -64,10 +64,9 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
         fadingOut ? 'pointer-events-none opacity-0' : 'cursor-pointer opacity-100',
       )}
     >
-      <ClubfolioLogo
-        animateCArrow={true}
-        className="h-auto w-[min(78vw,340px)]"
-      />
+      <div className="mx-auto h-auto w-[210px] max-w-[70vw] sm:w-[260px] md:w-[280px]">
+        <ClubfolioLogo animateCArrow={true} />
+      </div>
     </div>
   )
 }

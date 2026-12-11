@@ -151,7 +151,7 @@ export function ClubfolioLogo({
             : 'Clubfolio'
       }
       aria-hidden={decorative ? true : undefined}
-      className={cn('h-11 w-auto shrink-0 select-none', className)}
+      className={cn('block shrink-0 select-none', className ?? 'w-full h-auto')}
     >
       <EmblemMark
         animateCArrow={animateCArrow}
