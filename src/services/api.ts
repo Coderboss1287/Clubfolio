@@ -1,3 +1,4 @@
+import { slugifyClubName } from '../data/colleges'
 import { safeGetLocalJson, safeSetLocalJson } from '../lib/storage'
 import type {
   AssociateClubFormValues,
@@ -191,9 +192,16 @@ class HybridPortfolioAdapter implements ClubfolioService {
       ? local.find((item) => item.id === existingId)
       : undefined
 
+    const computedClubSlug =
+      input.clubSlug?.trim() || slugifyClubName(input.clubName)
+    const computedCommitteeSlug =
+      input.committeeSlug?.trim() || computedClubSlug
+
     const record: ClubPortfolio = {
       ...input,
       id: existingId ?? createSubmissionId('PORT'),
+      clubSlug: computedClubSlug,
+      committeeSlug: computedCommitteeSlug,
       createdAt: existingRecord?.createdAt ?? now,
       updatedAt: now,
     }

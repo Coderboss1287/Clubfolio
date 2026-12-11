@@ -8,7 +8,7 @@ import {
   type MotionValue,
 } from 'framer-motion'
 import { ArrowDown, ArrowRight, MapPin } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CollegeLogoBadge } from '../../components/showcase/CollegeLogoBadge'
 import {
   COLLEGE_CITIES,
@@ -17,6 +17,7 @@ import {
 } from '../../data/colleges'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
+import { clubfolioService } from '../../services/api'
 
 export interface PartnerCollegesScrollShowcaseProps {
   colleges: CollegeItem[]
@@ -140,15 +141,23 @@ function buildStageKeyframes(
 function CollegeShowcaseCard({
   college,
   displayNumber,
+  registeredClubCount,
   onSelect,
   rotateY = 0,
 }: {
   college: CollegeItem
   displayNumber: string
+  registeredClubCount: number
   onSelect: (collegeId: string) => void
   rotateY?: MotionValue<number> | number
 }) {
   const isDarkText = college.textTone === 'dark'
+  const clubBadgeLabel =
+    registeredClubCount === 0
+      ? '0 REGISTERED CLUBS'
+      : registeredClubCount === 1
+        ? '1 REGISTERED CLUB'
+        : `${registeredClubCount} REGISTERED CLUBS`
 
   return (
     <motion.button
@@ -187,7 +196,7 @@ function CollegeShowcaseCard({
               : 'border-white/30 bg-black/20 text-[#FFFFFF]',
           )}
         >
-          {college.students} · {college.activeClubs} Clubs
+          {clubBadgeLabel}
         </span>
       </div>
 
@@ -270,6 +279,7 @@ function StagePairLayer({
   stageIndex,
   totalStages,
   pair,
+  clubCountsByCollege,
   progress,
   isActive,
   isNearActive,
@@ -279,6 +289,7 @@ function StagePairLayer({
   stageIndex: number
   totalStages: number
   pair: StagePairSpec
+  clubCountsByCollege: Record<string, number>
   progress: MotionValue<number>
   isActive: boolean
   isNearActive: boolean
@@ -324,6 +335,7 @@ function StagePairLayer({
               key={college.id}
               college={college}
               displayNumber={displayNumber}
+              registeredClubCount={clubCountsByCollege[college.id] ?? 0}
               onSelect={onSelectCollege}
               rotateY={cardIdx === 0 ? leftRotateY : rightRotateY}
             />
@@ -336,6 +348,7 @@ function StagePairLayer({
 
 function CityScrollStagesDeck({
   stages,
+  clubCountsByCollege,
   selectedCity,
   onChangeCity,
   cityCounts,
@@ -344,6 +357,7 @@ function CityScrollStagesDeck({
   onSelectCollege,
 }: {
   stages: StagePairSpec[]
+  clubCountsByCollege: Record<string, number>
   selectedCity: CityFilterValue
   onChangeCity: (city: CityFilterValue) => void
   cityCounts: Record<CollegeCity, number>
@@ -465,6 +479,7 @@ function CityScrollStagesDeck({
               stageIndex={idx}
               totalStages={totalStages}
               pair={pair}
+              clubCountsByCollege={clubCountsByCollege}
               progress={progress}
               isActive={activeStage === idx}
               isNearActive={Math.abs(activeStage - idx) <= 2}
@@ -529,6 +544,36 @@ export function PartnerCollegesScrollShowcase({
 }: PartnerCollegesScrollShowcaseProps) {
   const reduced = useReducedMotion()
   const [selectedCity, setSelectedCity] = useState<CityFilterValue>('all')
+  const [clubCountsByCollege, setClubCountsByCollege] = useState<
+    Record<string, number>
+  >(() => {
+    const counts: Record<string, number> = {}
+    for (const item of clubfolioService.getCachedPortfolios()) {
+      counts[item.collegeSlug] = (counts[item.collegeSlug] ?? 0) + 1
+    }
+    return counts
+  })
+
+  useEffect(() => {
+    let active = true
+    const syncCounts = () => {
+      void clubfolioService.listPortfolios().then((items) => {
+        if (!active) return
+        const counts: Record<string, number> = {}
+        for (const item of items) {
+          counts[item.collegeSlug] = (counts[item.collegeSlug] ?? 0) + 1
+        }
+        setClubCountsByCollege(counts)
+      })
+    }
+
+    syncCounts()
+    window.addEventListener('clubfolio:portfolios-updated', syncCounts)
+    return () => {
+      active = false
+      window.removeEventListener('clubfolio:portfolios-updated', syncCounts)
+    }
+  }, [])
 
   const cityCounts = useMemo<Record<CollegeCity, number>>(
     () => ({
@@ -571,6 +616,7 @@ export function PartnerCollegesScrollShowcase({
     <CityScrollStagesDeck
       key={selectedCity}
       stages={stages}
+      clubCountsByCollege={clubCountsByCollege}
       selectedCity={selectedCity}
       onChangeCity={handleChangeCity}
       cityCounts={cityCounts}

@@ -6,8 +6,10 @@ export interface SponsorshipTier {
 
 export interface ClubPortfolioInput {
   collegeSlug: string
-  committeeSlug: string
+  committeeSlug?: string
+  clubSlug?: string
   clubName: string
+  domainTag?: string
   leadName: string
   contactEmail: string
   contactPhone: string
@@ -22,6 +24,8 @@ export interface ClubPortfolioInput {
 
 export interface ClubPortfolio extends ClubPortfolioInput {
   id: string
+  clubSlug: string
+  committeeSlug: string
   createdAt: string
   updatedAt: string
 }

@@ -1,19 +1,24 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, Plus } from 'lucide-react'
-import { useEffect } from 'react'
+import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Logo } from '../../components/ui/Logo'
-import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
 import {
-  PARTNER_BRAND_PANELS,
-  PARTNER_COLLEGE_PANELS,
-  TIED_UP_CLUB_PANELS,
-} from '../../data/showcase'
-import { COLLEGES } from '../../data/colleges'
+  HoverExpand_001,
+  type ExpandPanelImage,
+} from '../../components/ui/skiper-ui/skiper52'
+import { PARTNER_BRAND_PANELS } from '../../data/showcase'
+import {
+  COLLEGE_PALETTES,
+  COLLEGES,
+  PALETTE_ROTATION,
+} from '../../data/colleges'
 import type { AudienceSide } from '../../hooks/useAudience'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
+import { clubfolioService } from '../../services/api'
+import type { ClubPortfolio } from '../../types/portfolio'
 import { PartnerCollegesScrollShowcase } from './PartnerCollegesScrollShowcase'
 
 export interface RoleShowcaseViewProps {
@@ -36,29 +41,87 @@ export function RoleShowcaseView({
   const isClub = role === 'club'
   const selectedCollege =
     !isClub && selectedCollegeId
-      ? (PARTNER_COLLEGE_PANELS.find((c) => c.id === selectedCollegeId) ?? null)
+      ? (COLLEGES.find((c) => c.id === selectedCollegeId) ?? null)
       : null
   const isCollegeSelect = !isClub && !selectedCollege
+  const activeCollegeId = selectedCollege?.id ?? null
+
+  const [campusPortfolios, setCampusPortfolios] = useState<ClubPortfolio[]>(() =>
+    activeCollegeId
+      ? clubfolioService.getCachedPortfolios({ collegeSlug: activeCollegeId })
+      : [],
+  )
+  const [loadedCollegeId, setLoadedCollegeId] = useState<string | null>(null)
+  const isLoadingCampusClubs =
+    Boolean(activeCollegeId) &&
+    loadedCollegeId !== activeCollegeId &&
+    campusPortfolios.length === 0
+
+  useEffect(() => {
+    if (!activeCollegeId) return
+    let active = true
+
+    const syncCampusPortfolios = () => {
+      void clubfolioService
+        .listPortfolios({ collegeSlug: activeCollegeId })
+        .then((items) => {
+          if (!active) return
+          setCampusPortfolios(items)
+          setLoadedCollegeId(activeCollegeId)
+        })
+    }
+
+    syncCampusPortfolios()
+    window.addEventListener('clubfolio:portfolios-updated', syncCampusPortfolios)
+    return () => {
+      active = false
+      window.removeEventListener(
+        'clubfolio:portfolios-updated',
+        syncCampusPortfolios,
+      )
+    }
+  }, [activeCollegeId])
 
   useDocumentMeta({
     title: isClub
       ? 'Partner Brands — ClubFolio'
       : selectedCollege
-        ? `${selectedCollege.title} Clubs — ClubFolio`
+        ? `${selectedCollege.shortName} Clubs — ClubFolio`
         : 'Partner Colleges — ClubFolio',
     description: isClub
       ? 'Brands actively sponsoring college events & clubs on ClubFolio.'
       : selectedCollege
-        ? `Verified student communities & campus chapters at ${selectedCollege.title}.`
+        ? `Student clubs & committees at ${selectedCollege.name} on ClubFolio.`
         : 'Select a partner college campus network to explore verified student clubs on ClubFolio.',
     themeColor: isClub ? '#F6F4EF' : '#FAF9F6',
   })
 
-  const activePanels = isClub
+  const dynamicClubPanels: ExpandPanelImage[] = campusPortfolios.map(
+    (portfolio, index) => {
+      const paletteKey = PALETTE_ROTATION[index % PALETTE_ROTATION.length]
+      const palette = COLLEGE_PALETTES[paletteKey]
+      return {
+        id: portfolio.id,
+        alt: `${portfolio.clubName} at ${selectedCollege?.name ?? portfolio.collegeSlug}`,
+        code: `# ${String(index + 1).padStart(2, '0')}`,
+        title: portfolio.clubName,
+        subtitle: portfolio.domainTag
+          ? `${portfolio.domainTag} · ${portfolio.eventTitle}`
+          : portfolio.eventTitle,
+        detail: `${portfolio.eventSchedule} · ${portfolio.targetAudience}`,
+        tierOrReach: `${portfolio.expectedFootfall.toLocaleString('en-IN')}+ Expected Footfall`,
+        ctaLabel: 'View Club Portfolio',
+        iconName: 'graduation-cap',
+        gradientStyle: palette.gradientStyle,
+        accentColor: palette.accentColor,
+        textTone: palette.textTone,
+      }
+    },
+  )
+
+  const activePanels: ExpandPanelImage[] = isClub
     ? PARTNER_BRAND_PANELS
-    : isCollegeSelect
-      ? PARTNER_COLLEGE_PANELS
-      : TIED_UP_CLUB_PANELS
+    : dynamicClubPanels
 
   const handleBackClick =
     !isClub && selectedCollege && onBackToColleges
@@ -86,8 +149,7 @@ export function RoleShowcaseView({
       {/* Top Header with Logo + Context-Aware Back Button */}
       <header
         className={cn(
-          'z-40 border-b px-4 py-3 sm:px-8',
-          isCollegeSelect ? 'fixed inset-x-0 top-0' : 'sticky top-0',
+          'fixed inset-x-0 top-0 z-40 border-b px-4 py-3 sm:px-8',
           isClub
             ? 'border-[rgba(16,20,38,0.1)] bg-[#F6F4EF]/95'
             : 'border-[rgba(17,17,17,0.09)] bg-[#FAF9F6]/95 backdrop-blur-sm',
@@ -136,7 +198,7 @@ export function RoleShowcaseView({
         className={cn(
           'flex w-full flex-1 flex-col',
           !isCollegeSelect &&
-            'mx-auto max-w-[min(1280px,92vw)] justify-center px-4 py-6 sm:px-6 sm:py-8',
+            'mx-auto max-w-[min(1280px,92vw)] justify-start px-4 pt-24 pb-12 sm:px-6 md:pt-28',
         )}
       >
         <AnimatePresence mode="wait">
@@ -171,7 +233,7 @@ export function RoleShowcaseView({
                   {isClub
                     ? 'For College Clubs & Organisers'
                     : selectedCollege
-                      ? `Campus Network · ${selectedCollege.title}`
+                      ? `Campus Network · ${selectedCollege.name}`
                       : 'For Brands & Marketing Teams'}
                 </p>
 
@@ -192,33 +254,65 @@ export function RoleShowcaseView({
                 >
                   {isClub
                     ? 'Brands actively sponsoring college events & clubs'
-                    : `Verified student communities & campus chapters at ${selectedCollege?.title ?? ''}${selectedCollege?.location ? ` (${selectedCollege.location})` : ''}`}
+                    : `Registered student clubs & committees at ${selectedCollege?.name ?? ''}${selectedCollege?.location ? ` (${selectedCollege.location})` : ''}`}
                 </p>
               </div>
 
-              {/* Skiper52 ExpandOnHover Gallery */}
-              <HoverExpand_001
-                key={`gallery-${role}-${selectedCollege?.id ?? 'overview'}`}
-                images={activePanels}
-                theme="dark"
-                expandedLayout
-                onPanelSelect={(panel) => {
-                  if (isClub) {
-                    if (panel.id) {
-                      navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
-                    } else {
-                      navigate('/club#join')
+              {!isClub && selectedCollege && isLoadingCampusClubs ? (
+                <div className="mt-4 w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center text-sm text-[#475569]">
+                  Checking registered clubs for {selectedCollege.name}...
+                </div>
+              ) : !isClub && selectedCollege && dynamicClubPanels.length === 0 ? (
+                <div className="mt-2 w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-center sm:p-10">
+                  <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                    {selectedCollege.name} · {selectedCollege.location}
+                  </p>
+                  <h2 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
+                    No student clubs from {selectedCollege.name} have joined yet.
+                  </h2>
+                  <p className="mx-auto mt-3 max-w-xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
+                    Clubs and committees are added directly by student leads.
+                    Once a club from {selectedCollege.name} publishes its
+                    portfolio, it will appear here.
+                  </p>
+                  <div className="mt-6 flex justify-center border-t border-[#E2E8F0] pt-6">
+                    <Link
+                      to={`/club/portfolio?college=${encodeURIComponent(selectedCollege.id)}`}
+                      className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2.5 font-sf-rounded text-sm font-bold text-white transition-colors hover:bg-[#0039CC]"
+                    >
+                      <span>
+                        Are you a club lead at {selectedCollege.name}? Add your
+                        club &amp; portfolio
+                      </span>
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                /* Skiper52 ExpandOnHover Gallery (Partner Brands or Dynamic Real Campus Clubs) */
+                <HoverExpand_001
+                  key={`gallery-${role}-${selectedCollege?.id ?? 'overview'}-${activePanels.length}`}
+                  images={activePanels}
+                  theme="dark"
+                  expandedLayout
+                  onPanelSelect={(panel) => {
+                    if (isClub) {
+                      if (panel.id) {
+                        navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
+                      } else {
+                        navigate('/club#join')
+                      }
+                      return
                     }
-                    return
-                  }
-                  const params = new URLSearchParams()
-                  if (selectedCollege?.id) params.set('college', selectedCollege.id)
-                  if (panel.id) params.set('club', panel.id)
-                  const query = params.toString()
-                  navigate(query ? `/brand?${query}` : '/brand')
-                }}
-                className="px-0"
-              />
+                    const params = new URLSearchParams()
+                    if (selectedCollege?.id) params.set('college', selectedCollege.id)
+                    if (panel.id) params.set('club', panel.id)
+                    const query = params.toString()
+                    navigate(query ? `/brand?${query}` : '/brand')
+                  }}
+                  className="px-0"
+                />
+              )}
             </motion.div>
           )}
         </AnimatePresence>

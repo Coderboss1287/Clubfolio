@@ -3,10 +3,10 @@ import { ArrowLeft, ArrowUpRight, Check, ExternalLink, Pencil, Plus, Trash2 } fr
 import { useCallback, useEffect, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { Link, useSearchParams } from 'react-router-dom'
-import { COLLEGES, COLLEGE_CITIES } from '../../data/colleges'
-import { TIED_UP_CLUB_PANELS } from '../../data/showcase'
+import { COLLEGES, COLLEGE_CITIES, slugifyClubName } from '../../data/colleges'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import {
+  CLUB_DOMAIN_TAGS,
   clubPortfolioSchema,
   normalizeUrl,
   type ClubPortfolioFormValues,
@@ -17,8 +17,8 @@ import type { ClubPortfolio } from '../../types/portfolio'
 
 const EMPTY_FORM_VALUES: ClubPortfolioFormValues = {
   collegeSlug: '',
-  committeeSlug: '',
   clubName: '',
+  domainTag: '',
   leadName: '',
   contactEmail: '',
   contactPhone: '',
@@ -40,7 +40,6 @@ export function ClubPortfolioBuilder() {
   const { showToast } = useToast()
 
   const preselectedCollege = searchParams.get('college') ?? ''
-  const preselectedClub = searchParams.get('club') ?? ''
 
   const [portfolios, setPortfolios] = useState<ClubPortfolio[]>(() =>
     clubfolioService.getCachedPortfolios(),
@@ -88,9 +87,6 @@ export function ClubPortfolioBuilder() {
       collegeSlug: COLLEGES.some((c) => c.id === preselectedCollege)
         ? preselectedCollege
         : '',
-      committeeSlug: TIED_UP_CLUB_PANELS.some((c) => c.id === preselectedClub)
-        ? preselectedClub
-        : '',
     },
   })
 
@@ -100,9 +96,13 @@ export function ClubPortfolioBuilder() {
   })
 
   const onValidSubmit = async (values: ClubPortfolioFormValues) => {
+    const clubSlug = slugifyClubName(values.clubName)
     const receipt = await clubfolioService.savePortfolio(
       {
         ...values,
+        clubSlug,
+        committeeSlug: clubSlug,
+        domainTag: values.domainTag?.trim() || undefined,
         deckUrl: values.deckUrl ? normalizeUrl(values.deckUrl) : '',
       },
       editingId ?? undefined,
@@ -121,8 +121,8 @@ export function ClubPortfolioBuilder() {
     setPublishedPreview(null)
     reset({
       collegeSlug: portfolio.collegeSlug,
-      committeeSlug: portfolio.committeeSlug,
       clubName: portfolio.clubName,
+      domainTag: portfolio.domainTag ?? '',
       leadName: portfolio.leadName,
       contactEmail: portfolio.contactEmail,
       contactPhone: portfolio.contactPhone,
@@ -148,9 +148,6 @@ export function ClubPortfolioBuilder() {
       collegeSlug: COLLEGES.some((c) => c.id === preselectedCollege)
         ? preselectedCollege
         : '',
-      committeeSlug: TIED_UP_CLUB_PANELS.some((c) => c.id === preselectedClub)
-        ? preselectedClub
-        : '',
     })
   }
 
@@ -171,8 +168,6 @@ export function ClubPortfolioBuilder() {
 
   const getCollegeName = (slug: string) =>
     COLLEGES.find((c) => c.id === slug)?.name ?? slug
-  const getCommitteeName = (slug: string) =>
-    TIED_UP_CLUB_PANELS.find((c) => c.id === slug)?.title ?? slug
 
   const inputClass =
     'w-full min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-2'
@@ -221,8 +216,10 @@ export function ClubPortfolioBuilder() {
                 </span>
                 <div>
                   <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
-                    Live Brand Preview · {getCollegeName(publishedPreview.collegeSlug)} ·{' '}
-                    {getCommitteeName(publishedPreview.committeeSlug)}
+                    Live Brand Preview · {getCollegeName(publishedPreview.collegeSlug)}
+                    {publishedPreview.domainTag
+                      ? ` · ${publishedPreview.domainTag}`
+                      : ''}
                   </p>
                   <h2 className="mt-0.5 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#0F172A]">
                     {publishedPreview.clubName} — {publishedPreview.eventTitle}
@@ -240,7 +237,7 @@ export function ClubPortfolioBuilder() {
                   <span>Edit</span>
                 </button>
                 <Link
-                  to={`/brand?college=${encodeURIComponent(publishedPreview.collegeSlug)}&club=${encodeURIComponent(publishedPreview.committeeSlug)}`}
+                  to={`/brand?college=${encodeURIComponent(publishedPreview.collegeSlug)}&club=${encodeURIComponent(publishedPreview.id)}`}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0047FF] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-white hover:bg-[#0039CC]"
                 >
                   <span>View Brand Page</span>
@@ -310,14 +307,14 @@ export function ClubPortfolioBuilder() {
           noValidate
           className="space-y-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-6 sm:p-8"
         >
-          {/* 1. Campus & Committee Mapping */}
+          {/* 1. Campus & Club Identity */}
           <div>
             <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#0F172A]">
-              1. Campus &amp; Committee Selection
+              1. Campus &amp; Club Identity
             </h2>
             <p className="mt-1 text-xs text-[#475569]">
-              Brands discover your portfolio when browsing this exact college
-              and committee category.
+              Your club name and portfolio appear directly inside your college&apos;s
+              showcase for brand sponsors.
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -355,41 +352,6 @@ export function ClubPortfolioBuilder() {
 
               <div>
                 <label
-                  htmlFor="committeeSlug"
-                  className="mb-1.5 block text-sm font-medium text-[#0F172A]"
-                >
-                  Committee / Category <span className="text-[#DC2626]">*</span>
-                </label>
-                <select
-                  id="committeeSlug"
-                  className={inputClass}
-                  {...register('committeeSlug')}
-                >
-                  <option value="">Select committee category</option>
-                  {TIED_UP_CLUB_PANELS.map((committee) => (
-                    <option key={committee.id} value={committee.id}>
-                      {committee.title}
-                    </option>
-                  ))}
-                </select>
-                {errors.committeeSlug && (
-                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                    {errors.committeeSlug.message}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* 2. Club & Contact Details */}
-          <div className="border-t border-[#E2E8F0] pt-6">
-            <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#0F172A]">
-              2. Club &amp; Committee Details
-            </h2>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
                   htmlFor="clubName"
                   className="mb-1.5 block text-sm font-medium text-[#0F172A]"
                 >
@@ -399,7 +361,7 @@ export function ClubPortfolioBuilder() {
                 <input
                   id="clubName"
                   type="text"
-                  placeholder="e.g. CSI SIES GST Chapter"
+                  placeholder="e.g. PICT IEEE Student Branch (PISB)"
                   className={inputClass}
                   {...register('clubName')}
                 />
@@ -409,7 +371,37 @@ export function ClubPortfolioBuilder() {
                   </p>
                 )}
               </div>
+            </div>
 
+            <div className="mt-4 max-w-md">
+              <label
+                htmlFor="domainTag"
+                className="mb-1.5 block text-sm font-medium text-[#0F172A]"
+              >
+                Club Domain / Tag (optional)
+              </label>
+              <select
+                id="domainTag"
+                className={inputClass}
+                {...register('domainTag')}
+              >
+                <option value="">Select optional domain tag</option>
+                {CLUB_DOMAIN_TAGS.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* 2. Lead Contact Details */}
+          <div className="border-t border-[#E2E8F0] pt-6">
+            <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#0F172A]">
+              2. Lead Contact Details
+            </h2>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label
                   htmlFor="leadName"
@@ -791,8 +783,8 @@ export function ClubPortfolioBuilder() {
                 >
                   <div>
                     <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
-                      {getCollegeName(item.collegeSlug)} ·{' '}
-                      {getCommitteeName(item.committeeSlug)}
+                      {getCollegeName(item.collegeSlug)}
+                      {item.domainTag ? ` · ${item.domainTag}` : ''}
                     </p>
                     <h3 className="mt-1 font-sf-display text-lg font-bold tracking-[-0.015em] text-[#0F172A]">
                       {item.clubName} — {item.eventTitle}
@@ -816,7 +808,7 @@ export function ClubPortfolioBuilder() {
                     </button>
 
                     <Link
-                      to={`/brand?college=${encodeURIComponent(item.collegeSlug)}&club=${encodeURIComponent(item.committeeSlug)}`}
+                      to={`/brand?college=${encodeURIComponent(item.collegeSlug)}&club=${encodeURIComponent(item.id)}`}
                       className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#0047FF] hover:bg-[#EDF2FF]"
                     >
                       <span>Brand View</span>

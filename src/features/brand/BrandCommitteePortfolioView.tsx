@@ -10,7 +10,6 @@ import {
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { COLLEGES } from '../../data/colleges'
-import { TIED_UP_CLUB_PANELS } from '../../data/showcase'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { clubfolioService } from '../../services/api'
 import type { ClubPortfolio } from '../../types/portfolio'
@@ -25,28 +24,45 @@ function formatInr(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`
 }
 
+function filterMatchingPortfolios(
+  items: ClubPortfolio[],
+  clubParam: string,
+): ClubPortfolio[] {
+  return items.filter(
+    (p) =>
+      p.id === clubParam ||
+      p.clubSlug === clubParam ||
+      p.committeeSlug === clubParam,
+  )
+}
+
 export function BrandCommitteePortfolioView({
   collegeSlug,
   committeeSlug,
 }: BrandCommitteePortfolioViewProps) {
   const college = COLLEGES.find((c) => c.id === collegeSlug)
-  const committee = TIED_UP_CLUB_PANELS.find((c) => c.id === committeeSlug)
-
   const collegeName = college?.name ?? collegeSlug
-  const committeeName = committee?.title ?? committeeSlug
 
   const currentScopeKey = `${collegeSlug}::${committeeSlug}`
   const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null)
   const loading = loadedScopeKey !== currentScopeKey
   const [portfolios, setPortfolios] = useState<ClubPortfolio[]>(() =>
-    clubfolioService.getCachedPortfolios({ collegeSlug, committeeSlug }),
+    filterMatchingPortfolios(
+      clubfolioService.getCachedPortfolios({ collegeSlug }),
+      committeeSlug,
+    ),
   )
   const [selectedPortfolio, setSelectedPortfolio] =
     useState<ClubPortfolio | null>(null)
 
+  const clubDisplayName =
+    selectedPortfolio?.clubName ??
+    portfolios[0]?.clubName ??
+    committeeSlug.replace(/-/g, ' ')
+
   useDocumentMeta({
-    title: `${committeeName} at ${collegeName} — Clubfolio`,
-    description: `Review published club portfolios and sponsorship tiers for ${committeeName} at ${collegeName}.`,
+    title: `${clubDisplayName} at ${collegeName} — Clubfolio`,
+    description: `Review published club portfolios and sponsorship tiers for ${clubDisplayName} at ${collegeName}.`,
     themeColor: '#FFFFFF',
   })
 
@@ -55,13 +71,14 @@ export function BrandCommitteePortfolioView({
 
     const syncPortfolios = () => {
       void clubfolioService
-        .listPortfolios({ collegeSlug, committeeSlug })
+        .listPortfolios({ collegeSlug })
         .then((items) => {
           if (!active) return
-          setPortfolios(items)
+          const matched = filterMatchingPortfolios(items, committeeSlug)
+          setPortfolios(matched)
           setSelectedPortfolio((prev) => {
-            if (prev && items.some((i) => i.id === prev.id)) return prev
-            return items[0] ?? null
+            if (prev && matched.some((i) => i.id === prev.id)) return prev
+            return matched[0] ?? null
           })
           setLoadedScopeKey(currentScopeKey)
         })
@@ -99,7 +116,7 @@ export function BrandCommitteePortfolioView({
             {college?.location ? ` · ${college.location}` : ''}
           </p>
           <h1 className="mt-1 font-sf-display text-3xl font-bold tracking-[-0.03em] text-[#0F172A] sm:text-4xl">
-            {committeeName}
+            {clubDisplayName}
           </h1>
         </div>
 
@@ -112,25 +129,25 @@ export function BrandCommitteePortfolioView({
           /* Empty State: Zero pre-filled fake stats or generic sponsorship tiers */
           <div className="mt-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-8 sm:p-10">
             <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#475569]">
-              {collegeName} · {committeeName}
+              {collegeName}
             </p>
             <h2 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0F172A]">
-              No club portfolio has been published for {committeeName} at{' '}
-              {collegeName} yet.
+              No club portfolio has been published for {collegeName} yet.
             </h2>
             <p className="mt-2 max-w-xl font-sf-text text-sm leading-relaxed text-[#475569]">
               Event metrics, student footfall, and ₹ sponsorship tiers will
-              appear here as soon as an official student committee publishes
-              its portfolio.
+              appear here as soon as a student lead from {collegeName}{' '}
+              publishes their club portfolio.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-[#E2E8F0] pt-5">
               <Link
-                to={`/club/portfolio?college=${encodeURIComponent(collegeSlug)}&club=${encodeURIComponent(committeeSlug)}`}
+                to={`/club/portfolio?college=${encodeURIComponent(collegeSlug)}`}
                 className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-sm font-semibold text-[#0047FF] transition-colors hover:border-[#0047FF] hover:bg-[#EDF2FF]"
               >
                 <span>
-                  Are you from this committee? Upload your club portfolio
+                  Are you a club lead at {collegeName}? Add your club &amp;
+                  portfolio
                 </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>

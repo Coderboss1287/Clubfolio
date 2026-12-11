@@ -19,10 +19,8 @@ import {
   COLLABORATION_INTERESTS,
   type CollaborationInterest,
 } from '../../data/categories'
-import {
-  PARTNER_COLLEGE_PANELS,
-  TIED_UP_CLUB_PANELS,
-} from '../../data/showcase'
+import { COLLEGES } from '../../data/colleges'
+import { TIED_UP_CLUB_PANELS } from '../../data/showcase'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
 import {
@@ -65,7 +63,7 @@ export function BrandNetworkForm({
   const preselectedCollegeId = searchParams.get('college')
   const preselectedClubId = searchParams.get('club')
   const preselectedCollege = preselectedCollegeId
-    ? PARTNER_COLLEGE_PANELS.find((c) => c.id === preselectedCollegeId)
+    ? COLLEGES.find((c) => c.id === preselectedCollegeId)
     : undefined
   const preselectedClub = preselectedClubId
     ? TIED_UP_CLUB_PANELS.find((c) => c.id === preselectedClubId)
@@ -75,16 +73,16 @@ export function BrandNetworkForm({
     ? `${targetPortfolio.clubName} — ${targetPortfolio.eventTitle}`
     : preselectedClub
       ? preselectedCollege
-        ? `${preselectedClub.title} at ${preselectedCollege.title}`
+        ? `${preselectedClub.title} at ${preselectedCollege.name}`
         : preselectedClub.title
       : preselectedCollege
-        ? `${preselectedCollege.title} student communities`
+        ? `${preselectedCollege.name} student communities`
         : ''
 
   const initialObjective = targetPortfolio
     ? `Interested in sponsoring ${targetPortfolio.eventTitle} organised by ${targetPortfolio.clubName} (${targetPortfolio.eventSchedule}).`
     : preselectedClub
-      ? `Exploring sponsorship partnership with ${preselectedClub.title}${preselectedCollege ? ` at ${preselectedCollege.title}` : ''}.`
+      ? `Exploring sponsorship partnership with ${preselectedClub.title}${preselectedCollege ? ` at ${preselectedCollege.name}` : ''}.`
       : ''
 
   const initialInterests = preselectedClubId
@@ -506,9 +504,9 @@ export function BrandNetworkForm({
                       </span>
                       <span className="font-medium">
                         {[
-                          preselectedCollege?.title,
-                          preselectedClub?.title,
-                          targetPortfolio?.clubName,
+                          preselectedCollege?.name,
+                          targetPortfolio?.clubName ?? preselectedClub?.title,
+                          targetPortfolio?.eventTitle,
                         ]
                           .filter(Boolean)
                           .join(' · ')}

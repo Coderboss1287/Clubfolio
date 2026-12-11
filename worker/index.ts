@@ -28,7 +28,9 @@ interface PortfolioRow {
   id: string
   college_slug: string
   committee_slug: string
+  club_slug?: string | null
   club_name: string
+  domain_tag?: string | null
   lead_name: string
   contact_email: string
   contact_phone: string
@@ -47,7 +49,9 @@ interface PortfolioPayload {
   id: string
   collegeSlug: string
   committeeSlug: string
+  clubSlug?: string
   clubName: string
+  domainTag?: string
   leadName: string
   contactEmail: string
   contactPhone: string
@@ -84,7 +88,9 @@ async function ensureTable(db: D1Database): Promise<void> {
       id TEXT PRIMARY KEY,
       college_slug TEXT NOT NULL,
       committee_slug TEXT NOT NULL,
+      club_slug TEXT,
       club_name TEXT NOT NULL,
+      domain_tag TEXT,
       lead_name TEXT NOT NULL,
       contact_email TEXT NOT NULL,
       contact_phone TEXT NOT NULL,
@@ -99,6 +105,16 @@ async function ensureTable(db: D1Database): Promise<void> {
       updated_at TEXT NOT NULL
     );
   `)
+  try {
+    await db.exec('ALTER TABLE club_portfolios ADD COLUMN club_slug TEXT;')
+  } catch {
+    // Column already present
+  }
+  try {
+    await db.exec('ALTER TABLE club_portfolios ADD COLUMN domain_tag TEXT;')
+  } catch {
+    // Column already present
+  }
 }
 
 function rowToPortfolio(row: PortfolioRow): PortfolioPayload {
@@ -113,7 +129,9 @@ function rowToPortfolio(row: PortfolioRow): PortfolioPayload {
     id: row.id,
     collegeSlug: row.college_slug,
     committeeSlug: row.committee_slug,
+    clubSlug: row.club_slug ?? row.committee_slug,
     clubName: row.club_name,
+    domainTag: row.domain_tag ?? undefined,
     leadName: row.lead_name,
     contactEmail: row.contact_email,
     contactPhone: row.contact_phone,
@@ -191,23 +209,39 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
 
   if (request.method === 'POST') {
     const payload = (await request.json()) as PortfolioPayload
-    if (!payload?.id || !payload?.collegeSlug || !payload?.committeeSlug) {
+    if (!payload?.id || !payload?.collegeSlug || !payload?.clubName) {
       return jsonResponse({ error: 'Invalid portfolio payload' }, 400)
+    }
+    const resolvedSlug =
+      payload.clubSlug ||
+      payload.committeeSlug ||
+      payload.clubName
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') ||
+      'student-club'
+    const normalizedPayload: PortfolioPayload = {
+      ...payload,
+      clubSlug: resolvedSlug,
+      committeeSlug: payload.committeeSlug || resolvedSlug,
     }
 
     if (env.DB) {
       await ensureTable(env.DB)
       await env.DB.prepare(
         `INSERT INTO club_portfolios (
-          id, college_slug, committee_slug, club_name, lead_name,
-          contact_email, contact_phone, event_title, event_schedule,
+          id, college_slug, committee_slug, club_slug, club_name, domain_tag,
+          lead_name, contact_email, contact_phone, event_title, event_schedule,
           expected_footfall, target_audience, sponsorship_tiers_json,
           past_track_record, deck_url, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           college_slug = excluded.college_slug,
           committee_slug = excluded.committee_slug,
+          club_slug = excluded.club_slug,
           club_name = excluded.club_name,
+          domain_tag = excluded.domain_tag,
           lead_name = excluded.lead_name,
           contact_email = excluded.contact_email,
           contact_phone = excluded.contact_phone,
@@ -221,38 +255,43 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
           updated_at = excluded.updated_at`,
       )
         .bind(
-          payload.id,
-          payload.collegeSlug,
-          payload.committeeSlug,
-          payload.clubName,
-          payload.leadName,
-          payload.contactEmail,
-          payload.contactPhone,
-          payload.eventTitle,
-          payload.eventSchedule,
-          payload.expectedFootfall,
-          payload.targetAudience,
-          JSON.stringify(payload.sponsorshipTiers ?? []),
-          payload.pastTrackRecord ?? null,
-          payload.deckUrl ?? null,
-          payload.createdAt,
-          payload.updatedAt,
+          normalizedPayload.id,
+          normalizedPayload.collegeSlug,
+          normalizedPayload.committeeSlug,
+          normalizedPayload.clubSlug ?? resolvedSlug,
+          normalizedPayload.clubName,
+          normalizedPayload.domainTag ?? null,
+          normalizedPayload.leadName,
+          normalizedPayload.contactEmail,
+          normalizedPayload.contactPhone,
+          normalizedPayload.eventTitle,
+          normalizedPayload.eventSchedule,
+          normalizedPayload.expectedFootfall,
+          normalizedPayload.targetAudience,
+          JSON.stringify(normalizedPayload.sponsorshipTiers ?? []),
+          normalizedPayload.pastTrackRecord ?? null,
+          normalizedPayload.deckUrl ?? null,
+          normalizedPayload.createdAt,
+          normalizedPayload.updatedAt,
         )
         .run()
 
-      return jsonResponse({ persisted: true, portfolio: payload })
+      return jsonResponse({ persisted: true, portfolio: normalizedPayload })
     }
 
     if (env.PORTFOLIOS_KV) {
       const stored =
         ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioPayload[] | null) ??
         []
-      const next = [payload, ...stored.filter((item) => item.id !== payload.id)]
+      const next = [
+        normalizedPayload,
+        ...stored.filter((item) => item.id !== normalizedPayload.id),
+      ]
       await env.PORTFOLIOS_KV.put(KV_KEY, JSON.stringify(next))
-      return jsonResponse({ persisted: true, portfolio: payload })
+      return jsonResponse({ persisted: true, portfolio: normalizedPayload })
     }
 
-    return jsonResponse({ persisted: false, portfolio: payload })
+    return jsonResponse({ persisted: false, portfolio: normalizedPayload })
   }
 
   if (request.method === 'DELETE' && deleteId) {

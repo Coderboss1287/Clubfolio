@@ -137,13 +137,23 @@ export const sponsorshipTierSchema = z.object({
     .min(6, 'Describe the deliverables included in this tier.'),
 })
 
+export const CLUB_DOMAIN_TAGS = [
+  'Tech & Coding',
+  'Cultural & Arts',
+  'Entrepreneurship',
+  'Design & Media',
+  'Sports',
+  'Robotics & Hardware',
+  'Other',
+] as const
+
 export const clubPortfolioSchema = z.object({
   collegeSlug: z.string().trim().min(1, 'Please select a partner college.'),
-  committeeSlug: z.string().trim().min(1, 'Please select a committee category.'),
   clubName: z
     .string()
     .trim()
     .min(2, 'Enter your official club or committee name.'),
+  domainTag: z.string().trim().optional(),
   leadName: z
     .string()
     .trim()

@@ -190,7 +190,7 @@ export const PARTNER_COLLEGE_PANELS: ShowcasePanelItem[] = COLLEGES.map(
     location: college.location,
     subtitle: college.category,
     detail: college.description,
-    tierOrReach: `${college.students} · ${college.activeClubs} Active Clubs`,
+    tierOrReach: college.students,
     ctaLabel: 'Explore Campus Clubs',
     iconName: 'graduation-cap',
     gradientStyle: college.gradientStyle,
