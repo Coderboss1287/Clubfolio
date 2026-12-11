@@ -1009,18 +1009,19 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
 
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
     return buildLoginRedirect(url.origin, role, {
-      error:
-        'Google Sign-In is not configured yet. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Cloudflare.',
+      error: 'Google OAuth secret not configured',
       campus,
     })
   }
 
-  const state = await signOAuthState(env, {
-    role,
-    provider: 'google',
-    campus,
-    exp: Date.now() + 15 * 60 * 1000,
-  })
+  const state = campus
+    ? await signOAuthState(env, {
+        role,
+        provider: 'google',
+        campus,
+        exp: Date.now() + 15 * 60 * 1000,
+      })
+    : role
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   authUrl.searchParams.set('client_id', env.GOOGLE_CLIENT_ID)
@@ -1035,7 +1036,11 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
 
 async function handleGoogleOAuthCallback(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
-  const stateData = await verifyOAuthState(env, url.searchParams.get('state'))
+  const rawState = url.searchParams.get('state')
+  const stateData =
+    rawState === 'club' || rawState === 'brand'
+      ? { role: rawState as OAuthRole, provider: 'google' as const, campus: undefined }
+      : await verifyOAuthState(env, rawState)
   const role: OAuthRole = stateData?.role ?? 'club'
   const campus = stateData?.campus
 

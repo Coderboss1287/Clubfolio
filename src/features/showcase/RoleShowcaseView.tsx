@@ -392,7 +392,6 @@ export function RoleShowcaseView({
   const [allPortfolios, setAllPortfolios] = useState<ClubPortfolio[]>(() =>
     clubfolioService.getCachedPortfolios(),
   )
-  const [hasLoadedPortfolios, setHasLoadedPortfolios] = useState(false)
   const [sponsorTargetClub, setSponsorTargetClub] =
     useState<ClubPortfolio | null>(null)
 
@@ -404,7 +403,6 @@ export function RoleShowcaseView({
       void clubfolioService.listPortfolios().then((items) => {
         if (!active) return
         setAllPortfolios(items)
-        setHasLoadedPortfolios(true)
       })
     }
 
@@ -415,12 +413,6 @@ export function RoleShowcaseView({
       window.removeEventListener('clubfolio:portfolios-updated', syncPortfolios)
     }
   }, [isClub])
-
-  // Rule 1: Only colleges that have at least 1 registered club appear on the Brand screen
-  const registeredColleges = useMemo(() => {
-    const activeIds = new Set(allPortfolios.map((p) => p.collegeSlug))
-    return COLLEGES.filter((college) => activeIds.has(college.id))
-  }, [allPortfolios])
 
   const campusPortfolios = useMemo(
     () =>
@@ -545,68 +537,30 @@ export function RoleShowcaseView({
       <main
         className={cn(
           'flex w-full flex-1 flex-col',
-          (!isCollegeSelect || registeredColleges.length === 0) &&
+          !isCollegeSelect &&
             'mx-auto max-w-[min(1280px,92vw)] justify-start px-4 pt-24 pb-12 sm:px-6 md:pt-28',
         )}
       >
         <AnimatePresence mode="wait">
           {isCollegeSelect ? (
-            registeredColleges.length === 0 ? (
-              <motion.div
-                key="brand-no-registered-colleges"
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
-                animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
-                transition={{
-                  duration: reduced ? 0.14 : 0.25,
-                  ease: [0.22, 1, 0.36, 1],
+            <motion.div
+              key="brand-partner-colleges-3d"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+              transition={{
+                duration: reduced ? 0.14 : 0.25,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="w-full"
+            >
+              <PartnerCollegesScrollShowcase
+                colleges={COLLEGES}
+                onSelectCollege={(collegeId) => {
+                  onSelectCollege?.(collegeId)
                 }}
-                className="flex w-full flex-col items-center"
-              >
-                <div className="mx-auto mb-8 max-w-2xl text-center">
-                  <p className="cf-mono-label text-[11px] text-[#0047FF]">
-                    For Brands &amp; Marketing Teams
-                  </p>
-                  <h1 className="mt-3 font-sf-display text-4xl font-bold leading-tight tracking-[-0.03em] text-[#111111] sm:text-5xl">
-                    Registered Colleges
-                  </h1>
-                </div>
-
-                {!hasLoadedPortfolios && allPortfolios.length === 0 ? (
-                  <div className="w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center text-sm text-[#475569]">
-                    Loading verified campuses...
-                  </div>
-                ) : (
-                  <div className="w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center sm:p-10">
-                    <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0F172A]">
-                      No colleges have registered clubs on ClubFolio yet.
-                    </h2>
-                    <p className="mx-auto mt-2.5 max-w-lg font-sf-text text-sm leading-relaxed text-[#475569]">
-                      Check back soon as student committees onboard.
-                    </p>
-                  </div>
-                )}
-              </motion.div>
-            ) : (
-              <motion.div
-                key="brand-partner-colleges-3d"
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
-                animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
-                transition={{
-                  duration: reduced ? 0.14 : 0.25,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="w-full"
-              >
-                <PartnerCollegesScrollShowcase
-                  colleges={registeredColleges}
-                  onSelectCollege={(collegeId) => {
-                    onSelectCollege?.(collegeId)
-                  }}
-                />
-              </motion.div>
-            )
+              />
+            </motion.div>
           ) : (
             <motion.div
               key={`${role}-${selectedCollege?.id ?? 'overview'}`}

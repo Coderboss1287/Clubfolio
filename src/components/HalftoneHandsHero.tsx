@@ -18,11 +18,11 @@ export interface HalftoneHandsHeroProps {
 
 const CAMPUS_PILLS = [
   { id: 'sies-gst', label: 'SIES GST', committees: 6 },
-  { id: 'vjti-mumbai', label: 'VJTI Mumbai', committees: 6 },
-  { id: 'nmims-mumbai', label: 'NMIMS', committees: 6 },
-  { id: 'dy-patil', label: 'DY Patil', committees: 6 },
-  { id: 'pillai-college', label: 'Pillai College', committees: 6 },
-  { id: 'bharati-vidyapeeth', label: 'Bharati Vidyapeeth', committees: 6 },
+  { id: 'vjti-matunga', label: 'VJTI Mumbai', committees: 6 },
+  { id: 'nmims-vileparle', label: 'NMIMS', committees: 6 },
+  { id: 'dyp-rait', label: 'DY Patil', committees: 6 },
+  { id: 'pillai-pce', label: 'Pillai College', committees: 6 },
+  { id: 'bvcoe-nm', label: 'Bharati Vidyapeeth', committees: 6 },
 ] as const
 
 const SPONSOR_CHIPS = [
