@@ -99,7 +99,19 @@ interface PortfolioStored {
   updatedAt: string
 }
 
-interface PortfolioPublic extends Omit<PortfolioStored, 'passcode'> {
+interface PortfolioPublic {
+  id: string
+  collegeSlug: string
+  clubSlug: string
+  committeeSlug: string
+  clubName: string
+  domainTag?: string
+  hasPasscode: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+type PortfolioUnlocked = Omit<PortfolioStored, 'passcode'> & {
   hasPasscode: boolean
 }
 
@@ -152,11 +164,44 @@ function slugifyName(name: string): string {
 }
 
 function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
+  return {
+    id: item.id,
+    collegeSlug: item.collegeSlug,
+    clubSlug: item.clubSlug,
+    committeeSlug: item.committeeSlug,
+    clubName: item.clubName,
+    domainTag: item.domainTag,
+    hasPasscode: Boolean(item.passcode && item.passcode.length > 0),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  }
+}
+
+function toUnlockedPortfolio(item: PortfolioStored): PortfolioUnlocked {
   const { passcode, ...rest } = item
   return {
     ...rest,
     hasPasscode: Boolean(passcode && passcode.length > 0),
   }
+}
+
+async function hashPasscode(id: string, passcode: string): Promise<string> {
+  const trimmed = passcode.trim()
+  if (!trimmed) return ''
+  return sha256Hex(`clubfolio-pin:${id}:${trimmed}`)
+}
+
+async function doesPasscodeMatch(
+  storedPasscode: string | undefined,
+  id: string,
+  enteredPasscode: string,
+): Promise<boolean> {
+  if (!storedPasscode) return true
+  const trimmed = enteredPasscode.trim()
+  if (!trimmed) return false
+  if (storedPasscode === trimmed) return true
+  const hashed = await hashPasscode(id, trimmed)
+  return storedPasscode === hashed
 }
 
 async function ensureTable(db: D1Database): Promise<void> {
@@ -274,7 +319,9 @@ async function handleVerifyPasscode(request: Request, env: Env): Promise<Respons
       return jsonResponse({ persisted: true, verified: false, error: 'Club record not found.' }, 404)
     }
 
-    if (existing.passcode && existing.passcode !== entered) {
+    if (
+      !(await doesPasscodeMatch(existing.passcode, existing.id, entered))
+    ) {
       return jsonResponse(
         {
           persisted: true,
@@ -285,7 +332,11 @@ async function handleVerifyPasscode(request: Request, env: Env): Promise<Respons
       )
     }
 
-    return jsonResponse({ persisted: true, verified: true })
+    return jsonResponse({
+      persisted: true,
+      verified: true,
+      portfolio: toUnlockedPortfolio(existing),
+    })
   }
 
   if (env.PORTFOLIOS_KV) {
@@ -296,7 +347,9 @@ async function handleVerifyPasscode(request: Request, env: Env): Promise<Respons
     if (!existing) {
       return jsonResponse({ persisted: true, verified: false, error: 'Club record not found.' }, 404)
     }
-    if (existing.passcode && existing.passcode !== entered) {
+    if (
+      !(await doesPasscodeMatch(existing.passcode, existing.id, entered))
+    ) {
       return jsonResponse(
         {
           persisted: true,
@@ -306,7 +359,11 @@ async function handleVerifyPasscode(request: Request, env: Env): Promise<Respons
         401,
       )
     }
-    return jsonResponse({ persisted: true, verified: true })
+    return jsonResponse({
+      persisted: true,
+      verified: true,
+      portfolio: toUnlockedPortfolio(existing),
+    })
   }
 
   return jsonResponse({ persisted: false, verified: false })
@@ -373,6 +430,11 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
     const normalizedClubName = normalizeName(payload.clubName)
     const now = new Date().toISOString()
 
+    const passcodeHash = await hashPasscode(
+      payload.id,
+      payload.passcode ?? '',
+    )
+
     const normalizedRecord: PortfolioStored = {
       id: payload.id,
       collegeSlug: payload.collegeSlug,
@@ -383,7 +445,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
       leadName: payload.leadName ?? '',
       contactEmail: payload.contactEmail ?? '',
       contactPhone: payload.contactPhone ?? '',
-      passcode: (payload.passcode ?? '').trim(),
+      passcode: passcodeHash,
       eventTitle: payload.eventTitle ?? '',
       eventSchedule: payload.eventSchedule ?? '',
       expectedFootfall: payload.expectedFootfall ?? 0,
@@ -451,7 +513,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
         .run()
 
       return jsonResponse(
-        { persisted: true, portfolio: toPublicPortfolio(normalizedRecord) },
+        { persisted: true, portfolio: toUnlockedPortfolio(normalizedRecord) },
         201,
       )
     }
@@ -479,7 +541,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
       const next = [normalizedRecord, ...stored]
       await env.PORTFOLIOS_KV.put(KV_KEY, JSON.stringify(next))
       return jsonResponse(
-        { persisted: true, portfolio: toPublicPortfolio(normalizedRecord) },
+        { persisted: true, portfolio: toUnlockedPortfolio(normalizedRecord) },
         201,
       )
     }
@@ -514,12 +576,22 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
         return jsonResponse({ error: 'Club record not found.' }, 404)
       }
 
-      if (existing.passcode && existing.passcode !== currentPasscode) {
+      if (
+        !(await doesPasscodeMatch(
+          existing.passcode,
+          existing.id,
+          currentPasscode,
+        ))
+      ) {
         return jsonResponse(
           { error: 'Invalid club management passcode.' },
           401,
         )
       }
+
+      const nextPasscodeHash = nextPasscodeTrimmed
+        ? await hashPasscode(existing.id, nextPasscodeTrimmed)
+        : existing.passcode || ''
 
       const updated: PortfolioStored = {
         ...existing,
@@ -527,7 +599,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
         leadName: body.leadName ?? existing.leadName,
         contactEmail: body.contactEmail ?? existing.contactEmail,
         contactPhone: body.contactPhone ?? existing.contactPhone,
-        passcode: nextPasscodeTrimmed || existing.passcode || '',
+        passcode: nextPasscodeHash,
         eventTitle: body.eventTitle ?? existing.eventTitle,
         eventSchedule: body.eventSchedule ?? existing.eventSchedule,
         expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
@@ -577,7 +649,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
 
       return jsonResponse({
         persisted: true,
-        portfolio: toPublicPortfolio(updated),
+        portfolio: toUnlockedPortfolio(updated),
       })
     }
 
@@ -589,12 +661,22 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
       if (!existing) {
         return jsonResponse({ error: 'Club record not found.' }, 404)
       }
-      if (existing.passcode && existing.passcode !== currentPasscode) {
+      if (
+        !(await doesPasscodeMatch(
+          existing.passcode,
+          existing.id,
+          currentPasscode,
+        ))
+      ) {
         return jsonResponse(
           { error: 'Invalid club management passcode.' },
           401,
         )
       }
+
+      const nextPasscodeHash = nextPasscodeTrimmed
+        ? await hashPasscode(existing.id, nextPasscodeTrimmed)
+        : existing.passcode || ''
 
       const updated: PortfolioStored = {
         ...existing,
@@ -602,7 +684,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
         leadName: body.leadName ?? existing.leadName,
         contactEmail: body.contactEmail ?? existing.contactEmail,
         contactPhone: body.contactPhone ?? existing.contactPhone,
-        passcode: nextPasscodeTrimmed || existing.passcode || '',
+        passcode: nextPasscodeHash,
         eventTitle: body.eventTitle ?? existing.eventTitle,
         eventSchedule: body.eventSchedule ?? existing.eventSchedule,
         expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
@@ -617,7 +699,7 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
       await env.PORTFOLIOS_KV.put(KV_KEY, JSON.stringify(next))
       return jsonResponse({
         persisted: true,
-        portfolio: toPublicPortfolio(updated),
+        portfolio: toUnlockedPortfolio(updated),
       })
     }
 
@@ -663,7 +745,10 @@ export default {
     if (url.pathname === '/api/auth/login') {
       return handleAuthLogin(request, env)
     }
-    if (url.pathname === '/api/portfolios/verify') {
+    if (
+      url.pathname === '/api/portfolios/verify-passcode' ||
+      url.pathname === '/api/portfolios/verify'
+    ) {
       return handleVerifyPasscode(request, env)
     }
     if (url.pathname === '/api/portfolios') {

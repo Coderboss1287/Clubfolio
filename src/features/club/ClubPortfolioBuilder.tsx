@@ -5,7 +5,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  ExternalLink,
   KeyRound,
   Lock,
   LockOpen,
@@ -36,7 +35,7 @@ import {
   type ClubPortfolioUpdateFormValues,
 } from '../../lib/validation'
 import { clubfolioService } from '../../services/api'
-import type { ClubPortfolio } from '../../types/portfolio'
+import type { ClubPortfolio, ClubPortfolioPrivate } from '../../types/portfolio'
 
 type PortalMode = 'register' | 'update'
 
@@ -92,9 +91,8 @@ export function ClubPortfolioBuilder() {
       lockedCollegeId ? { collegeSlug: lockedCollegeId } : undefined,
     ),
   )
-  const [publishedPreview, setPublishedPreview] = useState<ClubPortfolio | null>(
-    null,
-  )
+  const [publishedPreview, setPublishedPreview] =
+    useState<ClubPortfolioPrivate | null>(null)
   const [duplicateNotice, setDuplicateNotice] = useState<{
     collegeSlug: string
     collegeName: string
@@ -112,6 +110,8 @@ export function ClubPortfolioBuilder() {
     clubId: string
     passcode: string
   } | null>(null)
+  const [unlockedPortfolio, setUnlockedPortfolio] =
+    useState<ClubPortfolioPrivate | null>(null)
 
   useDocumentMeta({
     title: 'Manage Club Portfolio — Clubfolio',
@@ -192,7 +192,9 @@ export function ClubPortfolioBuilder() {
   )
 
   const isUnlockedForSelected =
-    Boolean(selectedUpdateClub) && verifiedState?.clubId === selectedUpdateClub?.id
+    Boolean(selectedUpdateClub) &&
+    verifiedState?.clubId === selectedUpdateClub?.id &&
+    unlockedPortfolio?.id === selectedUpdateClub?.id
 
   const switchToUpdateForClub = (collegeSlug: string, clubId: string) => {
     setMode('update')
@@ -203,6 +205,7 @@ export function ClubPortfolioBuilder() {
     setPasscodeInput('')
     setPasscodeError(null)
     setVerifiedState(null)
+    setUnlockedPortfolio(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -276,34 +279,36 @@ export function ClubPortfolioBuilder() {
     )
     setIsVerifying(false)
 
-    if (!res.ok) {
+    if (!res.ok || !res.portfolio) {
       setPasscodeError(
         res.error ?? 'Incorrect club management passcode. Please check again.',
       )
       return
     }
 
+    const unlocked = res.portfolio
     setVerifiedState({
       clubId: selectedUpdateClub.id,
       passcode: passcodeInput.trim(),
     })
+    setUnlockedPortfolio(unlocked)
 
     updateForm.reset({
-      domainTag: selectedUpdateClub.domainTag ?? '',
-      leadName: selectedUpdateClub.leadName,
-      contactEmail: selectedUpdateClub.contactEmail,
-      contactPhone: selectedUpdateClub.contactPhone,
+      domainTag: unlocked.domainTag ?? '',
+      leadName: unlocked.leadName,
+      contactEmail: unlocked.contactEmail,
+      contactPhone: unlocked.contactPhone,
       newPasscode: '',
-      eventTitle: selectedUpdateClub.eventTitle,
-      eventSchedule: selectedUpdateClub.eventSchedule,
-      expectedFootfall: selectedUpdateClub.expectedFootfall,
-      targetAudience: selectedUpdateClub.targetAudience,
+      eventTitle: unlocked.eventTitle,
+      eventSchedule: unlocked.eventSchedule,
+      expectedFootfall: unlocked.expectedFootfall,
+      targetAudience: unlocked.targetAudience,
       sponsorshipTiers:
-        selectedUpdateClub.sponsorshipTiers.length > 0
-          ? selectedUpdateClub.sponsorshipTiers
+        unlocked.sponsorshipTiers.length > 0
+          ? unlocked.sponsorshipTiers
           : [{ tierName: '', amountInr: 0, deliverables: '' }],
-      pastTrackRecord: selectedUpdateClub.pastTrackRecord ?? '',
-      deckUrl: selectedUpdateClub.deckUrl ?? '',
+      pastTrackRecord: unlocked.pastTrackRecord ?? '',
+      deckUrl: unlocked.deckUrl ?? '',
     })
   }
 
@@ -335,6 +340,7 @@ export function ClubPortfolioBuilder() {
     }
 
     setPublishedPreview(res.receipt.record)
+    setUnlockedPortfolio(res.receipt.record)
     if (values.newPasscode?.trim()) {
       setVerifiedState({
         clubId: selectedUpdateClub.id,
@@ -426,6 +432,9 @@ export function ClubPortfolioBuilder() {
               onClick={() => {
                 setMode('register')
                 setDuplicateNotice(null)
+                setPublishedPreview(null)
+                setVerifiedState(null)
+                setUnlockedPortfolio(null)
               }}
               className={cn(
                 'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
@@ -444,6 +453,7 @@ export function ClubPortfolioBuilder() {
               onClick={() => {
                 setMode('update')
                 setDuplicateNotice(null)
+                setPublishedPreview(null)
               }}
               className={cn(
                 'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
@@ -1172,6 +1182,8 @@ export function ClubPortfolioBuilder() {
                     setPasscodeInput('')
                     setPasscodeError(null)
                     setVerifiedState(null)
+                    setUnlockedPortfolio(null)
+                    setPublishedPreview(null)
                   }}
                   className={`${inputClass} disabled:cursor-not-allowed disabled:bg-[#F1F5F9]`}
                 >
@@ -1184,7 +1196,7 @@ export function ClubPortfolioBuilder() {
                   </option>
                   {registeredClubsForCollege.map((club) => (
                     <option key={club.id} value={club.id}>
-                      {club.clubName} ({club.eventTitle})
+                      {club.clubName}
                     </option>
                   ))}
                 </select>
@@ -1254,7 +1266,9 @@ export function ClubPortfolioBuilder() {
                   >
                     <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
-                      {isVerifying ? 'Verifying...' : 'Verify & Unlock Club'}
+                      {isVerifying
+                        ? 'Verifying...'
+                        : 'Verify Passcode & Unlock'}
                     </span>
                   </button>
                 </div>
@@ -1676,12 +1690,8 @@ export function ClubPortfolioBuilder() {
                       {item.domainTag ? ` · ${item.domainTag}` : ''}
                     </p>
                     <h3 className="mt-1 font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
-                      {item.clubName} — {item.eventTitle}
+                      {item.clubName}
                     </h3>
-                    <p className="mt-1 font-sf-rounded text-xs font-semibold tabular-nums text-[#475569]">
-                      Lead: {item.leadName} · {item.eventSchedule} ·{' '}
-                      {item.expectedFootfall.toLocaleString('en-IN')} Footfall
-                    </p>
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] pt-3.5">
@@ -1695,26 +1705,6 @@ export function ClubPortfolioBuilder() {
                       <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Update / Handover</span>
                     </button>
-
-                    <Link
-                      to={`/brand?college=${encodeURIComponent(item.collegeSlug)}&club=${encodeURIComponent(item.id)}`}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#0047FF] hover:bg-[#EDF2FF]"
-                    >
-                      <span>Brand View</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-
-                    {item.deckUrl && (
-                      <a
-                        href={item.deckUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#475569] hover:text-[#000000]"
-                      >
-                        <span>Deck</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    )}
                   </div>
                 </article>
               ))}

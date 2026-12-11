@@ -8,6 +8,7 @@ import type { BrandAccountType } from '../types/auth'
 import type {
   ClubPortfolio,
   ClubPortfolioInput,
+  ClubPortfolioPrivate,
   ClubPortfolioUpdateInput,
 } from '../types/portfolio'
 
@@ -44,14 +45,20 @@ export interface PortfolioFilter {
 
 export interface PortfolioCreateResult {
   ok: boolean
-  receipt?: SubmissionReceipt<ClubPortfolio>
+  receipt?: SubmissionReceipt<ClubPortfolioPrivate>
   duplicate?: ClubPortfolio
+  error?: string
+}
+
+export interface PortfolioVerifyUnlockResult {
+  ok: boolean
+  portfolio?: ClubPortfolioPrivate
   error?: string
 }
 
 export interface PortfolioUpdateResult {
   ok: boolean
-  receipt?: SubmissionReceipt<ClubPortfolio>
+  receipt?: SubmissionReceipt<ClubPortfolioPrivate>
   error?: string
 }
 
@@ -78,18 +85,26 @@ export interface ClubfolioService {
   verifyPortfolioPasscode(
     id: string,
     passcode: string,
-  ): Promise<{ ok: boolean; error?: string }>
+  ): Promise<PortfolioVerifyUnlockResult>
   updatePortfolio(input: ClubPortfolioUpdateInput): Promise<PortfolioUpdateResult>
   deletePortfolio(id: string): Promise<void>
 }
 
-interface StoredClubPortfolio extends ClubPortfolio {
-  passcode?: string
+interface SessionPrivateRecord {
+  portfolio: ClubPortfolioPrivate
+  passcodeHash: string
 }
 
 const CLUB_SUBMISSIONS_KEY = 'clubfolio:club_submissions'
 const BRAND_SUBMISSIONS_KEY = 'clubfolio:brand_submissions'
-const CLUB_PORTFOLIOS_KEY = 'clubfolio:club_portfolios'
+/**
+ * Stores ONLY sanitized non-sensitive public club metadata (id, collegeSlug, clubSlug, clubName, domainTag).
+ * Never stores passcodes, contactPhone, contactEmail, leadName, or private portfolio details in localStorage.
+ */
+const CLUB_PORTFOLIOS_PUBLIC_KEY = 'clubfolio:club_portfolios'
+const SESSION_PRIVATE_VAULT_KEY = 'clubfolio:session_private_vault'
+
+const memoryPrivateVault = new Map<string, SessionPrivateRecord>()
 
 function createSubmissionId(prefix: string): string {
   const random = Math.random().toString(36).slice(2, 7).toUpperCase()
@@ -100,11 +115,102 @@ function normalizeClubName(name: string): string {
   return name.trim().toLowerCase()
 }
 
-function toPublicPortfolio(record: StoredClubPortfolio): ClubPortfolio {
-  const { passcode, ...rest } = record
+async function hashLocalPasscode(id: string, passcode: string): Promise<string> {
+  const trimmed = passcode.trim()
+  if (!trimmed) return ''
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const bytes = new TextEncoder().encode(`clubfolio-pin:${id}:${trimmed}`)
+      const digest = await crypto.subtle.digest('SHA-256', bytes)
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('')
+    }
+  } catch {
+    // SubtleCrypto unavailable on non-secure origin fallback
+  }
+  let h = 2166136261
+  const raw = `${id}:${trimmed}`
+  for (let i = 0; i < raw.length; i++) {
+    h ^= raw.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return `fnv:${(h >>> 0).toString(16)}`
+}
+
+function sanitizeToPublic(item: {
+  id: string
+  collegeSlug: string
+  clubSlug?: string
+  committeeSlug?: string
+  clubName: string
+  domainTag?: string
+  hasPasscode?: boolean
+  createdAt: string
+  updatedAt: string
+}): ClubPortfolio {
+  const resolvedSlug =
+    item.clubSlug || item.committeeSlug || slugifyClubName(item.clubName)
   return {
-    ...rest,
-    hasPasscode: Boolean((passcode && passcode.length > 0) || record.hasPasscode),
+    id: item.id,
+    collegeSlug: item.collegeSlug,
+    clubSlug: resolvedSlug,
+    committeeSlug: item.committeeSlug || resolvedSlug,
+    clubName: item.clubName,
+    domainTag: item.domainTag,
+    hasPasscode: item.hasPasscode ?? true,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  }
+}
+
+function writePublicLocalList(items: ClubPortfolio[]) {
+  safeSetLocalJson<ClubPortfolio[]>(
+    CLUB_PORTFOLIOS_PUBLIC_KEY,
+    items.map(sanitizeToPublic),
+  )
+}
+
+function readPublicLocalList(): ClubPortfolio[] {
+  const raw = safeGetLocalJson<ClubPortfolio[]>(CLUB_PORTFOLIOS_PUBLIC_KEY, [])
+  return raw.map(sanitizeToPublic)
+}
+
+function saveSessionPrivateRecord(record: SessionPrivateRecord) {
+  memoryPrivateVault.set(record.portfolio.id, record)
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_PRIVATE_VAULT_KEY)
+    const parsed = raw ? (JSON.parse(raw) as Record<string, SessionPrivateRecord>) : {}
+    parsed[record.portfolio.id] = record
+    window.sessionStorage.setItem(SESSION_PRIVATE_VAULT_KEY, JSON.stringify(parsed))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getSessionPrivateRecord(id: string): SessionPrivateRecord | undefined {
+  const mem = memoryPrivateVault.get(id)
+  if (mem) return mem
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_PRIVATE_VAULT_KEY)
+    if (!raw) return undefined
+    const parsed = JSON.parse(raw) as Record<string, SessionPrivateRecord>
+    return parsed[id]
+  } catch {
+    return undefined
+  }
+}
+
+function deleteSessionPrivateRecord(id: string) {
+  memoryPrivateVault.delete(id)
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_PRIVATE_VAULT_KEY)
+    if (!raw) return
+    const parsed = JSON.parse(raw) as Record<string, SessionPrivateRecord>
+    delete parsed[id]
+    window.sessionStorage.setItem(SESSION_PRIVATE_VAULT_KEY, JSON.stringify(parsed))
+  } catch {
+    // Ignore
   }
 }
 
@@ -200,8 +306,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
   }
 
   getCachedPortfolios(filter?: PortfolioFilter): ClubPortfolio[] {
-    const local = safeGetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [])
-    return filterPortfolios(local.map(toPublicPortfolio), filter)
+    return filterPortfolios(readPublicLocalList(), filter)
   }
 
   findDuplicateClub(
@@ -210,17 +315,16 @@ class HybridPortfolioAdapter implements ClubfolioService {
   ): ClubPortfolio | undefined {
     const normalized = normalizeClubName(clubName)
     if (!collegeSlug || !normalized) return undefined
-    const local = safeGetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [])
-    const match = local.find(
+    const local = readPublicLocalList()
+    return local.find(
       (item) =>
         item.collegeSlug === collegeSlug &&
         normalizeClubName(item.clubName) === normalized,
     )
-    return match ? toPublicPortfolio(match) : undefined
   }
 
   async listPortfolios(filter?: PortfolioFilter): Promise<ClubPortfolio[]> {
-    const local = safeGetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [])
+    const local = readPublicLocalList()
 
     try {
       const params = new URLSearchParams()
@@ -238,32 +342,24 @@ class HybridPortfolioAdapter implements ClubfolioService {
           portfolios?: ClubPortfolio[]
         }
         if (data.persisted && Array.isArray(data.portfolios)) {
+          const sanitized = data.portfolios.map(sanitizeToPublic)
           if (!filter?.collegeSlug && !filter?.committeeSlug) {
-            // Preserve local passcode metadata while syncing server records
-            const localPasscodes = new Map<string, string>()
-            for (const entry of local) {
-              if (entry.passcode) localPasscodes.set(entry.id, entry.passcode)
-            }
-            const merged: StoredClubPortfolio[] = data.portfolios.map((item) => ({
-              ...item,
-              passcode: localPasscodes.get(item.id),
-            }))
-            safeSetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, merged)
+            writePublicLocalList(sanitized)
           }
-          return data.portfolios
+          return sanitized
         }
       }
     } catch {
-      // Fallback cleanly to localStorage
+      // Fallback cleanly to sanitized localStorage
     }
 
-    return filterPortfolios(local.map(toPublicPortfolio), filter)
+    return filterPortfolios(local, filter)
   }
 
   async createPortfolio(
     input: ClubPortfolioInput,
   ): Promise<PortfolioCreateResult> {
-    const local = safeGetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [])
+    const local = readPublicLocalList()
     const normalizedInput = normalizeClubName(input.clubName)
 
     const localDuplicate = local.find(
@@ -274,27 +370,41 @@ class HybridPortfolioAdapter implements ClubfolioService {
     if (localDuplicate) {
       return {
         ok: false,
-        duplicate: toPublicPortfolio(localDuplicate),
+        duplicate: localDuplicate,
         error: 'This club is already registered under the selected college.',
       }
     }
 
     const now = new Date().toISOString()
+    const id = createSubmissionId('PORT')
     const computedClubSlug =
       input.clubSlug?.trim() || slugifyClubName(input.clubName)
     const computedCommitteeSlug =
       input.committeeSlug?.trim() || computedClubSlug
 
-    const storedRecord: StoredClubPortfolio = {
-      ...input,
-      id: createSubmissionId('PORT'),
+    const privatePortfolio: ClubPortfolioPrivate = {
+      id,
+      collegeSlug: input.collegeSlug,
       clubSlug: computedClubSlug,
       committeeSlug: computedCommitteeSlug,
       clubName: input.clubName.trim(),
+      domainTag: input.domainTag,
       hasPasscode: Boolean(input.passcode?.trim()),
+      leadName: input.leadName,
+      contactEmail: input.contactEmail,
+      contactPhone: input.contactPhone,
+      eventTitle: input.eventTitle,
+      eventSchedule: input.eventSchedule,
+      expectedFootfall: input.expectedFootfall,
+      targetAudience: input.targetAudience,
+      sponsorshipTiers: input.sponsorshipTiers,
+      pastTrackRecord: input.pastTrackRecord,
+      deckUrl: input.deckUrl,
       createdAt: now,
       updatedAt: now,
     }
+
+    const passcodeHash = await hashLocalPasscode(id, input.passcode ?? '')
 
     try {
       const res = await fetch('/api/portfolios', {
@@ -303,7 +413,10 @@ class HybridPortfolioAdapter implements ClubfolioService {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify(storedRecord),
+        body: JSON.stringify({
+          ...privatePortfolio,
+          passcode: input.passcode?.trim(),
+        }),
       })
       const contentType = res.headers.get('content-type') ?? ''
 
@@ -313,7 +426,9 @@ class HybridPortfolioAdapter implements ClubfolioService {
         }
         return {
           ok: false,
-          duplicate: errData.existingPortfolio,
+          duplicate: errData.existingPortfolio
+            ? sanitizeToPublic(errData.existingPortfolio)
+            : undefined,
           error: 'This club is already registered under the selected college.',
         }
       }
@@ -321,17 +436,14 @@ class HybridPortfolioAdapter implements ClubfolioService {
       if (res.ok && contentType.includes('application/json')) {
         const data = (await res.json()) as {
           persisted?: boolean
-          portfolio?: ClubPortfolio
+          portfolio?: ClubPortfolioPrivate
         }
         if (data.persisted && data.portfolio) {
-          const syncedRecord: StoredClubPortfolio = {
-            ...data.portfolio,
-            passcode: input.passcode?.trim(),
-          }
-          safeSetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [
-            syncedRecord,
-            ...local,
-          ])
+          writePublicLocalList([sanitizeToPublic(data.portfolio), ...local])
+          saveSessionPrivateRecord({
+            portfolio: data.portfolio,
+            passcodeHash,
+          })
           emitPortfolioUpdate()
           return {
             ok: true,
@@ -344,19 +456,20 @@ class HybridPortfolioAdapter implements ClubfolioService {
         }
       }
     } catch {
-      // Fall back to local persistence
+      // Fall back cleanly to local sanitized public + session private vault
     }
 
-    safeSetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [
-      storedRecord,
-      ...local,
-    ])
+    writePublicLocalList([sanitizeToPublic(privatePortfolio), ...local])
+    saveSessionPrivateRecord({
+      portfolio: privatePortfolio,
+      passcodeHash,
+    })
     emitPortfolioUpdate()
 
     return {
       ok: true,
       receipt: {
-        record: toPublicPortfolio(storedRecord),
+        record: privatePortfolio,
         mode: 'demo-local',
         notice: 'Club registered and portfolio published locally.',
       },
@@ -366,14 +479,14 @@ class HybridPortfolioAdapter implements ClubfolioService {
   async verifyPortfolioPasscode(
     id: string,
     passcode: string,
-  ): Promise<{ ok: boolean; error?: string }> {
+  ): Promise<PortfolioVerifyUnlockResult> {
     const trimmed = passcode.trim()
     if (!trimmed) {
       return { ok: false, error: 'Enter the Club Management Passcode.' }
     }
 
     try {
-      const res = await fetch('/api/portfolios/verify', {
+      const res = await fetch('/api/portfolios/verify-passcode', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -386,40 +499,50 @@ class HybridPortfolioAdapter implements ClubfolioService {
         const data = (await res.json()) as {
           persisted?: boolean
           verified?: boolean
+          portfolio?: ClubPortfolioPrivate
           error?: string
         }
         if (data.persisted) {
+          if (data.verified && data.portfolio) {
+            return { ok: true, portfolio: data.portfolio }
+          }
           return {
-            ok: Boolean(data.verified),
-            error: data.error,
+            ok: false,
+            error:
+              data.error ??
+              'Incorrect club management passcode. Please verify with the previous club head.',
           }
         }
       }
     } catch {
-      // Fallback to local passcode verification
+      // Fallback to session vault verification
     }
 
-    const local = safeGetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [])
-    const existing = local.find((item) => item.id === id)
-    if (!existing) {
-      return { ok: false, error: 'Selected club record was not found.' }
-    }
-
-    if (existing.passcode && existing.passcode !== trimmed) {
+    const sessionRecord = getSessionPrivateRecord(id)
+    if (!sessionRecord) {
       return {
         ok: false,
-        error: 'Incorrect club management passcode. Please verify with the previous club head.',
+        error:
+          'Unable to verify this club record locally. Please connect to the server or register again on this session.',
       }
     }
 
-    return { ok: true }
+    const enteredHash = await hashLocalPasscode(id, trimmed)
+    if (sessionRecord.passcodeHash && sessionRecord.passcodeHash !== enteredHash) {
+      return {
+        ok: false,
+        error:
+          'Incorrect club management passcode. Please verify with the previous club head.',
+      }
+    }
+
+    return { ok: true, portfolio: sessionRecord.portfolio }
   }
 
   async updatePortfolio(
     input: ClubPortfolioUpdateInput,
   ): Promise<PortfolioUpdateResult> {
-    const local = safeGetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [])
-    const existing = local.find((item) => item.id === input.id)
+    const local = readPublicLocalList()
 
     try {
       const res = await fetch('/api/portfolios', {
@@ -443,19 +566,21 @@ class HybridPortfolioAdapter implements ClubfolioService {
       if (res.ok && contentType.includes('application/json')) {
         const data = (await res.json()) as {
           persisted?: boolean
-          portfolio?: ClubPortfolio
+          portfolio?: ClubPortfolioPrivate
         }
         if (data.persisted && data.portfolio) {
-          const nextPasscode =
-            input.newPasscode?.trim() || existing?.passcode || input.currentPasscode
-          const nextStored: StoredClubPortfolio = {
-            ...data.portfolio,
-            passcode: nextPasscode,
-          }
-          safeSetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [
-            nextStored,
+          const nextHash = await hashLocalPasscode(
+            data.portfolio.id,
+            input.newPasscode?.trim() || input.currentPasscode,
+          )
+          writePublicLocalList([
+            sanitizeToPublic(data.portfolio),
             ...local.filter((item) => item.id !== input.id),
           ])
+          saveSessionPrivateRecord({
+            portfolio: data.portfolio,
+            passcodeHash: nextHash,
+          })
           emitPortfolioUpdate()
           return {
             ok: true,
@@ -468,29 +593,34 @@ class HybridPortfolioAdapter implements ClubfolioService {
         }
       }
     } catch {
-      // Fallback to local update
+      // Fallback to session vault update
     }
 
+    const existing = getSessionPrivateRecord(input.id)
     if (!existing) {
-      return { ok: false, error: 'Club record not found locally.' }
+      return {
+        ok: false,
+        error: 'Club record could not be verified on this device.',
+      }
     }
 
-    if (existing.passcode && existing.passcode !== input.currentPasscode.trim()) {
+    const currentHash = await hashLocalPasscode(
+      input.id,
+      input.currentPasscode.trim(),
+    )
+    if (existing.passcodeHash && existing.passcodeHash !== currentHash) {
       return {
         ok: false,
         error: 'Incorrect club management passcode.',
       }
     }
 
-    const updatedRecord: StoredClubPortfolio = {
-      ...existing,
-      domainTag: input.domainTag ?? existing.domainTag,
+    const updatedPrivate: ClubPortfolioPrivate = {
+      ...existing.portfolio,
+      domainTag: input.domainTag ?? existing.portfolio.domainTag,
       leadName: input.leadName,
       contactEmail: input.contactEmail,
       contactPhone: input.contactPhone,
-      passcode:
-        input.newPasscode?.trim() || existing.passcode || input.currentPasscode,
-      hasPasscode: true,
       eventTitle: input.eventTitle,
       eventSchedule: input.eventSchedule,
       expectedFootfall: input.expectedFootfall,
@@ -501,16 +631,24 @@ class HybridPortfolioAdapter implements ClubfolioService {
       updatedAt: new Date().toISOString(),
     }
 
-    safeSetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [
-      updatedRecord,
+    const nextHash = input.newPasscode?.trim()
+      ? await hashLocalPasscode(input.id, input.newPasscode.trim())
+      : existing.passcodeHash
+
+    writePublicLocalList([
+      sanitizeToPublic(updatedPrivate),
       ...local.filter((item) => item.id !== input.id),
     ])
+    saveSessionPrivateRecord({
+      portfolio: updatedPrivate,
+      passcodeHash: nextHash,
+    })
     emitPortfolioUpdate()
 
     return {
       ok: true,
       receipt: {
-        record: toPublicPortfolio(updatedRecord),
+        record: updatedPrivate,
         mode: 'demo-local',
         notice: 'Club leadership & event portfolio updated locally.',
       },
@@ -518,9 +656,9 @@ class HybridPortfolioAdapter implements ClubfolioService {
   }
 
   async deletePortfolio(id: string): Promise<void> {
-    const local = safeGetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, [])
-    const nextLocal = local.filter((item) => item.id !== id)
-    safeSetLocalJson<StoredClubPortfolio[]>(CLUB_PORTFOLIOS_KEY, nextLocal)
+    const local = readPublicLocalList()
+    writePublicLocalList(local.filter((item) => item.id !== id))
+    deleteSessionPrivateRecord(id)
     emitPortfolioUpdate()
 
     try {

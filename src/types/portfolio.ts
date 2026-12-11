@@ -23,13 +23,36 @@ export interface ClubPortfolioInput {
   deckUrl?: string
 }
 
-export interface ClubPortfolio extends Omit<ClubPortfolioInput, 'passcode'> {
+/**
+ * Sanitized public metadata returned by GET /api/portfolios.
+ * Never exposes head contact details, passcodes, or internal portfolio data.
+ */
+export interface ClubPortfolio {
   id: string
+  collegeSlug: string
   clubSlug: string
   committeeSlug: string
+  clubName: string
+  domainTag?: string
   hasPasscode?: boolean
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * Full editable club & head record returned only after passcode verification.
+ */
+export interface ClubPortfolioPrivate extends ClubPortfolio {
+  leadName: string
+  contactEmail: string
+  contactPhone: string
+  eventTitle: string
+  eventSchedule: string
+  expectedFootfall: number
+  targetAudience: string
+  sponsorshipTiers: SponsorshipTier[]
+  pastTrackRecord?: string
+  deckUrl?: string
 }
 
 export interface ClubPortfolioUpdateInput {
