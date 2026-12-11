@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { PortalShell, type NavItem } from '../../app/PortalShell'
 import { useAudience } from '../../hooks/useAudience'
+import { useAuthSession } from '../../hooks/useAuthSession'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useScrollSpy } from '../../hooks/useScrollSpy'
@@ -61,6 +62,7 @@ export function BrandPortal() {
   const [searchParams] = useSearchParams()
   const reduced = useReducedMotion()
   const { audience, selectAudience } = useAudience()
+  const { brandSession } = useAuthSession()
 
   const collegeParam = searchParams.get('college')
   const clubParam = searchParams.get('club')
@@ -91,6 +93,14 @@ export function BrandPortal() {
   }
 
   if (isCommitteePortfolioView && collegeParam && clubParam) {
+    if (!brandSession) {
+      return (
+        <Navigate
+          to={`/brand/login?campus=${encodeURIComponent(collegeParam)}`}
+          replace
+        />
+      )
+    }
     return (
       <PortalShell portal="brand" navItems={BRAND_NAV_ITEMS} lightHeader>
         <BrandCommitteePortfolioView

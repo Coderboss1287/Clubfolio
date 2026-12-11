@@ -1,12 +1,4 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  Calendar,
-  ExternalLink,
-  Mail,
-  Phone,
-  Users,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { COLLEGES } from '../../data/colleges'
@@ -18,10 +10,6 @@ import { BrandNetworkForm } from './BrandNetworkForm'
 export interface BrandCommitteePortfolioViewProps {
   collegeSlug: string
   committeeSlug: string
-}
-
-function formatInr(amount: number): string {
-  return `₹${amount.toLocaleString('en-IN')}`
 }
 
 function filterMatchingPortfolios(
@@ -141,141 +129,43 @@ export function BrandCommitteePortfolioView({
             </p>
           </div>
         ) : (
-          /* Populated State: Dynamically rendered real club portfolio(s) */
+          /* Populated State: Strictly hide internal portfolio details; show club summary + sponsor inquiry */
           <>
-            <div className="mt-8 space-y-8">
+            <div className="mt-8 space-y-6">
               {portfolios.map((portfolio) => (
                 <article
                   key={portfolio.id}
                   className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-6 sm:p-8"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
-                        Published Club Portfolio · {collegeName}
-                      </p>
-                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                          {collegeName}
+                        </p>
+                        {portfolio.domainTag && (
+                          <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+                            {portfolio.domainTag}
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="mt-1.5 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
                         {portfolio.clubName}
                       </h2>
-                      <p className="mt-1 font-sf-display text-lg font-bold tracking-[-0.015em] text-[#475569]">
-                        Flagship Event: {portfolio.eventTitle}
+                      <p className="mt-1.5 text-sm text-[#475569]">
+                        Verified registered club committee on Clubfolio. Submit
+                        a sponsorship inquiry below to connect directly.
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      {portfolio.deckUrl && (
-                        <a
-                          href={portfolio.deckUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#CBD5E1]"
-                        >
-                          <span>View Brochure / Deck</span>
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => handleSponsorClick(portfolio)}
-                        className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-sm font-bold text-white transition-colors hover:bg-[#0039CC] cursor-pointer"
-                      >
-                        <span>Apply / Sponsor This Committee</span>
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Key Event Facts */}
-                  <div className="mt-6 grid grid-cols-1 gap-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-5 sm:grid-cols-3">
-                    <div>
-                      <p className="flex items-center gap-1.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
-                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Event Dates</span>
-                      </p>
-                      <p className="mt-1.5 text-sm font-semibold text-[#0F172A]">
-                        {portfolio.eventSchedule}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="flex items-center gap-1.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
-                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Expected Footfall</span>
-                      </p>
-                      <p className="mt-1.5 font-sf-rounded text-base font-bold tabular-nums text-[#0F172A]">
-                        {portfolio.expectedFootfall.toLocaleString('en-IN')}{' '}
-                        Students
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
-                        Target Audience
-                      </p>
-                      <p className="mt-1.5 text-sm text-[#0F172A]">
-                        {portfolio.targetAudience}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Sponsorship Tiers & Deliverables */}
-                  <div className="mt-6">
-                    <h3 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#0F172A]">
-                      Sponsorship Tiers &amp; Deliverables
-                    </h3>
-                    <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {portfolio.sponsorshipTiers.map((tier, idx) => (
-                        <div
-                          key={`${tier.tierName}-${idx}`}
-                          className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-4"
-                        >
-                          <div className="flex items-baseline justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
-                            <span className="font-sf-display text-base font-bold text-[#0F172A]">
-                              {tier.tierName}
-                            </span>
-                            <span className="font-sf-rounded text-base font-bold tabular-nums text-[#0047FF]">
-                              {formatInr(tier.amountInr)}
-                            </span>
-                          </div>
-                          <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
-                            {tier.deliverables}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Track Record & Committee Contact */}
-                  <div className="mt-6 grid grid-cols-1 gap-6 border-t border-[#E2E8F0] pt-6 sm:grid-cols-2">
-                    <div>
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#475569]">
-                        Past Sponsors &amp; Track Record
-                      </p>
-                      <p className="mt-1.5 text-sm leading-relaxed text-[#0F172A]">
-                        {portfolio.pastTrackRecord ||
-                          'No past sponsor notes listed yet.'}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#475569]">
-                        Committee Point of Contact
-                      </p>
-                      <p className="mt-1.5 text-sm font-semibold text-[#0F172A]">
-                        {portfolio.leadName}
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap gap-4 text-xs text-[#475569]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{portfolio.contactEmail}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 tabular-nums">
-                          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{portfolio.contactPhone}</span>
-                        </span>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSponsorClick(portfolio)}
+                      className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-sm font-bold text-white transition-colors hover:bg-[#0039CC]"
+                    >
+                      <span>Connect / Apply to Sponsor</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </div>
                 </article>
               ))}

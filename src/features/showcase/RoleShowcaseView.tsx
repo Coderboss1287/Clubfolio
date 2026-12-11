@@ -1,23 +1,28 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, CheckCircle2, LogOut, Plus, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Logo } from '../../components/ui/Logo'
+import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
+import { useToast } from '../../components/ui/toastContext'
 import {
-  HoverExpand_001,
-  type ExpandPanelImage,
-} from '../../components/ui/skiper-ui/skiper52'
-import { PARTNER_BRAND_PANELS } from '../../data/showcase'
+  BRAND_INDUSTRIES,
+  COLLABORATION_INTERESTS,
+  type CollaborationInterest,
+} from '../../data/categories'
 import {
   COLLEGE_PALETTES,
   COLLEGES,
   PALETTE_ROTATION,
 } from '../../data/colleges'
+import { PARTNER_BRAND_PANELS } from '../../data/showcase'
 import type { AudienceSide } from '../../hooks/useAudience'
+import { useAuthSession } from '../../hooks/useAuthSession'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
 import { clubfolioService } from '../../services/api'
+import type { BrandSession } from '../../types/auth'
 import type { ClubPortfolio } from '../../types/portfolio'
 import { PartnerCollegesScrollShowcase } from './PartnerCollegesScrollShowcase'
 
@@ -29,6 +34,314 @@ export interface RoleShowcaseViewProps {
   onBackToSelect: () => void
 }
 
+function SponsorConnectModal({
+  club,
+  collegeName,
+  brandSession,
+  onClose,
+}: {
+  club: ClubPortfolio
+  collegeName: string
+  brandSession: BrandSession | null
+  onClose: () => void
+}) {
+  const { showToast } = useToast()
+  const [contactName, setContactName] = useState(brandSession?.name ?? '')
+  const [companyName, setCompanyName] = useState(brandSession?.companyName ?? '')
+  const [workEmail, setWorkEmail] = useState(brandSession?.email ?? '')
+  const [companyDomain, setCompanyDomain] = useState(
+    brandSession?.companyDomain ?? '',
+  )
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [industry, setIndustry] = useState<(typeof BRAND_INDUSTRIES)[number]>(
+    BRAND_INDUSTRIES[0],
+  )
+  const [selectedInterests, setSelectedInterests] = useState<
+    CollaborationInterest[]
+  >(['Sponsorship'])
+  const [budget, setBudget] = useState('')
+  const [message, setMessage] = useState(
+    `We would like to explore sponsoring ${club.clubName} at ${collegeName}.`,
+  )
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+
+  const toggleInterest = (item: CollaborationInterest) => {
+    setSelectedInterests((prev) =>
+      prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item],
+    )
+  }
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setErrorMsg(null)
+
+    if (contactName.trim().length < 2 || companyName.trim().length < 2) {
+      setErrorMsg('Please confirm your name and company name.')
+      return
+    }
+    if (!/^(?:\+?91[\s-]?)?[6-9]\d{9}$/.test(phoneNumber.replace(/[\s()-]/g, ''))) {
+      setErrorMsg('Enter a valid 10-digit Indian phone number.')
+      return
+    }
+    if (selectedInterests.length === 0) {
+      setErrorMsg('Select at least one collaboration format.')
+      return
+    }
+    if (message.trim().length < 12) {
+      setErrorMsg('Enter a short sponsorship note (at least 12 characters).')
+      return
+    }
+
+    setSubmitting(true)
+    const receipt = await clubfolioService.submitBrandInquiry({
+      companyName: companyName.trim(),
+      industry,
+      website: companyDomain.trim() || 'company.com',
+      contactPerson: contactName.trim(),
+      workEmail: workEmail.trim(),
+      phoneNumber: phoneNumber.trim(),
+      marketingObjective: message.trim(),
+      preferredAudience: `${club.clubName} (${collegeName})`,
+      collaborationInterests: selectedInterests,
+      approximateBudget: budget.trim(),
+      targetPortfolioId: club.id,
+      targetClubName: club.clubName,
+    })
+    setSubmitting(false)
+    setSubmitted(true)
+    showToast({
+      title: 'Sponsorship inquiry sent',
+      description: receipt.notice,
+    })
+  }
+
+  const inputClass =
+    'w-full min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#000000] placeholder:text-[#94A3B8] focus-visible:outline-2 focus-visible:outline-[#0047FF]'
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sponsor-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+    >
+      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000] sm:p-7">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+          <div>
+            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
+              {collegeName}
+              {club.domainTag ? ` · ${club.domainTag}` : ''}
+            </p>
+            <h2
+              id="sponsor-modal-title"
+              className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000]"
+            >
+              Connect with {club.clubName}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:border-[#000000] hover:text-[#000000]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {submitted ? (
+          <div className="py-8 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F0FDF4] text-[#15803D]">
+              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h3 className="mt-4 font-sf-display text-xl font-bold text-[#000000]">
+              Inquiry Sent to {club.clubName}
+            </h3>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#475569]">
+              Your verified company profile ({companyName} · {companyDomain})
+              has been shared for {collegeName}.
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-6 inline-flex min-h-[42px] cursor-pointer items-center rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-sm font-bold text-white hover:bg-[#0039CC]"
+            >
+              Done
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+            {errorMsg && (
+              <p className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#DC2626]">
+                {errorMsg}
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                  Your Name
+                </label>
+                <input
+                  type="text"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  className={inputClass}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                  Company Name
+                </label>
+                <input
+                  type="text"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  className={inputClass}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                  Verified Work Email
+                </label>
+                <input
+                  type="email"
+                  value={workEmail}
+                  onChange={(e) => setWorkEmail(e.target.value)}
+                  className={inputClass}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                  Company Domain
+                </label>
+                <input
+                  type="text"
+                  value={companyDomain}
+                  onChange={(e) => setCompanyDomain(e.target.value)}
+                  className={inputClass}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                  Phone / WhatsApp <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  type="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className={inputClass}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                  Industry
+                </label>
+                <select
+                  value={industry}
+                  onChange={(e) =>
+                    setIndustry(
+                      e.target.value as (typeof BRAND_INDUSTRIES)[number],
+                    )
+                  }
+                  className={inputClass}
+                >
+                  {BRAND_INDUSTRIES.map((ind) => (
+                    <option key={ind} value={ind}>
+                      {ind}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <span className="mb-1.5 block text-xs font-medium text-[#475569]">
+                Collaboration Format
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {COLLABORATION_INTERESTS.map((item) => {
+                  const selected = selectedInterests.includes(item)
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => toggleInterest(item)}
+                      className={cn(
+                        'cursor-pointer rounded-full border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors',
+                        selected
+                          ? 'border-[#0047FF] bg-[#0047FF] text-white'
+                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0047FF]',
+                      )}
+                    >
+                      {item}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#475569]">
+                Estimated Budget Range (optional)
+              </label>
+              <input
+                type="text"
+                value={budget}
+                onChange={(e) => setBudget(e.target.value)}
+                placeholder="e.g. ₹25,000 – ₹75,000"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#475569]">
+                Sponsorship Proposal / Note <span className="text-[#DC2626]">*</span>
+              </label>
+              <textarea
+                rows={3}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className={`${inputClass} min-h-[84px] resize-y`}
+                required
+              />
+            </div>
+
+            <div className="flex justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[42px] cursor-pointer rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#475569] hover:text-[#000000]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-sm font-bold text-white hover:bg-[#0039CC] disabled:opacity-60"
+              >
+                <span>
+                  {submitting ? 'Sending...' : 'Submit Sponsorship Inquiry'}
+                </span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function RoleShowcaseView({
   role,
   selectedCollegeId = null,
@@ -38,6 +351,9 @@ export function RoleShowcaseView({
 }: RoleShowcaseViewProps) {
   const navigate = useNavigate()
   const reduced = useReducedMotion()
+  const { brandSession, clubSession, signOutBrand, signOutClub } =
+    useAuthSession()
+
   const isClub = role === 'club'
   const selectedCollege =
     !isClub && selectedCollegeId
@@ -46,82 +362,60 @@ export function RoleShowcaseView({
   const isCollegeSelect = !isClub && !selectedCollege
   const activeCollegeId = selectedCollege?.id ?? null
 
-  const [campusPortfolios, setCampusPortfolios] = useState<ClubPortfolio[]>(() =>
-    activeCollegeId
-      ? clubfolioService.getCachedPortfolios({ collegeSlug: activeCollegeId })
-      : [],
+  const [allPortfolios, setAllPortfolios] = useState<ClubPortfolio[]>(() =>
+    clubfolioService.getCachedPortfolios(),
   )
-  const [loadedCollegeId, setLoadedCollegeId] = useState<string | null>(null)
-  const isLoadingCampusClubs =
-    Boolean(activeCollegeId) &&
-    loadedCollegeId !== activeCollegeId &&
-    campusPortfolios.length === 0
+  const [hasLoadedPortfolios, setHasLoadedPortfolios] = useState(false)
+  const [sponsorTargetClub, setSponsorTargetClub] =
+    useState<ClubPortfolio | null>(null)
 
   useEffect(() => {
-    if (!activeCollegeId) return
+    if (isClub) return
     let active = true
 
-    const syncCampusPortfolios = () => {
-      void clubfolioService
-        .listPortfolios({ collegeSlug: activeCollegeId })
-        .then((items) => {
-          if (!active) return
-          setCampusPortfolios(items)
-          setLoadedCollegeId(activeCollegeId)
-        })
+    const syncPortfolios = () => {
+      void clubfolioService.listPortfolios().then((items) => {
+        if (!active) return
+        setAllPortfolios(items)
+        setHasLoadedPortfolios(true)
+      })
     }
 
-    syncCampusPortfolios()
-    window.addEventListener('clubfolio:portfolios-updated', syncCampusPortfolios)
+    syncPortfolios()
+    window.addEventListener('clubfolio:portfolios-updated', syncPortfolios)
     return () => {
       active = false
-      window.removeEventListener(
-        'clubfolio:portfolios-updated',
-        syncCampusPortfolios,
-      )
+      window.removeEventListener('clubfolio:portfolios-updated', syncPortfolios)
     }
-  }, [activeCollegeId])
+  }, [isClub])
+
+  // Rule 1: Only colleges that have at least 1 registered club appear on the Brand screen
+  const registeredColleges = useMemo(() => {
+    const activeIds = new Set(allPortfolios.map((p) => p.collegeSlug))
+    return COLLEGES.filter((college) => activeIds.has(college.id))
+  }, [allPortfolios])
+
+  const campusPortfolios = useMemo(
+    () =>
+      activeCollegeId
+        ? allPortfolios.filter((p) => p.collegeSlug === activeCollegeId)
+        : [],
+    [allPortfolios, activeCollegeId],
+  )
 
   useDocumentMeta({
     title: isClub
       ? 'Partner Brands — ClubFolio'
       : selectedCollege
-        ? `${selectedCollege.shortName} Clubs — ClubFolio`
-        : 'Partner Colleges — ClubFolio',
+        ? `${selectedCollege.shortName} Registered Clubs — ClubFolio`
+        : 'Registered Colleges — ClubFolio',
     description: isClub
       ? 'Brands actively sponsoring college events & clubs on ClubFolio.'
       : selectedCollege
-        ? `Student clubs & committees at ${selectedCollege.name} on ClubFolio.`
-        : 'Select a partner college campus network to explore verified student clubs on ClubFolio.',
+        ? `Registered clubs & committees at ${selectedCollege.name} on ClubFolio.`
+        : 'Browse verified colleges with registered student clubs on ClubFolio.',
     themeColor: isClub ? '#F6F4EF' : '#FAF9F6',
   })
-
-  const dynamicClubPanels: ExpandPanelImage[] = campusPortfolios.map(
-    (portfolio, index) => {
-      const paletteKey = PALETTE_ROTATION[index % PALETTE_ROTATION.length]
-      const palette = COLLEGE_PALETTES[paletteKey]
-      return {
-        id: portfolio.id,
-        alt: `${portfolio.clubName} at ${selectedCollege?.name ?? portfolio.collegeSlug}`,
-        code: `# ${String(index + 1).padStart(2, '0')}`,
-        title: portfolio.clubName,
-        subtitle: portfolio.domainTag
-          ? `${portfolio.domainTag} · ${portfolio.eventTitle}`
-          : portfolio.eventTitle,
-        detail: `${portfolio.eventSchedule} · ${portfolio.targetAudience}`,
-        tierOrReach: `${portfolio.expectedFootfall.toLocaleString('en-IN')}+ Expected Footfall`,
-        ctaLabel: 'View Club Portfolio',
-        iconName: 'graduation-cap',
-        gradientStyle: palette.gradientStyle,
-        accentColor: palette.accentColor,
-        textTone: palette.textTone,
-      }
-    },
-  )
-
-  const activePanels: ExpandPanelImage[] = isClub
-    ? PARTNER_BRAND_PANELS
-    : dynamicClubPanels
 
   const handleBackClick =
     !isClub && selectedCollege && onBackToColleges
@@ -130,12 +424,22 @@ export function RoleShowcaseView({
 
   const backButtonLabel =
     !isClub && selectedCollege && onBackToColleges
-      ? 'Back to Partner Colleges'
+      ? 'Back to Registered Colleges'
       : 'Back to Role Select'
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
-  }, [role, selectedCollege?.id])
+  const handleSignOut = () => {
+    if (isClub) {
+      signOutClub()
+      navigate('/club/login')
+      return
+    }
+    signOutBrand()
+    navigate('/brand/login')
+  }
+
+  const activeAccountLabel = isClub
+    ? clubSession?.collegeName
+    : brandSession?.companyName
 
   return (
     <div
@@ -146,7 +450,7 @@ export function RoleShowcaseView({
           : 'bg-[#FAF9F6] text-[#111111]',
       )}
     >
-      {/* Top Header with Logo + Context-Aware Back Button */}
+      {/* Top Header with Logo, Session Sign Out & Context-Aware Back Button */}
       <header
         className={cn(
           'fixed inset-x-0 top-0 z-40 border-b px-4 py-3 sm:px-8',
@@ -159,16 +463,33 @@ export function RoleShowcaseView({
           <button
             type="button"
             onClick={onBackToSelect}
-            aria-label="Back to ClubFolio role selection"
-            className="inline-flex min-h-[44px] items-center rounded-[8px] cursor-pointer"
+            aria-label="Back to ClubFolio home"
+            className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px]"
           >
             <Logo variant="light" size="sm" decorative />
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {activeAccountLabel && (
+              <span className="hidden rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1 font-sf-rounded text-[11px] font-semibold text-[#0F172A] md:inline-flex">
+                {activeAccountLabel}
+              </span>
+            )}
+
+            {(isClub ? Boolean(clubSession) : Boolean(brandSession)) && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sign Out / Switch Account</span>
+              </button>
+            )}
+
             {isClub && (
               <Link
-                to="/club/portfolio"
+                to={clubSession ? '/club/portfolio' : '/club/login'}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] bg-[#0047FF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#0039CC] sm:px-4"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -180,7 +501,7 @@ export function RoleShowcaseView({
               type="button"
               onClick={handleBackClick}
               className={cn(
-                'inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 font-sf-rounded text-xs font-semibold transition-colors cursor-pointer sm:px-4',
+                'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3.5 py-2 font-sf-rounded text-xs font-semibold transition-colors sm:px-4',
                 isClub
                   ? 'border-[rgba(16,20,38,0.16)] text-[#101426] hover:bg-[#ECE8DF]'
                   : 'border-[#111111]/25 bg-[#FAF9F6] text-[#111111] hover:border-[#111111] hover:bg-[#111111] hover:text-[#FAF9F6]',
@@ -197,34 +518,78 @@ export function RoleShowcaseView({
       <main
         className={cn(
           'flex w-full flex-1 flex-col',
-          !isCollegeSelect &&
+          (!isCollegeSelect || registeredColleges.length === 0) &&
             'mx-auto max-w-[min(1280px,92vw)] justify-start px-4 pt-24 pb-12 sm:px-6 md:pt-28',
         )}
       >
         <AnimatePresence mode="wait">
           {isCollegeSelect ? (
-            <motion.div
-              key="brand-partner-colleges-3d"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
-              animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
-              transition={{ duration: reduced ? 0.14 : 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full"
-            >
-              <PartnerCollegesScrollShowcase
-                colleges={COLLEGES}
-                onSelectCollege={(collegeId) => {
-                  onSelectCollege?.(collegeId)
+            registeredColleges.length === 0 ? (
+              <motion.div
+                key="brand-no-registered-colleges"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                transition={{
+                  duration: reduced ? 0.14 : 0.25,
+                  ease: [0.22, 1, 0.36, 1],
                 }}
-              />
-            </motion.div>
+                className="flex w-full flex-col items-center"
+              >
+                <div className="mx-auto mb-8 max-w-2xl text-center">
+                  <p className="cf-mono-label text-[11px] text-[#0047FF]">
+                    For Brands &amp; Marketing Teams
+                  </p>
+                  <h1 className="mt-3 font-sf-display text-4xl font-bold leading-tight tracking-[-0.03em] text-[#111111] sm:text-5xl">
+                    Registered Colleges
+                  </h1>
+                </div>
+
+                {!hasLoadedPortfolios && allPortfolios.length === 0 ? (
+                  <div className="w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center text-sm text-[#475569]">
+                    Loading verified campuses...
+                  </div>
+                ) : (
+                  <div className="w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center sm:p-10">
+                    <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0F172A]">
+                      No colleges have registered clubs on ClubFolio yet.
+                    </h2>
+                    <p className="mx-auto mt-2.5 max-w-lg font-sf-text text-sm leading-relaxed text-[#475569]">
+                      Check back soon as student committees onboard.
+                    </p>
+                  </div>
+                )}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="brand-partner-colleges-3d"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                transition={{
+                  duration: reduced ? 0.14 : 0.25,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="w-full"
+              >
+                <PartnerCollegesScrollShowcase
+                  colleges={registeredColleges}
+                  onSelectCollege={(collegeId) => {
+                    onSelectCollege?.(collegeId)
+                  }}
+                />
+              </motion.div>
+            )
           ) : (
             <motion.div
               key={`${role}-${selectedCollege?.id ?? 'overview'}`}
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
               animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
               exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
-              transition={{ duration: reduced ? 0.14 : 0.25, ease: [0.22, 1, 0.36, 1] }}
+              transition={{
+                duration: reduced ? 0.14 : 0.25,
+                ease: [0.22, 1, 0.36, 1],
+              }}
               className="flex w-full flex-col items-center"
             >
               {/* Page Header */}
@@ -233,7 +598,7 @@ export function RoleShowcaseView({
                   {isClub
                     ? 'For College Clubs & Organisers'
                     : selectedCollege
-                      ? `Campus Network · ${selectedCollege.name}`
+                      ? `Registered Campus · ${selectedCollege.name}`
                       : 'For Brands & Marketing Teams'}
                 </p>
 
@@ -243,7 +608,7 @@ export function RoleShowcaseView({
                     isClub ? 'text-[#101426]' : 'text-[#111111]',
                   )}
                 >
-                  {isClub ? 'Partner Brands' : 'Tied-Up College Clubs'}
+                  {isClub ? 'Partner Brands' : 'Registered Clubs'}
                 </h1>
 
                 <p
@@ -254,57 +619,139 @@ export function RoleShowcaseView({
                 >
                   {isClub
                     ? 'Brands actively sponsoring college events & clubs'
-                    : `Registered student clubs & committees at ${selectedCollege?.name ?? ''}${selectedCollege?.location ? ` (${selectedCollege.location})` : ''}`}
+                    : `Registered clubs and committees at ${selectedCollege?.name ?? ''}${selectedCollege?.location ? ` (${selectedCollege.location})` : ''}`}
                 </p>
               </div>
 
-              {!isClub && selectedCollege && isLoadingCampusClubs ? (
-                <div className="mt-4 w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center text-sm text-[#475569]">
-                  Checking registered clubs for {selectedCollege.name}...
-                </div>
-              ) : !isClub && selectedCollege && dynamicClubPanels.length === 0 ? (
+              {isClub ? (
+                <HoverExpand_001
+                  key={`gallery-club-${PARTNER_BRAND_PANELS.length}`}
+                  images={PARTNER_BRAND_PANELS}
+                  theme="dark"
+                  expandedLayout
+                  onPanelSelect={(panel) => {
+                    if (panel.id) {
+                      navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
+                    } else {
+                      navigate('/club#join')
+                    }
+                  }}
+                  className="px-0"
+                />
+              ) : selectedCollege && campusPortfolios.length === 0 ? (
                 <div className="mt-2 w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-center sm:p-10">
                   <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
                     {selectedCollege.name} · {selectedCollege.location}
                   </p>
                   <h2 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
-                    No student clubs from {selectedCollege.name} have joined yet.
+                    No student clubs from {selectedCollege.name} have joined
+                    yet.
                   </h2>
                   <p className="mx-auto mt-3 max-w-xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
                     Clubs and committees are added directly by student leads.
-                    Once a club from {selectedCollege.name} publishes its
-                    portfolio, it will appear here.
+                    Once a club from {selectedCollege.name} registers, it will
+                    appear here.
                   </p>
                 </div>
               ) : (
-                /* Skiper52 ExpandOnHover Gallery (Partner Brands or Dynamic Real Campus Clubs) */
-                <HoverExpand_001
-                  key={`gallery-${role}-${selectedCollege?.id ?? 'overview'}-${activePanels.length}`}
-                  images={activePanels}
-                  theme="dark"
-                  expandedLayout
-                  onPanelSelect={(panel) => {
-                    if (isClub) {
-                      if (panel.id) {
-                        navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
-                      } else {
-                        navigate('/club#join')
-                      }
-                      return
-                    }
-                    const params = new URLSearchParams()
-                    if (selectedCollege?.id) params.set('college', selectedCollege.id)
-                    if (panel.id) params.set('club', panel.id)
-                    const query = params.toString()
-                    navigate(query ? `/brand?${query}` : '/brand')
-                  }}
-                  className="px-0"
-                />
+                /* Rule 2: Show ONLY Registered Club Name, Domain Tag & College Name (hide full internal portfolios) */
+                <div className="grid w-full max-w-5xl grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {campusPortfolios.map((club, index) => {
+                    const palette =
+                      COLLEGE_PALETTES[
+                        PALETTE_ROTATION[index % PALETTE_ROTATION.length]
+                      ]
+                    const isDarkText = palette.textTone === 'dark'
+
+                    return (
+                      <article
+                        key={club.id}
+                        style={{ background: palette.gradientStyle }}
+                        className={cn(
+                          'flex min-h-[250px] flex-col justify-between rounded-2xl border p-6 select-none',
+                          isDarkText
+                            ? 'border-[#141414]/15 text-[#141414]'
+                            : 'border-white/20 text-[#FFFFFF]',
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className={cn(
+                              'font-sf-rounded text-xs font-bold tabular-nums tracking-wider',
+                              isDarkText ? 'text-[#141414]/85' : 'text-white/90',
+                            )}
+                          >
+                            # {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span
+                            className={cn(
+                              'rounded-full border px-3 py-1 font-sf-rounded text-[10px] font-bold uppercase tracking-[0.08em]',
+                              isDarkText
+                                ? 'border-[#141414]/20 bg-white/85 text-[#141414]'
+                                : 'border-white/30 bg-black/20 text-[#FFFFFF]',
+                            )}
+                          >
+                            {club.domainTag || 'Campus Club'}
+                          </span>
+                        </div>
+
+                        <div className="my-4">
+                          <p
+                            className={cn(
+                              'font-sf-rounded text-[11px] font-semibold uppercase tracking-[0.08em]',
+                              isDarkText ? 'text-[#141414]/80' : 'text-white/85',
+                            )}
+                          >
+                            {selectedCollege?.name}
+                          </p>
+                          <h2
+                            className={cn(
+                              'mt-1.5 font-sf-display text-2xl font-bold leading-snug tracking-[-0.02em]',
+                              isDarkText ? 'text-[#141414]' : 'text-[#FFFFFF]',
+                            )}
+                          >
+                            {club.clubName}
+                          </h2>
+                        </div>
+
+                        <div
+                          className={cn(
+                            'border-t pt-4',
+                            isDarkText ? 'border-[#141414]/15' : 'border-white/25',
+                          )}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSponsorTargetClub(club)}
+                            className={cn(
+                              'inline-flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-2.5 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
+                              isDarkText
+                                ? 'bg-[#141414] text-[#FFFFFF] hover:bg-[#000000]'
+                                : 'bg-[#FFFFFF] text-[#000000] hover:bg-[#F8FAFC]',
+                            )}
+                          >
+                            <span>Connect / Apply to Sponsor</span>
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
               )}
             </motion.div>
           )}
         </AnimatePresence>
       </main>
+
+      {sponsorTargetClub && selectedCollege && (
+        <SponsorConnectModal
+          club={sponsorTargetClub}
+          collegeName={selectedCollege.name}
+          brandSession={brandSession}
+          onClose={() => setSponsorTargetClub(null)}
+        />
+      )}
     </div>
   )
 }

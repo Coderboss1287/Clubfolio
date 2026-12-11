@@ -7,14 +7,16 @@ import {
   Check,
   ExternalLink,
   KeyRound,
+  Lock,
   LockOpen,
+  LogOut,
   Plus,
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ClubfolioLogo } from '../../components/ClubfolioLogo'
 import { useToast } from '../../components/ui/toastContext'
 import {
@@ -22,6 +24,7 @@ import {
   COLLEGE_CITIES,
   slugifyClubName,
 } from '../../data/colleges'
+import { useAuthSession } from '../../hooks/useAuthSession'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { cn } from '../../lib/cn'
 import {
@@ -74,16 +77,20 @@ function formatInr(amount: number): string {
 }
 
 export function ClubPortfolioBuilder() {
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { showToast } = useToast()
+  const { clubSession, signOutClub } = useAuthSession()
 
-  const preselectedCollege = searchParams.get('college') ?? ''
+  const lockedCollegeId = clubSession?.collegeId ?? ''
   const initialMode: PortalMode =
     searchParams.get('mode') === 'update' ? 'update' : 'register'
 
   const [mode, setMode] = useState<PortalMode>(initialMode)
   const [portfolios, setPortfolios] = useState<ClubPortfolio[]>(() =>
-    clubfolioService.getCachedPortfolios(),
+    clubfolioService.getCachedPortfolios(
+      lockedCollegeId ? { collegeSlug: lockedCollegeId } : undefined,
+    ),
   )
   const [publishedPreview, setPublishedPreview] = useState<ClubPortfolio | null>(
     null,
@@ -95,10 +102,8 @@ export function ClubPortfolioBuilder() {
     clubName: string
   } | null>(null)
 
-  // Tab 2 state: Update Existing Club / Head Handover
-  const [updateCollegeSlug, setUpdateCollegeSlug] = useState<string>(
-    COLLEGES.some((c) => c.id === preselectedCollege) ? preselectedCollege : '',
-  )
+  // Tab 2 state: Update Existing Club / Head Handover (locked to verified college)
+  const [updateCollegeSlug, setUpdateCollegeSlug] = useState<string>(lockedCollegeId)
   const [updateClubId, setUpdateClubId] = useState<string>('')
   const [passcodeInput, setPasscodeInput] = useState('')
   const [passcodeError, setPasscodeError] = useState<string | null>(null)
@@ -116,16 +121,22 @@ export function ClubPortfolioBuilder() {
   })
 
   const refreshPortfolios = useCallback(async () => {
-    const items = await clubfolioService.listPortfolios()
+    if (!lockedCollegeId) return
+    const items = await clubfolioService.listPortfolios({
+      collegeSlug: lockedCollegeId,
+    })
     setPortfolios(items)
-  }, [])
+  }, [lockedCollegeId])
 
   useEffect(() => {
+    if (!lockedCollegeId) return
     let active = true
     const sync = () => {
-      void clubfolioService.listPortfolios().then((items) => {
-        if (active) setPortfolios(items)
-      })
+      void clubfolioService
+        .listPortfolios({ collegeSlug: lockedCollegeId })
+        .then((items) => {
+          if (active) setPortfolios(items)
+        })
     }
     sync()
     window.addEventListener('clubfolio:portfolios-updated', sync)
@@ -133,7 +144,7 @@ export function ClubPortfolioBuilder() {
       active = false
       window.removeEventListener('clubfolio:portfolios-updated', sync)
     }
-  }, [])
+  }, [lockedCollegeId])
 
   // Register form (Tab 1)
   const registerForm = useForm<ClubPortfolioFormValues>({
@@ -141,9 +152,9 @@ export function ClubPortfolioBuilder() {
     mode: 'onBlur',
     defaultValues: {
       ...EMPTY_REGISTER_VALUES,
-      collegeSlug: COLLEGES.some((c) => c.id === preselectedCollege)
-        ? preselectedCollege
-        : '',
+      collegeSlug: lockedCollegeId,
+      leadName: clubSession?.studentName ?? '',
+      contactEmail: clubSession?.studentEmail ?? '',
     },
   })
 
@@ -342,9 +353,13 @@ export function ClubPortfolioBuilder() {
   const inputClass =
     'w-full min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#000000] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-2'
 
+  if (!clubSession) {
+    return <Navigate to="/club/login" replace />
+  }
+
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-      {/* Standalone Pure White Top Header with Blinking ClubfolioLogo & Back Button */}
+      {/* Standalone Pure White Top Header with Blinking ClubfolioLogo, Sign Out & Back Button */}
       <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
           <Link
@@ -355,13 +370,31 @@ export function ClubPortfolioBuilder() {
             <ClubfolioLogo className="h-11 w-auto" decorative />
           </Link>
 
-          <Link
-            to="/?role=club"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="hidden rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 font-sf-rounded text-[11px] font-semibold text-[#000000] sm:inline-flex">
+              {clubSession.studentName} · {clubSession.collegeName}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                signOutClub()
+                navigate('/club/login')
+              }}
+              className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sign Out / Switch Account</span>
+            </button>
+
+            <Link
+              to="/"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -576,16 +609,22 @@ export function ClubPortfolioBuilder() {
                 <div>
                   <label
                     htmlFor="reg-collegeSlug"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
+                    className="mb-1.5 flex items-center gap-2 text-sm font-medium text-[#000000]"
                   >
-                    Select College <span className="text-[#DC2626]">*</span>
+                    <span>
+                      Verified College <span className="text-[#DC2626]">*</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF2FF] px-2 py-0.5 font-sf-rounded text-[10px] font-bold text-[#0047FF]">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      <span>Locked to verified email</span>
+                    </span>
                   </label>
                   <select
                     id="reg-collegeSlug"
-                    className={inputClass}
-                    {...registerForm.register('collegeSlug')}
+                    disabled
+                    value={lockedCollegeId}
+                    className={`${inputClass} cursor-not-allowed bg-[#F1F5F9] font-medium`}
                   >
-                    <option value="">Select partner college</option>
                     {COLLEGE_CITIES.map((city) => (
                       <optgroup key={city} label={city}>
                         {COLLEGES.filter((c) => c.city === city).map(
@@ -598,6 +637,11 @@ export function ClubPortfolioBuilder() {
                       </optgroup>
                     ))}
                   </select>
+                  <input
+                    type="hidden"
+                    value={lockedCollegeId}
+                    {...registerForm.register('collegeSlug')}
+                  />
                   {registerForm.formState.errors.collegeSlug && (
                     <p className="mt-1 text-xs font-medium text-[#DC2626]">
                       {registerForm.formState.errors.collegeSlug.message}
@@ -1076,13 +1120,20 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="upd-collegeSlug"
-                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                  className="mb-1.5 flex items-center gap-2 text-sm font-medium text-[#000000]"
                 >
-                  Select College <span className="text-[#DC2626]">*</span>
+                  <span>
+                    Verified College <span className="text-[#DC2626]">*</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF2FF] px-2 py-0.5 font-sf-rounded text-[10px] font-bold text-[#0047FF]">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    <span>Locked</span>
+                  </span>
                 </label>
                 <select
                   id="upd-collegeSlug"
-                  value={updateCollegeSlug}
+                  disabled
+                  value={lockedCollegeId}
                   onChange={(e) => {
                     setUpdateCollegeSlug(e.target.value)
                     setUpdateClubId('')
@@ -1090,9 +1141,8 @@ export function ClubPortfolioBuilder() {
                     setPasscodeError(null)
                     setVerifiedState(null)
                   }}
-                  className={inputClass}
+                  className={`${inputClass} cursor-not-allowed bg-[#F1F5F9] font-medium`}
                 >
-                  <option value="">Select partner college</option>
                   {COLLEGE_CITIES.map((city) => (
                     <optgroup key={city} label={city}>
                       {COLLEGES.filter((c) => c.city === city).map((college) => (

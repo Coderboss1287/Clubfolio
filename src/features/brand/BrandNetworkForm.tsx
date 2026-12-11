@@ -21,6 +21,7 @@ import {
 } from '../../data/categories'
 import { COLLEGES } from '../../data/colleges'
 import { TIED_UP_CLUB_PANELS } from '../../data/showcase'
+import { useAuthSession } from '../../hooks/useAuthSession'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
 import {
@@ -53,6 +54,7 @@ export function BrandNetworkForm({
   lightSurface = false,
 }: BrandNetworkFormProps = {}) {
   const [searchParams] = useSearchParams()
+  const { brandSession } = useAuthSession()
   const { showToast } = useToast()
   const reduced = useReducedMotion()
   const errorSummaryRef = useRef<HTMLDivElement>(null)
@@ -102,11 +104,11 @@ export function BrandNetworkForm({
     resolver: zodResolver(brandNetworkSchema),
     mode: 'onBlur',
     defaultValues: {
-      companyName: '',
+      companyName: brandSession?.companyName ?? '',
       industry: undefined,
-      website: '',
-      contactPerson: '',
-      workEmail: '',
+      website: brandSession?.companyDomain ?? '',
+      contactPerson: brandSession?.name ?? '',
+      workEmail: brandSession?.email ?? '',
       phoneNumber: '',
       marketingObjective: initialObjective,
       preferredAudience: initialAudience,

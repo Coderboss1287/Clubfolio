@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeftRight, Menu, X } from 'lucide-react'
+import { ArrowLeftRight, LogOut, Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { PortalTone } from '../components/ui/Button'
 import { Logo } from '../components/ui/Logo'
 import { useAudience } from '../hooks/useAudience'
+import { useAuthSession } from '../hooks/useAuthSession'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
 
@@ -43,6 +44,8 @@ export function PortalShell({
   const navigate = useNavigate()
   const reduced = useReducedMotion()
   const { selectAudience, clearAudience } = useAudience()
+  const { brandSession, clubSession, signOutBrand, signOutClub } =
+    useAuthSession()
   const drawerRef = useRef<HTMLDivElement>(null)
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
 
@@ -198,6 +201,30 @@ export function PortalShell({
 
           {/* Right side controls */}
           <div className="flex items-center gap-2 shrink-0">
+            {(isClub ? Boolean(clubSession) : Boolean(brandSession)) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isClub) {
+                    signOutClub()
+                    navigate('/club/login')
+                  } else {
+                    signOutBrand()
+                    navigate('/brand/login')
+                  }
+                }}
+                className={cn(
+                  'hidden md:inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3 py-2 font-sf-rounded text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                  isLightShell
+                    ? 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#000000] hover:text-[#000000]'
+                    : 'border-[rgba(246,244,239,0.2)] text-[#B5B3AC] hover:text-[#F6F4EF]',
+                )}
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Sign Out / Switch Account</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleSwitchPortal}

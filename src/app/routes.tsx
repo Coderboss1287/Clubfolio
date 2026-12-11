@@ -14,6 +14,18 @@ const ClubPortfolioBuilder = lazy(() =>
   })),
 )
 
+const BrandLoginPage = lazy(() =>
+  import('../components/BrandLoginPage').then((mod) => ({
+    default: mod.BrandLoginPage,
+  })),
+)
+
+const ClubLoginPage = lazy(() =>
+  import('../components/ClubLoginPage').then((mod) => ({
+    default: mod.ClubLoginPage,
+  })),
+)
+
 const BrandPortal = lazy(() =>
   import('../features/brand/BrandPortal').then((mod) => ({
     default: mod.BrandPortal,
@@ -51,6 +63,14 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
         }
       />
       <Route
+        path="/club/login"
+        element={
+          <Suspense fallback={<ClubFallback />}>
+            <ClubLoginPage />
+          </Suspense>
+        }
+      />
+      <Route
         path="/club/portfolio"
         element={
           <Suspense fallback={<ClubFallback />}>
@@ -73,7 +93,15 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
       <Route path="/club/about" element={<Navigate to="/club#about" replace />} />
       <Route path="/club/join" element={<Navigate to="/club#join" replace />} />
 
-      {/* Brand Portal & Section Aliases */}
+      {/* Brand Login & Portal */}
+      <Route
+        path="/brand/login"
+        element={
+          <Suspense fallback={<ClubFallback />}>
+            <BrandLoginPage />
+          </Suspense>
+        }
+      />
       <Route
         path="/brand"
         element={

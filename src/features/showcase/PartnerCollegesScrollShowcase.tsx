@@ -445,26 +445,28 @@ function CityScrollStagesDeck({
               All Cities ({totalCount})
             </button>
 
-            {COLLEGE_CITIES.map((city) => {
-              const active = selectedCity === city
-              return (
-                <button
-                  key={city}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => onChangeCity(city)}
-                  className={cn(
-                    'cursor-pointer rounded-full border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold tabular-nums transition-colors duration-150',
-                    active
-                      ? 'border-[#0047FF] bg-[#0047FF] text-[#FFFFFF]'
-                      : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#0047FF] hover:text-[#0F172A]',
-                  )}
-                >
-                  {city} ({cityCounts[city]})
-                </button>
-              )
-            })}
+            {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map(
+              (city) => {
+                const active = selectedCity === city
+                return (
+                  <button
+                    key={city}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onChangeCity(city)}
+                    className={cn(
+                      'cursor-pointer rounded-full border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold tabular-nums transition-colors duration-150',
+                      active
+                        ? 'border-[#0047FF] bg-[#0047FF] text-[#FFFFFF]'
+                        : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#0047FF] hover:text-[#0F172A]',
+                    )}
+                  >
+                    {city} ({cityCounts[city]})
+                  </button>
+                )
+              },
+            )}
           </div>
         </div>
 
@@ -523,7 +525,9 @@ function CityScrollStagesDeck({
           <div
             className={cn(
               'flex items-center gap-1.5 font-sf-rounded text-xs font-medium text-[#475569] transition-opacity duration-300',
-              activeStage === 0 ? 'opacity-100' : 'pointer-events-none opacity-0',
+              activeStage === 0 && totalStages > 1
+                ? 'opacity-100'
+                : 'pointer-events-none opacity-0',
             )}
           >
             <span>Scroll to explore more campuses</span>

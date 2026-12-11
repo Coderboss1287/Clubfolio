@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'framer-motion'
-import { useState } from 'react'
-import { BrowserRouter, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { BrowserRouter, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
@@ -9,6 +9,7 @@ import { DrawingCursor } from './components/ui/DrawingCursor'
 import { ToastProvider } from './components/ui/Toast'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
+import { useAuthSession } from './hooks/useAuthSession'
 import { useReducedMotion } from './hooks/useReducedMotion'
 
 function HeroTransitionLayer({
@@ -84,23 +85,56 @@ function ShowcaseTransitionLayer({
 }
 
 function LandingShowcaseGate() {
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { selectAudience, clearAudience } = useAudience()
+  const { brandSession, clubSession } = useAuthSession()
   const reduced = useReducedMotion()
 
   const rawRole = searchParams.get('role')
-  const activeRole: AudienceSide | null =
+  const requestedRole: AudienceSide | null =
     rawRole === 'club' || rawRole === 'brand' ? rawRole : null
+  const activeRole: AudienceSide | null =
+    requestedRole === 'brand' && !brandSession ? null : requestedRole
   const activeCampusId =
     activeRole === 'brand' ? searchParams.get('campus') : null
 
+  useEffect(() => {
+    if (requestedRole === 'brand' && !brandSession) {
+      const campus = searchParams.get('campus')
+      navigate(
+        campus
+          ? `/brand/login?campus=${encodeURIComponent(campus)}`
+          : '/brand/login',
+        { replace: true },
+      )
+    }
+  }, [brandSession, navigate, requestedRole, searchParams])
+
   const handleSelectRole = (role: AudienceSide, campusId?: string) => {
     selectAudience(role)
-    if (role === 'brand' && campusId) {
-      setSearchParams({ role, campus: campusId })
+    if (role === 'brand') {
+      if (!brandSession) {
+        navigate(
+          campusId
+            ? `/brand/login?campus=${encodeURIComponent(campusId)}`
+            : '/brand/login',
+        )
+        return
+      }
+      if (campusId) {
+        setSearchParams({ role, campus: campusId })
+        return
+      }
+      setSearchParams({ role })
       return
     }
-    setSearchParams({ role })
+
+    if (!clubSession) {
+      navigate('/club/login')
+      return
+    }
+    navigate('/club/portfolio')
   }
 
   const handleSelectCollege = (collegeId: string) => {

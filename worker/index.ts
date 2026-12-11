@@ -22,7 +22,33 @@ export interface Env {
   ASSETS: AssetsFetcher
   DB?: D1Database
   PORTFOLIOS_KV?: KVNamespace
+  RESEND_API_KEY?: string
+  FROM_EMAIL?: string
 }
+
+const WORKER_PERSONAL_DOMAINS = new Set<string>([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'yahoo.co.in',
+  'yahoo.in',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'msn.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'aol.com',
+  'proton.me',
+  'protonmail.com',
+  'rediffmail.com',
+  'zoho.com',
+  'zohomail.in',
+  'gmx.com',
+  'yandex.com',
+  'mail.com',
+])
 
 interface PortfolioRow {
   id: string
@@ -625,6 +651,18 @@ async function handlePortfoliosApi(request: Request, env: Env): Promise<Response
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    if (url.pathname === '/api/auth/verify-domain') {
+      return handleVerifyDomain(request)
+    }
+    if (url.pathname === '/api/auth/send-otp') {
+      return handleSendOtp(request, env)
+    }
+    if (url.pathname === '/api/auth/verify-otp') {
+      return handleVerifyOtp(request, env)
+    }
+    if (url.pathname === '/api/auth/login') {
+      return handleAuthLogin(request, env)
+    }
     if (url.pathname === '/api/portfolios/verify') {
       return handleVerifyPasscode(request, env)
     }
@@ -634,4 +672,356 @@ export default {
 
     return env.ASSETS.fetch(request)
   },
+}
+
+interface AuthOtpRecord {
+  email: string
+  kind: 'brand' | 'club'
+  otp: string
+  expires_at: number
+}
+
+interface AuthUserRecord {
+  key: string
+  kind: 'brand' | 'club'
+  email: string
+  password_hash: string
+  profile_json: string
+  verified: number
+  updated_at: string
+}
+
+const AUTH_USERS_KV_KEY = 'clubfolio_auth_users_v1'
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value)
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+async function ensureAuthTables(db: D1Database): Promise<void> {
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS auth_otps (
+      otp_key TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      otp TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS auth_users (
+      key TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      email TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      profile_json TEXT NOT NULL,
+      verified INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL
+    );
+  `)
+}
+
+async function handleVerifyDomain(request: Request): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const body = (await request.json()) as { domain?: string }
+  const domain = (body?.domain ?? '').trim().toLowerCase()
+
+  if (!domain || !domain.includes('.')) {
+    return jsonResponse({
+      valid: false,
+      hasMx: false,
+      error: 'Enter a valid domain.',
+    })
+  }
+
+  if (WORKER_PERSONAL_DOMAINS.has(domain)) {
+    return jsonResponse({
+      valid: false,
+      hasMx: false,
+      error: 'Personal email providers are not allowed.',
+    })
+  }
+
+  try {
+    const dnsRes = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=MX`,
+      { headers: { Accept: 'application/dns-json' } },
+    )
+    if (dnsRes.ok) {
+      const dnsJson = (await dnsRes.json()) as {
+        Status?: number
+        Answer?: Array<{ data?: string }>
+      }
+      const mxRecords =
+        dnsJson.Answer?.map((a) => a.data ?? '').filter(Boolean) ?? []
+      if (dnsJson.Status === 0 && mxRecords.length > 0) {
+        return jsonResponse({ valid: true, hasMx: true, mxRecords })
+      }
+      return jsonResponse({
+        valid: false,
+        hasMx: false,
+        error: `No active mail servers (MX records) found for ${domain}.`,
+      })
+    }
+  } catch {
+    // Graceful network fallback
+  }
+
+  return jsonResponse({ valid: true, hasMx: false })
+}
+
+async function handleSendOtp(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const body = (await request.json()) as {
+    kind?: 'brand' | 'club'
+    email?: string
+    name?: string
+    companyName?: string
+    collegeName?: string
+  }
+
+  const kind = body?.kind === 'brand' || body?.kind === 'club' ? body.kind : null
+  const email = (body?.email ?? '').trim().toLowerCase()
+  if (!kind || !email) {
+    return jsonResponse({ sent: false, error: 'Account type and email are required.' }, 400)
+  }
+
+  const otpBytes = new Uint32Array(1)
+  crypto.getRandomValues(otpBytes)
+  const otp = String(100000 + (otpBytes[0] % 900000))
+  const expiresAt = Date.now() + 10 * 60 * 1000
+  const otpKey = `${kind}:${email}`
+
+  if (env.DB) {
+    await ensureAuthTables(env.DB)
+    await env.DB.prepare(
+      `INSERT INTO auth_otps (otp_key, email, kind, otp, expires_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(otp_key) DO UPDATE SET otp = excluded.otp, expires_at = excluded.expires_at`,
+    )
+      .bind(otpKey, email, kind, otp, expiresAt)
+      .run()
+  } else if (env.PORTFOLIOS_KV) {
+    await env.PORTFOLIOS_KV.put(
+      `auth_otp:${otpKey}`,
+      JSON.stringify({ email, kind, otp, expires_at: expiresAt }),
+    )
+  }
+
+  if (env.RESEND_API_KEY) {
+    try {
+      const from = env.FROM_EMAIL || 'Clubfolio Verify <onboarding@resend.dev>'
+      const contextLabel =
+        kind === 'brand'
+          ? body.companyName || 'Corporate Partner'
+          : body.collegeName || 'Campus Club'
+      const emailRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: [email],
+          subject: `${otp} is your Clubfolio verification code`,
+          html: `<p>Hi ${body.name || 'there'},</p><p>Your 6-digit Clubfolio verification code for <strong>${contextLabel}</strong> is:</p><p style="font-size:24px;font-weight:700;letter-spacing:4px;">${otp}</p><p>This code expires in 10 minutes.</p>`,
+        }),
+      })
+      if (emailRes.ok) {
+        return jsonResponse({ persisted: true, sent: true })
+      }
+    } catch {
+      // Fall through cleanly
+    }
+  }
+
+  return jsonResponse({
+    persisted: Boolean(env.DB || env.PORTFOLIOS_KV),
+    sent: true,
+    demoOtp: otp,
+  })
+}
+
+async function handleVerifyOtp(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const body = (await request.json()) as {
+    kind?: 'brand' | 'club'
+    email?: string
+    otp?: string
+    password?: string
+    profile?: Record<string, string>
+  }
+
+  const kind = body?.kind === 'brand' || body?.kind === 'club' ? body.kind : null
+  const email = (body?.email ?? '').trim().toLowerCase()
+  const otp = (body?.otp ?? '').trim()
+  const password = body?.password ?? ''
+  if (!kind || !email || !otp || password.length < 6) {
+    return jsonResponse(
+      { persisted: true, verified: false, error: 'Missing required verification fields.' },
+      400,
+    )
+  }
+
+  const key = `${kind}:${email}`
+  let storedOtp: AuthOtpRecord | null = null
+
+  if (env.DB) {
+    await ensureAuthTables(env.DB)
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM auth_otps WHERE otp_key = ? LIMIT 1',
+    )
+      .bind(key)
+      .all<AuthOtpRecord>()
+    storedOtp = results[0] ?? null
+  } else if (env.PORTFOLIOS_KV) {
+    storedOtp = (await env.PORTFOLIOS_KV.get(
+      `auth_otp:${key}`,
+      'json',
+    )) as AuthOtpRecord | null
+  } else {
+    return jsonResponse({ persisted: false, verified: false })
+  }
+
+  if (!storedOtp || Date.now() > storedOtp.expires_at) {
+    return jsonResponse(
+      {
+        persisted: true,
+        verified: false,
+        error: 'OTP expired or not requested. Request a new code.',
+      },
+      400,
+    )
+  }
+
+  if (storedOtp.otp !== otp) {
+    return jsonResponse(
+      {
+        persisted: true,
+        verified: false,
+        error: 'Incorrect 6-digit verification code.',
+      },
+      401,
+    )
+  }
+
+  const passwordHash = await sha256Hex(`${key}:${password}`)
+  const profileJson = JSON.stringify(body.profile ?? {})
+  const now = new Date().toISOString()
+
+  if (env.DB) {
+    await env.DB.prepare('DELETE FROM auth_otps WHERE otp_key = ?').bind(key).run()
+    await env.DB.prepare(
+      `INSERT INTO auth_users (key, kind, email, password_hash, profile_json, verified, updated_at)
+       VALUES (?, ?, ?, ?, ?, 1, ?)
+       ON CONFLICT(key) DO UPDATE SET
+         password_hash = excluded.password_hash,
+         profile_json = excluded.profile_json,
+         verified = 1,
+         updated_at = excluded.updated_at`,
+    )
+      .bind(key, kind, email, passwordHash, profileJson, now)
+      .run()
+    return jsonResponse({ persisted: true, verified: true })
+  }
+
+  if (env.PORTFOLIOS_KV) {
+    const users =
+      ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
+      []
+    const nextUsers: AuthUserRecord[] = [
+      {
+        key,
+        kind,
+        email,
+        password_hash: passwordHash,
+        profile_json: profileJson,
+        verified: 1,
+        updated_at: now,
+      },
+      ...users.filter((u) => u.key !== key),
+    ]
+    await env.PORTFOLIOS_KV.put(AUTH_USERS_KV_KEY, JSON.stringify(nextUsers))
+    return jsonResponse({ persisted: true, verified: true })
+  }
+
+  return jsonResponse({ persisted: false, verified: false })
+}
+
+async function handleAuthLogin(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const body = (await request.json()) as {
+    kind?: 'brand' | 'club'
+    email?: string
+    password?: string
+  }
+
+  const kind = body?.kind === 'brand' || body?.kind === 'club' ? body.kind : null
+  const email = (body?.email ?? '').trim().toLowerCase()
+  const password = body?.password ?? ''
+  if (!kind || !email || !password) {
+    return jsonResponse({ persisted: true, ok: false, error: 'Email and password are required.' }, 400)
+  }
+
+  const key = `${kind}:${email}`
+  const passwordHash = await sha256Hex(`${key}:${password}`)
+  let user: AuthUserRecord | null = null
+
+  if (env.DB) {
+    await ensureAuthTables(env.DB)
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM auth_users WHERE key = ? LIMIT 1',
+    )
+      .bind(key)
+      .all<AuthUserRecord>()
+    user = results[0] ?? null
+  } else if (env.PORTFOLIOS_KV) {
+    const users =
+      ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
+      []
+    user = users.find((u) => u.key === key) ?? null
+  } else {
+    return jsonResponse({ persisted: false, ok: false })
+  }
+
+  if (!user) {
+    return jsonResponse(
+      {
+        persisted: true,
+        ok: false,
+        error: 'No verified account found for this email. Please verify your email first.',
+      },
+      404,
+    )
+  }
+
+  if (user.password_hash !== passwordHash) {
+    return jsonResponse(
+      {
+        persisted: true,
+        ok: false,
+        error: 'Incorrect password. Please try again.',
+      },
+      401,
+    )
+  }
+
+  let profile: Record<string, string> = {}
+  try {
+    profile = JSON.parse(user.profile_json) as Record<string, string>
+  } catch {
+    profile = {}
+  }
+
+  return jsonResponse({ persisted: true, ok: true, profile })
 }
