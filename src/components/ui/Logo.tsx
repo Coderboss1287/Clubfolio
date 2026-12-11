@@ -3,10 +3,8 @@ import { ClubfolioLogo } from '../ClubfolioLogo'
 
 export interface LogoProps {
   /**
-   * "light" renders dark ink wordmark for light (Paper) surfaces.
-   * "dark" renders warm paper wordmark for dark (Ink) surfaces.
-   * "navy" renders deep Navy (#14213D) wordmark.
-   * "black" renders pure Black (#000000) wordmark for crisp white landing surface.
+   * "light" / "navy" / "black" render directly on light or white surfaces.
+   * "dark" wraps in a crisp white surface badge so the #0047FF stacked lockup stays high-contrast on dark backgrounds.
    */
   variant?: 'light' | 'dark' | 'navy' | 'black'
   size?: 'sm' | 'md' | 'lg'
@@ -14,10 +12,10 @@ export interface LogoProps {
   decorative?: boolean
 }
 
-const TEXT_SIZE_CLASSES: Record<NonNullable<LogoProps['size']>, string> = {
-  sm: 'text-[22px]',
-  md: 'text-[24px]',
-  lg: 'text-[28px]',
+const SIZE_CLASSES: Record<NonNullable<LogoProps['size']>, string> = {
+  sm: 'h-11 w-auto',
+  md: 'h-12 w-auto',
+  lg: 'h-14 w-auto',
 }
 
 export function Logo({
@@ -26,35 +24,30 @@ export function Logo({
   className,
   decorative = false,
 }: LogoProps) {
-  const wordmarkColor =
-    variant === 'black'
-      ? '#000000'
-      : variant === 'navy'
-        ? '#14213D'
-        : variant === 'light'
-          ? '#101426'
-          : '#F6F4EF'
-
-  return (
-    <span
-      role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : 'clubfolio'}
-      aria-hidden={decorative ? true : undefined}
-      className={cn(
-        'inline-flex items-center gap-2.5 select-none shrink-0',
-        className,
-      )}
-    >
-      <ClubfolioLogo variant="mark" decorative className="h-7 w-7 shrink-0" />
+  if (variant === 'dark') {
+    return (
       <span
         className={cn(
-          'font-sf-rounded font-bold leading-none tracking-[-0.025em]',
-          TEXT_SIZE_CLASSES[size],
+          'inline-flex items-center rounded-lg bg-[#FFFFFF] px-2.5 py-1.5 shrink-0 select-none',
+          className,
         )}
-        style={{ color: wordmarkColor }}
       >
-        clubfolio
+        <ClubfolioLogo
+          variant="full"
+          showTagline={true}
+          decorative={decorative}
+          className={SIZE_CLASSES[size]}
+        />
       </span>
-    </span>
+    )
+  }
+
+  return (
+    <ClubfolioLogo
+      variant="full"
+      showTagline={true}
+      decorative={decorative}
+      className={cn(SIZE_CLASSES[size], className)}
+    />
   )
 }

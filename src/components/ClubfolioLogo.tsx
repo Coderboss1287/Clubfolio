@@ -1,19 +1,22 @@
+import { useId } from 'react'
+import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
 
 export interface ClubfolioLogoProps {
   variant?: 'full' | 'mark'
   showTagline?: boolean
+  animateCArrow?: boolean
   className?: string
   decorative?: boolean
 }
 
 const ROYAL_BLUE = '#0047FF'
-const COOL_GRAY_ARC = '#E2E5E9'
+const COOL_GRAY_ARC = '#D9DCE2'
 
 /**
- * Generates a crisp 4-point sparkle/starburst path centered at (cx, cy) with radius r.
+ * Crisp 4-point diamond/starburst cutout path centered at (cx, cy).
  */
-function sparklePath(cx: number, cy: number, r = 10.5, curve = 2.5): string {
+function sparklePath(cx: number, cy: number, r = 10.2, curve = 2.4): string {
   return [
     `M ${cx} ${cy - r}`,
     `Q ${cx + curve} ${cy - curve} ${cx + r} ${cy}`,
@@ -24,54 +27,109 @@ function sparklePath(cx: number, cy: number, r = 10.5, curve = 2.5): string {
   ].join(' ')
 }
 
-function EmblemMark() {
+/**
+ * Annular sector ("C" track silhouette centered at 50,50) leaving the right-hand mouth open
+ * between -38deg and +38deg so the rotating white arrow remains clipped strictly inside the "C".
+ */
+const C_TRACK_CLIP_PATH = [
+  'M 81.5 74.6',
+  'A 40 40 0 1 1 81.5 25.4',
+  'L 55.5 45.7',
+  'A 7 7 0 1 0 55.5 54.3',
+  'Z',
+].join(' ')
+
+const WHITE_ARROW_PATH = [
+  'M 74.0 68.8',
+  'A 30.5 30.5 0 0 1 19.5 50.0',
+  'L 11.5 50.0',
+  'L 27.0 26.5',
+  'L 42.5 50.0',
+  'L 34.5 50.0',
+  'A 15.5 15.5 0 0 0 62.2 59.5',
+  'Z',
+].join(' ')
+
+function EmblemMark({
+  animateCArrow,
+  clipId,
+  reduced,
+}: {
+  animateCArrow: boolean
+  clipId: string
+  reduced: boolean
+}) {
+  const shouldRotate = animateCArrow && !reduced
+
   return (
     <g>
-      {/* Solid Royal Blue Circle */}
+      {shouldRotate && (
+        <defs>
+          <clipPath id={clipId}>
+            <path d={C_TRACK_CLIP_PATH} />
+          </clipPath>
+        </defs>
+      )}
+
+      {/* Solid Royal Blue Circle (#0047FF) — keeps right-hand opening masked in royal blue */}
       <circle cx="50" cy="50" r="46" fill={ROYAL_BLUE} />
 
-      {/* Top-Right Cool Gray Arc Segment */}
+      {/* Top-Right Detached Cool Gray Arc Segment */}
       <path
         d="M 29.5 27.2 A 30.5 30.5 0 0 1 74.0 31.2 L 62.2 40.5 A 15.5 15.5 0 0 0 39.6 38.4 Z"
         fill={COOL_GRAY_ARC}
       />
 
       {/* Lower-Left & Bottom Pure White Upward-Pointing Curved Arrow */}
-      <path
-        d={[
-          'M 74.0 68.8',
-          'A 30.5 30.5 0 0 1 19.5 50.0',
-          'L 11.5 50.0',
-          'L 27.0 26.5',
-          'L 42.5 50.0',
-          'L 34.5 50.0',
-          'A 15.5 15.5 0 0 0 62.2 59.5',
-          'Z',
-        ].join(' ')}
-        fill="#FFFFFF"
-      />
+      <g clipPath={shouldRotate ? `url(#${clipId})` : undefined}>
+        <g
+          className={shouldRotate ? 'clubfolio-c-arrow-rotate' : undefined}
+          style={
+            shouldRotate
+              ? {
+                  transformBox: 'view-box',
+                  transformOrigin: '50px 50px',
+                  animation:
+                    'clubfolioCArrowRotate 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+                }
+              : undefined
+          }
+        >
+          <path d={WHITE_ARROW_PATH} fill="#FFFFFF" />
+        </g>
+      </g>
     </g>
   )
 }
 
 export function ClubfolioLogo({
   variant = 'full',
-  showTagline = false,
+  showTagline = true,
+  animateCArrow = false,
   className,
   decorative = false,
 }: ClubfolioLogoProps) {
+  const rawId = useId()
+  const clipId = `clubfolio-c-track-${rawId.replace(/:/g, '')}`
+  const reduced = useReducedMotion()
+
   if (variant === 'mark') {
     return (
       <svg
         viewBox="0 0 100 100"
+        preserveAspectRatio="xMinYMid meet"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         role={decorative ? undefined : 'img'}
         aria-label={decorative ? undefined : 'Clubfolio'}
         aria-hidden={decorative ? true : undefined}
-        className={cn('h-9 w-9 shrink-0 select-none', className)}
+        className={cn('h-11 w-11 shrink-0 select-none', className)}
       >
-        <EmblemMark />
+        <EmblemMark
+          animateCArrow={animateCArrow}
+          clipId={clipId}
+          reduced={reduced}
+        />
       </svg>
     )
   }
@@ -81,6 +139,7 @@ export function ClubfolioLogo({
   return (
     <svg
       viewBox={viewBox}
+      preserveAspectRatio="xMinYMid meet"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role={decorative ? undefined : 'img'}
@@ -92,11 +151,15 @@ export function ClubfolioLogo({
             : 'Clubfolio'
       }
       aria-hidden={decorative ? true : undefined}
-      className={cn('h-9 w-auto shrink-0 select-none', className)}
+      className={cn('h-11 w-auto shrink-0 select-none', className)}
     >
-      <EmblemMark />
+      <EmblemMark
+        animateCArrow={animateCArrow}
+        clipId={clipId}
+        reduced={reduced}
+      />
 
-      {/* Stacked Two-Line Geometric Lowercase Wordmark: "club" / "folio" */}
+      {/* Stacked Two-Line Bold Lowercase Geometric Rounded Wordmark: "club" / "folio" */}
       <g fill={ROYAL_BLUE}>
         {/* Top Row: "club" */}
         {/* c */}
@@ -123,13 +186,37 @@ export function ClubfolioLogo({
         <circle cx="212" cy="78.5" r="15.5" />
       </g>
 
-      {/* Pure White 4-Point Sparkle Cutouts inside the "b" and "o" */}
+      {/* Pure White 4-Point Blinking Sparkle Cutouts inside "b" and "o" */}
       <g fill="#FFFFFF">
-        <path d={sparklePath(210, 32, 10.2, 2.4)} />
-        <path d={sparklePath(212, 78.5, 10.2, 2.4)} />
+        <path
+          d={sparklePath(210, 32, 10.2, 2.4)}
+          className="clubfolio-star-blink"
+          style={
+            reduced
+              ? undefined
+              : {
+                  transformBox: 'fill-box',
+                  transformOrigin: 'center',
+                  animation: 'clubfolioStarBlink 2s ease-in-out infinite',
+                }
+          }
+        />
+        <path
+          d={sparklePath(212, 78.5, 10.2, 2.4)}
+          className="clubfolio-star-blink"
+          style={
+            reduced
+              ? undefined
+              : {
+                  transformBox: 'fill-box',
+                  transformOrigin: 'center',
+                  animation: 'clubfolioStarBlink 2s ease-in-out 0.35s infinite',
+                }
+          }
+        />
       </g>
 
-      {/* Optional Tagline */}
+      {/* Centered Uppercase Tagline */}
       {showTagline && (
         <text
           x="117"

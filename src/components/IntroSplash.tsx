@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from '../hooks/useReducedMotion'
+import { cn } from '../lib/cn'
+import { ClubfolioLogo } from './ClubfolioLogo'
+
+export interface IntroSplashProps {
+  onComplete: () => void
+}
+
+const INTRO_HOLD_MS = 2200
+const REDUCED_HOLD_MS = 350
+const FADE_DURATION_MS = 450
+
+export function IntroSplash({ onComplete }: IntroSplashProps) {
+  const reduced = useReducedMotion()
+  const [fadingOut, setFadingOut] = useState(false)
+  const completedRef = useRef(false)
+  const fadeTimerRef = useRef<number | null>(null)
+  const exitTimerRef = useRef<number | null>(null)
+
+  const beginFadeOut = useCallback(
+    (immediate = false) => {
+      if (completedRef.current) return
+      completedRef.current = true
+
+      if (fadeTimerRef.current !== null) {
+        window.clearTimeout(fadeTimerRef.current)
+        fadeTimerRef.current = null
+      }
+
+      setFadingOut(true)
+      exitTimerRef.current = window.setTimeout(
+        () => {
+          onComplete()
+        },
+        immediate ? 180 : FADE_DURATION_MS,
+      )
+    },
+    [onComplete],
+  )
+
+  useEffect(() => {
+    const holdDuration = reduced ? REDUCED_HOLD_MS : INTRO_HOLD_MS
+    fadeTimerRef.current = window.setTimeout(() => {
+      beginFadeOut(false)
+    }, holdDuration)
+
+    return () => {
+      if (fadeTimerRef.current !== null) {
+        window.clearTimeout(fadeTimerRef.current)
+      }
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current)
+      }
+    }
+  }, [beginFadeOut, reduced])
+
+  return (
+    <div
+      role="presentation"
+      onClick={() => beginFadeOut(true)}
+      className={cn(
+        'fixed inset-0 z-[100] flex items-center justify-center bg-[#FFFFFF] transition-opacity duration-[450ms] ease-out',
+        fadingOut ? 'pointer-events-none opacity-0' : 'cursor-pointer opacity-100',
+      )}
+    >
+      <ClubfolioLogo
+        animateCArrow={true}
+        className="h-auto w-[min(78vw,340px)]"
+      />
+    </div>
+  )
+}

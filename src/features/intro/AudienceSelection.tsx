@@ -35,7 +35,7 @@ export function AudienceSelection({
       {/* Top editorial nameplate spanning cleanly above the seam */}
       <header className="relative z-20 shrink-0 border-b border-[rgba(16,20,38,0.11)] bg-[#F6F4EF] px-5 py-3.5 sm:px-8 md:py-6">
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-          <Logo variant="light" size="sm" className="md:h-8" />
+          <Logo variant="light" size="sm" />
           <h1 className="mt-2 font-sf-display text-[26px] font-bold leading-tight tracking-[-0.03em] text-[#101426] sm:text-3xl md:mt-3 md:text-4xl">
             Welcome to Clubfolio.
           </h1>

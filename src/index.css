@@ -231,3 +231,31 @@
 .cf-skip-link:focus {
   top: 1rem;
 }
+
+@keyframes clubfolioStarBlink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.1;
+    transform: scale(0.68);
+  }
+}
+
+@keyframes clubfolioCArrowRotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(720deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clubfolio-star-blink,
+  .clubfolio-c-arrow-rotate {
+    animation: none !important;
+  }
+}
