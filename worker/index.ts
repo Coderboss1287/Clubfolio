@@ -37,10 +37,10 @@ interface PortfolioRow {
   club_name: string
   normalized_club_name?: string | null
   domain_tag?: string | null
+  owner_email?: string | null
   lead_name: string
   contact_email: string
   contact_phone: string
-  passcode?: string | null
   event_title: string
   event_schedule: string
   expected_footfall: number
@@ -59,10 +59,10 @@ interface PortfolioStored {
   clubSlug: string
   clubName: string
   domainTag?: string
+  ownerEmail?: string
   leadName: string
   contactEmail: string
   contactPhone: string
-  passcode?: string
   eventTitle: string
   eventSchedule: string
   expectedFootfall: number
@@ -85,25 +85,21 @@ interface PortfolioPublic {
   committeeSlug: string
   clubName: string
   domainTag?: string
-  hasPasscode: boolean
   createdAt: string
   updatedAt: string
 }
 
-type PortfolioUnlocked = Omit<PortfolioStored, 'passcode'> & {
-  hasPasscode: boolean
-}
+type PortfolioUnlocked = PortfolioStored
 
 interface UpdatePortfolioRequest {
   id: string
   collegeSlug: string
   clubName: string
   domainTag?: string
+  sessionEmail?: string
   leadName: string
   contactEmail: string
   contactPhone: string
-  currentPasscode: string
-  newPasscode?: string
   eventTitle: string
   eventSchedule: string
   expectedFootfall: number
@@ -150,45 +146,25 @@ function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
     committeeSlug: item.committeeSlug,
     clubName: item.clubName,
     domainTag: item.domainTag,
-    hasPasscode: Boolean(item.passcode && item.passcode.length > 0),
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
   }
 }
 
 function toUnlockedPortfolio(item: PortfolioStored): PortfolioUnlocked {
-  const { passcode, ...rest } = item
   return {
-    ...rest,
-    hasPasscode: Boolean(passcode && passcode.length > 0),
+    ...item,
+    ownerEmail: normalizeName(item.ownerEmail || item.contactEmail),
   }
 }
 
-async function sha256Hex(value: string): Promise<string> {
-  const bytes = new TextEncoder().encode(value)
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-}
-
-async function hashPasscode(id: string, passcode: string): Promise<string> {
-  const trimmed = passcode.trim()
-  if (!trimmed) return ''
-  return sha256Hex(`clubfolio-pin:${id}:${trimmed}`)
-}
-
-async function doesPasscodeMatch(
-  storedPasscode: string | undefined,
-  id: string,
-  enteredPasscode: string,
-): Promise<boolean> {
-  if (!storedPasscode) return true
-  const trimmed = enteredPasscode.trim()
-  if (!trimmed) return false
-  if (storedPasscode === trimmed) return true
-  const hashed = await hashPasscode(id, trimmed)
-  return storedPasscode === hashed
+function canEmailEditClub(existing: PortfolioStored, email: string): boolean {
+  const clean = normalizeName(email)
+  if (!clean) return false
+  return (
+    normalizeName(existing.ownerEmail ?? '') === clean ||
+    normalizeName(existing.contactEmail ?? '') === clean
+  )
 }
 
 async function ensureTable(db: D1Database): Promise<void> {
@@ -201,6 +177,7 @@ async function ensureTable(db: D1Database): Promise<void> {
       club_name TEXT NOT NULL,
       normalized_club_name TEXT,
       domain_tag TEXT,
+      owner_email TEXT,
       lead_name TEXT NOT NULL,
       contact_email TEXT NOT NULL,
       contact_phone TEXT NOT NULL,
@@ -220,6 +197,7 @@ async function ensureTable(db: D1Database): Promise<void> {
     'ALTER TABLE club_portfolios ADD COLUMN club_slug TEXT;',
     'ALTER TABLE club_portfolios ADD COLUMN normalized_club_name TEXT;',
     'ALTER TABLE club_portfolios ADD COLUMN domain_tag TEXT;',
+    'ALTER TABLE club_portfolios ADD COLUMN owner_email TEXT;',
     "ALTER TABLE club_portfolios ADD COLUMN passcode TEXT NOT NULL DEFAULT '';",
   ]
   for (const sql of alters) {
@@ -246,10 +224,10 @@ function rowToStored(row: PortfolioRow): PortfolioStored {
     clubSlug: row.club_slug ?? row.committee_slug,
     clubName: row.club_name,
     domainTag: row.domain_tag ?? undefined,
+    ownerEmail: normalizeName(row.owner_email || row.contact_email),
     leadName: row.lead_name,
     contactEmail: row.contact_email,
     contactPhone: row.contact_phone,
-    passcode: row.passcode ?? '',
     eventTitle: row.event_title,
     eventSchedule: row.event_schedule,
     expectedFootfall: row.expected_footfall,
@@ -281,17 +259,26 @@ function filterList(
   })
 }
 
-async function handleVerifyPasscode(request: Request, env: Env): Promise<Response> {
+async function handleClaimPortfolioEdit(
+  request: Request,
+  env: Env,
+): Promise<Response> {
   if (request.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
-  const body = (await request.json()) as { id?: string; passcode?: string }
-  if (!body?.id || typeof body?.passcode !== 'string') {
-    return jsonResponse({ error: 'Club ID and passcode are required.' }, 400)
+  const body = (await request.json()) as { id?: string; email?: string }
+  const cleanEmail = normalizeName(body?.email ?? '')
+  if (!body?.id || !cleanEmail) {
+    return jsonResponse(
+      {
+        persisted: true,
+        verified: false,
+        error: 'Only the registered Club Head email can edit this club portfolio.',
+      },
+      403,
+    )
   }
-
-  const entered = body.passcode.trim()
 
   if (env.DB) {
     await ensureTable(env.DB)
@@ -303,19 +290,20 @@ async function handleVerifyPasscode(request: Request, env: Env): Promise<Respons
 
     const existing = results[0] ? rowToStored(results[0]) : undefined
     if (!existing) {
-      return jsonResponse({ persisted: true, verified: false, error: 'Club record not found.' }, 404)
+      return jsonResponse(
+        { persisted: true, verified: false, error: 'Club record not found.' },
+        404,
+      )
     }
 
-    if (
-      !(await doesPasscodeMatch(existing.passcode, existing.id, entered))
-    ) {
+    if (!canEmailEditClub(existing, cleanEmail)) {
       return jsonResponse(
         {
           persisted: true,
           verified: false,
-          error: 'Incorrect club management passcode.',
+          error: 'Only the registered Club Head email can edit this club portfolio.',
         },
-        401,
+        403,
       )
     }
 
@@ -332,18 +320,19 @@ async function handleVerifyPasscode(request: Request, env: Env): Promise<Respons
       []
     const existing = stored.find((item) => item.id === body.id)
     if (!existing) {
-      return jsonResponse({ persisted: true, verified: false, error: 'Club record not found.' }, 404)
+      return jsonResponse(
+        { persisted: true, verified: false, error: 'Club record not found.' },
+        404,
+      )
     }
-    if (
-      !(await doesPasscodeMatch(existing.passcode, existing.id, entered))
-    ) {
+    if (!canEmailEditClub(existing, cleanEmail)) {
       return jsonResponse(
         {
           persisted: true,
           verified: false,
-          error: 'Incorrect club management passcode.',
+          error: 'Only the registered Club Head email can edit this club portfolio.',
         },
-        401,
+        403,
       )
     }
     return jsonResponse({
@@ -420,11 +409,7 @@ async function handlePortfoliosApi(
       slugifyName(payload.clubName)
     const normalizedClubName = normalizeName(payload.clubName)
     const now = new Date().toISOString()
-
-    const passcodeHash = await hashPasscode(
-      payload.id,
-      payload.passcode ?? '',
-    )
+    const ownerEmail = normalizeName(payload.ownerEmail || payload.contactEmail || '')
 
     const normalizedRecord: PortfolioStored = {
       id: payload.id,
@@ -433,10 +418,10 @@ async function handlePortfoliosApi(
       clubSlug: resolvedSlug,
       clubName: payload.clubName.trim(),
       domainTag: payload.domainTag,
+      ownerEmail,
       leadName: payload.leadName ?? '',
-      contactEmail: payload.contactEmail ?? '',
-      contactPhone: payload.contactPhone ?? '',
-      passcode: passcodeHash,
+      contactEmail: (payload.contactEmail ?? '').trim(),
+      contactPhone: (payload.contactPhone ?? '').trim(),
       eventTitle: payload.eventTitle ?? '',
       eventSchedule: payload.eventSchedule ?? '',
       expectedFootfall: payload.expectedFootfall ?? 0,
@@ -474,10 +459,10 @@ async function handlePortfoliosApi(
       await env.DB.prepare(
         `INSERT INTO club_portfolios (
           id, college_slug, committee_slug, club_slug, club_name, normalized_club_name,
-          domain_tag, lead_name, contact_email, contact_phone, passcode,
+          domain_tag, owner_email, lead_name, contact_email, contact_phone, passcode,
           event_title, event_schedule, expected_footfall, target_audience,
           sponsorship_tiers_json, past_track_record, deck_url, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
         .bind(
           normalizedRecord.id,
@@ -487,10 +472,11 @@ async function handlePortfoliosApi(
           normalizedRecord.clubName,
           normalizedClubName,
           normalizedRecord.domainTag ?? null,
+          ownerEmail || null,
           normalizedRecord.leadName,
           normalizedRecord.contactEmail,
           normalizedRecord.contactPhone,
-          normalizedRecord.passcode ?? '',
+          '',
           normalizedRecord.eventTitle,
           normalizedRecord.eventSchedule,
           normalizedRecord.expectedFootfall,
@@ -550,8 +536,7 @@ async function handlePortfoliosApi(
       return jsonResponse({ error: 'Invalid update payload.' }, 400)
     }
 
-    const currentPasscode = (body.currentPasscode ?? '').trim()
-    const nextPasscodeTrimmed = body.newPasscode?.trim()
+    const sessionEmail = normalizeName(body.sessionEmail ?? '')
     const normalizedClubName = normalizeName(body.clubName)
     const now = new Date().toISOString()
 
@@ -568,30 +553,23 @@ async function handlePortfoliosApi(
         return jsonResponse({ error: 'Club record not found.' }, 404)
       }
 
-      if (
-        !(await doesPasscodeMatch(
-          existing.passcode,
-          existing.id,
-          currentPasscode,
-        ))
-      ) {
+      if (!canEmailEditClub(existing, sessionEmail)) {
         return jsonResponse(
-          { error: 'Invalid club management passcode.' },
-          401,
+          { error: 'Only the registered Club Head email can edit this club portfolio.' },
+          403,
         )
       }
 
-      const nextPasscodeHash = nextPasscodeTrimmed
-        ? await hashPasscode(existing.id, nextPasscodeTrimmed)
-        : existing.passcode || ''
+      const nextContactEmail = (body.contactEmail ?? existing.contactEmail).trim()
+      const nextOwnerEmail = normalizeName(nextContactEmail || existing.ownerEmail || '')
 
       const updated: PortfolioStored = {
         ...existing,
         domainTag: body.domainTag ?? existing.domainTag,
+        ownerEmail: nextOwnerEmail,
         leadName: body.leadName ?? existing.leadName,
-        contactEmail: body.contactEmail ?? existing.contactEmail,
-        contactPhone: body.contactPhone ?? existing.contactPhone,
-        passcode: nextPasscodeHash,
+        contactEmail: nextContactEmail,
+        contactPhone: (body.contactPhone ?? existing.contactPhone).trim(),
         eventTitle: body.eventTitle ?? existing.eventTitle,
         eventSchedule: body.eventSchedule ?? existing.eventSchedule,
         expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
@@ -606,10 +584,10 @@ async function handlePortfoliosApi(
         `UPDATE club_portfolios SET
           normalized_club_name = ?,
           domain_tag = ?,
+          owner_email = ?,
           lead_name = ?,
           contact_email = ?,
           contact_phone = ?,
-          passcode = ?,
           event_title = ?,
           event_schedule = ?,
           expected_footfall = ?,
@@ -623,10 +601,10 @@ async function handlePortfoliosApi(
         .bind(
           normalizedClubName,
           updated.domainTag ?? null,
+          updated.ownerEmail ?? null,
           updated.leadName,
           updated.contactEmail,
           updated.contactPhone,
-          updated.passcode ?? '',
           updated.eventTitle,
           updated.eventSchedule,
           updated.expectedFootfall,
@@ -653,30 +631,23 @@ async function handlePortfoliosApi(
       if (!existing) {
         return jsonResponse({ error: 'Club record not found.' }, 404)
       }
-      if (
-        !(await doesPasscodeMatch(
-          existing.passcode,
-          existing.id,
-          currentPasscode,
-        ))
-      ) {
+      if (!canEmailEditClub(existing, sessionEmail)) {
         return jsonResponse(
-          { error: 'Invalid club management passcode.' },
-          401,
+          { error: 'Only the registered Club Head email can edit this club portfolio.' },
+          403,
         )
       }
 
-      const nextPasscodeHash = nextPasscodeTrimmed
-        ? await hashPasscode(existing.id, nextPasscodeTrimmed)
-        : existing.passcode || ''
+      const nextContactEmail = (body.contactEmail ?? existing.contactEmail).trim()
+      const nextOwnerEmail = normalizeName(nextContactEmail || existing.ownerEmail || '')
 
       const updated: PortfolioStored = {
         ...existing,
         domainTag: body.domainTag ?? existing.domainTag,
+        ownerEmail: nextOwnerEmail,
         leadName: body.leadName ?? existing.leadName,
-        contactEmail: body.contactEmail ?? existing.contactEmail,
-        contactPhone: body.contactPhone ?? existing.contactPhone,
-        passcode: nextPasscodeHash,
+        contactEmail: nextContactEmail,
+        contactPhone: (body.contactPhone ?? existing.contactPhone).trim(),
         eventTitle: body.eventTitle ?? existing.eventTitle,
         eventSchedule: body.eventSchedule ?? existing.eventSchedule,
         expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
@@ -731,11 +702,8 @@ export default {
     if (url.pathname === '/api/auth/oauth/google/callback') {
       return handleGoogleOAuthCallback(request, env)
     }
-    if (
-      url.pathname === '/api/portfolios/verify-passcode' ||
-      url.pathname === '/api/portfolios/verify'
-    ) {
-      return handleVerifyPasscode(request, env)
+    if (url.pathname === '/api/portfolios/claim-edit') {
+      return handleClaimPortfolioEdit(request, env)
     }
     if (url.pathname === '/api/portfolios') {
       return handlePortfoliosApi(request, env)
@@ -1030,11 +998,11 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
 
   const state = campus
     ? await signOAuthState(env, {
-        role,
-        provider: 'google',
-        campus,
-        exp: Date.now() + 15 * 60 * 1000,
-      })
+      role,
+      provider: 'google',
+      campus,
+      exp: Date.now() + 15 * 60 * 1000,
+    })
     : role
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')

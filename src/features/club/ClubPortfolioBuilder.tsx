@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   Check,
   KeyRound,
-  LockOpen,
   LogOut,
   Plus,
   ShieldCheck,
@@ -45,7 +44,6 @@ const EMPTY_REGISTER_VALUES: ClubPortfolioFormValues = {
   leadName: '',
   contactEmail: '',
   contactPhone: '',
-  passcode: '',
   eventTitle: '',
   eventSchedule: '',
   expectedFootfall: 0,
@@ -60,7 +58,6 @@ const EMPTY_UPDATE_VALUES: ClubPortfolioUpdateFormValues = {
   leadName: '',
   contactEmail: '',
   contactPhone: '',
-  newPasscode: '',
   eventTitle: '',
   eventSchedule: '',
   expectedFootfall: 0,
@@ -97,18 +94,21 @@ export function ClubPortfolioBuilder() {
     clubName: string
   } | null>(null)
 
-  // Tab 2 state: Update Existing Club / Head Handover
+  // Tab 2 state: Update Existing Club / Head Handover (Google email ownership)
   const [updateCollegeSlug, setUpdateCollegeSlug] = useState<string>(initialCollegeId)
   const [updateClubId, setUpdateClubId] = useState<string>('')
-  const [passcodeInput, setPasscodeInput] = useState('')
-  const [passcodeError, setPasscodeError] = useState<string | null>(null)
-  const [isVerifying, setIsVerifying] = useState(false)
-  const [verifiedState, setVerifiedState] = useState<{
-    clubId: string
-    passcode: string
-  } | null>(null)
+  const [claimError, setClaimError] = useState<string | null>(null)
+  const [isClaiming, setIsClaiming] = useState(false)
   const [unlockedPortfolio, setUnlockedPortfolio] =
     useState<ClubPortfolioPrivate | null>(null)
+
+  const sessionEmail = (
+    clubSession?.email ||
+    clubSession?.studentEmail ||
+    ''
+  )
+    .trim()
+    .toLowerCase()
 
   useDocumentMeta({
     title: 'Manage Club Portfolio — Clubfolio',
@@ -192,8 +192,54 @@ export function ClubPortfolioBuilder() {
 
   const isUnlockedForSelected =
     Boolean(selectedUpdateClub) &&
-    verifiedState?.clubId === selectedUpdateClub?.id &&
     unlockedPortfolio?.id === selectedUpdateClub?.id
+
+  const claimClubForEdit = useCallback(
+    async (clubId: string) => {
+      if (!clubId) {
+        setUnlockedPortfolio(null)
+        setClaimError(null)
+        return
+      }
+      setClaimError(null)
+      setUnlockedPortfolio(null)
+      setIsClaiming(true)
+
+      const res = await clubfolioService.claimClubPortfolioEdit(
+        clubId,
+        sessionEmail,
+      )
+      setIsClaiming(false)
+
+      if (!res.ok || !res.portfolio) {
+        setClaimError(
+          res.error ??
+            'Only the registered Club Head email can edit this club portfolio.',
+        )
+        return
+      }
+
+      const unlocked = res.portfolio
+      setUnlockedPortfolio(unlocked)
+      updateForm.reset({
+        domainTag: unlocked.domainTag ?? '',
+        leadName: unlocked.leadName,
+        contactEmail: unlocked.contactEmail,
+        contactPhone: unlocked.contactPhone,
+        eventTitle: unlocked.eventTitle,
+        eventSchedule: unlocked.eventSchedule,
+        expectedFootfall: unlocked.expectedFootfall,
+        targetAudience: unlocked.targetAudience,
+        sponsorshipTiers:
+          unlocked.sponsorshipTiers.length > 0
+            ? unlocked.sponsorshipTiers
+            : [{ tierName: '', amountInr: 0, deliverables: '' }],
+        pastTrackRecord: unlocked.pastTrackRecord ?? '',
+        deckUrl: unlocked.deckUrl ?? '',
+      })
+    },
+    [sessionEmail, updateForm],
+  )
 
   const switchToUpdateForClub = (collegeSlug: string, clubId: string) => {
     setMode('update')
@@ -201,10 +247,7 @@ export function ClubPortfolioBuilder() {
     setPublishedPreview(null)
     setUpdateCollegeSlug(collegeSlug)
     setUpdateClubId(clubId)
-    setPasscodeInput('')
-    setPasscodeError(null)
-    setVerifiedState(null)
-    setUnlockedPortfolio(null)
+    void claimClubForEdit(clubId)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -231,7 +274,7 @@ export function ClubPortfolioBuilder() {
       clubSlug,
       committeeSlug: clubSlug,
       domainTag: values.domainTag.trim(),
-      passcode: values.passcode.trim(),
+      ownerEmail: sessionEmail || values.contactEmail.trim().toLowerCase(),
       deckUrl: values.deckUrl ? normalizeUrl(values.deckUrl) : '',
     })
 
@@ -257,6 +300,8 @@ export function ClubPortfolioBuilder() {
       registerForm.reset({
         ...EMPTY_REGISTER_VALUES,
         collegeSlug: values.collegeSlug,
+        leadName: clubSession?.studentName ?? '',
+        contactEmail: clubSession?.studentEmail ?? '',
       })
       await refreshPortfolios()
       showToast({
@@ -267,63 +312,18 @@ export function ClubPortfolioBuilder() {
     }
   }
 
-  const handleVerifyPasscode = async () => {
-    if (!selectedUpdateClub) return
-    setPasscodeError(null)
-    setIsVerifying(true)
-
-    const res = await clubfolioService.verifyPortfolioPasscode(
-      selectedUpdateClub.id,
-      passcodeInput,
-    )
-    setIsVerifying(false)
-
-    if (!res.ok || !res.portfolio) {
-      setPasscodeError(
-        res.error ?? 'Incorrect club management passcode. Please check again.',
-      )
-      return
-    }
-
-    const unlocked = res.portfolio
-    setVerifiedState({
-      clubId: selectedUpdateClub.id,
-      passcode: passcodeInput.trim(),
-    })
-    setUnlockedPortfolio(unlocked)
-
-    updateForm.reset({
-      domainTag: unlocked.domainTag ?? '',
-      leadName: unlocked.leadName,
-      contactEmail: unlocked.contactEmail,
-      contactPhone: unlocked.contactPhone,
-      newPasscode: '',
-      eventTitle: unlocked.eventTitle,
-      eventSchedule: unlocked.eventSchedule,
-      expectedFootfall: unlocked.expectedFootfall,
-      targetAudience: unlocked.targetAudience,
-      sponsorshipTiers:
-        unlocked.sponsorshipTiers.length > 0
-          ? unlocked.sponsorshipTiers
-          : [{ tierName: '', amountInr: 0, deliverables: '' }],
-      pastTrackRecord: unlocked.pastTrackRecord ?? '',
-      deckUrl: unlocked.deckUrl ?? '',
-    })
-  }
-
   const handleUpdateSubmit = async (values: ClubPortfolioUpdateFormValues) => {
-    if (!selectedUpdateClub || !verifiedState) return
+    if (!selectedUpdateClub || !isUnlockedForSelected) return
 
     const res = await clubfolioService.updatePortfolio({
       id: selectedUpdateClub.id,
       collegeSlug: selectedUpdateClub.collegeSlug,
       clubName: selectedUpdateClub.clubName,
       domainTag: values.domainTag?.trim() || undefined,
+      sessionEmail,
       leadName: values.leadName,
       contactEmail: values.contactEmail,
       contactPhone: values.contactPhone,
-      currentPasscode: verifiedState.passcode,
-      newPasscode: values.newPasscode?.trim() || undefined,
       eventTitle: values.eventTitle,
       eventSchedule: values.eventSchedule,
       expectedFootfall: values.expectedFootfall,
@@ -334,18 +334,28 @@ export function ClubPortfolioBuilder() {
     })
 
     if (!res.ok || !res.receipt) {
-      setPasscodeError(res.error ?? 'Unable to save updates.')
+      setClaimError(
+        res.error ??
+          'Only the registered Club Head email can edit this club portfolio.',
+      )
       return
     }
 
     setPublishedPreview(res.receipt.record)
-    setUnlockedPortfolio(res.receipt.record)
-    if (values.newPasscode?.trim()) {
-      setVerifiedState({
-        clubId: selectedUpdateClub.id,
-        passcode: values.newPasscode.trim(),
-      })
-      updateForm.setValue('newPasscode', '')
+    const updatedOwner = (
+      res.receipt.record.ownerEmail ||
+      res.receipt.record.contactEmail ||
+      ''
+    )
+      .trim()
+      .toLowerCase()
+    if (updatedOwner && updatedOwner !== sessionEmail) {
+      setUnlockedPortfolio(null)
+      setClaimError(
+        'Ownership transferred to the new Club Head email. They can now sign in with Google to manage this club.',
+      )
+    } else {
+      setUnlockedPortfolio(res.receipt.record)
     }
     await refreshPortfolios()
     showToast({
@@ -417,8 +427,8 @@ export function ClubPortfolioBuilder() {
             Manage Club Portfolio
           </h1>
           <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
-            Register your club once under your college with a management
-            passcode, or unlock an existing club record to hand over leadership
+            Register your club once under your college, or select an existing
+            club using the Club Head&apos;s Google email to hand over leadership
             and update upcoming events.
           </p>
 
@@ -436,7 +446,7 @@ export function ClubPortfolioBuilder() {
                 setMode('register')
                 setDuplicateNotice(null)
                 setPublishedPreview(null)
-                setVerifiedState(null)
+                setClaimError(null)
                 setUnlockedPortfolio(null)
               }}
               className={cn(
@@ -618,7 +628,7 @@ export function ClubPortfolioBuilder() {
                 names under the same college are automatically prevented.
               </p>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                   <label
                     htmlFor="reg-collegeSlug"
@@ -695,33 +705,6 @@ export function ClubPortfolioBuilder() {
                   {registerForm.formState.errors.domainTag && (
                     <p className="mt-1 text-xs font-medium text-[#DC2626]">
                       {registerForm.formState.errors.domainTag.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-passcode"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Club Management Passcode (4–6 chars){' '}
-                    <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-passcode"
-                    type="password"
-                    maxLength={6}
-                    placeholder=""
-                    className={`${inputClass} font-sf-rounded tracking-widest`}
-                    {...registerForm.register('passcode')}
-                  />
-                  <p className="mt-1 text-[11px] text-[#475569]">
-                    Save this PIN to verify ownership and hand over leadership
-                    later.
-                  </p>
-                  {registerForm.formState.errors.passcode && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.passcode.message}
                     </p>
                   )}
                 </div>
@@ -806,7 +789,7 @@ export function ClubPortfolioBuilder() {
                 3. Event &amp; Sponsorship Portfolio
               </h2>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                   <label
                     htmlFor="reg-eventTitle"
@@ -1111,9 +1094,8 @@ export function ClubPortfolioBuilder() {
                 Update Existing Club or Hand Over Leadership
               </h2>
               <p className="mt-1 text-xs text-[#475569]">
-                Select your college and already-registered club, verify its
-                management passcode, and update club head details or upcoming
-                events in place.
+                Select your college and registered club to verify Club Head
+                ownership with your Google account and update details in place.
               </p>
             </div>
 
@@ -1132,9 +1114,7 @@ export function ClubPortfolioBuilder() {
                   onChange={(e) => {
                     setUpdateCollegeSlug(e.target.value)
                     setUpdateClubId('')
-                    setPasscodeInput('')
-                    setPasscodeError(null)
-                    setVerifiedState(null)
+                    setClaimError(null)
                     setUnlockedPortfolio(null)
                     setPublishedPreview(null)
                   }}
@@ -1166,12 +1146,10 @@ export function ClubPortfolioBuilder() {
                   value={updateClubId}
                   disabled={!updateCollegeSlug || registeredClubsForCollege.length === 0}
                   onChange={(e) => {
-                    setUpdateClubId(e.target.value)
-                    setPasscodeInput('')
-                    setPasscodeError(null)
-                    setVerifiedState(null)
-                    setUnlockedPortfolio(null)
+                    const nextClubId = e.target.value
+                    setUpdateClubId(nextClubId)
                     setPublishedPreview(null)
+                    void claimClubForEdit(nextClubId)
                   }}
                   className={`${inputClass} disabled:cursor-not-allowed disabled:bg-[#F1F5F9]`}
                 >
@@ -1211,55 +1189,32 @@ export function ClubPortfolioBuilder() {
               </div>
             )}
 
-            {/* Step 2: Verify Passcode */}
+            {/* Step 2: Google Email Ownership Check (Zero Passcode) */}
             {selectedUpdateClub && !isUnlockedForSelected && (
               <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5">
-                <div className="flex items-center gap-2 text-sm font-bold text-[#000000]">
-                  <KeyRound className="h-4 w-4 text-[#0047FF]" aria-hidden="true" />
-                  <span>
-                    Verify Management Passcode for {selectedUpdateClub.clubName}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-[#475569]">
-                  Enter the 4–6 character passcode set during registration to
-                  unlock head handover and event edits.
-                </p>
-
-                <div className="mt-4 flex flex-wrap items-start gap-3">
-                  <div className="min-w-[200px] flex-1">
-                    <input
-                      type="password"
-                      maxLength={6}
-                      value={passcodeInput}
-                      onChange={(e) => {
-                        setPasscodeInput(e.target.value)
-                        setPasscodeError(null)
-                      }}
-                      placeholder=""
-                      aria-label="Club Management Passcode"
-                      className={`${inputClass} font-sf-rounded tracking-widest`}
+                {isClaiming ? (
+                  <p className="font-sf-rounded text-sm font-semibold text-[#0047FF]">
+                    Verifying Club Head ownership for {selectedUpdateClub.clubName}...
+                  </p>
+                ) : (
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle
+                      className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]"
+                      aria-hidden="true"
                     />
-                    {passcodeError && (
-                      <p className="mt-1.5 text-xs font-medium text-[#DC2626]">
-                        {passcodeError}
+                    <div>
+                      <p className="font-sf-display text-sm font-bold text-[#000000]">
+                        {claimError ??
+                          'Only the registered Club Head email can edit this club portfolio.'}
                       </p>
-                    )}
+                      <p className="mt-1 text-xs text-[#475569]">
+                        Signed in as {sessionEmail}. Ask the current Club Head to
+                        transfer ownership by updating Official Email to your Google
+                        address.
+                      </p>
+                    </div>
                   </div>
-
-                  <button
-                    type="button"
-                    disabled={isVerifying}
-                    onClick={() => void handleVerifyPasscode()}
-                    className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#0039CC] disabled:opacity-60"
-                  >
-                    <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      {isVerifying
-                        ? 'Verifying...'
-                        : 'Verify Passcode & Unlock'}
-                    </span>
-                  </button>
-                </div>
+                )}
               </div>
             )}
 
@@ -1291,7 +1246,7 @@ export function ClubPortfolioBuilder() {
                   <h3 className="font-sf-display text-base font-bold text-[#000000]">
                     Club Head &amp; Handover Details
                   </h3>
-                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label
                         htmlFor="upd-leadName"
@@ -1303,6 +1258,7 @@ export function ClubPortfolioBuilder() {
                       <input
                         id="upd-leadName"
                         type="text"
+                        placeholder=""
                         className={inputClass}
                         {...updateForm.register('leadName')}
                       />
@@ -1323,9 +1279,14 @@ export function ClubPortfolioBuilder() {
                       <input
                         id="upd-contactEmail"
                         type="email"
+                        placeholder=""
                         className={inputClass}
                         {...updateForm.register('contactEmail')}
                       />
+                      <p className="mt-1 text-[11px] text-[#475569]">
+                        Update this email to the incoming Club Head&apos;s Google
+                        address to transfer ownership.
+                      </p>
                       {updateForm.formState.errors.contactEmail && (
                         <p className="mt-1 text-xs font-medium text-[#DC2626]">
                           {updateForm.formState.errors.contactEmail.message}
@@ -1343,34 +1304,13 @@ export function ClubPortfolioBuilder() {
                       <input
                         id="upd-contactPhone"
                         type="tel"
+                        placeholder=""
                         className={inputClass}
                         {...updateForm.register('contactPhone')}
                       />
                       {updateForm.formState.errors.contactPhone && (
                         <p className="mt-1 text-xs font-medium text-[#DC2626]">
                           {updateForm.formState.errors.contactPhone.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="upd-newPasscode"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Rotate Passcode for New Head (optional, 4–6 chars)
-                      </label>
-                      <input
-                        id="upd-newPasscode"
-                        type="password"
-                        maxLength={6}
-                        placeholder=""
-                        className={`${inputClass} font-sf-rounded tracking-widest`}
-                        {...updateForm.register('newPasscode')}
-                      />
-                      {updateForm.formState.errors.newPasscode && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.newPasscode.message}
                         </p>
                       )}
                     </div>
@@ -1416,6 +1356,7 @@ export function ClubPortfolioBuilder() {
                       <input
                         id="upd-eventTitle"
                         type="text"
+                        placeholder=""
                         className={inputClass}
                         {...updateForm.register('eventTitle')}
                       />
@@ -1437,6 +1378,7 @@ export function ClubPortfolioBuilder() {
                       <input
                         id="upd-eventSchedule"
                         type="text"
+                        placeholder=""
                         className={inputClass}
                         {...updateForm.register('eventSchedule')}
                       />
@@ -1587,7 +1529,7 @@ export function ClubPortfolioBuilder() {
                     </div>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label
                         htmlFor="upd-pastTrackRecord"

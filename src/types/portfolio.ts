@@ -10,10 +10,10 @@ export interface ClubPortfolioInput {
   clubSlug?: string
   clubName: string
   domainTag?: string
+  ownerEmail?: string
   leadName: string
   contactEmail: string
   contactPhone: string
-  passcode?: string
   eventTitle: string
   eventSchedule: string
   expectedFootfall: number
@@ -25,7 +25,7 @@ export interface ClubPortfolioInput {
 
 /**
  * Sanitized public metadata returned by GET /api/portfolios.
- * Never exposes head contact details, passcodes, or internal portfolio data.
+ * Never exposes head contact details, owner emails, or internal portfolio data.
  */
 export interface ClubPortfolio {
   id: string
@@ -34,15 +34,15 @@ export interface ClubPortfolio {
   committeeSlug: string
   clubName: string
   domainTag?: string
-  hasPasscode?: boolean
   createdAt: string
   updatedAt: string
 }
 
 /**
- * Full editable club & head record returned only after passcode verification.
+ * Full editable club & head record returned only after verified Club Head Google-email check.
  */
 export interface ClubPortfolioPrivate extends ClubPortfolio {
+  ownerEmail?: string
   leadName: string
   contactEmail: string
   contactPhone: string
@@ -60,11 +60,10 @@ export interface ClubPortfolioUpdateInput {
   collegeSlug: string
   clubName: string
   domainTag?: string
+  sessionEmail: string
   leadName: string
   contactEmail: string
   contactPhone: string
-  currentPasscode: string
-  newPasscode?: string
   eventTitle: string
   eventSchedule: string
   expectedFootfall: number

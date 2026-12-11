@@ -167,11 +167,6 @@ export const clubPortfolioSchema = z.object({
     .refine(isValidIndianPhone, {
       message: 'Enter a valid 10-digit Indian phone number (with or without +91).',
     }),
-  passcode: z
-    .string()
-    .trim()
-    .min(4, 'Set a 4–6 character Club Management Passcode.')
-    .max(6, 'Passcode cannot exceed 6 characters.'),
   eventTitle: z
     .string()
     .trim()
@@ -219,13 +214,6 @@ export const clubPortfolioUpdateSchema = z.object({
     .trim()
     .refine(isValidIndianPhone, {
       message: 'Enter a valid 10-digit Indian phone number (with or without +91).',
-    }),
-  newPasscode: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || (val.length >= 4 && val.length <= 6), {
-      message: 'New passcode must be 4–6 characters (or leave blank to keep existing).',
     }),
   eventTitle: z
     .string()
