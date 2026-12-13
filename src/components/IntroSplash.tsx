@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
@@ -5,13 +6,18 @@ import { ClubfolioLogo } from './ClubfolioLogo'
 
 export interface IntroSplashProps {
   onComplete: () => void
+  instantHandover?: boolean
 }
 
 const INTRO_HOLD_MS = 2200
-const REDUCED_HOLD_MS = 350
+const HANDOVER_HOLD_MS = 1750
+const REDUCED_HOLD_MS = 320
 const FADE_DURATION_MS = 450
 
-export function IntroSplash({ onComplete }: IntroSplashProps) {
+export function IntroSplash({
+  onComplete,
+  instantHandover = false,
+}: IntroSplashProps) {
   const reduced = useReducedMotion()
   const [fadingOut, setFadingOut] = useState(false)
   const completedRef = useRef(false)
@@ -28,6 +34,11 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
         fadeTimerRef.current = null
       }
 
+      if (instantHandover) {
+        onComplete()
+        return
+      }
+
       setFadingOut(true)
       exitTimerRef.current = window.setTimeout(
         () => {
@@ -36,11 +47,15 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
         immediate ? 180 : FADE_DURATION_MS,
       )
     },
-    [onComplete],
+    [instantHandover, onComplete],
   )
 
   useEffect(() => {
-    const holdDuration = reduced ? REDUCED_HOLD_MS : INTRO_HOLD_MS
+    const holdDuration = reduced
+      ? REDUCED_HOLD_MS
+      : instantHandover
+        ? HANDOVER_HOLD_MS
+        : INTRO_HOLD_MS
     fadeTimerRef.current = window.setTimeout(() => {
       beginFadeOut(false)
     }, holdDuration)
@@ -53,7 +68,7 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
         window.clearTimeout(exitTimerRef.current)
       }
     }
-  }, [beginFadeOut, reduced])
+  }, [beginFadeOut, instantHandover, reduced])
 
   return (
     <div
@@ -64,9 +79,12 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
         fadingOut ? 'pointer-events-none opacity-0' : 'cursor-pointer opacity-100',
       )}
     >
-      <div className="mx-auto h-auto w-[210px] max-w-[70vw] sm:w-[260px] md:w-[280px]">
+      <motion.div
+        layoutId={instantHandover ? 'clubfolio-hero-logo' : undefined}
+        className="mx-auto h-auto w-[210px] max-w-[70vw] sm:w-[260px] md:w-[280px]"
+      >
         <ClubfolioLogo animateCArrow={true} />
-      </div>
+      </motion.div>
     </div>
   )
 }

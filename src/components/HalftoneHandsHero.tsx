@@ -10,10 +10,11 @@ import {
   createArticulatedHandRig,
   updateArticulatedHandAnimation,
 } from './three/anatomicalHandMesh'
-import { Logo } from './ui/Logo'
+import { ClubfolioLogo } from './ClubfolioLogo'
 
 export interface HalftoneHandsHeroProps {
   onSelectRole: (role: AudienceSide, campusId?: string) => void
+  introReady?: boolean
 }
 
 const DOT_SPACING = 4
@@ -130,10 +131,14 @@ function computeSobelEdge(
   return Math.max(lumEdge, alphaEdge)
 }
 
-export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
+export function HalftoneHandsHero({
+  onSelectRole,
+  introReady = true,
+}: HalftoneHandsHeroProps) {
   const reduced = useReducedMotion()
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
+  const [startedWithIntro] = useState(() => !introReady)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hoveredRef = useRef<AudienceSide | null>(null)
@@ -143,6 +148,8 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
     both: false,
   })
   const onSelectRoleRef = useRef(onSelectRole)
+  const introReadyRef = useRef(introReady)
+  const introReadyAtRef = useRef<number>(introReady ? -1 : 0)
 
   const liveIdlePoseRef = useRef<IdlePoseSnapshot>({ ...INITIAL_IDLE_POSE })
 
@@ -181,6 +188,13 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   useEffect(() => {
     onSelectRoleRef.current = onSelectRole
   }, [onSelectRole])
+
+  useEffect(() => {
+    introReadyRef.current = introReady
+    if (introReady && introReadyAtRef.current === 0) {
+      introReadyAtRef.current = performance.now()
+    }
+  }, [introReady])
 
   const triggerConnect = (role: AudienceSide, campusId?: string) => {
     if (connectRef.current.active) return
@@ -312,6 +326,39 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
       const nextSampleW = Math.max(240, Math.round(cssW * sampleScale))
       const nextSampleH = Math.max(140, Math.round(cssH * sampleScale))
 
+      const readyAt = introReadyAtRef.current
+      if (!introReadyRef.current || readyAt === 0) {
+        ctx2d.clearRect(0, 0, cssW, cssH)
+        if (!reduced) {
+          animId = window.requestAnimationFrame(renderFrame)
+        }
+        return
+      }
+
+      const HANDS_DELAY_MS = reduced ? 0 : 860
+      const HANDS_SWEEP_MS = reduced ? 0 : 880
+      let sweepProgress = 1
+      let handsRevealAlpha = 1
+      if (readyAt > 0 && !reduced) {
+        const sinceReady = now - readyAt
+        if (sinceReady < HANDS_DELAY_MS) {
+          sweepProgress = 0
+          handsRevealAlpha = 0
+        } else {
+          const rawSweep = clamp((sinceReady - HANDS_DELAY_MS) / HANDS_SWEEP_MS, 0, 1)
+          sweepProgress = easeOutCubic(rawSweep)
+          handsRevealAlpha = smoothstep(0, 0.35, rawSweep)
+        }
+      }
+
+      if (handsRevealAlpha <= 0.01) {
+        ctx2d.clearRect(0, 0, cssW, cssH)
+        if (!reduced) {
+          animId = window.requestAnimationFrame(renderFrame)
+        }
+        return
+      }
+
       if (nextSampleW !== sampleW || nextSampleH !== sampleH || !renderTarget) {
         sampleW = nextSampleW
         sampleH = nextSampleH
@@ -329,7 +376,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
 
       const aspect = cssW / cssH
       camera.aspect = aspect
-      const neededHeight = Math.max(3.6, 7.65 / aspect)
+      const neededHeight = Math.max(3.05, 6.75 / aspect)
       const baseCamZ =
         (neededHeight * 0.5) /
         Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))
@@ -438,7 +485,9 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         contactCssX = (contactProjected.x * 0.5 + 0.5) * cssW
         contactCssY = (-contactProjected.y * 0.5 + 0.5) * cssH
       } else {
-        // Default autonomous reaching float & finger motion
+        // Default autonomous reaching float, inward edge sweep & finger motion
+        const sweepOffsetX = (1 - sweepProgress) * 3.15
+        const sweepOffsetY = (1 - sweepProgress) * -0.42
         const leftDriftX = Math.sin(t * 0.85) * 0.08 + leftHoverVal * 0.22
         const leftDriftY =
           Math.sin(t * 0.72 + 0.4) * 0.045 - leftHoverVal * 0.05
@@ -446,7 +495,11 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
           (-115 * Math.PI) / 180 + (reduced ? 0 : Math.sin(t * 0.64) * 0.025)
         const leftWristX = reduced ? 0 : Math.sin(t * 0.9) * 0.035
 
-        leftAimGroup.position.set(-1.9 + leftDriftX, 0.58 + leftDriftY, 0)
+        leftAimGroup.position.set(
+          -1.9 + leftDriftX - sweepOffsetX,
+          0.58 + leftDriftY + sweepOffsetY,
+          0,
+        )
         leftAimGroup.rotation.z = leftRotZ
         leftRig.wristPivot.rotation.x = leftWristX
         updateArticulatedHandAnimation(leftRig, t, leftHoverVal, reduced, 0)
@@ -460,7 +513,11 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
           (reduced ? 0 : Math.sin(t * 0.64 + 1.1) * 0.025)
         const rightWristX = reduced ? 0 : Math.sin(t * 0.9 + 1.1) * 0.035
 
-        rightAimGroup.position.set(1.92 + rightDriftX, -0.44 + rightDriftY, 0)
+        rightAimGroup.position.set(
+          1.92 + rightDriftX + sweepOffsetX,
+          -0.44 + rightDriftY + sweepOffsetY,
+          0,
+        )
         rightAimGroup.rotation.z = rightRotZ
         rightRig.wristPivot.rotation.x = rightWristX
         updateArticulatedHandAnimation(rightRig, t, rightHoverVal, reduced, 0)
@@ -638,8 +695,16 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         ctx2d.fill()
       }
 
-      drawSideHalftoneAndContour('left', leftAlpha, isContactActive ? 1 : leftHoverVal)
-      drawSideHalftoneAndContour('right', rightAlpha, isContactActive ? 1 : rightHoverVal)
+      drawSideHalftoneAndContour(
+        'left',
+        leftAlpha * handsRevealAlpha,
+        isContactActive ? 1 : leftHoverVal,
+      )
+      drawSideHalftoneAndContour(
+        'right',
+        rightAlpha * handsRevealAlpha,
+        isContactActive ? 1 : rightHoverVal,
+      )
 
       if (!reduced) {
         animId = window.requestAnimationFrame(renderFrame)
@@ -676,97 +741,171 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
 
   return (
     <div className="relative flex h-dvh max-h-dvh flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#000000]">
-      {/* Minimal Editorial Top Header */}
-      <motion.header
-        animate={{ opacity: isConnecting ? 0 : 1 }}
-        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-        className={cn(
-          'shrink-0 px-5 py-3.5 sm:px-8 sm:py-4',
-          isConnecting && 'pointer-events-none',
-        )}
-      >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <Logo variant="black" size="sm" />
-          <span className="cf-mono-label whitespace-nowrap text-[10px] font-medium tracking-[0.14em] text-[#000000] sm:text-[11px] sm:tracking-[0.18em]">
-            Where Brands Meet Campus.
-          </span>
-        </div>
-      </motion.header>
-
-      {/* Main Editorial Centerpiece */}
-      <main className="flex min-h-0 flex-1 flex-col justify-center py-1 sm:py-2">
+      {/* Choreographed Centered Hero Stack */}
+      <main className="flex min-h-0 flex-1 flex-col justify-between pt-6 sm:pt-8 md:pt-10">
+        {/* Step 1: Animated ClubFolio Logo at Top-Center (glides up from dead-center intro) */}
         <motion.div
           animate={
             isConnecting
-              ? { opacity: 0, y: reduced ? 0 : -10 }
+              ? { opacity: 0, y: reduced ? 0 : -12 }
               : { opacity: 1, y: 0 }
           }
-          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            'mx-auto w-full max-w-4xl px-5 text-center sm:px-8',
+            'mx-auto flex w-full max-w-4xl shrink-0 justify-center px-5 text-center sm:px-8',
             isConnecting && 'pointer-events-none',
           )}
         >
-          {/* Upper Solid White Mask Layer so tagline slides cleanly down from behind CLUBFOLIO */}
-          <div className="relative z-20 bg-[#FFFFFF] pb-0.5">
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#0047FF] md:text-base">
-              CAMPUS PARTNERSHIP NETWORK
-            </p>
-
-            <h1
-              className="mt-1.5 font-sf-display font-extrabold uppercase tracking-[-0.03em] text-[#000000]"
-              style={{
-                fontSize: 'clamp(2.85rem, 6.8vw, 5.25rem)',
-                lineHeight: 0.96,
+          {introReady ? (
+            <motion.div
+              layoutId="clubfolio-hero-logo"
+              transition={{
+                layout: {
+                  duration: reduced ? 0 : 0.72,
+                  ease: [0.22, 1, 0.36, 1],
+                },
               }}
+              className="mx-auto w-[180px] max-w-[60vw] sm:w-[215px] md:w-[240px]"
             >
-              CLUBFOLIO
-            </h1>
-          </div>
-
-          <motion.p
-            initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: '-110%' }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: reduced ? 0 : 0.7,
-              delay: reduced ? 0 : 0.08,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            className="relative z-10 mt-1.5 font-sf-rounded text-lg font-semibold tracking-[-0.015em] text-[#000000] sm:mt-2 sm:text-xl md:text-2xl"
-          >
-            Make the connection stronger.
-          </motion.p>
+              <ClubfolioLogo showTagline={true} animateCArrow={false} />
+            </motion.div>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="mx-auto aspect-[234/122] w-[180px] max-w-[60vw] opacity-0 sm:w-[215px] md:w-[240px]"
+            />
+          )}
         </motion.div>
 
-        {/* 3D Articulated Halftone Dot-Matrix Canvas Stage */}
+        {/* Step 2: Role Prompt + Large Prominent Buttons in Middle-Center Focal Zone */}
+        <motion.div
+          initial={
+            reduced || !startedWithIntro
+              ? { opacity: introReady ? 1 : 0, y: 0 }
+              : { opacity: 0, y: 22 }
+          }
+          animate={
+            isConnecting
+              ? { opacity: 0, y: reduced ? 0 : 10 }
+              : introReady
+                ? { opacity: 1, y: 0 }
+                : { opacity: 0, y: 22 }
+          }
+          transition={{
+            duration: reduced ? 0.16 : isConnecting ? 0.34 : 0.52,
+            delay:
+              isConnecting || !introReady || reduced
+                ? 0
+                : startedWithIntro
+                  ? 0.56
+                  : 0.05,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          className={cn(
+            'relative z-20 mx-auto my-auto w-full max-w-4xl shrink-0 px-5 py-2 sm:px-8',
+            (!introReady || isConnecting) && 'pointer-events-none',
+          )}
+        >
+          <p className="mb-3.5 text-center font-sf-text text-sm font-semibold tracking-[-0.01em] text-[#000000] sm:mb-4 sm:text-base md:text-lg">
+            Are you entering as a Brand or a Club?
+          </p>
+
+          <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-4 sm:flex-nowrap sm:gap-6">
+            <motion.button
+              type="button"
+              disabled={isConnecting || !introReady}
+              onClick={() => triggerConnect('brand')}
+              onMouseEnter={() => {
+                if (!isConnecting && introReady) setHoveredRole('brand')
+              }}
+              onMouseLeave={() => setHoveredRole(null)}
+              onFocus={() => {
+                if (!isConnecting && introReady) setHoveredRole('brand')
+              }}
+              onBlur={() => setHoveredRole(null)}
+              whileHover={reduced || isConnecting ? undefined : { y: -3 }}
+              whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className={cn(
+                'group inline-flex min-h-[58px] min-w-[160px] flex-1 items-center justify-center gap-3 rounded-2xl border-2 border-[#000000] px-8 py-4 font-sf-rounded text-lg font-bold transition-all duration-200 cursor-pointer sm:min-h-[66px] sm:min-w-[220px] sm:flex-none sm:px-12 sm:py-5 sm:text-xl disabled:cursor-default',
+                isBrandHovered
+                  ? 'bg-[#171717] text-[#FFFFFF] shadow-[0_12px_28px_rgba(0,0,0,0.16)] ring-2 ring-[#0047FF]/30'
+                  : 'bg-[#000000] text-[#FFFFFF] hover:bg-[#171717] hover:shadow-[0_10px_24px_rgba(0,0,0,0.14)]',
+              )}
+            >
+              <span>Brand</span>
+              <ArrowRight
+                className={cn(
+                  'h-5 w-5 transition-transform duration-200 sm:h-6 sm:w-6',
+                  isBrandHovered && 'translate-x-1.5',
+                )}
+                aria-hidden="true"
+              />
+            </motion.button>
+
+            <motion.button
+              type="button"
+              disabled={isConnecting || !introReady}
+              onClick={() => triggerConnect('club')}
+              onMouseEnter={() => {
+                if (!isConnecting && introReady) setHoveredRole('club')
+              }}
+              onMouseLeave={() => setHoveredRole(null)}
+              onFocus={() => {
+                if (!isConnecting && introReady) setHoveredRole('club')
+              }}
+              onBlur={() => setHoveredRole(null)}
+              whileHover={reduced || isConnecting ? undefined : { y: -3 }}
+              whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className={cn(
+                'group inline-flex min-h-[58px] min-w-[160px] flex-1 items-center justify-center gap-3 rounded-2xl border-2 border-[#0047FF] px-8 py-4 font-sf-rounded text-lg font-bold transition-all duration-200 cursor-pointer sm:min-h-[66px] sm:min-w-[220px] sm:flex-none sm:px-12 sm:py-5 sm:text-xl disabled:cursor-default',
+                isClubHovered
+                  ? 'bg-[#0039CC] text-[#FFFFFF] shadow-[0_12px_28px_rgba(0,71,255,0.28)] ring-2 ring-[#0047FF]/25'
+                  : 'bg-[#0047FF] text-[#FFFFFF] hover:bg-[#0039CC] hover:shadow-[0_10px_24px_rgba(0,71,255,0.24)]',
+              )}
+            >
+              <span>Club</span>
+              <ArrowRight
+                className={cn(
+                  'h-5 w-5 transition-transform duration-200 sm:h-6 sm:w-6',
+                  isClubHovered && 'translate-x-1.5',
+                )}
+                aria-hidden="true"
+              />
+            </motion.button>
+          </div>
+        </motion.div>
+
+        {/* Step 3: Larger 3D Articulated Halftone Dot-Matrix Hands in Lower Viewport Zone */}
         <section
           aria-label="Choose Brand or Club"
-          className="relative mx-auto mt-1.5 w-full max-w-[1440px] sm:mt-2"
+          className="relative mx-auto w-full max-w-[1440px] shrink-0"
         >
           <div className="relative w-full overflow-hidden select-none">
             <canvas
               ref={canvasRef}
               aria-hidden="true"
-              className="block h-[175px] w-full sm:h-[220px] md:h-[245px] lg:h-[265px] xl:h-[300px]"
+              className="block h-[27dvh] min-h-[195px] max-h-[340px] w-full sm:h-[32dvh] md:h-[35dvh] lg:h-[37dvh]"
             />
 
             {/* Direct interactive hit zones over Left (Brand) & Right (Club) hands */}
             <div
               className={cn(
                 'absolute inset-0 grid grid-cols-2',
-                isConnecting && 'pointer-events-none',
+                (isConnecting || !introReady) && 'pointer-events-none',
               )}
             >
               <button
                 type="button"
-                disabled={isConnecting}
+                disabled={isConnecting || !introReady}
                 onClick={() => triggerConnect('brand')}
                 onMouseEnter={() => {
-                  if (!isConnecting) setHoveredRole('brand')
+                  if (!isConnecting && introReady) setHoveredRole('brand')
                 }}
                 onMouseLeave={() => setHoveredRole(null)}
                 onFocus={() => {
-                  if (!isConnecting) setHoveredRole('brand')
+                  if (!isConnecting && introReady) setHoveredRole('brand')
                 }}
                 onBlur={() => setHoveredRole(null)}
                 aria-label="Enter as a Brand"
@@ -774,14 +913,14 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
               />
               <button
                 type="button"
-                disabled={isConnecting}
+                disabled={isConnecting || !introReady}
                 onClick={() => triggerConnect('club')}
                 onMouseEnter={() => {
-                  if (!isConnecting) setHoveredRole('club')
+                  if (!isConnecting && introReady) setHoveredRole('club')
                 }}
                 onMouseLeave={() => setHoveredRole(null)}
                 onFocus={() => {
-                  if (!isConnecting) setHoveredRole('club')
+                  if (!isConnecting && introReady) setHoveredRole('club')
                 }}
                 onBlur={() => setHoveredRole(null)}
                 aria-label="Enter as a Club"
@@ -789,94 +928,6 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
               />
             </div>
           </div>
-
-          {/* Role Prompt + Solid Black Controls shifted upward into single viewport */}
-          <motion.div
-            animate={
-              isConnecting
-                ? { opacity: 0, y: reduced ? 0 : 10 }
-                : { opacity: 1, y: 0 }
-            }
-            transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-            className={cn(
-              'mx-auto mt-1.5 max-w-4xl px-5 sm:mt-2 sm:px-8',
-              isConnecting && 'pointer-events-none',
-            )}
-          >
-            <p className="mb-2.5 text-center text-sm font-medium tracking-[-0.01em] text-[#000000] sm:mb-3 sm:text-base">
-              Are you entering as a Brand or a Club?
-            </p>
-
-            <div className="grid grid-cols-2 gap-4 sm:gap-8">
-              <div className="flex justify-center sm:justify-end sm:pr-4">
-                <motion.button
-                  type="button"
-                  disabled={isConnecting}
-                  onClick={() => triggerConnect('brand')}
-                  onMouseEnter={() => {
-                    if (!isConnecting) setHoveredRole('brand')
-                  }}
-                  onMouseLeave={() => setHoveredRole(null)}
-                  onFocus={() => {
-                    if (!isConnecting) setHoveredRole('brand')
-                  }}
-                  onBlur={() => setHoveredRole(null)}
-                  whileHover={reduced || isConnecting ? undefined : { y: -2 }}
-                  whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className={cn(
-                    'group inline-flex min-h-[50px] items-center gap-3 rounded-lg border border-[#000000] px-7 py-3 font-sf-rounded text-base font-bold transition-colors duration-200 cursor-pointer sm:min-h-[54px] sm:px-10 sm:py-3.5 sm:text-lg disabled:cursor-default',
-                    isBrandHovered
-                      ? 'bg-[#1A1A1A] text-[#FFFFFF] ring-2 ring-[#0047FF]/35'
-                      : 'bg-[#000000] text-[#FFFFFF] hover:bg-[#1A1A1A]',
-                  )}
-                >
-                  <span>Brand</span>
-                  <ArrowRight
-                    className={cn(
-                      'h-5 w-5 transition-transform duration-200',
-                      isBrandHovered && 'translate-x-1',
-                    )}
-                    aria-hidden="true"
-                  />
-                </motion.button>
-              </div>
-
-              <div className="flex justify-center sm:justify-start sm:pl-4">
-                <motion.button
-                  type="button"
-                  disabled={isConnecting}
-                  onClick={() => triggerConnect('club')}
-                  onMouseEnter={() => {
-                    if (!isConnecting) setHoveredRole('club')
-                  }}
-                  onMouseLeave={() => setHoveredRole(null)}
-                  onFocus={() => {
-                    if (!isConnecting) setHoveredRole('club')
-                  }}
-                  onBlur={() => setHoveredRole(null)}
-                  whileHover={reduced || isConnecting ? undefined : { y: -2 }}
-                  whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className={cn(
-                    'group inline-flex min-h-[50px] items-center gap-3 rounded-lg border border-[#000000] px-7 py-3 font-sf-rounded text-base font-bold transition-colors duration-200 cursor-pointer sm:min-h-[54px] sm:px-10 sm:py-3.5 sm:text-lg disabled:cursor-default',
-                    isClubHovered
-                      ? 'bg-[#1A1A1A] text-[#FFFFFF] ring-2 ring-[#0047FF]/35'
-                      : 'bg-[#000000] text-[#FFFFFF] hover:bg-[#1A1A1A]',
-                  )}
-                >
-                  <span>Club</span>
-                  <ArrowRight
-                    className={cn(
-                      'h-5 w-5 transition-transform duration-200',
-                      isClubHovered && 'translate-x-1',
-                    )}
-                    aria-hidden="true"
-                  />
-                </motion.button>
-              </div>
-            </div>
-          </motion.div>
         </section>
       </main>
 

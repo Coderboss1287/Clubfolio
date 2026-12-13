@@ -1,6 +1,12 @@
-import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom'
 import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
@@ -14,16 +20,18 @@ import { useReducedMotion } from './hooks/useReducedMotion'
 
 function HeroTransitionLayer({
   reduced,
+  introReady,
   onSelectRole,
 }: {
   reduced: boolean
+  introReady: boolean
   onSelectRole: (role: AudienceSide, campusId?: string) => void
 }) {
   const isPresent = useIsPresent()
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={introReady ? { opacity: 0 } : false}
       animate={{ opacity: 1, scale: 1 }}
       exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.12 }}
       transition={{
@@ -36,7 +44,7 @@ function HeroTransitionLayer({
           : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#FFFFFF]'
       }
     >
-      <HalftoneHandsHero onSelectRole={onSelectRole} />
+      <HalftoneHandsHero onSelectRole={onSelectRole} introReady={introReady} />
     </motion.div>
   )
 }
@@ -84,7 +92,7 @@ function ShowcaseTransitionLayer({
   )
 }
 
-function LandingShowcaseGate() {
+function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { selectAudience, clearAudience } = useAudience()
@@ -161,6 +169,7 @@ function LandingShowcaseGate() {
           <HeroTransitionLayer
             key="halftone-hands-hero"
             reduced={reduced}
+            introReady={introReady}
             onSelectRole={handleSelectRole}
           />
         ) : (
@@ -179,18 +188,37 @@ function LandingShowcaseGate() {
   )
 }
 
-export default function App() {
+function AppShell() {
   const [showIntro, setShowIntro] = useState(true)
+  const location = useLocation()
+  const isHomeLanding =
+    (location.pathname === '/' || location.pathname === '') &&
+    !location.search.includes('role=')
 
+  return (
+    <LayoutGroup>
+      <ToastProvider>
+        {showIntro && (
+          <IntroSplash
+            instantHandover={isHomeLanding}
+            onComplete={() => setShowIntro(false)}
+          />
+        )}
+        <DrawingCursor />
+        <ScrollManager />
+        <AppRoutes
+          landingElement={<LandingShowcaseGate introReady={!showIntro} />}
+        />
+      </ToastProvider>
+    </LayoutGroup>
+  )
+}
+
+export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <ToastProvider>
-          {showIntro && <IntroSplash onComplete={() => setShowIntro(false)} />}
-          <DrawingCursor />
-          <ScrollManager />
-          <AppRoutes landingElement={<LandingShowcaseGate />} />
-        </ToastProvider>
+        <AppShell />
       </BrowserRouter>
     </MotionConfig>
   )
