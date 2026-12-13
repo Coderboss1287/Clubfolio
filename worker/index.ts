@@ -6,7 +6,6 @@ interface D1PreparedStatement {
 
 interface D1Database {
   prepare(query: string): D1PreparedStatement
-  exec(query: string): Promise<unknown>
 }
 
 interface KVNamespace {
@@ -381,29 +380,16 @@ function canEmailEditClub(existing: PortfolioStored, email: string): boolean {
 }
 
 async function ensureTable(db: D1Database): Promise<Set<string>> {
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS club_portfolios (
-      id TEXT PRIMARY KEY,
-      owner_email TEXT NOT NULL,
-      college_id TEXT NOT NULL,
-      college_name TEXT NOT NULL,
-      club_name TEXT NOT NULL,
-      domain_tag TEXT,
-      head_name TEXT NOT NULL,
-      head_email TEXT NOT NULL,
-      head_phone TEXT NOT NULL,
-      event_title TEXT,
-      event_dates TEXT,
-      event_start_date TEXT,
-      event_end_date TEXT,
-      expected_footfall TEXT,
-      sponsorship_tiers TEXT,
-      past_sponsors TEXT,
-      brochure_url TEXT,
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
-  `)
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS club_portfolios (id TEXT PRIMARY KEY, owner_email TEXT NOT NULL, college_id TEXT NOT NULL, college_name TEXT NOT NULL, club_name TEXT NOT NULL, domain_tag TEXT, head_name TEXT NOT NULL, head_email TEXT NOT NULL, head_phone TEXT NOT NULL, event_title TEXT, event_dates TEXT, event_start_date TEXT, event_end_date TEXT, expected_footfall TEXT, sponsorship_tiers TEXT, past_sponsors TEXT, brochure_url TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
+      )
+      .run()
+  } catch (err) {
+    // Allow PRAGMA inspection if table already exists; rethrow unexpected DB failure below if PRAGMA also fails
+    console.warn('club_portfolios create check:', err)
+  }
 
   const { results: cols } = await db
     .prepare('PRAGMA table_info(club_portfolios)')
@@ -447,12 +433,12 @@ async function ensureTable(db: D1Database): Promise<Set<string>> {
   for (const [colName, colDef] of migrations) {
     if (!existingCols.has(colName)) {
       try {
-        await db.exec(
-          `ALTER TABLE club_portfolios ADD COLUMN ${colName} ${colDef};`,
-        )
+        await db
+          .prepare(`ALTER TABLE club_portfolios ADD COLUMN ${colName} ${colDef}`)
+          .run()
         existingCols.add(colName)
       } catch {
-        // Ignore if column already added concurrently
+        // Ignore if column already exists concurrently
       }
     }
   }
@@ -1713,41 +1699,60 @@ async function verifyOAuthState(
 }
 
 async function ensureAuthTables(db: D1Database): Promise<void> {
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS auth_users (
-      email TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      role TEXT NOT NULL,
-      provider TEXT NOT NULL,
-      college_id TEXT,
-      college_name TEXT,
-      company_name TEXT,
-      role_title TEXT,
-      brand_link TEXT,
-      account_type TEXT,
-      created_at INTEGER NOT NULL
-    );
-  `)
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS auth_users (email TEXT PRIMARY KEY, name TEXT, role TEXT, provider TEXT, college_id TEXT, college_name TEXT, company_name TEXT, role_title TEXT, brand_link TEXT, account_type TEXT, created_at INTEGER, updated_at INTEGER)',
+      )
+      .run()
+  } catch (err) {
+    console.warn('auth_users create check:', err)
+  }
 
-  const userCols = await db.prepare('PRAGMA table_info(auth_users)').all<{ name: string }>()
+  const userCols = await db
+    .prepare('PRAGMA table_info(auth_users)')
+    .all<{ name: string }>()
   const userColSet = new Set(userCols.results.map((c) => c.name))
-  if (!userColSet.has('provider') || userColSet.has('password_hash')) {
-    await db.exec(`
-      DROP TABLE IF EXISTS auth_users;
-      CREATE TABLE auth_users (
-        email TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        role TEXT NOT NULL,
-        provider TEXT NOT NULL,
-        college_id TEXT,
-        college_name TEXT,
-        company_name TEXT,
-        role_title TEXT,
-        brand_link TEXT,
-        account_type TEXT,
-        created_at INTEGER NOT NULL
-      );
-    `)
+
+  if (userColSet.has('password_hash')) {
+    try {
+      await db.prepare('DROP TABLE IF EXISTS auth_users').run()
+      await db
+        .prepare(
+          'CREATE TABLE IF NOT EXISTS auth_users (email TEXT PRIMARY KEY, name TEXT, role TEXT, provider TEXT, college_id TEXT, college_name TEXT, company_name TEXT, role_title TEXT, brand_link TEXT, account_type TEXT, created_at INTEGER, updated_at INTEGER)',
+        )
+        .run()
+      return
+    } catch {
+      // Fall through to column additions
+    }
+  }
+
+  const authMigrations: Array<[string, string]> = [
+    ['name', 'TEXT'],
+    ['role', 'TEXT'],
+    ['provider', "TEXT DEFAULT 'google'"],
+    ['college_id', 'TEXT'],
+    ['college_name', 'TEXT'],
+    ['company_name', 'TEXT'],
+    ['role_title', 'TEXT'],
+    ['brand_link', 'TEXT'],
+    ['account_type', 'TEXT'],
+    ['created_at', 'INTEGER'],
+    ['updated_at', 'INTEGER'],
+  ]
+
+  for (const [colName, colDef] of authMigrations) {
+    if (!userColSet.has(colName)) {
+      try {
+        await db
+          .prepare(`ALTER TABLE auth_users ADD COLUMN ${colName} ${colDef}`)
+          .run()
+        userColSet.add(colName)
+      } catch {
+        // Ignore if column already exists concurrently
+      }
+    }
   }
 }
 
@@ -2304,31 +2309,25 @@ const BRAND_OFFERS_KV_KEY = 'clubfolio_brand_offers_v1'
 const CLUB_PITCHES_KV_KEY = 'clubfolio_club_pitches_v1'
 
 async function ensureMarketplaceTables(db: D1Database): Promise<void> {
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS brand_offers (
-      id TEXT PRIMARY KEY,
-      owner_email TEXT UNIQUE NOT NULL,
-      brand_name TEXT NOT NULL,
-      category TEXT NOT NULL,
-      contribution_type TEXT NOT NULL,
-      budget_range TEXT NOT NULL,
-      target_cities TEXT NOT NULL,
-      contribution_details TEXT NOT NULL,
-      deliverables TEXT NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS club_pitches (
-      id TEXT PRIMARY KEY,
-      brand_offer_id TEXT NOT NULL,
-      brand_name TEXT NOT NULL,
-      club_id TEXT NOT NULL,
-      club_name TEXT NOT NULL,
-      college_name TEXT NOT NULL,
-      club_email TEXT NOT NULL,
-      message TEXT NOT NULL,
-      created_at INTEGER NOT NULL
-    );
-  `)
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+      )
+      .run()
+  } catch (err) {
+    console.warn('brand_offers create check:', err)
+  }
+
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS club_pitches (id TEXT PRIMARY KEY, brand_offer_id TEXT NOT NULL, brand_name TEXT NOT NULL, club_id TEXT NOT NULL, club_name TEXT NOT NULL, college_name TEXT NOT NULL, club_email TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL)',
+      )
+      .run()
+  } catch (err) {
+    console.warn('club_pitches create check:', err)
+  }
 }
 
 function parseCitiesString(raw: string): string[] {
