@@ -50,7 +50,7 @@ export function ClubLoginPage() {
 
   useEffect(() => {
     if (clubSession?.verified) {
-      navigate('/club/portfolio', { replace: true })
+      navigate('/club', { replace: true })
     }
   }, [clubSession, navigate])
 
@@ -72,12 +72,12 @@ export function ClubLoginPage() {
     if (
       typeof window !== 'undefined' &&
       import.meta.env.BASE_URL === '/' &&
-      window.location.pathname !== '/club/portfolio'
+      window.location.pathname !== '/club'
     ) {
-      window.history.pushState({}, '', '/club/portfolio')
+      window.history.pushState({}, '', '/club')
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
-    navigate('/club/portfolio', { replace: true })
+    navigate('/club', { replace: true })
   }, [oauthFlag, oauthEmail, oauthName, saveClubSession, navigate])
 
   const handleGoogleLogin = () => {

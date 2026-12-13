@@ -731,6 +731,18 @@ export default {
     if (url.pathname === '/api/auth/oauth/google/callback') {
       return handleGoogleOAuthCallback(request, env, ctx)
     }
+    if (url.pathname === '/api/brand-offers/mine') {
+      return handleMyBrandOffer(request, env)
+    }
+    if (url.pathname === '/api/brand-offers') {
+      return handleBrandOffersApi(request, env, ctx)
+    }
+    if (url.pathname === '/api/brand-pitches') {
+      return handleBrandPitchesApi(request, env, ctx)
+    }
+    if (url.pathname === '/api/portfolios/mine') {
+      return handleMyPortfolios(request, env)
+    }
     if (url.pathname === '/api/portfolios/claim-edit') {
       return handleClaimPortfolioEdit(request, env)
     }
@@ -1425,6 +1437,8 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
   const clubs: Array<Record<string, unknown>> = []
   const brands: Array<Record<string, unknown>> = []
   const inquiries: Array<Record<string, unknown>> = []
+  const brandOffers: Array<BrandOfferStored | Record<string, unknown>> = []
+  const clubPitches: Array<ClubPitchStored | Record<string, unknown>> = []
 
   if (env.DB) {
     const { results: tableRows } = await env.DB.prepare(
@@ -1509,11 +1523,44 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
       }
     }
 
+    if (tableSet.has('brand_offers')) {
+      const { results: offerRows } = await env.DB.prepare(
+        'SELECT * FROM brand_offers ORDER BY updated_at DESC',
+      ).all<BrandOfferRow>()
+      for (const row of offerRows) {
+        brandOffers.push({
+          ...rowToBrandOffer(row),
+          ownerEmail: row.owner_email,
+        })
+      }
+    }
+
+    if (tableSet.has('club_pitches')) {
+      const { results: pitchRows } = await env.DB.prepare(
+        'SELECT * FROM club_pitches ORDER BY created_at DESC',
+      ).all<ClubPitchRow>()
+      for (const row of pitchRows) {
+        clubPitches.push({
+          id: row.id,
+          brandOfferId: row.brand_offer_id,
+          brandName: row.brand_name,
+          clubId: row.club_id,
+          clubName: row.club_name,
+          collegeName: row.college_name,
+          clubEmail: row.club_email,
+          message: row.message,
+          createdAt: row.created_at,
+        })
+      }
+    }
+
     return jsonResponse({
       adminEmail,
       clubs,
       brands,
       inquiries,
+      brandOffers,
+      clubPitches,
     })
   }
 
@@ -1558,6 +1605,20 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
         createdAt: user.created_at,
       })
     }
+
+    const storedOffers =
+      ((await env.PORTFOLIOS_KV.get(BRAND_OFFERS_KV_KEY, 'json')) as BrandOfferStored[] | null) ??
+      []
+    for (const offer of storedOffers) {
+      brandOffers.push(offer)
+    }
+
+    const storedPitches =
+      ((await env.PORTFOLIOS_KV.get(CLUB_PITCHES_KV_KEY, 'json')) as ClubPitchStored[] | null) ??
+      []
+    for (const pitch of storedPitches) {
+      clubPitches.push(pitch)
+    }
   }
 
   return jsonResponse({
@@ -1565,5 +1626,458 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
     clubs,
     brands,
     inquiries,
+    brandOffers,
+    clubPitches,
   })
+}
+
+interface BrandOfferRow {
+  id: string
+  owner_email: string
+  brand_name: string
+  category: string
+  contribution_type: string
+  budget_range: string
+  target_cities: string
+  contribution_details: string
+  deliverables: string
+  updated_at: number
+}
+
+interface BrandOfferStored {
+  id: string
+  ownerEmail: string
+  brandName: string
+  category: string
+  contributionType: string
+  budgetRange: string
+  targetCities: string[]
+  contributionDetails: string
+  deliverables: string
+  updatedAt: number
+}
+
+interface ClubPitchRow {
+  id: string
+  brand_offer_id: string
+  brand_name: string
+  club_id: string
+  club_name: string
+  college_name: string
+  club_email: string
+  message: string
+  created_at: number
+}
+
+interface ClubPitchStored {
+  id: string
+  brandOfferId: string
+  brandName: string
+  clubId: string
+  clubName: string
+  collegeName: string
+  clubEmail: string
+  message: string
+  createdAt: number
+}
+
+const BRAND_OFFERS_KV_KEY = 'clubfolio_brand_offers_v1'
+const CLUB_PITCHES_KV_KEY = 'clubfolio_club_pitches_v1'
+
+async function ensureMarketplaceTables(db: D1Database): Promise<void> {
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS brand_offers (
+      id TEXT PRIMARY KEY,
+      owner_email TEXT UNIQUE NOT NULL,
+      brand_name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      contribution_type TEXT NOT NULL,
+      budget_range TEXT NOT NULL,
+      target_cities TEXT NOT NULL,
+      contribution_details TEXT NOT NULL,
+      deliverables TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS club_pitches (
+      id TEXT PRIMARY KEY,
+      brand_offer_id TEXT NOT NULL,
+      brand_name TEXT NOT NULL,
+      club_id TEXT NOT NULL,
+      club_name TEXT NOT NULL,
+      college_name TEXT NOT NULL,
+      club_email TEXT NOT NULL,
+      message TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+  `)
+}
+
+function parseCitiesString(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (Array.isArray(parsed)) {
+      return parsed.map((c) => String(c)).filter(Boolean)
+    }
+  } catch {
+    // Fallback comma-separated
+  }
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+function rowToBrandOffer(row: BrandOfferRow): Omit<BrandOfferStored, 'ownerEmail'> {
+  return {
+    id: row.id,
+    brandName: row.brand_name,
+    category: row.category,
+    contributionType: row.contribution_type,
+    budgetRange: row.budget_range,
+    targetCities: parseCitiesString(row.target_cities),
+    contributionDetails: row.contribution_details,
+    deliverables: row.deliverables,
+    updatedAt: Number(row.updated_at ?? 0),
+  }
+}
+
+async function handleBrandOffersApi(
+  request: Request,
+  env: Env,
+  ctx?: ExecutionContext,
+): Promise<Response> {
+  if (request.method === 'GET') {
+    if (env.DB) {
+      await ensureMarketplaceTables(env.DB)
+      const { results } = await env.DB.prepare(
+        'SELECT * FROM brand_offers ORDER BY updated_at DESC',
+      ).all<BrandOfferRow>()
+      return jsonResponse({
+        persisted: true,
+        offers: results.map(rowToBrandOffer),
+      })
+    }
+
+    if (env.PORTFOLIOS_KV) {
+      const stored =
+        ((await env.PORTFOLIOS_KV.get(BRAND_OFFERS_KV_KEY, 'json')) as BrandOfferStored[] | null) ??
+        []
+      const publicOffers = stored
+        .slice()
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map(({ ownerEmail: _omit, ...rest }) => rest)
+      return jsonResponse({ persisted: true, offers: publicOffers })
+    }
+
+    return jsonResponse({ persisted: false, offers: [] })
+  }
+
+  if (request.method === 'POST') {
+    const body = (await request.json()) as {
+      ownerEmail?: string
+      email?: string
+      brandName?: string
+      category?: string
+      contributionType?: string
+      budgetRange?: string
+      targetCities?: string[]
+      contributionDetails?: string
+      deliverables?: string
+    }
+
+    const ownerEmail = normalizeName(body?.ownerEmail || body?.email || '')
+    const brandName = (body?.brandName ?? '').trim()
+    const category = (body?.category ?? '').trim()
+    const contributionType = (body?.contributionType ?? '').trim()
+    const budgetRange = (body?.budgetRange ?? '').trim()
+    const targetCities = Array.isArray(body?.targetCities)
+      ? body.targetCities.map((c) => String(c).trim()).filter(Boolean)
+      : []
+    const contributionDetails = (body?.contributionDetails ?? '').trim()
+    const deliverables = (body?.deliverables ?? '').trim()
+
+    if (
+      !ownerEmail ||
+      !brandName ||
+      !category ||
+      !contributionType ||
+      !budgetRange ||
+      targetCities.length === 0 ||
+      !contributionDetails ||
+      !deliverables
+    ) {
+      return jsonResponse(
+        { ok: false, error: 'Please complete all required Brand Offer fields.' },
+        400,
+      )
+    }
+
+    const updatedAt = Date.now()
+    const newId = `BO-${updatedAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+
+    if (env.DB) {
+      await ensureMarketplaceTables(env.DB)
+      const { results: existingRows } = await env.DB.prepare(
+        'SELECT id FROM brand_offers WHERE owner_email = ? LIMIT 1',
+      )
+        .bind(ownerEmail)
+        .all<{ id: string }>()
+      const finalId = existingRows[0]?.id ?? newId
+
+      await env.DB.prepare(
+        `INSERT INTO brand_offers (
+           id, owner_email, brand_name, category, contribution_type,
+           budget_range, target_cities, contribution_details, deliverables, updated_at
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(owner_email) DO UPDATE SET
+           brand_name = excluded.brand_name,
+           category = excluded.category,
+           contribution_type = excluded.contribution_type,
+           budget_range = excluded.budget_range,
+           target_cities = excluded.target_cities,
+           contribution_details = excluded.contribution_details,
+           deliverables = excluded.deliverables,
+           updated_at = excluded.updated_at`,
+      )
+        .bind(
+          finalId,
+          ownerEmail,
+          brandName,
+          category,
+          contributionType,
+          budgetRange,
+          JSON.stringify(targetCities),
+          contributionDetails,
+          deliverables,
+          updatedAt,
+        )
+        .run()
+
+      if (existingRows.length === 0) {
+        scheduleRegistrationAlert(ctx, env, {
+          kind: 'brand',
+          subjectName: `${brandName} (Brand Offer)`,
+          detailLabel: `${contributionType} · ${budgetRange}`,
+        })
+      }
+
+      return jsonResponse({
+        persisted: true,
+        ok: true,
+        offer: {
+          id: finalId,
+          brandName,
+          category,
+          contributionType,
+          budgetRange,
+          targetCities,
+          contributionDetails,
+          deliverables,
+          updatedAt,
+        },
+      })
+    }
+
+    if (env.PORTFOLIOS_KV) {
+      const stored =
+        ((await env.PORTFOLIOS_KV.get(BRAND_OFFERS_KV_KEY, 'json')) as BrandOfferStored[] | null) ??
+        []
+      const existing = stored.find((o) => normalizeName(o.ownerEmail) === ownerEmail)
+      const finalId = existing?.id ?? newId
+      const saved: BrandOfferStored = {
+        id: finalId,
+        ownerEmail,
+        brandName,
+        category,
+        contributionType,
+        budgetRange,
+        targetCities,
+        contributionDetails,
+        deliverables,
+        updatedAt,
+      }
+      await env.PORTFOLIOS_KV.put(
+        BRAND_OFFERS_KV_KEY,
+        JSON.stringify([
+          saved,
+          ...stored.filter((o) => normalizeName(o.ownerEmail) !== ownerEmail),
+        ]),
+      )
+      const { ownerEmail: _omit, ...publicOffer } = saved
+      return jsonResponse({ persisted: true, ok: true, offer: publicOffer })
+    }
+
+    return jsonResponse({ persisted: false, ok: true })
+  }
+
+  return jsonResponse({ error: 'Method not allowed' }, 405)
+}
+
+async function handleMyBrandOffer(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const url = new URL(request.url)
+  const email = normalizeName(url.searchParams.get('email') || '')
+  if (!email) {
+    return jsonResponse({ persisted: true, offer: null })
+  }
+
+  if (env.DB) {
+    await ensureMarketplaceTables(env.DB)
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM brand_offers WHERE owner_email = ? LIMIT 1',
+    )
+      .bind(email)
+      .all<BrandOfferRow>()
+    return jsonResponse({
+      persisted: true,
+      offer: results[0] ? rowToBrandOffer(results[0]) : null,
+    })
+  }
+
+  if (env.PORTFOLIOS_KV) {
+    const stored =
+      ((await env.PORTFOLIOS_KV.get(BRAND_OFFERS_KV_KEY, 'json')) as BrandOfferStored[] | null) ??
+      []
+    const found = stored.find((o) => normalizeName(o.ownerEmail) === email)
+    if (!found) {
+      return jsonResponse({ persisted: true, offer: null })
+    }
+    const { ownerEmail: _omit, ...publicOffer } = found
+    return jsonResponse({ persisted: true, offer: publicOffer })
+  }
+
+  return jsonResponse({ persisted: false, offer: null })
+}
+
+async function handleMyPortfolios(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const url = new URL(request.url)
+  const email = normalizeName(url.searchParams.get('email') || '')
+  if (!email) {
+    return jsonResponse({ persisted: true, clubs: [] })
+  }
+
+  if (env.DB) {
+    await ensureTable(env.DB)
+    const { results } = await env.DB.prepare(
+      `SELECT * FROM club_portfolios
+       WHERE LOWER(TRIM(COALESCE(owner_email, ''))) = ?
+          OR LOWER(TRIM(contact_email)) = ?
+       ORDER BY updated_at DESC`,
+    )
+      .bind(email, email)
+      .all<PortfolioRow>()
+
+    return jsonResponse({
+      persisted: true,
+      clubs: results.map((r) => toUnlockedPortfolio(rowToStored(r))),
+    })
+  }
+
+  if (env.PORTFOLIOS_KV) {
+    const stored =
+      ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioStored[] | null) ??
+      []
+    const mine = stored.filter((item) => canEmailEditClub(item, email))
+    return jsonResponse({
+      persisted: true,
+      clubs: mine.map(toUnlockedPortfolio),
+    })
+  }
+
+  return jsonResponse({ persisted: false, clubs: [] })
+}
+
+async function handleBrandPitchesApi(
+  request: Request,
+  env: Env,
+  ctx?: ExecutionContext,
+): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+
+  const body = (await request.json()) as {
+    brandOfferId?: string
+    brandName?: string
+    clubId?: string
+    clubName?: string
+    collegeName?: string
+    clubEmail?: string
+    message?: string
+  }
+
+  const brandOfferId = (body?.brandOfferId ?? '').trim()
+  const brandName = (body?.brandName ?? '').trim()
+  const clubId = (body?.clubId ?? '').trim()
+  const clubName = (body?.clubName ?? '').trim()
+  const collegeName = (body?.collegeName ?? '').trim()
+  const clubEmail = normalizeName(body?.clubEmail ?? '')
+  const message = (body?.message ?? '').trim()
+
+  if (!brandOfferId || !brandName || !clubId || !clubName || !clubEmail || !message) {
+    return jsonResponse(
+      { ok: false, error: 'Please select your club and enter a pitch message.' },
+      400,
+    )
+  }
+
+  const createdAt = Date.now()
+  const id = `PITCH-${createdAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+  const pitch: ClubPitchStored = {
+    id,
+    brandOfferId,
+    brandName,
+    clubId,
+    clubName,
+    collegeName,
+    clubEmail,
+    message,
+    createdAt,
+  }
+
+  if (env.DB) {
+    await ensureMarketplaceTables(env.DB)
+    await env.DB.prepare(
+      `INSERT INTO club_pitches (
+         id, brand_offer_id, brand_name, club_id, club_name, college_name,
+         club_email, message, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        pitch.id,
+        pitch.brandOfferId,
+        pitch.brandName,
+        pitch.clubId,
+        pitch.clubName,
+        pitch.collegeName,
+        pitch.clubEmail,
+        pitch.message,
+        pitch.createdAt,
+      )
+      .run()
+
+    scheduleRegistrationAlert(ctx, env, {
+      kind: 'club',
+      subjectName: `${clubName} pitched ${brandName}`,
+      detailLabel: collegeName || clubId,
+    })
+
+    return jsonResponse({ persisted: true, ok: true, pitch }, 201)
+  }
+
+  if (env.PORTFOLIOS_KV) {
+    const stored =
+      ((await env.PORTFOLIOS_KV.get(CLUB_PITCHES_KV_KEY, 'json')) as ClubPitchStored[] | null) ??
+      []
+    await env.PORTFOLIOS_KV.put(CLUB_PITCHES_KV_KEY, JSON.stringify([pitch, ...stored]))
+    return jsonResponse({ persisted: true, ok: true, pitch }, 201)
+  }
+
+  return jsonResponse({ persisted: false, ok: true, pitch })
 }

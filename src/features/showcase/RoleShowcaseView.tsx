@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, CheckCircle2, LogOut, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { BrandOfferModal } from '../../components/BrandOfferModal'
 import { Logo } from '../../components/ui/Logo'
 import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
 import { useToast } from '../../components/ui/toastContext'
@@ -23,6 +24,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
 import { clubfolioService } from '../../services/api'
 import type { BrandSession } from '../../types/auth'
+import type { BrandOfferPublic } from '../../types/marketplace'
 import type { ClubPortfolio } from '../../types/portfolio'
 import { PartnerCollegesScrollShowcase } from './PartnerCollegesScrollShowcase'
 
@@ -394,6 +396,10 @@ export function RoleShowcaseView({
   )
   const [sponsorTargetClub, setSponsorTargetClub] =
     useState<ClubPortfolio | null>(null)
+  const [myBrandOffer, setMyBrandOffer] = useState<BrandOfferPublic | null>(
+    null,
+  )
+  const [offerModalOpen, setOfferModalOpen] = useState(false)
 
   useEffect(() => {
     if (isClub) return
@@ -413,6 +419,20 @@ export function RoleShowcaseView({
       window.removeEventListener('clubfolio:portfolios-updated', syncPortfolios)
     }
   }, [isClub])
+
+  useEffect(() => {
+    if (isClub || !brandSession?.email) return
+    let active = true
+
+    void clubfolioService.getMyBrandOffer(brandSession.email).then((offer) => {
+      if (!active) return
+      setMyBrandOffer(offer)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [isClub, brandSession?.email])
 
   const campusPortfolios = useMemo(
     () =>
@@ -506,7 +526,7 @@ export function RoleShowcaseView({
               </button>
             )}
 
-            {isClub && (
+            {isClub ? (
               <Link
                 to={clubSession ? '/club/portfolio' : '/club/login'}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] bg-[#0047FF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#0039CC] sm:px-4"
@@ -514,6 +534,17 @@ export function RoleShowcaseView({
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Manage Club Portfolio</span>
               </Link>
+            ) : (
+              brandSession && (
+                <button
+                  type="button"
+                  onClick={() => setOfferModalOpen(true)}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#0047FF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#0039CC] sm:px-4"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{myBrandOffer ? 'Edit Brand Offer' : 'Post Brand Offer'}</span>
+                </button>
+              )
             )}
 
             <button
@@ -731,6 +762,18 @@ export function RoleShowcaseView({
           collegeName={selectedCollege.name}
           brandSession={brandSession}
           onClose={() => setSponsorTargetClub(null)}
+        />
+      )}
+
+      {offerModalOpen && brandSession && (
+        <BrandOfferModal
+          brandSession={brandSession}
+          existingOffer={myBrandOffer}
+          onSaved={(savedOffer) => {
+            setMyBrandOffer(savedOffer)
+            setOfferModalOpen(false)
+          }}
+          onClose={() => setOfferModalOpen(false)}
         />
       )}
     </div>

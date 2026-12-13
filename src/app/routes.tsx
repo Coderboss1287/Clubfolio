@@ -3,24 +3,15 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminDirectoryPage } from '../components/AdminDirectoryPage'
 import { BrandLoginPage } from '../components/BrandLoginPage'
 import { ClubLoginPage } from '../components/ClubLoginPage'
+import { ClubOffersPortal } from '../components/ClubOffersPortal'
 import { ClubPortfolioPortal } from '../components/ClubPortfolioPortal'
 import { NotFoundPage } from '../features/common/NotFoundPage'
-
-const ClubPortal = lazy(() =>
-  import('../features/club/ClubPortal').then((mod) => ({
-    default: mod.ClubPortal,
-  })),
-)
 
 const BrandPortal = lazy(() =>
   import('../features/brand/BrandPortal').then((mod) => ({
     default: mod.BrandPortal,
   })),
 )
-
-function ClubFallback() {
-  return <div className="min-h-screen bg-[#FFFFFF]" aria-busy="true" />
-}
 
 function BrandFallback() {
   return <div className="min-h-screen bg-[#101426]" aria-busy="true" />
@@ -32,22 +23,8 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
       <Route path="/" element={landingElement} />
 
       {/* Club Portal & Sub-pages */}
-      <Route
-        path="/club"
-        element={
-          <Suspense fallback={<ClubFallback />}>
-            <ClubPortal />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/club/discover"
-        element={
-          <Suspense fallback={<ClubFallback />}>
-            <ClubPortal />
-          </Suspense>
-        }
-      />
+      <Route path="/club" element={<ClubOffersPortal />} />
+      <Route path="/club/discover" element={<ClubOffersPortal />} />
       <Route path="/club/login" element={<ClubLoginPage />} />
       <Route path="/club/portfolio" element={<ClubPortfolioPortal />} />
       <Route

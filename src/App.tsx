@@ -1,9 +1,8 @@
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { BrowserRouter, useNavigate, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
-import { ClubPortfolioPortal } from './components/ClubPortfolioPortal'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
 import { DrawingCursor } from './components/ui/DrawingCursor'
@@ -135,7 +134,7 @@ function LandingShowcaseGate() {
       navigate('/club/login')
       return
     }
-    navigate('/club/portfolio')
+    navigate('/club')
   }
 
   const handleSelectCollege = (collegeId: string) => {
@@ -152,7 +151,7 @@ function LandingShowcaseGate() {
   }
 
   if (requestedRole === 'club' && clubSession) {
-    return <ClubPortfolioPortal />
+    return <Navigate to="/club" replace />
   }
 
   return (

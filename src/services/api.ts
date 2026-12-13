@@ -6,6 +6,12 @@ import type {
 } from '../lib/validation'
 import type { BrandAccountType } from '../types/auth'
 import type {
+  BrandOfferInput,
+  BrandOfferPublic,
+  ClubPitchInput,
+  ClubPitchRecord,
+} from '../types/marketplace'
+import type {
   ClubPortfolio,
   ClubPortfolioInput,
   ClubPortfolioPrivate,
@@ -88,10 +94,25 @@ export interface ClubfolioService {
   ): Promise<PortfolioClaimEditResult>
   updatePortfolio(input: ClubPortfolioUpdateInput): Promise<PortfolioUpdateResult>
   deletePortfolio(id: string): Promise<void>
+  listBrandOffers(): Promise<BrandOfferPublic[]>
+  getMyBrandOffer(email: string): Promise<BrandOfferPublic | null>
+  saveBrandOffer(input: BrandOfferInput): Promise<{
+    ok: boolean
+    offer?: BrandOfferPublic
+    error?: string
+  }>
+  listMyClubPortfolios(email: string): Promise<ClubPortfolioPrivate[]>
+  submitBrandPitch(input: ClubPitchInput): Promise<{
+    ok: boolean
+    pitch?: ClubPitchRecord
+    error?: string
+  }>
 }
 
 const CLUB_SUBMISSIONS_KEY = 'clubfolio:club_submissions'
 const BRAND_SUBMISSIONS_KEY = 'clubfolio:brand_submissions'
+const BRAND_OFFERS_LOCAL_KEY = 'clubfolio:brand_offers_local'
+const CLUB_PITCHES_LOCAL_KEY = 'clubfolio:club_pitches_local'
 /**
  * Stores ONLY sanitized non-sensitive public club metadata (id, collegeSlug, clubSlug, clubName, domainTag).
  * Never stores contactPhone, contactEmail, ownerEmail, leadName, or private portfolio details in localStorage.
@@ -676,6 +697,243 @@ class HybridPortfolioAdapter implements ClubfolioService {
     } catch {
       // Local delete already applied
     }
+  }
+
+  async listBrandOffers(): Promise<BrandOfferPublic[]> {
+    const local = safeGetLocalJson<
+      Array<BrandOfferPublic & { ownerEmail?: string }>
+    >(BRAND_OFFERS_LOCAL_KEY, [])
+
+    try {
+      const res = await fetch('/api/brand-offers', {
+        headers: { Accept: 'application/json' },
+      })
+      const contentType = res.headers.get('content-type') ?? ''
+      if (res.ok && contentType.includes('application/json')) {
+        const data = (await res.json()) as {
+          persisted?: boolean
+          offers?: BrandOfferPublic[]
+        }
+        if (data.persisted && Array.isArray(data.offers)) {
+          return data.offers
+        }
+      }
+    } catch {
+      // Fallback to local offers
+    }
+
+    return Array.isArray(local)
+      ? local.map(({ ownerEmail: _omit, ...rest }) => rest)
+      : []
+  }
+
+  async getMyBrandOffer(email: string): Promise<BrandOfferPublic | null> {
+    const cleanEmail = normalizeEmail(email)
+    if (!cleanEmail) return null
+
+    try {
+      const res = await fetch(
+        `/api/brand-offers/mine?email=${encodeURIComponent(cleanEmail)}`,
+        { headers: { Accept: 'application/json' } },
+      )
+      const contentType = res.headers.get('content-type') ?? ''
+      if (res.ok && contentType.includes('application/json')) {
+        const data = (await res.json()) as {
+          persisted?: boolean
+          offer?: BrandOfferPublic | null
+        }
+        if (data.persisted) {
+          return data.offer ?? null
+        }
+      }
+    } catch {
+      // Fallback to local offers
+    }
+
+    const local = safeGetLocalJson<
+      Array<BrandOfferPublic & { ownerEmail?: string }>
+    >(BRAND_OFFERS_LOCAL_KEY, [])
+    const matched = Array.isArray(local)
+      ? local.find((o) => normalizeEmail(o.ownerEmail) === cleanEmail)
+      : undefined
+    if (!matched) return null
+    const { ownerEmail: _omit, ...rest } = matched
+    return rest
+  }
+
+  async saveBrandOffer(input: BrandOfferInput): Promise<{
+    ok: boolean
+    offer?: BrandOfferPublic
+    error?: string
+  }> {
+    const cleanEmail = normalizeEmail(input.ownerEmail)
+    try {
+      const res = await fetch('/api/brand-offers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ ...input, ownerEmail: cleanEmail }),
+      })
+      const contentType = res.headers.get('content-type') ?? ''
+      if (contentType.includes('application/json')) {
+        const data = (await res.json()) as {
+          persisted?: boolean
+          ok?: boolean
+          offer?: BrandOfferPublic
+          error?: string
+        }
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: data.error ?? 'Could not publish Brand Offer.',
+          }
+        }
+        if (data.persisted && data.offer) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('clubfolio:brand-offers-updated'))
+          }
+          return { ok: true, offer: data.offer }
+        }
+      }
+    } catch {
+      // Fallback locally
+    }
+
+    const local = safeGetLocalJson<
+      Array<BrandOfferPublic & { ownerEmail?: string }>
+    >(BRAND_OFFERS_LOCAL_KEY, [])
+    const existing = Array.isArray(local)
+      ? local.find((o) => normalizeEmail(o.ownerEmail) === cleanEmail)
+      : undefined
+    const offer: BrandOfferPublic & { ownerEmail: string } = {
+      id: existing?.id ?? createSubmissionId('BO'),
+      ownerEmail: cleanEmail,
+      brandName: input.brandName.trim(),
+      category: input.category,
+      contributionType: input.contributionType,
+      budgetRange: input.budgetRange,
+      targetCities: input.targetCities,
+      contributionDetails: input.contributionDetails.trim(),
+      deliverables: input.deliverables.trim(),
+      updatedAt: Date.now(),
+    }
+    const next = [
+      offer,
+      ...(Array.isArray(local)
+        ? local.filter((o) => normalizeEmail(o.ownerEmail) !== cleanEmail)
+        : []),
+    ]
+    safeSetLocalJson(BRAND_OFFERS_LOCAL_KEY, next)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('clubfolio:brand-offers-updated'))
+    }
+    const { ownerEmail: _omit, ...publicOffer } = offer
+    return { ok: true, offer: publicOffer }
+  }
+
+  async listMyClubPortfolios(email: string): Promise<ClubPortfolioPrivate[]> {
+    const cleanEmail = normalizeEmail(email)
+    if (!cleanEmail) return []
+
+    try {
+      const res = await fetch(
+        `/api/portfolios/mine?email=${encodeURIComponent(cleanEmail)}`,
+        { headers: { Accept: 'application/json' } },
+      )
+      const contentType = res.headers.get('content-type') ?? ''
+      if (res.ok && contentType.includes('application/json')) {
+        const data = (await res.json()) as {
+          persisted?: boolean
+          clubs?: ClubPortfolioPrivate[]
+        }
+        if (data.persisted && Array.isArray(data.clubs)) {
+          for (const club of data.clubs) {
+            saveSessionPrivateRecord(club)
+          }
+          return data.clubs
+        }
+      }
+    } catch {
+      // Fallback to session vault
+    }
+
+    const mine: ClubPortfolioPrivate[] = []
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_PRIVATE_VAULT_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<
+          string,
+          ClubPortfolioPrivate | { portfolio?: ClubPortfolioPrivate }
+        >
+        for (const val of Object.values(parsed)) {
+          const item =
+            val && typeof val === 'object' && 'portfolio' in val && val.portfolio
+              ? val.portfolio
+              : (val as ClubPortfolioPrivate)
+          if (
+            item &&
+            (normalizeEmail(item.ownerEmail) === cleanEmail ||
+              normalizeEmail(item.contactEmail) === cleanEmail)
+          ) {
+            mine.push(item)
+          }
+        }
+      }
+    } catch {
+      // Ignore storage error
+    }
+    return mine
+  }
+
+  async submitBrandPitch(input: ClubPitchInput): Promise<{
+    ok: boolean
+    pitch?: ClubPitchRecord
+    error?: string
+  }> {
+    try {
+      const res = await fetch('/api/brand-pitches', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(input),
+      })
+      const contentType = res.headers.get('content-type') ?? ''
+      if (contentType.includes('application/json')) {
+        const data = (await res.json()) as {
+          persisted?: boolean
+          ok?: boolean
+          pitch?: ClubPitchRecord
+          error?: string
+        }
+        if (!res.ok) {
+          return { ok: false, error: data.error ?? 'Could not submit pitch.' }
+        }
+        if (data.persisted && data.pitch) {
+          return { ok: true, pitch: data.pitch }
+        }
+      }
+    } catch {
+      // Fallback locally
+    }
+
+    const pitch: ClubPitchRecord = {
+      ...input,
+      id: createSubmissionId('PITCH'),
+      createdAt: Date.now(),
+    }
+    const existing = safeGetLocalJson<ClubPitchRecord[]>(
+      CLUB_PITCHES_LOCAL_KEY,
+      [],
+    )
+    safeSetLocalJson(CLUB_PITCHES_LOCAL_KEY, [
+      pitch,
+      ...(Array.isArray(existing) ? existing : []),
+    ])
+    return { ok: true, pitch }
   }
 }
 

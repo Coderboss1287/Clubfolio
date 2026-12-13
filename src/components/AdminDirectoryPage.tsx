@@ -51,14 +51,44 @@ interface AdminBrandRecord {
   createdAt: string | number
 }
 
+interface AdminBrandOfferRecord {
+  id: string
+  ownerEmail: string
+  brandName: string
+  brandCategory: string
+  contributionType: string
+  budgetRange: string
+  targetCities: string[]
+  offerSummary: string
+  deliverablesRequired: string
+  updatedAt: string | number
+  createdAt: string | number
+}
+
+interface AdminClubPitchRecord {
+  id: string
+  offerId: string
+  brandName: string
+  clubId: string
+  clubName: string
+  collegeId: string
+  collegeName: string
+  leadEmail: string
+  pitchMessage: string
+  proposedDeliverables: string
+  createdAt: string | number
+}
+
 interface AdminDirectoryResponse {
   adminEmail: string
   clubs: AdminClubRecord[]
   brands: AdminBrandRecord[]
+  brandOffers: AdminBrandOfferRecord[]
+  clubPitches: AdminClubPitchRecord[]
   inquiries: Array<Record<string, unknown>>
 }
 
-type AdminTab = 'clubs' | 'brands' | 'inquiries'
+type AdminTab = 'clubs' | 'brands' | 'offers' | 'pitches' | 'inquiries'
 
 function GoogleIcon() {
   return (
@@ -172,6 +202,8 @@ export function AdminDirectoryPage() {
           adminEmail: data.adminEmail || 'clubfolio01@gmail.com',
           clubs: Array.isArray(data.clubs) ? data.clubs : [],
           brands: Array.isArray(data.brands) ? data.brands : [],
+          brandOffers: Array.isArray(data.brandOffers) ? data.brandOffers : [],
+          clubPitches: Array.isArray(data.clubPitches) ? data.clubPitches : [],
           inquiries: Array.isArray(data.inquiries) ? data.inquiries : [],
         },
         nextError: null,
@@ -265,6 +297,46 @@ export function AdminDirectoryPage() {
     if (!q) return raw
     return raw.filter((item) =>
       JSON.stringify(item).toLowerCase().includes(q),
+    )
+  }, [directory, searchQuery])
+
+  const filteredOffers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const raw = directory?.brandOffers ?? []
+    if (!q) return raw
+    return raw.filter((offer) =>
+      [
+        offer.brandName,
+        offer.brandCategory,
+        offer.contributionType,
+        offer.budgetRange,
+        offer.ownerEmail,
+        offer.offerSummary,
+        offer.deliverablesRequired,
+        ...(Array.isArray(offer.targetCities) ? offer.targetCities : []),
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    )
+  }, [directory, searchQuery])
+
+  const filteredPitches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const raw = directory?.clubPitches ?? []
+    if (!q) return raw
+    return raw.filter((pitch) =>
+      [
+        pitch.brandName,
+        pitch.clubName,
+        pitch.collegeName,
+        pitch.leadEmail,
+        pitch.pitchMessage,
+        pitch.proposedDeliverables,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
     )
   }, [directory, searchQuery])
 
@@ -368,6 +440,62 @@ export function AdminDirectoryPage() {
       'clubfolio-inquiries-directory.csv',
       keys,
       filteredInquiries.map((row) => keys.map((key) => row[key])),
+    )
+  }
+
+  const exportOffersCsv = () => {
+    downloadCsv(
+      'clubfolio-brand-offers.csv',
+      [
+        'Offer ID',
+        'Brand Name',
+        'Category',
+        'Contribution Type',
+        'Budget / Perks',
+        'Target Cities',
+        'What Brand Contributes',
+        'Deliverables Expected',
+        'Owner Email',
+        'Updated At',
+      ],
+      filteredOffers.map((offer) => [
+        offer.id,
+        offer.brandName,
+        offer.brandCategory,
+        offer.contributionType,
+        offer.budgetRange,
+        (offer.targetCities ?? []).join(', '),
+        offer.offerSummary,
+        offer.deliverablesRequired,
+        offer.ownerEmail,
+        formatDateValue(offer.updatedAt || offer.createdAt),
+      ]),
+    )
+  }
+
+  const exportPitchesCsv = () => {
+    downloadCsv(
+      'clubfolio-club-pitches.csv',
+      [
+        'Pitch ID',
+        'Brand Name',
+        'Club Name',
+        'College Name',
+        'Club Lead Email',
+        'Pitch Message',
+        'Proposed Deliverables',
+        'Submitted At',
+      ],
+      filteredPitches.map((pitch) => [
+        pitch.id,
+        pitch.brandName,
+        pitch.clubName,
+        pitch.collegeName,
+        pitch.leadEmail,
+        pitch.pitchMessage,
+        pitch.proposedDeliverables,
+        formatDateValue(pitch.createdAt),
+      ]),
     )
   }
 
@@ -530,6 +658,28 @@ export function AdminDirectoryPage() {
               <span>Export Brands CSV</span>
             </button>
 
+            {filteredOffers.length > 0 && (
+              <button
+                type="button"
+                onClick={exportOffersCsv}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Export Brand Offers CSV</span>
+              </button>
+            )}
+
+            {filteredPitches.length > 0 && (
+              <button
+                type="button"
+                onClick={exportPitchesCsv}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Export Pitches CSV</span>
+              </button>
+            )}
+
             {filteredInquiries.length > 0 && (
               <button
                 type="button"
@@ -613,6 +763,34 @@ export function AdminDirectoryPage() {
               )}
             >
               Brands ({filteredBrands.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'offers'}
+              onClick={() => setActiveTab('offers')}
+              className={cn(
+                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                activeTab === 'offers'
+                  ? 'bg-[#0047FF] text-[#FFFFFF]'
+                  : 'text-[#475569] hover:text-[#000000]',
+              )}
+            >
+              Brand Offers ({filteredOffers.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'pitches'}
+              onClick={() => setActiveTab('pitches')}
+              className={cn(
+                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                activeTab === 'pitches'
+                  ? 'bg-[#0047FF] text-[#FFFFFF]'
+                  : 'text-[#475569] hover:text-[#000000]',
+              )}
+            >
+              Club Pitches ({filteredPitches.length})
             </button>
             <button
               type="button"
@@ -844,6 +1022,122 @@ export function AdminDirectoryPage() {
                   </tbody>
                 </table>
               </div>
+            )}
+          </section>
+        )}
+
+        {/* Tab Panel: Brand Offers */}
+        {activeTab === 'offers' && (
+          <section className="mt-6 space-y-4">
+            {filteredOffers.length === 0 ? (
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+                No brand sponsorship offers match the current filter.
+              </div>
+            ) : (
+              filteredOffers.map((offer) => (
+                <article
+                  key={offer.id}
+                  className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+                    <div>
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                        {offer.brandCategory} · {offer.contributionType}
+                      </p>
+                      <h2 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                        {offer.brandName}
+                      </h2>
+                    </div>
+
+                    <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                      <p className="font-bold text-[#000000]">
+                        {offer.budgetRange}
+                      </p>
+                      <p className="mt-0.5">{offer.ownerEmail}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 text-sm md:grid-cols-3">
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Target Cities
+                      </p>
+                      <p className="mt-1 font-semibold text-[#000000]">
+                        {(offer.targetCities ?? []).join(', ') || '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        What Brand Contributes
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                        {offer.offerSummary}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Deliverables Expected
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                        {offer.deliverablesRequired}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))
+            )}
+          </section>
+        )}
+
+        {/* Tab Panel: Club Pitches */}
+        {activeTab === 'pitches' && (
+          <section className="mt-6 space-y-4">
+            {filteredPitches.length === 0 ? (
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+                No club sponsorship pitches have been submitted yet.
+              </div>
+            ) : (
+              filteredPitches.map((pitch) => (
+                <article
+                  key={pitch.id}
+                  className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+                    <div>
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                        {pitch.collegeName} → {pitch.brandName}
+                      </p>
+                      <h2 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                        {pitch.clubName}
+                      </h2>
+                    </div>
+
+                    <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                      <p>{pitch.leadEmail}</p>
+                      <p className="mt-0.5">{formatDateValue(pitch.createdAt)}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Pitch Summary
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                        {pitch.pitchMessage}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Proposed Deliverables
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                        {pitch.proposedDeliverables}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))
             )}
           </section>
         )}

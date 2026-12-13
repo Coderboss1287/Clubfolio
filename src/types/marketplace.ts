@@ -1,0 +1,71 @@
+export const BRAND_CATEGORIES = [
+  'Food & Beverage',
+  'EdTech & Learning',
+  'Fintech & Payments',
+  'Apparel & Lifestyle',
+  'Tech & DevTools',
+  'Consumer Goods',
+  'Media & Entertainment',
+  'Other',
+] as const
+
+export const CONTRIBUTION_TYPES = [
+  'Cash Sponsorship',
+  'Goodies, Vouchers & Merch',
+  'Cash + Goodies Hybrid',
+  'Workshops & Internships',
+] as const
+
+export const BUDGET_RANGES = [
+  'Under ₹10,000',
+  '₹10,000 – ₹25,000',
+  '₹25,000 – ₹50,000',
+  '₹50,000 – ₹1,00,000',
+  '₹1,00,000+',
+  'In-Kind / Vouchers Only',
+] as const
+
+export const TARGET_CITY_OPTIONS = [
+  'All Cities',
+  'Navi Mumbai',
+  'Mumbai',
+  'Pune',
+] as const
+
+export interface BrandOfferPublic {
+  id: string
+  brandName: string
+  category: string
+  contributionType: string
+  budgetRange: string
+  targetCities: string[]
+  contributionDetails: string
+  deliverables: string
+  updatedAt: number
+}
+
+export interface BrandOfferInput {
+  ownerEmail: string
+  brandName: string
+  category: string
+  contributionType: string
+  budgetRange: string
+  targetCities: string[]
+  contributionDetails: string
+  deliverables: string
+}
+
+export interface ClubPitchInput {
+  brandOfferId: string
+  brandName: string
+  clubId: string
+  clubName: string
+  collegeName: string
+  clubEmail: string
+  message: string
+}
+
+export interface ClubPitchRecord extends ClubPitchInput {
+  id: string
+  createdAt: number
+}
