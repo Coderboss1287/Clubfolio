@@ -138,119 +138,119 @@ const COLLEGES_CATALOG: ReadonlyArray<{
   name: string
   city: 'Navi Mumbai' | 'Mumbai' | 'Pune'
 }> = [
-  {
-    id: 'sies-gst',
-    name: 'SIES Graduate School of Technology (SIES GST)',
-    city: 'Navi Mumbai',
-  },
-  {
-    id: 'dyp-rait',
-    name: 'Ramrao Adik Institute of Technology (DY Patil University)',
-    city: 'Navi Mumbai',
-  },
-  {
-    id: 'pillai-pce',
-    name: 'Pillai College of Engineering (PCE)',
-    city: 'Navi Mumbai',
-  },
-  {
-    id: 'bvcoe-nm',
-    name: 'Bharati Vidyapeeth College of Engineering (BVCOE)',
-    city: 'Navi Mumbai',
-  },
-  {
-    id: 'fcrit-vashi',
-    name: 'Fr. C. Rodrigues Institute of Technology (FCRIT)',
-    city: 'Navi Mumbai',
-  },
-  {
-    id: 'terna-nerul',
-    name: 'Terna Engineering College',
-    city: 'Navi Mumbai',
-  },
-  {
-    id: 'mgm-kamothe',
-    name: "MGM's College of Engineering and Technology",
-    city: 'Navi Mumbai',
-  },
-  {
-    id: 'dmce-airoli',
-    name: 'Datta Meghe College of Engineering (DMCE)',
-    city: 'Navi Mumbai',
-  },
-  {
-    id: 'iit-bombay',
-    name: 'Indian Institute of Technology Bombay (IIT Bombay)',
-    city: 'Mumbai',
-  },
-  {
-    id: 'vjti-matunga',
-    name: 'Veermata Jijabai Technological Institute (VJTI)',
-    city: 'Mumbai',
-  },
-  {
-    id: 'nmims-vileparle',
-    name: "SVKM's NMIMS Mukesh Patel School of Technology",
-    city: 'Mumbai',
-  },
-  {
-    id: 'djsce-vileparle',
-    name: 'Dwarkadas J. Sanghvi College of Engineering (DJSCE)',
-    city: 'Mumbai',
-  },
-  {
-    id: 'spit-andheri',
-    name: 'Sardar Patel Institute of Technology (SPIT)',
-    city: 'Mumbai',
-  },
-  {
-    id: 'kjsce-vidyavihar',
-    name: 'K. J. Somaiya College of Engineering (KJSCE)',
-    city: 'Mumbai',
-  },
-  {
-    id: 'tsec-bandra',
-    name: 'Thadomal Shahani Engineering College (TSEC)',
-    city: 'Mumbai',
-  },
-  { id: 'xaviers-mumbai', name: "St. Xavier's College", city: 'Mumbai' },
-  {
-    id: 'coep-pune',
-    name: 'COEP Technological University',
-    city: 'Pune',
-  },
-  {
-    id: 'pict-pune',
-    name: 'Pune Institute of Computer Technology (PICT)',
-    city: 'Pune',
-  },
-  {
-    id: 'vit-pune',
-    name: 'Vishwakarma Institute of Technology (VIT)',
-    city: 'Pune',
-  },
-  {
-    id: 'mit-wpu',
-    name: 'MIT World Peace University (MIT-WPU)',
-    city: 'Pune',
-  },
-  {
-    id: 'sit-pune',
-    name: 'Symbiosis Institute of Technology (SIT)',
-    city: 'Pune',
-  },
-  {
-    id: 'pccoe-pune',
-    name: 'Pimpri Chinchwad College of Engineering (PCCOE)',
-    city: 'Pune',
-  },
-  {
-    id: 'cummins-pune',
-    name: "MKSSS's Cummins College of Engineering for Women",
-    city: 'Pune',
-  },
-  { id: 'fergusson-pune', name: 'Fergusson College', city: 'Pune' },
-]
+    {
+      id: 'sies-gst',
+      name: 'SIES Graduate School of Technology (SIES GST)',
+      city: 'Navi Mumbai',
+    },
+    {
+      id: 'dyp-rait',
+      name: 'Ramrao Adik Institute of Technology (DY Patil University)',
+      city: 'Navi Mumbai',
+    },
+    {
+      id: 'pillai-pce',
+      name: 'Pillai College of Engineering (PCE)',
+      city: 'Navi Mumbai',
+    },
+    {
+      id: 'bvcoe-nm',
+      name: 'Bharati Vidyapeeth College of Engineering (BVCOE)',
+      city: 'Navi Mumbai',
+    },
+    {
+      id: 'fcrit-vashi',
+      name: 'Fr. C. Rodrigues Institute of Technology (FCRIT)',
+      city: 'Navi Mumbai',
+    },
+    {
+      id: 'terna-nerul',
+      name: 'Terna Engineering College',
+      city: 'Navi Mumbai',
+    },
+    {
+      id: 'mgm-kamothe',
+      name: "MGM's College of Engineering and Technology",
+      city: 'Navi Mumbai',
+    },
+    {
+      id: 'dmce-airoli',
+      name: 'Datta Meghe College of Engineering (DMCE)',
+      city: 'Navi Mumbai',
+    },
+    {
+      id: 'iit-bombay',
+      name: 'Indian Institute of Technology Bombay (IIT Bombay)',
+      city: 'Mumbai',
+    },
+    {
+      id: 'vjti-matunga',
+      name: 'Veermata Jijabai Technological Institute (VJTI)',
+      city: 'Mumbai',
+    },
+    {
+      id: 'nmims-vileparle',
+      name: "SVKM's NMIMS Mukesh Patel School of Technology",
+      city: 'Mumbai',
+    },
+    {
+      id: 'djsce-vileparle',
+      name: 'Dwarkadas J. Sanghvi College of Engineering (DJSCE)',
+      city: 'Mumbai',
+    },
+    {
+      id: 'spit-andheri',
+      name: 'Sardar Patel Institute of Technology (SPIT)',
+      city: 'Mumbai',
+    },
+    {
+      id: 'kjsce-vidyavihar',
+      name: 'K. J. Somaiya College of Engineering (KJSCE)',
+      city: 'Mumbai',
+    },
+    {
+      id: 'tsec-bandra',
+      name: 'Thadomal Shahani Engineering College (TSEC)',
+      city: 'Mumbai',
+    },
+    { id: 'xaviers-mumbai', name: "St. Xavier's College", city: 'Mumbai' },
+    {
+      id: 'coep-pune',
+      name: 'COEP Technological University',
+      city: 'Pune',
+    },
+    {
+      id: 'pict-pune',
+      name: 'Pune Institute of Computer Technology (PICT)',
+      city: 'Pune',
+    },
+    {
+      id: 'vit-pune',
+      name: 'Vishwakarma Institute of Technology (VIT)',
+      city: 'Pune',
+    },
+    {
+      id: 'mit-wpu',
+      name: 'MIT World Peace University (MIT-WPU)',
+      city: 'Pune',
+    },
+    {
+      id: 'sit-pune',
+      name: 'Symbiosis Institute of Technology (SIT)',
+      city: 'Pune',
+    },
+    {
+      id: 'pccoe-pune',
+      name: 'Pimpri Chinchwad College of Engineering (PCCOE)',
+      city: 'Pune',
+    },
+    {
+      id: 'cummins-pune',
+      name: "MKSSS's Cummins College of Engineering for Women",
+      city: 'Pune',
+    },
+    { id: 'fergusson-pune', name: 'Fergusson College', city: 'Pune' },
+  ]
 
 const LEGACY_COLLEGE_ID_MAP: Record<string, string> = {
   'dy-patil': 'dyp-rait',
@@ -874,7 +874,7 @@ async function handlePortfoliosApi(
         const duplicate = existingAll.find(
           (item) =>
             normalizeName(item.collegeId || item.collegeSlug) ===
-              normalizeName(normalizedRecord.collegeId) &&
+            normalizeName(normalizedRecord.collegeId) &&
             normalizeName(item.clubName) === normalizedClubName,
         )
 
@@ -1045,7 +1045,7 @@ async function handlePortfoliosApi(
           (item) =>
             item.id !== targetId &&
             normalizeName(item.collegeId || item.collegeSlug) ===
-              normalizeName(resolvedCollege.collegeId) &&
+            normalizeName(resolvedCollege.collegeId) &&
             normalizeName(item.clubName) === normalizedClubName,
         )
 
@@ -1899,11 +1899,11 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
 
   const state = campus
     ? await signOAuthState(env, {
-        role,
-        provider: 'google',
-        campus,
-        exp: Date.now() + 15 * 60 * 1000,
-      })
+      role,
+      provider: 'google',
+      campus,
+      exp: Date.now() + 15 * 60 * 1000,
+    })
     : role
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
@@ -2508,6 +2508,13 @@ async function handleSponsorshipInquiriesApi(
   }
 
   const record = normalizeInquiryRow(body)
+  const sessionEmail = normalizeName(String(body.sessionEmail ?? ''))
+  if (!record.brandEmail) {
+    return jsonResponse(
+      { ok: false, error: 'Please enter a valid brand email address.' },
+      400,
+    )
+  }
   if (!record.brandPhone || record.brandPhone.replace(/\D/g, '').length < 6) {
     return jsonResponse(
       { ok: false, error: 'Please enter a valid phone or WhatsApp number.' },
@@ -2566,13 +2573,16 @@ async function handleSponsorshipInquiriesApi(
         )
         .run()
 
-      if (inquiry.brandEmail) {
-        const inferred = inferBrandDetails(inquiry.brandEmail, inquiry.brandName)
+      const emailsToSync = Array.from(
+        new Set([inquiry.brandEmail, sessionEmail].filter(Boolean)),
+      )
+      for (const brandEmailToUpsert of emailsToSync) {
+        const inferred = inferBrandDetails(brandEmailToUpsert, inquiry.brandName)
         await env.DB.prepare(
           'INSERT INTO auth_users (email, name, role, provider, company_name, role_title, brand_link, account_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = COALESCE(NULLIF(auth_users.name, \'\'), excluded.name), role = \'brand\', company_name = COALESCE(NULLIF(excluded.company_name, \'\'), auth_users.company_name), brand_link = COALESCE(NULLIF(excluded.brand_link, \'\'), auth_users.brand_link), updated_at = excluded.updated_at',
         )
           .bind(
-            inquiry.brandEmail,
+            brandEmailToUpsert,
             inquiry.brandContactName,
             'brand',
             'google',

@@ -7,10 +7,20 @@ import { Logo } from '../../components/ui/Logo'
 import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
 import { useToast } from '../../components/ui/toastContext'
 import {
-  BRAND_INDUSTRIES,
   COLLABORATION_INTERESTS,
   type CollaborationInterest,
 } from '../../data/categories'
+
+const SPONSOR_MODAL_INDUSTRIES = [
+  'Technology & SaaS',
+  'Food & Beverage',
+  'EdTech & Learning',
+  'Fintech & Payments',
+  'Apparel & Lifestyle',
+  'Consumer Goods',
+  'Media & Entertainment',
+  'Other',
+] as const
 import {
   COLLEGE_PALETTES,
   COLLEGES,
@@ -54,27 +64,35 @@ function SponsorConnectModal({
       ? 'Startup / Standard Email'
       : 'Verified Corporate Domain'
 
-  const [contactName, setContactName] = useState(brandSession?.name ?? '')
-  const [companyName, setCompanyName] = useState(brandSession?.companyName ?? '')
-  const [workEmail, setWorkEmail] = useState(brandSession?.email ?? '')
-  const [brandLink, setBrandLink] = useState(
-    brandSession?.brandLink ||
-      (brandSession?.accountType === 'corporate'
-        ? brandSession.companyDomain
-        : ''),
-  )
+  const [contactName, setContactName] = useState('')
+  const [companyName, setCompanyName] = useState('')
+  const [workEmail, setWorkEmail] = useState('')
+  const [brandLink, setBrandLink] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
-  const [industry, setIndustry] = useState<(typeof BRAND_INDUSTRIES)[number]>(
-    BRAND_INDUSTRIES[0],
-  )
+  const [industry, setIndustry] = useState('')
   const [selectedInterests, setSelectedInterests] = useState<
     CollaborationInterest[]
-  >(['Sponsorship'])
+  >([])
   const [budget, setBudget] = useState('')
   const [message, setMessage] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+
+  const handleCloseModal = () => {
+    setContactName('')
+    setCompanyName('')
+    setWorkEmail('')
+    setBrandLink('')
+    setPhoneNumber('')
+    setIndustry('')
+    setSelectedInterests([])
+    setBudget('')
+    setMessage('')
+    setErrorMsg(null)
+    setSubmitted(false)
+    onClose()
+  }
 
   const toggleInterest = (item: CollaborationInterest) => {
     setSelectedInterests((prev) =>
@@ -88,6 +106,10 @@ function SponsorConnectModal({
 
     if (contactName.trim().length < 2 || companyName.trim().length < 2) {
       setErrorMsg('Please confirm your name and company name.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(workEmail.trim())) {
+      setErrorMsg('Enter a valid email address.')
       return
     }
     if (!/^(?:\+?91[\s-]?)?[6-9]\d{9}$/.test(phoneNumber.replace(/[\s()-]/g, ''))) {
@@ -120,6 +142,7 @@ function SponsorConnectModal({
           brandContactName: contactName.trim(),
           brandName: companyName.trim(),
           brandEmail: workEmail.trim(),
+          sessionEmail: brandSession?.email?.trim() || '',
           brandWebsite: cleanLink,
           brandPhone: phoneNumber.trim(),
           industry,
@@ -197,7 +220,7 @@ function SponsorConnectModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleCloseModal}
             aria-label="Close modal"
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:border-[#000000] hover:text-[#000000]"
           >
@@ -220,7 +243,7 @@ function SponsorConnectModal({
             </p>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleCloseModal}
               className="mt-6 inline-flex min-h-[42px] cursor-pointer items-center rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-sm font-bold text-white hover:bg-[#0039CC]"
             >
               Done
@@ -263,7 +286,7 @@ function SponsorConnectModal({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#475569]">
-                  Verified Email
+                  Email <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="email"
@@ -305,14 +328,11 @@ function SponsorConnectModal({
                 </label>
                 <select
                   value={industry}
-                  onChange={(e) =>
-                    setIndustry(
-                      e.target.value as (typeof BRAND_INDUSTRIES)[number],
-                    )
-                  }
+                  onChange={(e) => setIndustry(e.target.value)}
                   className={inputClass}
                 >
-                  {BRAND_INDUSTRIES.map((ind) => (
+                  <option value="">None</option>
+                  {SPONSOR_MODAL_INDUSTRIES.map((ind) => (
                     <option key={ind} value={ind}>
                       {ind}
                     </option>
@@ -377,7 +397,7 @@ function SponsorConnectModal({
             <div className="flex justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleCloseModal}
                 className="min-h-[42px] cursor-pointer rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#475569] hover:text-[#000000]"
               >
                 Cancel
@@ -795,6 +815,7 @@ export function RoleShowcaseView({
 
       {sponsorTargetClub && selectedCollege && (
         <SponsorConnectModal
+          key={sponsorTargetClub.id}
           club={sponsorTargetClub}
           collegeName={selectedCollege.name}
           brandSession={brandSession}
