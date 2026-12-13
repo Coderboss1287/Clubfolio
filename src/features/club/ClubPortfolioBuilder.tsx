@@ -142,6 +142,7 @@ export function ClubPortfolioBuilder() {
     clubName: string
     ownedCopyId?: string
   } | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   useDocumentMeta({
     title: 'Manage Club Portfolios — Clubfolio',
@@ -259,6 +260,7 @@ export function ClubPortfolioBuilder() {
   const startBlankCreate = () => {
     setEditingPortfolioId(null)
     setDuplicateNotice(null)
+    setSubmitError(null)
     setPublishedPreview(null)
     portfolioForm.reset({
       ...EMPTY_PORTFOLIO_VALUES,
@@ -286,6 +288,7 @@ export function ClubPortfolioBuilder() {
 
     setEditingPortfolioId(copy.id)
     setDuplicateNotice(null)
+    setSubmitError(null)
     setPublishedPreview(null)
     setSelectedCopyId(copy.id)
 
@@ -318,6 +321,7 @@ export function ClubPortfolioBuilder() {
 
   const handleFormSubmit = async (values: ClubPortfolioFormValues) => {
     setDuplicateNotice(null)
+    setSubmitError(null)
     const collegeObj = COLLEGES.find((c) => c.id === values.collegeSlug)
     const collegeId = collegeObj?.id ?? values.collegeSlug
     const collegeName = collegeObj?.name ?? getCollegeName(values.collegeSlug)
@@ -351,10 +355,12 @@ export function ClubPortfolioBuilder() {
       })
 
       if (!res.ok || !res.receipt) {
+        const errMsg =
+          res.error ?? 'Could not save updates for this club portfolio.'
+        setSubmitError(errMsg)
         showToast({
           title: 'Update blocked',
-          description:
-            res.error ?? 'Could not save updates for this club portfolio.',
+          description: errMsg,
         })
         return
       }
@@ -404,9 +410,11 @@ export function ClubPortfolioBuilder() {
           ownedCopyId: ownedMatch?.id,
         })
       } else {
+        const errMsg = result.error ?? 'Could not register club portfolio.'
+        setSubmitError(errMsg)
         showToast({
           title: 'Registration blocked',
-          description: result.error ?? 'Could not register club portfolio.',
+          description: errMsg,
         })
       }
       return
@@ -872,6 +880,29 @@ export function ClubPortfolioBuilder() {
               >
                 <span>Cancel Edit &amp; Start Blank</span>
               </button>
+            </div>
+          )}
+
+          {/* Inline Backend Error Banner */}
+          {submitError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#DC2626] bg-[#FEF2F2] p-4 sm:p-5"
+            >
+              <div className="flex items-start gap-3">
+                <AlertCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]"
+                  aria-hidden="true"
+                />
+                <div className="flex-1">
+                  <p className="font-sf-display text-sm font-bold text-[#991B1B]">
+                    Could not save club portfolio
+                  </p>
+                  <p className="mt-1 font-sf-text text-sm text-[#991B1B]">
+                    {submitError}
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 

@@ -445,7 +445,6 @@ class HybridPortfolioAdapter implements ClubfolioService {
     input: ClubPortfolioInput,
   ): Promise<PortfolioCreateResult> {
     const local = readPublicLocalList()
-    const normalizedInput = normalizeClubName(input.clubName)
     const college = resolveCanonicalCollege(
       input.collegeId || input.collegeSlug,
       input.collegeName,
@@ -497,6 +496,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     try {
       const res = await fetch('/api/portfolios', {
         method: 'POST',
+        cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -507,6 +507,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
 
       if (res.status === 409 && contentType.includes('application/json')) {
         const errData = (await res.json()) as {
+          error?: string
           existingPortfolio?: ClubPortfolio
         }
         return {
@@ -514,14 +515,30 @@ class HybridPortfolioAdapter implements ClubfolioService {
           duplicate: errData.existingPortfolio
             ? sanitizeToPublic(errData.existingPortfolio)
             : undefined,
-          error: 'This club is already registered under the selected college.',
+          error:
+            errData.error ||
+            'This club is already registered under the selected college.',
         }
       }
 
-      if (res.ok && contentType.includes('application/json')) {
+      if (!res.ok) {
+        let serverError = `Failed to save club portfolio (HTTP ${res.status}).`
+        if (contentType.includes('application/json')) {
+          try {
+            const errData = (await res.json()) as { error?: string }
+            if (errData?.error) serverError = errData.error
+          } catch {
+            // Keep HTTP status fallback
+          }
+        }
+        return { ok: false, error: serverError }
+      }
+
+      if (contentType.includes('application/json')) {
         const data = (await res.json()) as {
           persisted?: boolean
           portfolio?: ClubPortfolioPrivate
+          error?: string
         }
         if (data.persisted && data.portfolio) {
           writePublicLocalList([
@@ -535,39 +552,30 @@ class HybridPortfolioAdapter implements ClubfolioService {
             receipt: {
               record: data.portfolio,
               mode: 'cloud-api',
-              notice: 'Club registered and portfolio published.',
+              notice: 'Club registered and portfolio saved to Cloudflare D1.',
             },
           }
         }
+        return {
+          ok: false,
+          error:
+            data.error ||
+            'Server did not confirm Cloudflare D1 persistence. Portfolio was not saved.',
+        }
       }
-    } catch {
-      // Fall back cleanly to local sanitized public + session private vault
-    }
 
-    const localDuplicate = local.find(
-      (item) =>
-        (item.collegeId || item.collegeSlug) === college.collegeId &&
-        normalizeClubName(item.clubName) === normalizedInput,
-    )
-    if (localDuplicate) {
       return {
         ok: false,
-        duplicate: localDuplicate,
-        error: 'This club is already registered under the selected college.',
+        error: 'Unexpected non-JSON response from /api/portfolios.',
       }
-    }
-
-    writePublicLocalList([sanitizeToPublic(privatePortfolio), ...local])
-    saveSessionPrivateRecord(privatePortfolio)
-    emitPortfolioUpdate()
-
-    return {
-      ok: true,
-      receipt: {
-        record: privatePortfolio,
-        mode: 'demo-local',
-        notice: 'Club registered and portfolio published locally.',
-      },
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error
+            ? `Network error saving club portfolio: ${err.message}`
+            : 'Network error saving club portfolio to Cloudflare Worker.',
+      }
     }
   }
 
@@ -647,6 +655,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
         `/api/portfolios/${encodeURIComponent(input.id)}`,
         {
           method: 'PUT',
+          cache: 'no-store',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
@@ -656,23 +665,24 @@ class HybridPortfolioAdapter implements ClubfolioService {
       )
       const contentType = res.headers.get('content-type') ?? ''
 
-      if (
-        (res.status === 401 || res.status === 403 || res.status === 409) &&
-        contentType.includes('application/json')
-      ) {
-        const errData = (await res.json()) as { error?: string }
-        return {
-          ok: false,
-          error:
-            errData.error ??
-            'Only the registered Club Head email can edit this club portfolio.',
+      if (!res.ok) {
+        let serverError = `Failed to update club portfolio (HTTP ${res.status}).`
+        if (contentType.includes('application/json')) {
+          try {
+            const errData = (await res.json()) as { error?: string }
+            if (errData?.error) serverError = errData.error
+          } catch {
+            // Keep HTTP status fallback
+          }
         }
+        return { ok: false, error: serverError }
       }
 
-      if (res.ok && contentType.includes('application/json')) {
+      if (contentType.includes('application/json')) {
         const data = (await res.json()) as {
           persisted?: boolean
           portfolio?: ClubPortfolioPrivate
+          error?: string
         }
         if (data.persisted && data.portfolio) {
           writePublicLocalList([
@@ -686,83 +696,30 @@ class HybridPortfolioAdapter implements ClubfolioService {
             receipt: {
               record: data.portfolio,
               mode: 'cloud-api',
-              notice: 'Club leadership & upcoming event portfolio updated.',
+              notice: 'Club portfolio updates saved to Cloudflare D1.',
             },
           }
         }
+        return {
+          ok: false,
+          error:
+            data.error ||
+            'Server did not confirm Cloudflare D1 persistence. Updates were not saved.',
+        }
       }
-    } catch {
-      // Fallback to session vault update
-    }
 
-    const existing = getSessionPrivateRecord(input.id)
-    if (!existing) {
       return {
         ok: false,
-        error: 'Only the registered Club Head email can edit this club portfolio.',
+        error: 'Unexpected non-JSON response updating club portfolio.',
       }
-    }
-
-    const cleanSessionEmail = normalizeEmail(input.sessionEmail)
-    if (
-      normalizeEmail(existing.ownerEmail) !== cleanSessionEmail &&
-      normalizeEmail(existing.contactEmail) !== cleanSessionEmail
-    ) {
+    } catch (err) {
       return {
         ok: false,
-        error: 'Only the registered Club Head email can edit this club portfolio.',
+        error:
+          err instanceof Error
+            ? `Network error updating club portfolio: ${err.message}`
+            : 'Network error updating club portfolio on Cloudflare Worker.',
       }
-    }
-
-    const college = resolveCanonicalCollege(
-      input.collegeId || input.collegeSlug,
-      input.collegeName,
-    )
-    const updatedPrivate: ClubPortfolioPrivate = {
-      ...existing,
-      collegeId: college.collegeId,
-      collegeSlug: college.collegeSlug,
-      collegeName: college.collegeName,
-      clubName: input.clubName.trim() || existing.clubName,
-      clubSlug: slugifyClubName(input.clubName || existing.clubName),
-      committeeSlug: slugifyClubName(input.clubName || existing.clubName),
-      domainTag: input.domainTag ?? existing.domainTag,
-      ownerEmail: existing.ownerEmail || normalizeEmail(input.contactEmail),
-      headName: input.leadName,
-      headEmail: input.contactEmail.trim(),
-      headPhone: input.contactPhone.trim(),
-      leadName: input.leadName,
-      contactEmail: input.contactEmail.trim(),
-      contactPhone: input.contactPhone.trim(),
-      eventTitle: input.eventTitle,
-      eventDates: input.eventSchedule,
-      eventSchedule: input.eventSchedule,
-      eventStartDate: input.eventStartDate,
-      eventEndDate: input.eventEndDate,
-      expectedFootfall: input.expectedFootfall,
-      targetAudience: input.targetAudience,
-      sponsorshipTiers: input.sponsorshipTiers,
-      pastSponsors: input.pastTrackRecord,
-      pastTrackRecord: input.pastTrackRecord,
-      brochureUrl: input.deckUrl,
-      deckUrl: input.deckUrl,
-      updatedAt: new Date().toISOString(),
-    }
-
-    writePublicLocalList([
-      sanitizeToPublic(updatedPrivate),
-      ...local.filter((item) => item.id !== input.id),
-    ])
-    saveSessionPrivateRecord(updatedPrivate)
-    emitPortfolioUpdate()
-
-    return {
-      ok: true,
-      receipt: {
-        record: updatedPrivate,
-        mode: 'demo-local',
-        notice: 'Club leadership & event portfolio updated locally.',
-      },
     }
   }
 

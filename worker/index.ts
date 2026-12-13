@@ -1,7 +1,7 @@
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement
   all<T = unknown>(): Promise<{ results: T[] }>
-  run(): Promise<unknown>
+  run(): Promise<{ meta?: { changes?: number } }>
 }
 
 interface D1Database {
@@ -32,33 +32,6 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string
   OAUTH_STATE_SECRET?: string
   ADMIN_EMAIL?: string
-}
-
-interface PortfolioRow {
-  id: string
-  college_slug: string
-  college_id?: string | null
-  college_name?: string | null
-  committee_slug: string
-  club_slug?: string | null
-  club_name: string
-  normalized_club_name?: string | null
-  domain_tag?: string | null
-  owner_email?: string | null
-  lead_name: string
-  contact_email: string
-  contact_phone: string
-  event_title: string
-  event_schedule: string
-  event_start_date?: string | null
-  event_end_date?: string | null
-  expected_footfall: number
-  target_audience: string
-  sponsorship_tiers_json: string
-  past_track_record: string | null
-  deck_url: string | null
-  created_at: string
-  updated_at: string
 }
 
 interface PortfolioStored {
@@ -141,67 +114,123 @@ interface UpdatePortfolioRequest {
 
 const KV_KEY = 'club_portfolios_v1'
 
-const COLLEGES_CATALOG: ReadonlyArray<{ id: string; name: string }> = [
-  { id: 'sies-gst', name: 'SIES Graduate School of Technology (SIES GST)' },
+const COLLEGES_CATALOG: ReadonlyArray<{
+  id: string
+  name: string
+  city: 'Navi Mumbai' | 'Mumbai' | 'Pune'
+}> = [
+  {
+    id: 'sies-gst',
+    name: 'SIES Graduate School of Technology (SIES GST)',
+    city: 'Navi Mumbai',
+  },
   {
     id: 'dyp-rait',
     name: 'Ramrao Adik Institute of Technology (DY Patil University)',
+    city: 'Navi Mumbai',
   },
-  { id: 'pillai-pce', name: 'Pillai College of Engineering (PCE)' },
+  {
+    id: 'pillai-pce',
+    name: 'Pillai College of Engineering (PCE)',
+    city: 'Navi Mumbai',
+  },
   {
     id: 'bvcoe-nm',
     name: 'Bharati Vidyapeeth College of Engineering (BVCOE)',
+    city: 'Navi Mumbai',
   },
   {
     id: 'fcrit-vashi',
     name: 'Fr. C. Rodrigues Institute of Technology (FCRIT)',
+    city: 'Navi Mumbai',
   },
-  { id: 'terna-nerul', name: 'Terna Engineering College' },
-  { id: 'mgm-kamothe', name: "MGM's College of Engineering and Technology" },
-  { id: 'dmce-airoli', name: 'Datta Meghe College of Engineering (DMCE)' },
+  {
+    id: 'terna-nerul',
+    name: 'Terna Engineering College',
+    city: 'Navi Mumbai',
+  },
+  {
+    id: 'mgm-kamothe',
+    name: "MGM's College of Engineering and Technology",
+    city: 'Navi Mumbai',
+  },
+  {
+    id: 'dmce-airoli',
+    name: 'Datta Meghe College of Engineering (DMCE)',
+    city: 'Navi Mumbai',
+  },
   {
     id: 'iit-bombay',
     name: 'Indian Institute of Technology Bombay (IIT Bombay)',
+    city: 'Mumbai',
   },
   {
     id: 'vjti-matunga',
     name: 'Veermata Jijabai Technological Institute (VJTI)',
+    city: 'Mumbai',
   },
   {
     id: 'nmims-vileparle',
     name: "SVKM's NMIMS Mukesh Patel School of Technology",
+    city: 'Mumbai',
   },
   {
     id: 'djsce-vileparle',
     name: 'Dwarkadas J. Sanghvi College of Engineering (DJSCE)',
+    city: 'Mumbai',
   },
   {
     id: 'spit-andheri',
     name: 'Sardar Patel Institute of Technology (SPIT)',
+    city: 'Mumbai',
   },
   {
     id: 'kjsce-vidyavihar',
     name: 'K. J. Somaiya College of Engineering (KJSCE)',
+    city: 'Mumbai',
   },
-  { id: 'tsec-bandra', name: 'Thadomal Shahani Engineering College (TSEC)' },
-  { id: 'xaviers-mumbai', name: "St. Xavier's College" },
-  { id: 'coep-pune', name: 'COEP Technological University' },
+  {
+    id: 'tsec-bandra',
+    name: 'Thadomal Shahani Engineering College (TSEC)',
+    city: 'Mumbai',
+  },
+  { id: 'xaviers-mumbai', name: "St. Xavier's College", city: 'Mumbai' },
+  {
+    id: 'coep-pune',
+    name: 'COEP Technological University',
+    city: 'Pune',
+  },
   {
     id: 'pict-pune',
     name: 'Pune Institute of Computer Technology (PICT)',
+    city: 'Pune',
   },
-  { id: 'vit-pune', name: 'Vishwakarma Institute of Technology (VIT)' },
-  { id: 'mit-wpu', name: 'MIT World Peace University (MIT-WPU)' },
-  { id: 'sit-pune', name: 'Symbiosis Institute of Technology (SIT)' },
+  {
+    id: 'vit-pune',
+    name: 'Vishwakarma Institute of Technology (VIT)',
+    city: 'Pune',
+  },
+  {
+    id: 'mit-wpu',
+    name: 'MIT World Peace University (MIT-WPU)',
+    city: 'Pune',
+  },
+  {
+    id: 'sit-pune',
+    name: 'Symbiosis Institute of Technology (SIT)',
+    city: 'Pune',
+  },
   {
     id: 'pccoe-pune',
     name: 'Pimpri Chinchwad College of Engineering (PCCOE)',
+    city: 'Pune',
   },
   {
     id: 'cummins-pune',
     name: "MKSSS's Cummins College of Engineering for Women",
+    city: 'Pune',
   },
-  { id: 'fergusson-pune', name: 'Fergusson College' },
+  { id: 'fergusson-pune', name: 'Fergusson College', city: 'Pune' },
 ]
 
 const LEGACY_COLLEGE_ID_MAP: Record<string, string> = {
@@ -220,7 +249,7 @@ const LEGACY_COLLEGE_ID_MAP: Record<string, string> = {
 function resolveCollegeIdentity(
   rawId?: string | null,
   rawName?: string | null,
-): { collegeId: string; collegeSlug: string; collegeName: string } {
+): { collegeId: string; collegeSlug: string; collegeName: string; city: string } {
   const cleanId = (rawId ?? '').trim()
   const lowerId = cleanId.toLowerCase()
   const mappedId = LEGACY_COLLEGE_ID_MAP[lowerId] ?? lowerId
@@ -233,6 +262,7 @@ function resolveCollegeIdentity(
       collegeId: matchById.id,
       collegeSlug: matchById.id,
       collegeName: matchById.name,
+      city: matchById.city,
     }
   }
 
@@ -245,6 +275,7 @@ function resolveCollegeIdentity(
         collegeId: matchByName.id,
         collegeSlug: matchByName.id,
         collegeName: matchByName.name,
+        city: matchByName.city,
       }
     }
   }
@@ -253,6 +284,7 @@ function resolveCollegeIdentity(
     collegeId: cleanId,
     collegeSlug: cleanId,
     collegeName: cleanName || cleanId,
+    city: '',
   }
 }
 
@@ -328,94 +360,281 @@ function canEmailEditClub(existing: PortfolioStored, email: string): boolean {
   )
 }
 
-async function ensureTable(db: D1Database): Promise<void> {
+async function ensureTable(db: D1Database): Promise<Set<string>> {
   await db.exec(`
     CREATE TABLE IF NOT EXISTS club_portfolios (
       id TEXT PRIMARY KEY,
-      college_slug TEXT NOT NULL,
-      college_id TEXT,
-      college_name TEXT,
-      committee_slug TEXT NOT NULL,
-      club_slug TEXT,
+      owner_email TEXT NOT NULL,
+      college_id TEXT NOT NULL,
+      college_name TEXT NOT NULL,
       club_name TEXT NOT NULL,
-      normalized_club_name TEXT,
       domain_tag TEXT,
-      owner_email TEXT,
-      lead_name TEXT NOT NULL,
-      contact_email TEXT NOT NULL,
-      contact_phone TEXT NOT NULL,
-      passcode TEXT NOT NULL DEFAULT '',
-      event_title TEXT NOT NULL,
-      event_schedule TEXT NOT NULL,
+      head_name TEXT NOT NULL,
+      head_email TEXT NOT NULL,
+      head_phone TEXT NOT NULL,
+      event_title TEXT,
+      event_dates TEXT,
       event_start_date TEXT,
       event_end_date TEXT,
-      expected_footfall INTEGER NOT NULL,
-      target_audience TEXT NOT NULL,
-      sponsorship_tiers_json TEXT NOT NULL,
-      past_track_record TEXT,
-      deck_url TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
+      expected_footfall TEXT,
+      sponsorship_tiers TEXT,
+      past_sponsors TEXT,
+      brochure_url TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
     );
   `)
-  const alters = [
-    'ALTER TABLE club_portfolios ADD COLUMN college_id TEXT;',
-    'ALTER TABLE club_portfolios ADD COLUMN college_name TEXT;',
-    'ALTER TABLE club_portfolios ADD COLUMN club_slug TEXT;',
-    'ALTER TABLE club_portfolios ADD COLUMN normalized_club_name TEXT;',
-    'ALTER TABLE club_portfolios ADD COLUMN domain_tag TEXT;',
-    'ALTER TABLE club_portfolios ADD COLUMN owner_email TEXT;',
-    "ALTER TABLE club_portfolios ADD COLUMN passcode TEXT NOT NULL DEFAULT '';",
-    'ALTER TABLE club_portfolios ADD COLUMN event_start_date TEXT;',
-    'ALTER TABLE club_portfolios ADD COLUMN event_end_date TEXT;',
+
+  const { results: cols } = await db
+    .prepare('PRAGMA table_info(club_portfolios)')
+    .all<{ name: string }>()
+  const existingCols = new Set(cols.map((c) => c.name))
+
+  const migrations: Array<[string, string]> = [
+    ['owner_email', "TEXT NOT NULL DEFAULT ''"],
+    ['college_id', "TEXT NOT NULL DEFAULT ''"],
+    ['college_name', "TEXT NOT NULL DEFAULT ''"],
+    ['college_slug', "TEXT DEFAULT ''"],
+    ['committee_slug', "TEXT DEFAULT ''"],
+    ['club_slug', "TEXT DEFAULT ''"],
+    ['club_name', "TEXT NOT NULL DEFAULT ''"],
+    ['normalized_club_name', "TEXT DEFAULT ''"],
+    ['domain_tag', 'TEXT'],
+    ['head_name', "TEXT NOT NULL DEFAULT ''"],
+    ['head_email', "TEXT NOT NULL DEFAULT ''"],
+    ['head_phone', "TEXT NOT NULL DEFAULT ''"],
+    ['lead_name', "TEXT DEFAULT ''"],
+    ['contact_email', "TEXT DEFAULT ''"],
+    ['contact_phone', "TEXT DEFAULT ''"],
+    ['passcode', "TEXT DEFAULT ''"],
+    ['event_title', 'TEXT'],
+    ['event_dates', 'TEXT'],
+    ['event_schedule', "TEXT DEFAULT ''"],
+    ['event_start_date', 'TEXT'],
+    ['event_end_date', 'TEXT'],
+    ['expected_footfall', 'TEXT'],
+    ['target_audience', "TEXT DEFAULT ''"],
+    ['sponsorship_tiers', 'TEXT'],
+    ['sponsorship_tiers_json', "TEXT DEFAULT '[]'"],
+    ['past_sponsors', 'TEXT'],
+    ['past_track_record', 'TEXT'],
+    ['brochure_url', 'TEXT'],
+    ['deck_url', 'TEXT'],
+    ['created_at', 'INTEGER NOT NULL DEFAULT 0'],
+    ['updated_at', 'INTEGER NOT NULL DEFAULT 0'],
   ]
-  for (const sql of alters) {
-    try {
-      await db.exec(sql)
-    } catch {
-      // Column already exists
+
+  for (const [colName, colDef] of migrations) {
+    if (!existingCols.has(colName)) {
+      try {
+        await db.exec(
+          `ALTER TABLE club_portfolios ADD COLUMN ${colName} ${colDef};`,
+        )
+        existingCols.add(colName)
+      } catch {
+        // Ignore if column already added concurrently
+      }
     }
   }
+
+  return existingCols
 }
 
-function rowToStored(row: PortfolioRow): PortfolioStored {
+function parseTimestampIso(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return new Date(value).toISOString()
+  }
+  const str = String(value ?? '').trim()
+  if (!str) return new Date(0).toISOString()
+  if (/^\d+$/.test(str)) {
+    const n = Number(str)
+    if (Number.isFinite(n) && n > 0) {
+      return new Date(n).toISOString()
+    }
+  }
+  return str
+}
+
+function timestampToMs(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  const str = String(value ?? '').trim()
+  if (!str) return 0
+  if (/^\d+$/.test(str)) return Number(str)
+  const parsed = Date.parse(str)
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+function pickStr(row: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) {
+    const val = row[key]
+    if (typeof val === 'string' && val.trim()) return val.trim()
+  }
+  return ''
+}
+
+function rowToStored(row: Record<string, unknown>): PortfolioStored {
   let tiers: PortfolioStored['sponsorshipTiers'] = []
-  try {
-    tiers = JSON.parse(row.sponsorship_tiers_json) as PortfolioStored['sponsorshipTiers']
-  } catch {
-    tiers = []
+  const rawTiers =
+    row.sponsorship_tiers ??
+    row.sponsorshipTiers ??
+    row.sponsorship_tiers_json ??
+    row.sponsorshipTiersJson
+  if (Array.isArray(rawTiers)) {
+    tiers = rawTiers as PortfolioStored['sponsorshipTiers']
+  } else if (typeof rawTiers === 'string' && rawTiers.trim()) {
+    try {
+      const parsed = JSON.parse(rawTiers) as unknown
+      if (Array.isArray(parsed)) {
+        tiers = parsed as PortfolioStored['sponsorshipTiers']
+      }
+    } catch {
+      tiers = [{ tierName: 'Sponsorship', amountInr: 0, deliverables: rawTiers.trim() }]
+    }
   }
 
-  const college = resolveCollegeIdentity(
-    row.college_id || row.college_slug,
-    row.college_name,
+  const rawCollegeId = pickStr(row, [
+    'college_id',
+    'collegeId',
+    'college_slug',
+    'collegeSlug',
+  ])
+  const rawCollegeName = pickStr(row, ['college_name', 'collegeName'])
+  const college = resolveCollegeIdentity(rawCollegeId, rawCollegeName)
+
+  const clubName = pickStr(row, ['club_name', 'clubName'])
+  const committeeSlug =
+    pickStr(row, ['committee_slug', 'committeeSlug', 'club_slug', 'clubSlug']) ||
+    slugifyName(clubName)
+  const clubSlug =
+    pickStr(row, ['club_slug', 'clubSlug']) || committeeSlug
+
+  const leadName = pickStr(row, [
+    'head_name',
+    'headName',
+    'lead_name',
+    'leadName',
+  ])
+  const contactEmail = pickStr(row, [
+    'head_email',
+    'headEmail',
+    'contact_email',
+    'contactEmail',
+  ])
+  const contactPhone = pickStr(row, [
+    'head_phone',
+    'headPhone',
+    'contact_phone',
+    'contactPhone',
+  ])
+  const ownerEmail = normalizeName(
+    pickStr(row, ['owner_email', 'ownerEmail']) || contactEmail,
   )
 
+  const eventTitle = pickStr(row, ['event_title', 'eventTitle'])
+  const eventSchedule = pickStr(row, [
+    'event_dates',
+    'eventDates',
+    'event_schedule',
+    'eventSchedule',
+  ])
+  const eventStartDate =
+    pickStr(row, ['event_start_date', 'eventStartDate']) || undefined
+  const eventEndDate =
+    pickStr(row, ['event_end_date', 'eventEndDate']) || undefined
+
+  const rawFootfall = row.expected_footfall ?? row.expectedFootfall ?? 0
+  const parsedFootfall = Number(String(rawFootfall).replace(/[^\d.-]/g, ''))
+  const expectedFootfall = Number.isFinite(parsedFootfall)
+    ? parsedFootfall
+    : 0
+
+  const targetAudience = pickStr(row, ['target_audience', 'targetAudience'])
+  const pastTrackRecord =
+    pickStr(row, [
+      'past_sponsors',
+      'pastSponsors',
+      'past_track_record',
+      'pastTrackRecord',
+    ]) || undefined
+  const deckUrl =
+    pickStr(row, ['brochure_url', 'brochureUrl', 'deck_url', 'deckUrl']) ||
+    undefined
+
+  const createdRaw = row.created_at ?? row.createdAt ?? ''
+  const updatedRaw = row.updated_at ?? row.updatedAt ?? createdRaw
+
   return {
-    id: row.id,
+    id: pickStr(row, ['id', 'ID']),
     collegeId: college.collegeId,
     collegeSlug: college.collegeSlug,
     collegeName: college.collegeName,
-    committeeSlug: row.committee_slug,
-    clubSlug: row.club_slug ?? row.committee_slug,
-    clubName: row.club_name,
-    domainTag: row.domain_tag ?? undefined,
-    ownerEmail: normalizeName(row.owner_email || row.contact_email),
-    leadName: row.lead_name,
-    contactEmail: row.contact_email,
-    contactPhone: row.contact_phone,
-    eventTitle: row.event_title,
-    eventSchedule: row.event_schedule,
-    eventStartDate: row.event_start_date ?? undefined,
-    eventEndDate: row.event_end_date ?? undefined,
-    expectedFootfall: row.expected_footfall,
-    targetAudience: row.target_audience,
+    committeeSlug,
+    clubSlug,
+    clubName,
+    domainTag: pickStr(row, ['domain_tag', 'domainTag']) || undefined,
+    ownerEmail,
+    leadName,
+    contactEmail,
+    contactPhone,
+    eventTitle,
+    eventSchedule,
+    eventStartDate,
+    eventEndDate,
+    expectedFootfall,
+    targetAudience,
     sponsorshipTiers: tiers,
-    pastTrackRecord: row.past_track_record ?? undefined,
-    deckUrl: row.deck_url ?? undefined,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    pastTrackRecord,
+    deckUrl,
+    createdAt: parseTimestampIso(createdRaw),
+    updatedAt: parseTimestampIso(updatedRaw),
   }
+}
+
+async function readAllPortfoliosFromD1(db: D1Database): Promise<PortfolioStored[]> {
+  await ensureTable(db)
+  const { results: tableRows } = await db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+    .all<{ name: string }>()
+  const tableSet = new Set(tableRows.map((t) => t.name))
+
+  const combined: PortfolioStored[] = []
+  const seenIds = new Set<string>()
+  const seenClubKeys = new Set<string>()
+
+  const collectRows = (rows: Array<Record<string, unknown>>) => {
+    for (const rawRow of rows) {
+      const item = rowToStored(rawRow)
+      if (!item.id || !item.clubName) continue
+      const clubKey = `${normalizeName(item.collegeId)}::${normalizeName(item.clubName)}`
+      if (seenIds.has(item.id) || seenClubKeys.has(clubKey)) continue
+      seenIds.add(item.id)
+      seenClubKeys.add(clubKey)
+      combined.push(item)
+    }
+  }
+
+  if (tableSet.has('club_portfolios')) {
+    const { results } = await db
+      .prepare('SELECT * FROM club_portfolios')
+      .all<Record<string, unknown>>()
+    collectRows(results)
+  }
+
+  if (tableSet.has('portfolios')) {
+    try {
+      const { results: legacyRows } = await db
+        .prepare('SELECT * FROM portfolios')
+        .all<Record<string, unknown>>()
+      collectRows(legacyRows)
+    } catch {
+      // Ignore unexpected legacy table shape error
+    }
+  }
+
+  combined.sort(
+    (a, b) => timestampToMs(b.updatedAt) - timestampToMs(a.updatedAt),
+  )
+  return combined
 }
 
 function matchesCollegeFilter(item: PortfolioStored, collegeQuery: string): boolean {
@@ -471,37 +690,45 @@ async function handleClaimPortfolioEdit(
   }
 
   if (env.DB) {
-    await ensureTable(env.DB)
-    const { results } = await env.DB.prepare(
-      'SELECT * FROM club_portfolios WHERE id = ? LIMIT 1',
-    )
-      .bind(body.id)
-      .all<PortfolioRow>()
+    try {
+      const allItems = await readAllPortfoliosFromD1(env.DB)
+      const existing = allItems.find((item) => item.id === body.id)
+      if (!existing) {
+        return jsonResponse(
+          { persisted: true, verified: false, error: 'Club record not found.' },
+          404,
+        )
+      }
 
-    const existing = results[0] ? rowToStored(results[0]) : undefined
-    if (!existing) {
-      return jsonResponse(
-        { persisted: true, verified: false, error: 'Club record not found.' },
-        404,
-      )
-    }
+      if (!canEmailEditClub(existing, cleanEmail)) {
+        return jsonResponse(
+          {
+            persisted: true,
+            verified: false,
+            error: 'Only the registered Club Head email can edit this club portfolio.',
+          },
+          403,
+        )
+      }
 
-    if (!canEmailEditClub(existing, cleanEmail)) {
+      return jsonResponse({
+        persisted: true,
+        verified: true,
+        portfolio: toUnlockedPortfolio(existing),
+      })
+    } catch (err) {
       return jsonResponse(
         {
-          persisted: true,
+          persisted: false,
           verified: false,
-          error: 'Only the registered Club Head email can edit this club portfolio.',
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Database error verifying portfolio ownership.',
         },
-        403,
+        500,
       )
     }
-
-    return jsonResponse({
-      persisted: true,
-      verified: true,
-      portfolio: toUnlockedPortfolio(existing),
-    })
   }
 
   if (env.PORTFOLIOS_KV) {
@@ -548,38 +775,25 @@ async function handlePortfoliosApi(
 
   if (request.method === 'GET') {
     if (env.DB) {
-      await ensureTable(env.DB)
-      const conditions: string[] = []
-      const bindings: unknown[] = []
-      if (college) {
-        const resolved = resolveCollegeIdentity(college, college)
-        conditions.push(
-          "(college_slug = ? OR college_id = ? OR LOWER(TRIM(COALESCE(college_name, ''))) = ?)",
-        )
-        bindings.push(
-          resolved.collegeId,
-          resolved.collegeId,
-          normalizeName(resolved.collegeName),
+      try {
+        const allItems = await readAllPortfoliosFromD1(env.DB)
+        return jsonResponse({
+          persisted: true,
+          portfolios: filterList(allItems, college, club).map(toPublicPortfolio),
+        })
+      } catch (err) {
+        return jsonResponse(
+          {
+            persisted: false,
+            portfolios: [],
+            error:
+              err instanceof Error
+                ? err.message
+                : 'Failed to read portfolios from D1 database.',
+          },
+          500,
         )
       }
-      if (club) {
-        conditions.push('(id = ? OR club_slug = ? OR committee_slug = ?)')
-        bindings.push(club, club, club)
-      }
-      const whereClause =
-        conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
-      const stmt = env.DB.prepare(
-        `SELECT * FROM club_portfolios ${whereClause} ORDER BY updated_at DESC`,
-      )
-      const { results } =
-        bindings.length > 0
-          ? await stmt.bind(...bindings).all<PortfolioRow>()
-          : await stmt.all<PortfolioRow>()
-
-      return jsonResponse({
-        persisted: true,
-        portfolios: results.map((row) => toPublicPortfolio(rowToStored(row))),
-      })
     }
 
     if (env.PORTFOLIOS_KV) {
@@ -592,7 +806,14 @@ async function handlePortfoliosApi(
       })
     }
 
-    return jsonResponse({ persisted: false, portfolios: [] })
+    return jsonResponse(
+      {
+        persisted: false,
+        portfolios: [],
+        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+      },
+      500,
+    )
   }
 
   if (request.method === 'POST') {
@@ -610,7 +831,8 @@ async function handlePortfoliosApi(
       payload.committeeSlug?.trim() ||
       slugifyName(payload.clubName)
     const normalizedClubName = normalizeName(payload.clubName)
-    const now = new Date().toISOString()
+    const nowMs = Date.now()
+    const nowIso = new Date(nowMs).toISOString()
     const ownerEmail = normalizeName(payload.ownerEmail || payload.contactEmail || '')
 
     const normalizedRecord: PortfolioStored = {
@@ -635,86 +857,101 @@ async function handlePortfoliosApi(
       sponsorshipTiers: payload.sponsorshipTiers ?? [],
       pastTrackRecord: payload.pastTrackRecord,
       deckUrl: payload.deckUrl,
-      createdAt: payload.createdAt ?? now,
-      updatedAt: payload.updatedAt ?? now,
+      createdAt: nowIso,
+      updatedAt: nowIso,
     }
 
     if (env.DB) {
-      await ensureTable(env.DB)
-      const { results: duplicates } = await env.DB.prepare(
-        `SELECT * FROM club_portfolios
-         WHERE (college_slug = ? OR college_id = ?)
-           AND (normalized_club_name = ? OR LOWER(TRIM(club_name)) = ?)
-         LIMIT 1`,
-      )
-        .bind(
-          normalizedRecord.collegeId,
-          normalizedRecord.collegeId,
-          normalizedClubName,
-          normalizedClubName,
+      try {
+        await ensureTable(env.DB)
+        const existingAll = await readAllPortfoliosFromD1(env.DB)
+        const duplicate = existingAll.find(
+          (item) =>
+            normalizeName(item.collegeId || item.collegeSlug) ===
+              normalizeName(normalizedRecord.collegeId) &&
+            normalizeName(item.clubName) === normalizedClubName,
         )
-        .all<PortfolioRow>()
 
-      if (duplicates.length > 0) {
-        const existing = toPublicPortfolio(rowToStored(duplicates[0]))
+        if (duplicate) {
+          return jsonResponse(
+            {
+              error: 'Duplicate club registration.',
+              code: 'DUPLICATE_CLUB',
+              existingPortfolio: toPublicPortfolio(duplicate),
+            },
+            409,
+          )
+        }
+
+        const tiersJson = JSON.stringify(normalizedRecord.sponsorshipTiers)
+        await env.DB.prepare(
+          `INSERT INTO club_portfolios (
+            id, owner_email, college_id, college_name, college_slug, committee_slug,
+            club_slug, club_name, normalized_club_name, domain_tag,
+            head_name, head_email, head_phone, lead_name, contact_email, contact_phone,
+            passcode, event_title, event_dates, event_schedule, event_start_date, event_end_date,
+            expected_footfall, target_audience, sponsorship_tiers, sponsorship_tiers_json,
+            past_sponsors, past_track_record, brochure_url, deck_url, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+          .bind(
+            normalizedRecord.id,
+            ownerEmail || normalizedRecord.contactEmail.toLowerCase(),
+            normalizedRecord.collegeId,
+            normalizedRecord.collegeName,
+            normalizedRecord.collegeSlug,
+            normalizedRecord.committeeSlug,
+            normalizedRecord.clubSlug,
+            normalizedRecord.clubName,
+            normalizedClubName,
+            normalizedRecord.domainTag ?? null,
+            normalizedRecord.leadName,
+            normalizedRecord.contactEmail,
+            normalizedRecord.contactPhone,
+            normalizedRecord.leadName,
+            normalizedRecord.contactEmail,
+            normalizedRecord.contactPhone,
+            '',
+            normalizedRecord.eventTitle,
+            normalizedRecord.eventSchedule,
+            normalizedRecord.eventSchedule,
+            normalizedRecord.eventStartDate ?? null,
+            normalizedRecord.eventEndDate ?? null,
+            String(normalizedRecord.expectedFootfall ?? 0),
+            normalizedRecord.targetAudience,
+            tiersJson,
+            tiersJson,
+            normalizedRecord.pastTrackRecord ?? null,
+            normalizedRecord.pastTrackRecord ?? null,
+            normalizedRecord.deckUrl ?? null,
+            normalizedRecord.deckUrl ?? null,
+            nowMs,
+            nowMs,
+          )
+          .run()
+
+        scheduleRegistrationAlert(ctx, env, {
+          kind: 'club',
+          subjectName: normalizedRecord.clubName,
+          detailLabel: normalizedRecord.collegeName,
+        })
+
+        return jsonResponse(
+          { persisted: true, portfolio: toUnlockedPortfolio(normalizedRecord) },
+          201,
+        )
+      } catch (err) {
         return jsonResponse(
           {
-            error: 'Duplicate club registration.',
-            code: 'DUPLICATE_CLUB',
-            existingPortfolio: existing,
+            persisted: false,
+            error:
+              err instanceof Error
+                ? `D1 save error: ${err.message}`
+                : 'Failed to persist club portfolio in D1 database.',
           },
-          409,
+          500,
         )
       }
-
-      await env.DB.prepare(
-        `INSERT INTO club_portfolios (
-          id, college_slug, college_id, college_name, committee_slug, club_slug,
-          club_name, normalized_club_name, domain_tag, owner_email, lead_name,
-          contact_email, contact_phone, passcode, event_title, event_schedule,
-          event_start_date, event_end_date, expected_footfall, target_audience,
-          sponsorship_tiers_json, past_track_record, deck_url, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-        .bind(
-          normalizedRecord.id,
-          normalizedRecord.collegeSlug,
-          normalizedRecord.collegeId,
-          normalizedRecord.collegeName,
-          normalizedRecord.committeeSlug,
-          normalizedRecord.clubSlug,
-          normalizedRecord.clubName,
-          normalizedClubName,
-          normalizedRecord.domainTag ?? null,
-          ownerEmail || null,
-          normalizedRecord.leadName,
-          normalizedRecord.contactEmail,
-          normalizedRecord.contactPhone,
-          '',
-          normalizedRecord.eventTitle,
-          normalizedRecord.eventSchedule,
-          normalizedRecord.eventStartDate ?? null,
-          normalizedRecord.eventEndDate ?? null,
-          normalizedRecord.expectedFootfall,
-          normalizedRecord.targetAudience,
-          JSON.stringify(normalizedRecord.sponsorshipTiers),
-          normalizedRecord.pastTrackRecord ?? null,
-          normalizedRecord.deckUrl ?? null,
-          normalizedRecord.createdAt,
-          normalizedRecord.updatedAt,
-        )
-        .run()
-
-      scheduleRegistrationAlert(ctx, env, {
-        kind: 'club',
-        subjectName: normalizedRecord.clubName,
-        detailLabel: normalizedRecord.collegeName,
-      })
-
-      return jsonResponse(
-        { persisted: true, portfolio: toUnlockedPortfolio(normalizedRecord) },
-        201,
-      )
     }
 
     if (env.PORTFOLIOS_KV) {
@@ -752,10 +989,13 @@ async function handlePortfoliosApi(
       )
     }
 
-    return jsonResponse({
-      persisted: false,
-      portfolio: toPublicPortfolio(normalizedRecord),
-    })
+    return jsonResponse(
+      {
+        persisted: false,
+        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+      },
+      500,
+    )
   }
 
   if (request.method === 'PUT') {
@@ -773,141 +1013,210 @@ async function handlePortfoliosApi(
     const cleanClubName = body.clubName.trim()
     const normalizedClubName = normalizeName(cleanClubName)
     const nextClubSlug = slugifyName(cleanClubName)
-    const now = new Date().toISOString()
+    const nowMs = Date.now()
+    const nowIso = new Date(nowMs).toISOString()
 
     if (env.DB) {
-      await ensureTable(env.DB)
-      const { results } = await env.DB.prepare(
-        'SELECT * FROM club_portfolios WHERE id = ? LIMIT 1',
-      )
-        .bind(targetId)
-        .all<PortfolioRow>()
+      try {
+        await ensureTable(env.DB)
+        const existingAll = await readAllPortfoliosFromD1(env.DB)
+        const existing = existingAll.find((item) => item.id === targetId)
+        if (!existing) {
+          return jsonResponse({ error: 'Club record not found.' }, 404)
+        }
 
-      const existing = results[0] ? rowToStored(results[0]) : undefined
-      if (!existing) {
-        return jsonResponse({ error: 'Club record not found.' }, 404)
-      }
+        if (!canEmailEditClub(existing, sessionEmail)) {
+          return jsonResponse(
+            {
+              error:
+                'Only the registered Club Head email can edit this club portfolio.',
+            },
+            403,
+          )
+        }
 
-      if (!canEmailEditClub(existing, sessionEmail)) {
-        return jsonResponse(
-          { error: 'Only the registered Club Head email can edit this club portfolio.' },
-          403,
+        const dupOther = existingAll.find(
+          (item) =>
+            item.id !== targetId &&
+            normalizeName(item.collegeId || item.collegeSlug) ===
+              normalizeName(resolvedCollege.collegeId) &&
+            normalizeName(item.clubName) === normalizedClubName,
         )
-      }
 
-      const { results: dupOther } = await env.DB.prepare(
-        `SELECT * FROM club_portfolios
-         WHERE id != ?
-           AND (college_slug = ? OR college_id = ?)
-           AND (normalized_club_name = ? OR LOWER(TRIM(club_name)) = ?)
-         LIMIT 1`,
-      )
-        .bind(
-          targetId,
-          resolvedCollege.collegeId,
-          resolvedCollege.collegeId,
-          normalizedClubName,
-          normalizedClubName,
+        if (dupOther) {
+          return jsonResponse(
+            {
+              error:
+                'Another club with this name is already registered under the selected college.',
+              code: 'DUPLICATE_CLUB',
+            },
+            409,
+          )
+        }
+
+        const nextContactEmail = (body.contactEmail ?? existing.contactEmail).trim()
+        const nextOwnerEmail = normalizeName(
+          existing.ownerEmail || nextContactEmail || sessionEmail,
         )
-        .all<PortfolioRow>()
 
-      if (dupOther.length > 0) {
+        const updated: PortfolioStored = {
+          ...existing,
+          collegeId: resolvedCollege.collegeId,
+          collegeSlug: resolvedCollege.collegeSlug,
+          collegeName: resolvedCollege.collegeName,
+          clubSlug: nextClubSlug,
+          committeeSlug: nextClubSlug,
+          clubName: cleanClubName,
+          domainTag: body.domainTag ?? existing.domainTag,
+          ownerEmail: nextOwnerEmail,
+          leadName: body.leadName ?? existing.leadName,
+          contactEmail: nextContactEmail,
+          contactPhone: (body.contactPhone ?? existing.contactPhone).trim(),
+          eventTitle: body.eventTitle ?? existing.eventTitle,
+          eventSchedule: body.eventSchedule ?? existing.eventSchedule,
+          eventStartDate: body.eventStartDate ?? existing.eventStartDate,
+          eventEndDate: body.eventEndDate ?? existing.eventEndDate,
+          expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
+          targetAudience: body.targetAudience ?? existing.targetAudience,
+          sponsorshipTiers: body.sponsorshipTiers ?? existing.sponsorshipTiers,
+          pastTrackRecord: body.pastTrackRecord,
+          deckUrl: body.deckUrl,
+          updatedAt: nowIso,
+        }
+
+        const tiersJson = JSON.stringify(updated.sponsorshipTiers)
+        const { meta } = await env.DB.prepare(
+          `UPDATE club_portfolios SET
+            owner_email = ?,
+            college_id = ?,
+            college_name = ?,
+            college_slug = ?,
+            committee_slug = ?,
+            club_slug = ?,
+            club_name = ?,
+            normalized_club_name = ?,
+            domain_tag = ?,
+            head_name = ?,
+            head_email = ?,
+            head_phone = ?,
+            lead_name = ?,
+            contact_email = ?,
+            contact_phone = ?,
+            event_title = ?,
+            event_dates = ?,
+            event_schedule = ?,
+            event_start_date = ?,
+            event_end_date = ?,
+            expected_footfall = ?,
+            target_audience = ?,
+            sponsorship_tiers = ?,
+            sponsorship_tiers_json = ?,
+            past_sponsors = ?,
+            past_track_record = ?,
+            brochure_url = ?,
+            deck_url = ?,
+            updated_at = ?
+           WHERE id = ?`,
+        )
+          .bind(
+            updated.ownerEmail ?? nextContactEmail.toLowerCase(),
+            updated.collegeId,
+            updated.collegeName,
+            updated.collegeSlug,
+            updated.committeeSlug,
+            updated.clubSlug,
+            updated.clubName,
+            normalizedClubName,
+            updated.domainTag ?? null,
+            updated.leadName,
+            updated.contactEmail,
+            updated.contactPhone,
+            updated.leadName,
+            updated.contactEmail,
+            updated.contactPhone,
+            updated.eventTitle,
+            updated.eventSchedule,
+            updated.eventSchedule,
+            updated.eventStartDate ?? null,
+            updated.eventEndDate ?? null,
+            String(updated.expectedFootfall ?? 0),
+            updated.targetAudience,
+            tiersJson,
+            tiersJson,
+            updated.pastTrackRecord ?? null,
+            updated.pastTrackRecord ?? null,
+            updated.deckUrl ?? null,
+            updated.deckUrl ?? null,
+            nowMs,
+            updated.id,
+          )
+          .run()
+
+        // If row originated in legacy `portfolios` table and was not yet in `club_portfolios`, insert it now
+        if (!meta?.changes) {
+          await env.DB.prepare(
+            `INSERT OR REPLACE INTO club_portfolios (
+              id, owner_email, college_id, college_name, college_slug, committee_slug,
+              club_slug, club_name, normalized_club_name, domain_tag,
+              head_name, head_email, head_phone, lead_name, contact_email, contact_phone,
+              passcode, event_title, event_dates, event_schedule, event_start_date, event_end_date,
+              expected_footfall, target_audience, sponsorship_tiers, sponsorship_tiers_json,
+              past_sponsors, past_track_record, brochure_url, deck_url, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+            .bind(
+              updated.id,
+              updated.ownerEmail ?? nextContactEmail.toLowerCase(),
+              updated.collegeId,
+              updated.collegeName,
+              updated.collegeSlug,
+              updated.committeeSlug,
+              updated.clubSlug,
+              updated.clubName,
+              normalizedClubName,
+              updated.domainTag ?? null,
+              updated.leadName,
+              updated.contactEmail,
+              updated.contactPhone,
+              updated.leadName,
+              updated.contactEmail,
+              updated.contactPhone,
+              '',
+              updated.eventTitle,
+              updated.eventSchedule,
+              updated.eventSchedule,
+              updated.eventStartDate ?? null,
+              updated.eventEndDate ?? null,
+              String(updated.expectedFootfall ?? 0),
+              updated.targetAudience,
+              tiersJson,
+              tiersJson,
+              updated.pastTrackRecord ?? null,
+              updated.pastTrackRecord ?? null,
+              updated.deckUrl ?? null,
+              updated.deckUrl ?? null,
+              timestampToMs(existing.createdAt) || nowMs,
+              nowMs,
+            )
+            .run()
+        }
+
+        return jsonResponse({
+          persisted: true,
+          portfolio: toUnlockedPortfolio(updated),
+        })
+      } catch (err) {
         return jsonResponse(
           {
-            error: 'Another club with this name is already registered under the selected college.',
-            code: 'DUPLICATE_CLUB',
+            persisted: false,
+            error:
+              err instanceof Error
+                ? `D1 update error: ${err.message}`
+                : 'Failed to update club portfolio in D1 database.',
           },
-          409,
+          500,
         )
       }
-
-      const nextContactEmail = (body.contactEmail ?? existing.contactEmail).trim()
-      const nextOwnerEmail = normalizeName(
-        existing.ownerEmail || nextContactEmail || sessionEmail,
-      )
-
-      const updated: PortfolioStored = {
-        ...existing,
-        collegeId: resolvedCollege.collegeId,
-        collegeSlug: resolvedCollege.collegeSlug,
-        collegeName: resolvedCollege.collegeName,
-        clubSlug: nextClubSlug,
-        committeeSlug: nextClubSlug,
-        clubName: cleanClubName,
-        domainTag: body.domainTag ?? existing.domainTag,
-        ownerEmail: nextOwnerEmail,
-        leadName: body.leadName ?? existing.leadName,
-        contactEmail: nextContactEmail,
-        contactPhone: (body.contactPhone ?? existing.contactPhone).trim(),
-        eventTitle: body.eventTitle ?? existing.eventTitle,
-        eventSchedule: body.eventSchedule ?? existing.eventSchedule,
-        eventStartDate: body.eventStartDate ?? existing.eventStartDate,
-        eventEndDate: body.eventEndDate ?? existing.eventEndDate,
-        expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
-        targetAudience: body.targetAudience ?? existing.targetAudience,
-        sponsorshipTiers: body.sponsorshipTiers ?? existing.sponsorshipTiers,
-        pastTrackRecord: body.pastTrackRecord,
-        deckUrl: body.deckUrl,
-        updatedAt: now,
-      }
-
-      await env.DB.prepare(
-        `UPDATE club_portfolios SET
-          college_slug = ?,
-          college_id = ?,
-          college_name = ?,
-          committee_slug = ?,
-          club_slug = ?,
-          club_name = ?,
-          normalized_club_name = ?,
-          domain_tag = ?,
-          owner_email = ?,
-          lead_name = ?,
-          contact_email = ?,
-          contact_phone = ?,
-          event_title = ?,
-          event_schedule = ?,
-          event_start_date = ?,
-          event_end_date = ?,
-          expected_footfall = ?,
-          target_audience = ?,
-          sponsorship_tiers_json = ?,
-          past_track_record = ?,
-          deck_url = ?,
-          updated_at = ?
-         WHERE id = ?`,
-      )
-        .bind(
-          updated.collegeSlug,
-          updated.collegeId,
-          updated.collegeName,
-          updated.committeeSlug,
-          updated.clubSlug,
-          updated.clubName,
-          normalizedClubName,
-          updated.domainTag ?? null,
-          updated.ownerEmail ?? null,
-          updated.leadName,
-          updated.contactEmail,
-          updated.contactPhone,
-          updated.eventTitle,
-          updated.eventSchedule,
-          updated.eventStartDate ?? null,
-          updated.eventEndDate ?? null,
-          updated.expectedFootfall,
-          updated.targetAudience,
-          JSON.stringify(updated.sponsorshipTiers),
-          updated.pastTrackRecord ?? null,
-          updated.deckUrl ?? null,
-          updated.updatedAt,
-          updated.id,
-        )
-        .run()
-
-      return jsonResponse({
-        persisted: true,
-        portfolio: toUnlockedPortfolio(updated),
-      })
     }
 
     if (env.PORTFOLIOS_KV) {
@@ -952,7 +1261,7 @@ async function handlePortfoliosApi(
         sponsorshipTiers: body.sponsorshipTiers ?? existing.sponsorshipTiers,
         pastTrackRecord: body.pastTrackRecord,
         deckUrl: body.deckUrl,
-        updatedAt: now,
+        updatedAt: nowIso,
       }
 
       const next = [updated, ...stored.filter((item) => item.id !== updated.id)]
@@ -963,7 +1272,13 @@ async function handlePortfoliosApi(
       })
     }
 
-    return jsonResponse({ persisted: false })
+    return jsonResponse(
+      {
+        persisted: false,
+        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+      },
+      500,
+    )
   }
 
   if (request.method === 'DELETE' && deleteId) {
@@ -1719,127 +2034,127 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
   const clubPitches: Array<ClubPitchStored | Record<string, unknown>> = []
 
   if (env.DB) {
-    const { results: tableRows } = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type='table'",
-    ).all<{ name: string }>()
-    const tableSet = new Set(tableRows.map((t) => t.name))
-
-    if (tableSet.has('club_portfolios')) {
-      const { results: rows } = await env.DB.prepare(
-        'SELECT * FROM club_portfolios ORDER BY updated_at DESC',
-      ).all<Record<string, unknown>>()
-
-      for (const row of rows) {
-        let tiers: unknown[] = []
-        const rawTiers = row.sponsorship_tiers_json
-        if (typeof rawTiers === 'string' && rawTiers.trim()) {
-          try {
-            const parsed = JSON.parse(rawTiers) as unknown
-            if (Array.isArray(parsed)) tiers = parsed
-          } catch {
-            tiers = []
-          }
-        }
+    try {
+      const allClubs = await readAllPortfoliosFromD1(env.DB)
+      for (const item of allClubs) {
+        const collegeMeta = resolveCollegeIdentity(item.collegeId, item.collegeName)
         clubs.push({
-          id: String(row.id ?? ''),
-          collegeId: String(row.college_slug ?? ''),
-          collegeName: String(row.college_slug ?? ''),
-          city: '',
-          clubName: String(row.club_name ?? ''),
-          domainTag: String(row.domain_tag ?? ''),
-          ownerEmail: String(row.owner_email ?? row.contact_email ?? ''),
-          headName: String(row.lead_name ?? ''),
-          headEmail: String(row.contact_email ?? ''),
-          headPhone: String(row.contact_phone ?? ''),
-          eventTitle: String(row.event_title ?? ''),
-          eventDates: String(row.event_schedule ?? ''),
-          expectedFootfall: Number(row.expected_footfall ?? 0),
-          targetAudience: String(row.target_audience ?? ''),
-          sponsorshipTiers: tiers,
-          pastSponsors: String(row.past_track_record ?? ''),
-          brochureUrl: String(row.deck_url ?? ''),
-          createdAt: String(row.created_at ?? ''),
+          id: item.id,
+          collegeId: collegeMeta.collegeId,
+          collegeName: collegeMeta.collegeName,
+          city: collegeMeta.city,
+          clubName: item.clubName,
+          domainTag: item.domainTag ?? '',
+          ownerEmail: item.ownerEmail ?? item.contactEmail,
+          headName: item.leadName,
+          headEmail: item.contactEmail,
+          headPhone: item.contactPhone,
+          eventTitle: item.eventTitle,
+          eventDates: item.eventSchedule,
+          eventStartDate: item.eventStartDate ?? '',
+          eventEndDate: item.eventEndDate ?? '',
+          expectedFootfall: item.expectedFootfall,
+          targetAudience: item.targetAudience,
+          sponsorshipTiers: item.sponsorshipTiers,
+          pastSponsors: item.pastTrackRecord ?? '',
+          brochureUrl: item.deckUrl ?? '',
+          createdAt: item.createdAt,
         })
       }
-    }
 
-    if (tableSet.has('auth_users')) {
-      const { results: cols } = await env.DB.prepare(
-        'PRAGMA table_info(auth_users)',
+      const { results: tableRows } = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table'",
       ).all<{ name: string }>()
-      const colSet = new Set(cols.map((c) => c.name))
-      const roleFilter = colSet.has('role') ? "WHERE role = 'brand'" : ''
-      const orderBy = colSet.has('created_at') ? 'ORDER BY created_at DESC' : ''
-      const { results: brandRows } = await env.DB.prepare(
-        `SELECT * FROM auth_users ${roleFilter} ${orderBy}`,
-      ).all<Record<string, unknown>>()
+      const tableSet = new Set(tableRows.map((t) => t.name))
 
-      for (const row of brandRows) {
-        brands.push({
-          email: String(row.email ?? ''),
-          name: String(row.name ?? ''),
-          companyName: String(row.company_name ?? ''),
-          roleTitle: String(row.role_title ?? ''),
-          brandLink: String(row.brand_link ?? ''),
-          accountType: String(row.account_type ?? 'standard'),
-          createdAt: row.created_at ?? '',
-        })
+      if (tableSet.has('auth_users')) {
+        const { results: cols } = await env.DB.prepare(
+          'PRAGMA table_info(auth_users)',
+        ).all<{ name: string }>()
+        const colSet = new Set(cols.map((c) => c.name))
+        const roleFilter = colSet.has('role') ? "WHERE role = 'brand'" : ''
+        const orderBy = colSet.has('created_at') ? 'ORDER BY created_at DESC' : ''
+        const { results: brandRows } = await env.DB.prepare(
+          `SELECT * FROM auth_users ${roleFilter} ${orderBy}`,
+        ).all<Record<string, unknown>>()
+
+        for (const row of brandRows) {
+          brands.push({
+            email: String(row.email ?? ''),
+            name: String(row.name ?? ''),
+            companyName: String(row.company_name ?? ''),
+            roleTitle: String(row.role_title ?? ''),
+            brandLink: String(row.brand_link ?? ''),
+            accountType: String(row.account_type ?? 'standard'),
+            createdAt: row.created_at ?? '',
+          })
+        }
       }
-    }
 
-    const inquiryTableName = tableSet.has('brand_inquiries')
-      ? 'brand_inquiries'
-      : tableSet.has('inquiries')
-        ? 'inquiries'
-        : null
-    if (inquiryTableName) {
-      const { results: inquiryRows } = await env.DB.prepare(
-        `SELECT * FROM ${inquiryTableName}`,
-      ).all<Record<string, unknown>>()
-      for (const row of inquiryRows) {
-        inquiries.push(row)
+      const inquiryTableName = tableSet.has('brand_inquiries')
+        ? 'brand_inquiries'
+        : tableSet.has('inquiries')
+          ? 'inquiries'
+          : null
+      if (inquiryTableName) {
+        const { results: inquiryRows } = await env.DB.prepare(
+          `SELECT * FROM ${inquiryTableName}`,
+        ).all<Record<string, unknown>>()
+        for (const row of inquiryRows) {
+          inquiries.push(row)
+        }
       }
-    }
 
-    if (tableSet.has('brand_offers')) {
-      const { results: offerRows } = await env.DB.prepare(
-        'SELECT * FROM brand_offers ORDER BY updated_at DESC',
-      ).all<BrandOfferRow>()
-      for (const row of offerRows) {
-        brandOffers.push({
-          ...rowToBrandOffer(row),
-          ownerEmail: row.owner_email,
-        })
+      if (tableSet.has('brand_offers')) {
+        const { results: offerRows } = await env.DB.prepare(
+          'SELECT * FROM brand_offers ORDER BY updated_at DESC',
+        ).all<BrandOfferRow>()
+        for (const row of offerRows) {
+          brandOffers.push({
+            ...rowToBrandOffer(row),
+            ownerEmail: row.owner_email,
+          })
+        }
       }
-    }
 
-    if (tableSet.has('club_pitches')) {
-      const { results: pitchRows } = await env.DB.prepare(
-        'SELECT * FROM club_pitches ORDER BY created_at DESC',
-      ).all<ClubPitchRow>()
-      for (const row of pitchRows) {
-        clubPitches.push({
-          id: row.id,
-          brandOfferId: row.brand_offer_id,
-          brandName: row.brand_name,
-          clubId: row.club_id,
-          clubName: row.club_name,
-          collegeName: row.college_name,
-          clubEmail: row.club_email,
-          message: row.message,
-          createdAt: row.created_at,
-        })
+      if (tableSet.has('club_pitches')) {
+        const { results: pitchRows } = await env.DB.prepare(
+          'SELECT * FROM club_pitches ORDER BY created_at DESC',
+        ).all<ClubPitchRow>()
+        for (const row of pitchRows) {
+          clubPitches.push({
+            id: row.id,
+            brandOfferId: row.brand_offer_id,
+            brandName: row.brand_name,
+            clubId: row.club_id,
+            clubName: row.club_name,
+            collegeName: row.college_name,
+            clubEmail: row.club_email,
+            message: row.message,
+            createdAt: row.created_at,
+          })
+        }
       }
-    }
 
-    return jsonResponse({
-      adminEmail,
-      clubs,
-      brands,
-      inquiries,
-      brandOffers,
-      clubPitches,
-    })
+      return jsonResponse({
+        adminEmail,
+        clubs,
+        brands,
+        inquiries,
+        brandOffers,
+        clubPitches,
+      })
+    } catch (err) {
+      return jsonResponse(
+        {
+          error:
+            err instanceof Error
+              ? `Admin D1 query error: ${err.message}`
+              : 'Failed to load admin directory from D1.',
+        },
+        500,
+      )
+    }
   }
 
   if (env.PORTFOLIOS_KV) {
@@ -2241,20 +2556,26 @@ async function handleMyPortfolios(request: Request, env: Env): Promise<Response>
   }
 
   if (env.DB) {
-    await ensureTable(env.DB)
-    const { results } = await env.DB.prepare(
-      `SELECT * FROM club_portfolios
-       WHERE LOWER(TRIM(COALESCE(owner_email, ''))) = ?
-          OR LOWER(TRIM(contact_email)) = ?
-       ORDER BY updated_at DESC`,
-    )
-      .bind(email, email)
-      .all<PortfolioRow>()
-
-    return jsonResponse({
-      persisted: true,
-      clubs: results.map((r) => toUnlockedPortfolio(rowToStored(r))),
-    })
+    try {
+      const allClubs = await readAllPortfoliosFromD1(env.DB)
+      const mine = allClubs.filter((item) => canEmailEditClub(item, email))
+      return jsonResponse({
+        persisted: true,
+        clubs: mine.map(toUnlockedPortfolio),
+      })
+    } catch (err) {
+      return jsonResponse(
+        {
+          persisted: false,
+          clubs: [],
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Failed to load your submitted portfolios from D1.',
+        },
+        500,
+      )
+    }
   }
 
   if (env.PORTFOLIOS_KV) {
