@@ -1495,7 +1495,7 @@ async function sendRegistrationAlertEmail(
         from: 'ClubFolio <onboarding@resend.dev>',
         to: ['clubfolio01@gmail.com'],
         subject: heading,
-        html: `<p><strong>${heading}</strong></p><p>${summaryLine}</p><p><a href="https://clubfolio1.dhruvsawangikar1287.workers.dev/admin">Open Admin Directory</a></p>`,
+        html: `<p><strong>${heading}</strong></p><p>${summaryLine}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p>`,
       }),
     })
   } catch {

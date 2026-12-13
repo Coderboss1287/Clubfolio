@@ -2,6 +2,10 @@
 	"name": "clubfolio1",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-12-03",
+	"routes": [
+		{ "pattern": "clubfolio.in", "custom_domain": true },
+		{ "pattern": "www.clubfolio.in", "custom_domain": true }
+	],
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",
