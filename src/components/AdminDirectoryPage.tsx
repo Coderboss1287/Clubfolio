@@ -1,0 +1,875 @@
+import {
+  AlertCircle,
+  ArrowLeft,
+  Download,
+  ExternalLink,
+  LogOut,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { COLLEGE_CITIES, COLLEGES, type CollegeCity } from '../data/colleges'
+import { useDocumentMeta } from '../hooks/useDocumentMeta'
+import { cn } from '../lib/cn'
+import { ClubfolioLogo } from './ClubfolioLogo'
+
+interface AdminTier {
+  tierName?: string
+  amountInr?: number
+  deliverables?: string
+}
+
+interface AdminClubRecord {
+  id: string
+  collegeId: string
+  collegeName: string
+  city: string
+  clubName: string
+  domainTag: string
+  ownerEmail?: string
+  headName: string
+  headEmail: string
+  headPhone: string
+  eventTitle: string
+  eventDates: string
+  expectedFootfall: number
+  targetAudience?: string
+  sponsorshipTiers: AdminTier[]
+  pastSponsors: string
+  brochureUrl: string
+  createdAt: string
+}
+
+interface AdminBrandRecord {
+  email: string
+  name: string
+  companyName: string
+  roleTitle: string
+  brandLink: string
+  accountType: string
+  createdAt: string | number
+}
+
+interface AdminDirectoryResponse {
+  adminEmail: string
+  clubs: AdminClubRecord[]
+  brands: AdminBrandRecord[]
+  inquiries: Array<Record<string, unknown>>
+}
+
+type AdminTab = 'clubs' | 'brands' | 'inquiries'
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+      />
+    </svg>
+  )
+}
+
+function csvCell(value: unknown): string {
+  const str = String(value ?? '')
+  return `"${str.replace(/"/g, '""')}"`
+}
+
+function downloadCsv(filename: string, headers: string[], rows: unknown[][]) {
+  const lines = [
+    headers.map(csvCell).join(','),
+    ...rows.map((row) => row.map(csvCell).join(',')),
+  ]
+  const blob = new Blob([lines.join('\r\n')], {
+    type: 'text/csv;charset=utf-8;',
+  })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
+function formatDateValue(value: string | number): string {
+  if (!value) return ''
+  const date =
+    typeof value === 'number'
+      ? new Date(value)
+      : /^\d+$/.test(value)
+        ? new Date(Number(value))
+        : new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+export function AdminDirectoryPage() {
+  const [searchParams] = useSearchParams()
+  const deniedFlag = searchParams.get('denied') === '1'
+  const oauthError = searchParams.get('error')
+
+  const [status, setStatus] = useState<'loading' | 'unauthorized' | 'ready'>(
+    'loading',
+  )
+  const [directory, setDirectory] = useState<AdminDirectoryResponse | null>(null)
+  const [fetchError, setFetchError] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<AdminTab>('clubs')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [cityFilter, setCityFilter] = useState<'all' | CollegeCity>('all')
+
+  useDocumentMeta({
+    title: 'Admin Directory | Clubfolio',
+    description:
+      'Private owner directory for reviewing registered college clubs, brand signups, and inquiries.',
+    themeColor: '#FFFFFF',
+  })
+
+  const fetchDirectory = useCallback(async (): Promise<{
+    nextStatus: 'unauthorized' | 'ready'
+    nextData: AdminDirectoryResponse | null
+    nextError: string | null
+  }> => {
+    try {
+      const res = await fetch('/api/admin/directory', {
+        method: 'GET',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      })
+      if (res.status === 403 || res.status === 401) {
+        return { nextStatus: 'unauthorized', nextData: null, nextError: null }
+      }
+      const contentType = res.headers.get('content-type') ?? ''
+      if (!res.ok || !contentType.includes('application/json')) {
+        return {
+          nextStatus: 'unauthorized',
+          nextData: null,
+          nextError: 'Unable to load admin directory from Worker API.',
+        }
+      }
+      const data = (await res.json()) as AdminDirectoryResponse
+      return {
+        nextStatus: 'ready',
+        nextData: {
+          adminEmail: data.adminEmail || 'clubfolio01@gmail.com',
+          clubs: Array.isArray(data.clubs) ? data.clubs : [],
+          brands: Array.isArray(data.brands) ? data.brands : [],
+          inquiries: Array.isArray(data.inquiries) ? data.inquiries : [],
+        },
+        nextError: null,
+      }
+    } catch {
+      return {
+        nextStatus: 'unauthorized',
+        nextData: null,
+        nextError: 'Network error reaching admin directory.',
+      }
+    }
+  }, [])
+
+  const loadDirectory = useCallback(async () => {
+    setStatus('loading')
+    setFetchError(null)
+    const outcome = await fetchDirectory()
+    setDirectory(outcome.nextData)
+    setFetchError(outcome.nextError)
+    setStatus(outcome.nextStatus)
+  }, [fetchDirectory])
+
+  useEffect(() => {
+    let active = true
+    void fetchDirectory().then((outcome) => {
+      if (!active) return
+      setDirectory(outcome.nextData)
+      setFetchError(outcome.nextError)
+      setStatus(outcome.nextStatus)
+    })
+    return () => {
+      active = false
+    }
+  }, [fetchDirectory])
+
+  const enrichedClubs = useMemo(() => {
+    const raw = directory?.clubs ?? []
+    return raw.map((club) => {
+      const matched = COLLEGES.find((c) => c.id === club.collegeId)
+      return {
+        ...club,
+        collegeName: matched?.name || club.collegeName || club.collegeId,
+        city: matched?.city || club.city || '',
+      }
+    })
+  }, [directory])
+
+  const filteredClubs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return enrichedClubs.filter((club) => {
+      if (cityFilter !== 'all' && club.city !== cityFilter) return false
+      if (!q) return true
+      return [
+        club.clubName,
+        club.collegeName,
+        club.city,
+        club.domainTag,
+        club.headName,
+        club.headEmail,
+        club.headPhone,
+        club.eventTitle,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    })
+  }, [enrichedClubs, cityFilter, searchQuery])
+
+  const filteredBrands = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const raw = directory?.brands ?? []
+    if (!q) return raw
+    return raw.filter((brand) =>
+      [
+        brand.companyName,
+        brand.name,
+        brand.email,
+        brand.roleTitle,
+        brand.accountType,
+        brand.brandLink,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    )
+  }, [directory, searchQuery])
+
+  const filteredInquiries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const raw = directory?.inquiries ?? []
+    if (!q) return raw
+    return raw.filter((item) =>
+      JSON.stringify(item).toLowerCase().includes(q),
+    )
+  }, [directory, searchQuery])
+
+  const activeCampusCount = useMemo(
+    () => new Set(enrichedClubs.map((c) => c.collegeId).filter(Boolean)).size,
+    [enrichedClubs],
+  )
+
+  const handleAdminSignIn = () => {
+    window.location.assign('/api/auth/oauth/google?role=admin')
+  }
+
+  const handleAdminSignOut = async () => {
+    try {
+      await fetch('/api/admin/logout', {
+        method: 'POST',
+        credentials: 'include',
+      })
+    } catch {
+      // Ignore logout network error
+    }
+    setDirectory(null)
+    setStatus('unauthorized')
+  }
+
+  const exportClubsCsv = () => {
+    downloadCsv(
+      'clubfolio-clubs-directory.csv',
+      [
+        'Club ID',
+        'Club Name',
+        'College Name',
+        'City',
+        'Domain Tag',
+        'Head Name',
+        'Head Email',
+        'Head Phone',
+        'Flagship Event',
+        'Event Dates',
+        'Expected Footfall',
+        'Sponsorship Tiers',
+        'Past Sponsors',
+        'Brochure URL',
+        'Created At',
+      ],
+      filteredClubs.map((club) => [
+        club.id,
+        club.clubName,
+        club.collegeName,
+        club.city,
+        club.domainTag,
+        club.headName,
+        club.headEmail,
+        club.headPhone,
+        club.eventTitle,
+        club.eventDates,
+        club.expectedFootfall,
+        club.sponsorshipTiers
+          .map(
+            (t) =>
+              `${t.tierName ?? ''}: ₹${t.amountInr ?? 0} (${t.deliverables ?? ''})`,
+          )
+          .join(' | '),
+        club.pastSponsors,
+        club.brochureUrl,
+        club.createdAt,
+      ]),
+    )
+  }
+
+  const exportBrandsCsv = () => {
+    downloadCsv(
+      'clubfolio-brands-directory.csv',
+      [
+        'Email',
+        'Name',
+        'Company Name',
+        'Role Title',
+        'Brand Link',
+        'Account Type',
+        'Joined At',
+      ],
+      filteredBrands.map((brand) => [
+        brand.email,
+        brand.name,
+        brand.companyName,
+        brand.roleTitle,
+        brand.brandLink,
+        brand.accountType,
+        formatDateValue(brand.createdAt),
+      ]),
+    )
+  }
+
+  const exportInquiriesCsv = () => {
+    const keys = Array.from(
+      new Set(filteredInquiries.flatMap((row) => Object.keys(row))),
+    )
+    if (keys.length === 0) return
+    downloadCsv(
+      'clubfolio-inquiries-directory.csv',
+      keys,
+      filteredInquiries.map((row) => keys.map((key) => row[key])),
+    )
+  }
+
+  if (status === 'loading') {
+    return (
+      <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
+        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+            <Link to="/" aria-label="Clubfolio Home" className="inline-flex items-center">
+              <ClubfolioLogo className="h-11 w-auto" decorative />
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto flex max-w-md flex-col items-center justify-center px-5 py-20 text-center">
+          <p className="font-sf-rounded text-sm font-semibold text-[#475569]">
+            Verifying owner session...
+          </p>
+        </main>
+      </div>
+    )
+  }
+
+  if (status === 'unauthorized' || !directory) {
+    return (
+      <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
+        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+            <Link
+              to="/"
+              aria-label="Clubfolio Home"
+              className="inline-flex min-h-[44px] items-center rounded-lg"
+            >
+              <ClubfolioLogo className="h-11 w-auto" decorative />
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to Home</span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-md px-5 py-14 sm:py-20">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-center sm:p-8">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#0047FF]">
+              Private Admin Console
+            </p>
+            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000] sm:text-3xl">
+              Owner Access Only
+            </h1>
+            <p className="mt-2.5 font-sf-text text-sm leading-relaxed text-[#475569]">
+              Sign in with clubfolio01@gmail.com to view registered clubs and
+              brands.
+            </p>
+
+            {(deniedFlag || oauthError || fetchError) && (
+              <div
+                role="alert"
+                className="mt-5 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                <span>
+                  {deniedFlag
+                    ? 'Admin access denied. Please sign in with clubfolio01@gmail.com.'
+                    : oauthError || fetchError}
+                </span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleAdminSignIn}
+              className="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+            >
+              <GoogleIcon />
+              <span>Sign In with Owner Google Account</span>
+            </button>
+          </div>
+        </main>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
+      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
+          <Link
+            to="/"
+            aria-label="Clubfolio Home"
+            className="inline-flex min-h-[44px] items-center rounded-lg"
+          >
+            <ClubfolioLogo className="h-11 w-auto" decorative />
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#0047FF]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{directory.adminEmail}</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => void loadDirectory()}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Refresh</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleAdminSignOut()}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+
+            <Link
+              to="/"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Home</span>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] pb-6">
+          <div>
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#0047FF]">
+              Private Owner Console
+            </p>
+            <h1 className="mt-1.5 font-sf-display text-3xl font-bold tracking-[-0.03em] text-[#000000] sm:text-4xl">
+              Admin Directory
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={exportClubsCsv}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#0047FF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export Clubs CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={exportBrandsCsv}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export Brands CSV</span>
+            </button>
+
+            {filteredInquiries.length > 0 && (
+              <button
+                type="button"
+                onClick={exportInquiriesCsv}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Export Inquiries CSV</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Summary Counters */}
+        <section className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              Registered Clubs
+            </p>
+            <p className="mt-1 font-sf-display text-3xl font-bold tabular-nums text-[#000000]">
+              {enrichedClubs.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              Brand Partners
+            </p>
+            <p className="mt-1 font-sf-display text-3xl font-bold tabular-nums text-[#000000]">
+              {directory.brands.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              Active Campuses
+            </p>
+            <p className="mt-1 font-sf-display text-3xl font-bold tabular-nums text-[#000000]">
+              {activeCampusCount}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              Saved Inquiries
+            </p>
+            <p className="mt-1 font-sf-display text-3xl font-bold tabular-nums text-[#000000]">
+              {directory.inquiries.length}
+            </p>
+          </div>
+        </section>
+
+        {/* Tabs & Search Controls */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Admin directory sections"
+            className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'clubs'}
+              onClick={() => setActiveTab('clubs')}
+              className={cn(
+                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                activeTab === 'clubs'
+                  ? 'bg-[#0047FF] text-[#FFFFFF]'
+                  : 'text-[#475569] hover:text-[#000000]',
+              )}
+            >
+              Clubs ({filteredClubs.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'brands'}
+              onClick={() => setActiveTab('brands')}
+              className={cn(
+                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                activeTab === 'brands'
+                  ? 'bg-[#0047FF] text-[#FFFFFF]'
+                  : 'text-[#475569] hover:text-[#000000]',
+              )}
+            >
+              Brands ({filteredBrands.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'inquiries'}
+              onClick={() => setActiveTab('inquiries')}
+              className={cn(
+                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                activeTab === 'inquiries'
+                  ? 'bg-[#0047FF] text-[#FFFFFF]'
+                  : 'text-[#475569] hover:text-[#000000]',
+              )}
+            >
+              Inquiries ({filteredInquiries.length})
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {activeTab === 'clubs' && (
+              <select
+                aria-label="Filter clubs by city"
+                value={cityFilter}
+                onChange={(e) =>
+                  setCityFilter(e.target.value as 'all' | CollegeCity)
+                }
+                className="min-h-[40px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-text text-xs font-semibold text-[#000000]"
+              >
+                <option value="all">All Cities</option>
+                {COLLEGE_CITIES.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <input
+              type="search"
+              aria-label="Search directory"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder=""
+              className="min-h-[40px] w-64 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#000000] focus:border-[#0047FF] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Tab Panel: Clubs (Unredacted) */}
+        {activeTab === 'clubs' && (
+          <section className="mt-6 space-y-4">
+            {filteredClubs.length === 0 ? (
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+                No registered clubs match the current filter.
+              </div>
+            ) : (
+              filteredClubs.map((club) => (
+                <article
+                  key={club.id}
+                  className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+                    <div>
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                        {club.collegeName}
+                        {club.city ? ` · ${club.city}` : ''}
+                        {club.domainTag ? ` · ${club.domainTag}` : ''}
+                      </p>
+                      <h2 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                        {club.clubName}
+                      </h2>
+                    </div>
+
+                    <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                      <p>ID: {club.id}</p>
+                      {club.createdAt && (
+                        <p className="mt-0.5">{formatDateValue(club.createdAt)}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Club Head
+                      </p>
+                      <p className="mt-1 font-semibold text-[#000000]">
+                        {club.headName || '—'}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#475569] break-all">
+                        {club.headEmail || '—'}
+                      </p>
+                      <p className="mt-0.5 font-sf-rounded text-xs font-bold tabular-nums text-[#000000]">
+                        {club.headPhone || '—'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Flagship Event
+                      </p>
+                      <p className="mt-1 font-semibold text-[#000000]">
+                        {club.eventTitle || '—'}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#475569]">
+                        {club.eventDates || '—'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Footfall &amp; Audience
+                      </p>
+                      <p className="mt-1 font-sf-rounded font-bold tabular-nums text-[#000000]">
+                        {club.expectedFootfall.toLocaleString('en-IN')} Students
+                      </p>
+                      {club.targetAudience && (
+                        <p className="mt-0.5 text-xs text-[#475569]">
+                          {club.targetAudience}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Past Sponsors &amp; Deck
+                      </p>
+                      <p className="mt-1 text-xs text-[#000000]">
+                        {club.pastSponsors || 'None listed'}
+                      </p>
+                      {club.brochureUrl && (
+                        <a
+                          href={club.brochureUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1.5 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
+                        >
+                          <span>Open Brochure</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {club.sponsorshipTiers.length > 0 && (
+                    <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-[#E2E8F0] pt-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {club.sponsorshipTiers.map((tier, idx) => (
+                        <div
+                          key={`${club.id}-tier-${idx}`}
+                          className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3"
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-sf-display text-xs font-bold text-[#000000]">
+                              {tier.tierName || 'Tier'}
+                            </span>
+                            <span className="font-sf-rounded text-xs font-bold tabular-nums text-[#0047FF]">
+                              ₹{Number(tier.amountInr ?? 0).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          {tier.deliverables && (
+                            <p className="mt-1 text-xs text-[#475569]">
+                              {tier.deliverables}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
+          </section>
+        )}
+
+        {/* Tab Panel: Brands */}
+        {activeTab === 'brands' && (
+          <section className="mt-6">
+            {filteredBrands.length === 0 ? (
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+                No registered brand partners match the current filter.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[#FFFFFF]">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#475569]">
+                      <th className="px-4 py-3">Company / Brand</th>
+                      <th className="px-4 py-3">Contact Name</th>
+                      <th className="px-4 py-3">Email</th>
+                      <th className="px-4 py-3">Account Type</th>
+                      <th className="px-4 py-3">Role / Link</th>
+                      <th className="px-4 py-3">Signed Up</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {filteredBrands.map((brand) => (
+                      <tr key={brand.email} className="hover:bg-[#F8FAFC]">
+                        <td className="px-4 py-3 font-sf-display font-bold text-[#000000]">
+                          {brand.companyName || brand.name || '—'}
+                        </td>
+                        <td className="px-4 py-3 text-[#000000]">
+                          {brand.name || '—'}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#475569]">
+                          {brand.email}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="inline-flex rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase text-[#0047FF]">
+                            {brand.accountType || 'standard'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#475569]">
+                          <span>{brand.roleTitle || '—'}</span>
+                          {brand.brandLink && (
+                            <a
+                              href={brand.brandLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-2 font-semibold text-[#0047FF] hover:underline"
+                            >
+                              Link
+                            </a>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-sf-rounded text-xs tabular-nums text-[#475569]">
+                          {formatDateValue(brand.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Tab Panel: Inquiries */}
+        {activeTab === 'inquiries' && (
+          <section className="mt-6">
+            {filteredInquiries.length === 0 ? (
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+                No sponsorship inquiries are stored in D1 yet.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredInquiries.map((inquiry, idx) => (
+                  <pre
+                    key={`inquiry-${idx}`}
+                    className="overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 font-mono text-xs text-[#000000]"
+                  >
+                    {JSON.stringify(inquiry, null, 2)}
+                  </pre>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  )
+}

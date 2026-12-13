@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { AdminDirectoryPage } from '../components/AdminDirectoryPage'
 import { BrandLoginPage } from '../components/BrandLoginPage'
 import { ClubLoginPage } from '../components/ClubLoginPage'
 import { ClubPortfolioPortal } from '../components/ClubPortfolioPortal'
@@ -95,6 +96,8 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
         element={<Navigate to="/brand#about" replace />}
       />
       <Route path="/brand/join" element={<Navigate to="/brand#join" replace />} />
+
+      <Route path="/admin" element={<AdminDirectoryPage />} />
 
       {/* 404 Catch-all */}
       <Route path="*" element={<NotFoundPage />} />

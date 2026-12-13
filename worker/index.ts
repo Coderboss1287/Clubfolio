@@ -18,6 +18,10 @@ interface AssetsFetcher {
   fetch(request: Request): Promise<Response>
 }
 
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void
+}
+
 export interface Env {
   ASSETS: AssetsFetcher
   DB?: D1Database
@@ -27,6 +31,7 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
   OAUTH_STATE_SECRET?: string
+  ADMIN_EMAIL?: string
 }
 
 interface PortfolioRow {
@@ -349,6 +354,7 @@ async function handlePortfoliosApi(
   request: Request,
   env: Env,
   pathId?: string,
+  ctx?: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url)
   const college = url.searchParams.get('college')
@@ -489,6 +495,12 @@ async function handlePortfoliosApi(
         )
         .run()
 
+      scheduleRegistrationAlert(ctx, env, {
+        kind: 'club',
+        subjectName: normalizedRecord.clubName,
+        detailLabel: normalizedRecord.collegeSlug,
+      })
+
       return jsonResponse(
         { persisted: true, portfolio: toUnlockedPortfolio(normalizedRecord) },
         201,
@@ -517,6 +529,13 @@ async function handlePortfoliosApi(
 
       const next = [normalizedRecord, ...stored]
       await env.PORTFOLIOS_KV.put(KV_KEY, JSON.stringify(next))
+
+      scheduleRegistrationAlert(ctx, env, {
+        kind: 'club',
+        subjectName: normalizedRecord.clubName,
+        detailLabel: normalizedRecord.collegeSlug,
+      })
+
       return jsonResponse(
         { persisted: true, portfolio: toUnlockedPortfolio(normalizedRecord) },
         201,
@@ -694,26 +713,36 @@ async function handlePortfoliosApi(
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx?: ExecutionContext,
+  ): Promise<Response> {
     const url = new URL(request.url)
+    if (url.pathname === '/api/admin/directory') {
+      return handleAdminDirectory(request, env)
+    }
+    if (url.pathname === '/api/admin/logout') {
+      return handleAdminLogout(request)
+    }
     if (url.pathname === '/api/auth/oauth/google') {
       return handleGoogleOAuthStart(request, env)
     }
     if (url.pathname === '/api/auth/oauth/google/callback') {
-      return handleGoogleOAuthCallback(request, env)
+      return handleGoogleOAuthCallback(request, env, ctx)
     }
     if (url.pathname === '/api/portfolios/claim-edit') {
       return handleClaimPortfolioEdit(request, env)
     }
     if (url.pathname === '/api/portfolios') {
-      return handlePortfoliosApi(request, env)
+      return handlePortfoliosApi(request, env, undefined, ctx)
     }
     if (url.pathname.startsWith('/api/portfolios/')) {
       const pathId = decodeURIComponent(
         url.pathname.slice('/api/portfolios/'.length),
       )
       if (pathId) {
-        return handlePortfoliosApi(request, env, pathId)
+        return handlePortfoliosApi(request, env, pathId, ctx)
       }
     }
 
@@ -752,7 +781,7 @@ interface AuthUserRecord {
   created_at: number
 }
 
-type OAuthRole = 'brand' | 'club'
+type OAuthRole = 'brand' | 'club' | 'admin'
 type OAuthProvider = 'google'
 
 interface OAuthStatePayload {
@@ -763,6 +792,110 @@ interface OAuthStatePayload {
 }
 
 const AUTH_USERS_KV_KEY = 'clubfolio_auth_users_v2'
+const ADMIN_COOKIE_NAME = 'cf_admin_session'
+const ADMIN_SESSION_MAX_AGE_SEC = 604800
+
+const PERSONAL_EMAIL_DOMAINS = new Set<string>([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'yahoo.co.in',
+  'yahoo.in',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'msn.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'aol.com',
+  'proton.me',
+  'protonmail.com',
+  'rediffmail.com',
+  'zoho.com',
+  'zohomail.in',
+  'gmx.com',
+  'yandex.com',
+  'mail.com',
+])
+
+function getAllowedAdmins(env: Env): string[] {
+  return (env.ADMIN_EMAIL || 'clubfolio01@gmail.com')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+}
+
+function inferBrandDetails(email: string, fallbackName: string): {
+  companyName: string
+  accountType: 'corporate' | 'standard'
+} {
+  const domain = (email.split('@')[1] || '').trim().toLowerCase()
+  if (!domain || PERSONAL_EMAIL_DOMAINS.has(domain)) {
+    return {
+      companyName: fallbackName,
+      accountType: 'standard',
+    }
+  }
+  const primary = domain.split('.')[0] || fallbackName
+  const companyName =
+    primary.length > 0
+      ? primary.charAt(0).toUpperCase() + primary.slice(1)
+      : fallbackName
+  return {
+    companyName,
+    accountType: 'corporate',
+  }
+}
+
+async function sendRegistrationAlertEmail(
+  env: Env,
+  alert: { kind: 'club' | 'brand'; subjectName: string; detailLabel: string },
+): Promise<void> {
+  const apiKey = (env.RESEND_API_KEY || '').trim()
+  if (!apiKey) return
+
+  const heading =
+    alert.kind === 'club'
+      ? `New Club Registered: ${alert.subjectName}`
+      : `New Brand Signed Up: ${alert.subjectName}`
+  const summaryLine =
+    alert.kind === 'club'
+      ? `College ID: ${alert.detailLabel}`
+      : `Account Type: ${alert.detailLabel}`
+
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: 'ClubFolio <onboarding@resend.dev>',
+        to: ['clubfolio01@gmail.com'],
+        subject: heading,
+        html: `<p><strong>${heading}</strong></p><p>${summaryLine}</p><p><a href="https://clubfolio1.dhruvsawangikar1287.workers.dev/admin">Open Admin Directory</a></p>`,
+      }),
+    })
+  } catch {
+    // Non-blocking: ignore notification errors
+  }
+}
+
+function scheduleRegistrationAlert(
+  ctx: ExecutionContext | undefined,
+  env: Env,
+  alert: { kind: 'club' | 'brand'; subjectName: string; detailLabel: string },
+): void {
+  if (!(env.RESEND_API_KEY || '').trim()) return
+  const task = sendRegistrationAlertEmail(env, alert)
+  if (ctx) {
+    ctx.waitUntil(task)
+  } else {
+    void task
+  }
+}
 
 function base64UrlEncode(bytes: Uint8Array): string {
   let binary = ''
@@ -783,21 +916,110 @@ function base64UrlDecode(str: string): Uint8Array<ArrayBuffer> {
 }
 
 function normalizeRoleParam(value: string | null): OAuthRole {
-  return value === 'club' ? 'club' : 'brand'
+  if (value === 'club') return 'club'
+  if (value === 'admin') return 'admin'
+  return 'brand'
+}
+
+function buildRedirectResponse(
+  location: string,
+  setCookieHeader?: string,
+): Response {
+  const headers = new Headers({ Location: location })
+  if (setCookieHeader) {
+    headers.set('Set-Cookie', setCookieHeader)
+  }
+  return new Response(null, { status: 302, headers })
 }
 
 function buildLoginRedirect(
   origin: string,
   role: OAuthRole,
   params: Record<string, string | undefined | null>,
+  setCookieHeader?: string,
 ): Response {
-  const target = new URL(`/${role}/login`, origin)
+  const pathname = role === 'admin' ? '/admin' : `/${role}/login`
+  const target = new URL(pathname, origin)
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') {
       target.searchParams.set(key, value)
     }
   }
-  return Response.redirect(target.toString(), 302)
+  return buildRedirectResponse(target.toString(), setCookieHeader)
+}
+
+async function getAdminCookieKey(env: Env): Promise<CryptoKey> {
+  const secret =
+    (env.GOOGLE_CLIENT_SECRET || '').trim() ||
+    (env.OAUTH_STATE_SECRET || '').trim() ||
+    'clubfolio-admin-fallback'
+  return crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  )
+}
+
+async function signAdminSessionToken(env: Env, email: string): Promise<string> {
+  const payload = {
+    email: email.trim().toLowerCase(),
+    exp: Date.now() + ADMIN_SESSION_MAX_AGE_SEC * 1000,
+  }
+  const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
+  const key = await getAdminCookieKey(env)
+  const sig = new Uint8Array(
+    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encoded)),
+  )
+  return `${encoded}.${base64UrlEncode(sig)}`
+}
+
+function parseCookieValue(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader) return null
+  const prefix = `${name}=`
+  for (const part of cookieHeader.split(';')) {
+    const trimmed = part.trim()
+    if (trimmed.startsWith(prefix)) {
+      return trimmed.slice(prefix.length)
+    }
+  }
+  return null
+}
+
+async function verifyAdminSessionFromRequest(
+  request: Request,
+  env: Env,
+): Promise<string | null> {
+  const token = parseCookieValue(request.headers.get('Cookie'), ADMIN_COOKIE_NAME)
+  if (!token) return null
+  const parts = token.split('.')
+  if (parts.length !== 2) return null
+  const [encoded, sig] = parts
+  try {
+    const key = await getAdminCookieKey(env)
+    const ok = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      base64UrlDecode(sig),
+      new TextEncoder().encode(encoded),
+    )
+    if (!ok) return null
+    const decoded = new TextDecoder().decode(base64UrlDecode(encoded))
+    const parsed = JSON.parse(decoded) as { email?: string; exp?: number }
+    const email = (parsed.email ?? '').trim().toLowerCase()
+    if (!email || !parsed.exp || Date.now() > Number(parsed.exp)) {
+      return null
+    }
+    const allowedAdmins = getAllowedAdmins(env)
+    return allowedAdmins.includes(email) ? email : null
+  } catch {
+    return null
+  }
+}
+
+function buildAdminSetCookieHeader(token: string): string {
+  return `${ADMIN_COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ADMIN_SESSION_MAX_AGE_SEC}`
 }
 
 async function getOAuthStateKey(env: Env): Promise<CryptoKey> {
@@ -845,8 +1067,14 @@ async function verifyOAuthState(
     if (!parsed.role || !parsed.provider || !parsed.exp || Date.now() > parsed.exp) {
       return null
     }
+    const resolvedRole: OAuthRole =
+      parsed.role === 'club'
+        ? 'club'
+        : parsed.role === 'admin'
+          ? 'admin'
+          : 'brand'
     return {
-      role: parsed.role === 'club' ? 'club' : 'brand',
+      role: resolvedRole,
       provider: parsed.provider,
       campus: parsed.campus,
       exp: parsed.exp,
@@ -903,22 +1131,45 @@ async function upsertOAuthUser(
     role: OAuthRole
     provider: OAuthProvider
   },
-): Promise<AuthUserRecord> {
+): Promise<{ user: AuthUserRecord; isNewBrand: boolean }> {
   const email = input.email.trim().toLowerCase()
   const name = input.name.trim() || email.split('@')[0] || 'User'
   const createdAt = Date.now()
+  const brandMeta =
+    input.role === 'brand'
+      ? inferBrandDetails(email, name)
+      : { companyName: null, accountType: null }
 
   if (env.DB) {
     await ensureAuthTables(env.DB)
+    const { results: existingRows } = await env.DB.prepare(
+      'SELECT email, role FROM auth_users WHERE email = ? LIMIT 1',
+    )
+      .bind(email)
+      .all<{ email: string; role: string }>()
+    const isNewBrand = input.role === 'brand' && existingRows.length === 0
+
     await env.DB.prepare(
-      `INSERT INTO auth_users (email, name, role, provider, created_at)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO auth_users (
+         email, name, role, provider, company_name, account_type, created_at
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(email) DO UPDATE SET
          name = excluded.name,
          role = excluded.role,
-         provider = excluded.provider`,
+         provider = excluded.provider,
+         company_name = COALESCE(NULLIF(auth_users.company_name, ''), excluded.company_name),
+         account_type = COALESCE(NULLIF(auth_users.account_type, ''), excluded.account_type)`,
     )
-      .bind(email, name, input.role, input.provider, createdAt)
+      .bind(
+        email,
+        name,
+        input.role,
+        input.provider,
+        brandMeta.companyName,
+        brandMeta.accountType,
+        createdAt,
+      )
       .run()
 
     const { results } = await env.DB.prepare(
@@ -927,13 +1178,14 @@ async function upsertOAuthUser(
       .bind(email)
       .all<AuthUserRecord>()
     if (results[0]) {
-      return results[0]
+      return { user: results[0], isNewBrand }
     }
   } else if (env.PORTFOLIOS_KV) {
     const users =
       ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
       []
     const existing = users.find((u) => u.email === email)
+    const isNewBrand = input.role === 'brand' && !existing
     const record: AuthUserRecord = {
       email,
       name,
@@ -941,29 +1193,32 @@ async function upsertOAuthUser(
       provider: input.provider,
       college_id: existing?.college_id ?? null,
       college_name: existing?.college_name ?? null,
-      company_name: existing?.company_name ?? null,
+      company_name: existing?.company_name ?? brandMeta.companyName,
       role_title: existing?.role_title ?? null,
       brand_link: existing?.brand_link ?? null,
-      account_type: existing?.account_type ?? null,
+      account_type: existing?.account_type ?? brandMeta.accountType,
       created_at: existing?.created_at ?? createdAt,
     }
     const nextUsers = [record, ...users.filter((u) => u.email !== email)]
     await env.PORTFOLIOS_KV.put(AUTH_USERS_KV_KEY, JSON.stringify(nextUsers))
-    return record
+    return { user: record, isNewBrand }
   }
 
   return {
-    email,
-    name,
-    role: input.role,
-    provider: input.provider,
-    college_id: null,
-    college_name: null,
-    company_name: null,
-    role_title: null,
-    brand_link: null,
-    account_type: null,
-    created_at: createdAt,
+    user: {
+      email,
+      name,
+      role: input.role,
+      provider: input.provider,
+      college_id: null,
+      college_name: null,
+      company_name: brandMeta.companyName,
+      role_title: null,
+      brand_link: null,
+      account_type: brandMeta.accountType,
+      created_at: createdAt,
+    },
+    isNewBrand: input.role === 'brand',
   }
 }
 
@@ -973,14 +1228,29 @@ function redirectAfterOAuth(
   provider: OAuthProvider,
   user: AuthUserRecord,
   campus?: string,
+  setCookieHeader?: string,
+  adminAllowed?: boolean,
 ): Response {
-  return buildLoginRedirect(origin, role, {
-    oauth: '1',
-    provider,
-    email: user.email,
-    name: user.name,
-    campus,
-  })
+  if (role === 'admin') {
+    const target = new URL('/admin', origin)
+    if (!adminAllowed) {
+      target.searchParams.set('denied', '1')
+    }
+    return buildRedirectResponse(target.toString(), setCookieHeader)
+  }
+
+  return buildLoginRedirect(
+    origin,
+    role,
+    {
+      oauth: '1',
+      provider,
+      email: user.email,
+      name: user.name,
+      campus,
+    },
+    setCookieHeader,
+  )
 }
 
 async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Response> {
@@ -998,11 +1268,11 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
 
   const state = campus
     ? await signOAuthState(env, {
-      role,
-      provider: 'google',
-      campus,
-      exp: Date.now() + 15 * 60 * 1000,
-    })
+        role,
+        provider: 'google',
+        campus,
+        exp: Date.now() + 15 * 60 * 1000,
+      })
     : role
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
@@ -1016,11 +1286,15 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
   return Response.redirect(authUrl.toString(), 302)
 }
 
-async function handleGoogleOAuthCallback(request: Request, env: Env): Promise<Response> {
+async function handleGoogleOAuthCallback(
+  request: Request,
+  env: Env,
+  ctx?: ExecutionContext,
+): Promise<Response> {
   const url = new URL(request.url)
   const rawState = url.searchParams.get('state')
   const stateData =
-    rawState === 'club' || rawState === 'brand'
+    rawState === 'club' || rawState === 'brand' || rawState === 'admin'
       ? { role: rawState as OAuthRole, provider: 'google' as const, campus: undefined }
       : await verifyOAuthState(env, rawState)
   const role: OAuthRole = stateData?.role ?? 'club'
@@ -1085,18 +1359,211 @@ async function handleGoogleOAuthCallback(request: Request, env: Env): Promise<Re
       })
     }
 
-    const user = await upsertOAuthUser(env, {
-      email: profile.email,
-      name: profile.name || profile.email.split('@')[0] || 'User',
+    const normalizedEmail = profile.email.trim().toLowerCase()
+    const allowedAdmins = getAllowedAdmins(env)
+    const isAllowedAdmin = allowedAdmins.includes(normalizedEmail)
+    const setCookieHeader = isAllowedAdmin
+      ? buildAdminSetCookieHeader(await signAdminSessionToken(env, normalizedEmail))
+      : undefined
+
+    const { user, isNewBrand } = await upsertOAuthUser(env, {
+      email: normalizedEmail,
+      name: profile.name || normalizedEmail.split('@')[0] || 'User',
       role,
       provider: 'google',
     })
 
-    return redirectAfterOAuth(url.origin, role, 'google', user, campus)
+    if (isNewBrand) {
+      scheduleRegistrationAlert(ctx, env, {
+        kind: 'brand',
+        subjectName: user.company_name || user.name,
+        detailLabel: `${user.account_type || 'standard'} account`,
+      })
+    }
+
+    return redirectAfterOAuth(
+      url.origin,
+      role,
+      'google',
+      user,
+      campus,
+      setCookieHeader,
+      isAllowedAdmin,
+    )
   } catch {
     return buildLoginRedirect(url.origin, role, {
       error: 'Unexpected error during Google authentication. Please try again.',
       campus,
     })
   }
+}
+
+async function handleAdminLogout(request: Request): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  return new Response(JSON.stringify({ ok: true }), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Set-Cookie': `${ADMIN_COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+      'Cache-Control': 'no-store',
+    },
+  })
+}
+
+async function handleAdminDirectory(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+
+  const adminEmail = await verifyAdminSessionFromRequest(request, env)
+  if (!adminEmail) {
+    return jsonResponse({ error: 'Admin access denied' }, 403)
+  }
+
+  const clubs: Array<Record<string, unknown>> = []
+  const brands: Array<Record<string, unknown>> = []
+  const inquiries: Array<Record<string, unknown>> = []
+
+  if (env.DB) {
+    const { results: tableRows } = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table'",
+    ).all<{ name: string }>()
+    const tableSet = new Set(tableRows.map((t) => t.name))
+
+    if (tableSet.has('club_portfolios')) {
+      const { results: rows } = await env.DB.prepare(
+        'SELECT * FROM club_portfolios ORDER BY updated_at DESC',
+      ).all<Record<string, unknown>>()
+
+      for (const row of rows) {
+        let tiers: unknown[] = []
+        const rawTiers = row.sponsorship_tiers_json
+        if (typeof rawTiers === 'string' && rawTiers.trim()) {
+          try {
+            const parsed = JSON.parse(rawTiers) as unknown
+            if (Array.isArray(parsed)) tiers = parsed
+          } catch {
+            tiers = []
+          }
+        }
+        clubs.push({
+          id: String(row.id ?? ''),
+          collegeId: String(row.college_slug ?? ''),
+          collegeName: String(row.college_slug ?? ''),
+          city: '',
+          clubName: String(row.club_name ?? ''),
+          domainTag: String(row.domain_tag ?? ''),
+          ownerEmail: String(row.owner_email ?? row.contact_email ?? ''),
+          headName: String(row.lead_name ?? ''),
+          headEmail: String(row.contact_email ?? ''),
+          headPhone: String(row.contact_phone ?? ''),
+          eventTitle: String(row.event_title ?? ''),
+          eventDates: String(row.event_schedule ?? ''),
+          expectedFootfall: Number(row.expected_footfall ?? 0),
+          targetAudience: String(row.target_audience ?? ''),
+          sponsorshipTiers: tiers,
+          pastSponsors: String(row.past_track_record ?? ''),
+          brochureUrl: String(row.deck_url ?? ''),
+          createdAt: String(row.created_at ?? ''),
+        })
+      }
+    }
+
+    if (tableSet.has('auth_users')) {
+      const { results: cols } = await env.DB.prepare(
+        'PRAGMA table_info(auth_users)',
+      ).all<{ name: string }>()
+      const colSet = new Set(cols.map((c) => c.name))
+      const roleFilter = colSet.has('role') ? "WHERE role = 'brand'" : ''
+      const orderBy = colSet.has('created_at') ? 'ORDER BY created_at DESC' : ''
+      const { results: brandRows } = await env.DB.prepare(
+        `SELECT * FROM auth_users ${roleFilter} ${orderBy}`,
+      ).all<Record<string, unknown>>()
+
+      for (const row of brandRows) {
+        brands.push({
+          email: String(row.email ?? ''),
+          name: String(row.name ?? ''),
+          companyName: String(row.company_name ?? ''),
+          roleTitle: String(row.role_title ?? ''),
+          brandLink: String(row.brand_link ?? ''),
+          accountType: String(row.account_type ?? 'standard'),
+          createdAt: row.created_at ?? '',
+        })
+      }
+    }
+
+    const inquiryTableName = tableSet.has('brand_inquiries')
+      ? 'brand_inquiries'
+      : tableSet.has('inquiries')
+        ? 'inquiries'
+        : null
+    if (inquiryTableName) {
+      const { results: inquiryRows } = await env.DB.prepare(
+        `SELECT * FROM ${inquiryTableName}`,
+      ).all<Record<string, unknown>>()
+      for (const row of inquiryRows) {
+        inquiries.push(row)
+      }
+    }
+
+    return jsonResponse({
+      adminEmail,
+      clubs,
+      brands,
+      inquiries,
+    })
+  }
+
+  if (env.PORTFOLIOS_KV) {
+    const storedClubs =
+      ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioStored[] | null) ??
+      []
+    for (const item of storedClubs) {
+      clubs.push({
+        id: item.id,
+        collegeId: item.collegeSlug,
+        collegeName: item.collegeSlug,
+        city: '',
+        clubName: item.clubName,
+        domainTag: item.domainTag ?? '',
+        ownerEmail: item.ownerEmail ?? item.contactEmail,
+        headName: item.leadName,
+        headEmail: item.contactEmail,
+        headPhone: item.contactPhone,
+        eventTitle: item.eventTitle,
+        eventDates: item.eventSchedule,
+        expectedFootfall: item.expectedFootfall,
+        targetAudience: item.targetAudience,
+        sponsorshipTiers: item.sponsorshipTiers,
+        pastSponsors: item.pastTrackRecord ?? '',
+        brochureUrl: item.deckUrl ?? '',
+        createdAt: item.createdAt,
+      })
+    }
+
+    const storedUsers =
+      ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
+      []
+    for (const user of storedUsers.filter((u) => u.role === 'brand')) {
+      brands.push({
+        email: user.email,
+        name: user.name,
+        companyName: user.company_name ?? '',
+        roleTitle: user.role_title ?? '',
+        brandLink: user.brand_link ?? '',
+        accountType: user.account_type ?? 'standard',
+        createdAt: user.created_at,
+      })
+    }
+  }
+
+  return jsonResponse({
+    adminEmail,
+    clubs,
+    brands,
+    inquiries,
+  })
 }
