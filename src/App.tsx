@@ -11,7 +11,6 @@ import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
-import { DrawingCursor } from './components/ui/DrawingCursor'
 import { ToastProvider } from './components/ui/Toast'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
@@ -204,7 +203,6 @@ function AppShell() {
             onComplete={() => setShowIntro(false)}
           />
         )}
-        <DrawingCursor />
         <ScrollManager />
         <AppRoutes
           landingElement={<LandingShowcaseGate introReady={!showIntro} />}
