@@ -71,9 +71,7 @@ function SponsorConnectModal({
     CollaborationInterest[]
   >(['Sponsorship'])
   const [budget, setBudget] = useState('')
-  const [message, setMessage] = useState(
-    `We would like to explore sponsoring ${club.clubName} at ${collegeName}.`,
-  )
+  const [message, setMessage] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -106,30 +104,60 @@ function SponsorConnectModal({
     }
 
     setSubmitting(true)
-    const cleanLink = brandLink.trim()
-    const receipt = await clubfolioService.submitBrandInquiry({
-      companyName: companyName.trim(),
-      industry,
-      website: cleanLink || brandSession?.companyDomain || 'company.com',
-      contactPerson: contactName.trim(),
-      workEmail: workEmail.trim(),
-      phoneNumber: phoneNumber.trim(),
-      marketingObjective: message.trim(),
-      preferredAudience: `${club.clubName} (${collegeName})`,
-      collaborationInterests: selectedInterests,
-      approximateBudget: budget.trim(),
-      targetPortfolioId: club.id,
-      targetClubName: club.clubName,
-      brandLink: cleanLink || undefined,
-      accountType,
-      verificationTier,
-    })
-    setSubmitting(false)
-    setSubmitted(true)
-    showToast({
-      title: 'Sponsorship inquiry sent',
-      description: receipt.notice,
-    })
+    try {
+      const cleanLink = brandLink.trim()
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          clubId: club.id,
+          clubName: club.clubName,
+          collegeName,
+          brandContactName: contactName.trim(),
+          brandName: companyName.trim(),
+          brandEmail: workEmail.trim(),
+          brandWebsite: cleanLink,
+          brandPhone: phoneNumber.trim(),
+          industry,
+          collaborationFormat: selectedInterests.join(', '),
+          budgetRange: budget.trim(),
+          proposalNote: message.trim(),
+        }),
+      })
+
+      const contentType = res.headers.get('content-type') ?? ''
+      let data: { ok?: boolean; error?: string } | null = null
+      if (contentType.includes('application/json')) {
+        data = (await res.json()) as { ok?: boolean; error?: string }
+      }
+
+      if (!res.ok || data?.ok === false) {
+        setErrorMsg(
+          data?.error ||
+            `Failed to submit sponsorship inquiry (HTTP ${res.status}).`,
+        )
+        setSubmitting(false)
+        return
+      }
+
+      setSubmitting(false)
+      setSubmitted(true)
+      showToast({
+        title: 'Sponsorship inquiry sent',
+        description: `Your application for ${club.clubName} has been saved.`,
+      })
+    } catch (err) {
+      setSubmitting(false)
+      setErrorMsg(
+        err instanceof Error
+          ? `Network error submitting inquiry: ${err.message}`
+          : 'Network error submitting sponsorship inquiry.',
+      )
+    }
   }
 
   const inputClass =
@@ -340,6 +368,7 @@ function SponsorConnectModal({
                 rows={3}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
+                placeholder=""
                 className={`${inputClass} min-h-[84px] resize-y`}
                 required
               />

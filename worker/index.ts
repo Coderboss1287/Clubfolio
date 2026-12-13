@@ -1333,6 +1333,12 @@ export default {
     if (url.pathname === '/api/auth/oauth/google/callback') {
       return handleGoogleOAuthCallback(request, effectiveEnv, ctx)
     }
+    if (
+      url.pathname === '/api/inquiries' ||
+      url.pathname === '/api/sponsorship-inquiries'
+    ) {
+      return handleSponsorshipInquiriesApi(request, effectiveEnv)
+    }
     if (url.pathname === '/api/brand-offers/mine') {
       return handleMyBrandOffer(request, effectiveEnv)
     }
@@ -1702,7 +1708,7 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare(
-        'CREATE TABLE IF NOT EXISTS auth_users (email TEXT PRIMARY KEY, name TEXT, role TEXT, provider TEXT, college_id TEXT, college_name TEXT, company_name TEXT, role_title TEXT, brand_link TEXT, account_type TEXT, created_at INTEGER, updated_at INTEGER)',
+        'CREATE TABLE IF NOT EXISTS auth_users (email TEXT PRIMARY KEY, name TEXT, role TEXT, company_name TEXT, role_title TEXT, brand_link TEXT, account_type TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
       )
       .run()
   } catch (err) {
@@ -1719,7 +1725,7 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
       await db.prepare('DROP TABLE IF EXISTS auth_users').run()
       await db
         .prepare(
-          'CREATE TABLE IF NOT EXISTS auth_users (email TEXT PRIMARY KEY, name TEXT, role TEXT, provider TEXT, college_id TEXT, college_name TEXT, company_name TEXT, role_title TEXT, brand_link TEXT, account_type TEXT, created_at INTEGER, updated_at INTEGER)',
+          'CREATE TABLE IF NOT EXISTS auth_users (email TEXT PRIMARY KEY, name TEXT, role TEXT, provider TEXT, college_id TEXT, college_name TEXT, company_name TEXT, role_title TEXT, brand_link TEXT, account_type TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
         )
         .run()
       return
@@ -1738,8 +1744,8 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
     ['role_title', 'TEXT'],
     ['brand_link', 'TEXT'],
     ['account_type', 'TEXT'],
-    ['created_at', 'INTEGER'],
-    ['updated_at', 'INTEGER'],
+    ['created_at', 'INTEGER DEFAULT 0'],
+    ['updated_at', 'INTEGER DEFAULT 0'],
   ]
 
   for (const [colName, colDef] of authMigrations) {
@@ -1783,16 +1789,7 @@ async function upsertOAuthUser(
     const isNewBrand = input.role === 'brand' && existingRows.length === 0
 
     await env.DB.prepare(
-      `INSERT INTO auth_users (
-         email, name, role, provider, company_name, account_type, created_at
-       )
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET
-         name = excluded.name,
-         role = excluded.role,
-         provider = excluded.provider,
-         company_name = COALESCE(NULLIF(auth_users.company_name, ''), excluded.company_name),
-         account_type = COALESCE(NULLIF(auth_users.account_type, ''), excluded.account_type)`,
+      'INSERT INTO auth_users (email, name, role, provider, company_name, account_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, role = excluded.role, provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, \'\'), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, \'\'), excluded.account_type), updated_at = excluded.updated_at',
     )
       .bind(
         email,
@@ -1801,6 +1798,7 @@ async function upsertOAuthUser(
         input.provider,
         brandMeta.companyName,
         brandMeta.accountType,
+        createdAt,
         createdAt,
       )
       .run()
@@ -2092,48 +2090,51 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
 
       await ensureAuthTables(env.DB)
       await ensureMarketplaceTables(env.DB)
+      await ensureInquiriesTable(env.DB)
 
       const { results: tableRows } = await env.DB.prepare(
         "SELECT name FROM sqlite_master WHERE type='table'",
       ).all<{ name: string }>()
       const tableSet = new Set(tableRows.map((t) => t.name))
 
-      if (tableSet.has('auth_users')) {
-        const { results: cols } = await env.DB.prepare(
-          'PRAGMA table_info(auth_users)',
-        ).all<{ name: string }>()
-        const colSet = new Set(cols.map((c) => c.name))
-        const roleFilter = colSet.has('role') ? "WHERE role = 'brand'" : ''
-        const orderBy = colSet.has('created_at') ? 'ORDER BY created_at DESC' : ''
-        const { results: brandRows } = await env.DB.prepare(
-          `SELECT * FROM auth_users ${roleFilter} ${orderBy}`,
-        ).all<Record<string, unknown>>()
-
-        for (const row of brandRows) {
-          brands.push({
-            email: String(row.email ?? ''),
-            name: String(row.name ?? ''),
-            companyName: String(row.company_name ?? ''),
-            roleTitle: String(row.role_title ?? ''),
-            brandLink: String(row.brand_link ?? ''),
-            accountType: String(row.account_type ?? 'standard'),
-            createdAt: row.created_at ?? '',
-          })
+      const inquiryMap = new Map<string, SponsorshipInquiryRecord>()
+      const collectInquiries = (rows: Array<Record<string, unknown>>) => {
+        for (const row of rows) {
+          const item = normalizeInquiryRow(row)
+          const key =
+            item.id ||
+            `${item.brandEmail}::${item.clubName}::${item.createdAt}`
+          if (!inquiryMap.has(key)) {
+            inquiryMap.set(key, item)
+          }
         }
       }
 
-      const inquiryTableName = tableSet.has('brand_inquiries')
-        ? 'brand_inquiries'
-        : tableSet.has('inquiries')
-          ? 'inquiries'
-          : null
-      if (inquiryTableName) {
-        const { results: inquiryRows } = await env.DB.prepare(
-          `SELECT * FROM ${inquiryTableName}`,
+      if (tableSet.has('sponsorship_inquiries')) {
+        const { results: spRows } = await env.DB.prepare(
+          'SELECT * FROM sponsorship_inquiries ORDER BY created_at DESC',
         ).all<Record<string, unknown>>()
-        for (const row of inquiryRows) {
-          inquiries.push(row)
+        collectInquiries(spRows)
+      }
+
+      for (const legacyTable of ['brand_inquiries', 'inquiries']) {
+        if (tableSet.has(legacyTable)) {
+          try {
+            const { results: legacyRows } = await env.DB.prepare(
+              `SELECT * FROM ${legacyTable}`,
+            ).all<Record<string, unknown>>()
+            collectInquiries(legacyRows)
+          } catch {
+            // Ignore malformed legacy table
+          }
         }
+      }
+
+      const sortedInquiries = Array.from(inquiryMap.values()).sort(
+        (a, b) => timestampToMs(b.createdAt) - timestampToMs(a.createdAt),
+      )
+      for (const item of sortedInquiries) {
+        inquiries.push(item as unknown as Record<string, unknown>)
       }
 
       if (tableSet.has('brand_offers')) {
@@ -2146,6 +2147,75 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
             ownerEmail: row.owner_email,
           })
         }
+      }
+
+      const brandMap = new Map<string, Record<string, unknown>>()
+      if (tableSet.has('auth_users')) {
+        const { results: cols } = await env.DB.prepare(
+          'PRAGMA table_info(auth_users)',
+        ).all<{ name: string }>()
+        const colSet = new Set(cols.map((c) => c.name))
+        const roleFilter = colSet.has('role')
+          ? "WHERE LOWER(COALESCE(role, '')) = 'brand'"
+          : ''
+        const orderBy = colSet.has('updated_at')
+          ? 'ORDER BY updated_at DESC'
+          : colSet.has('created_at')
+            ? 'ORDER BY created_at DESC'
+            : ''
+        const { results: brandRows } = await env.DB.prepare(
+          `SELECT * FROM auth_users ${roleFilter} ${orderBy}`,
+        ).all<Record<string, unknown>>()
+
+        for (const row of brandRows) {
+          const email = normalizeName(String(row.email ?? ''))
+          if (!email) continue
+          brandMap.set(email, {
+            email,
+            name: String(row.name ?? ''),
+            companyName: String(row.company_name ?? ''),
+            roleTitle: String(row.role_title ?? ''),
+            brandLink: String(row.brand_link ?? ''),
+            accountType: String(row.account_type ?? 'standard'),
+            createdAt: row.created_at ?? row.updated_at ?? '',
+          })
+        }
+      }
+
+      for (const inq of sortedInquiries) {
+        const email = normalizeName(inq.brandEmail)
+        if (!email || brandMap.has(email)) continue
+        const inferred = inferBrandDetails(email, inq.brandName || inq.brandContactName)
+        brandMap.set(email, {
+          email,
+          name: inq.brandContactName,
+          companyName: inq.brandName || inferred.companyName,
+          roleTitle: 'Sponsor Inquiry Lead',
+          brandLink: inq.brandWebsite,
+          accountType: inferred.accountType,
+          createdAt: inq.createdAt,
+        })
+      }
+
+      for (const offer of brandOffers) {
+        const rec = offer as Record<string, unknown>
+        const email = normalizeName(String(rec.ownerEmail ?? ''))
+        if (!email || brandMap.has(email)) continue
+        const brandName = String(rec.brandName ?? '')
+        const inferred = inferBrandDetails(email, brandName)
+        brandMap.set(email, {
+          email,
+          name: brandName,
+          companyName: brandName || inferred.companyName,
+          roleTitle: 'Brand Offer Host',
+          brandLink: '',
+          accountType: inferred.accountType,
+          createdAt: rec.updatedAt ?? '',
+        })
+      }
+
+      for (const brandItem of brandMap.values()) {
+        brands.push(brandItem)
       }
 
       if (tableSet.has('club_pitches')) {
@@ -2307,6 +2377,249 @@ interface ClubPitchStored {
 
 const BRAND_OFFERS_KV_KEY = 'clubfolio_brand_offers_v1'
 const CLUB_PITCHES_KV_KEY = 'clubfolio_club_pitches_v1'
+const INQUIRIES_KV_KEY = 'clubfolio_sponsorship_inquiries_v1'
+
+interface SponsorshipInquiryRecord {
+  id: string
+  clubId: string
+  clubName: string
+  collegeName: string
+  brandContactName: string
+  brandName: string
+  brandEmail: string
+  brandWebsite: string
+  brandPhone: string
+  industry: string
+  collaborationFormat: string
+  budgetRange: string
+  proposalNote: string
+  createdAt: number | string
+}
+
+async function ensureInquiriesTable(db: D1Database): Promise<void> {
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS sponsorship_inquiries (id TEXT PRIMARY KEY, club_id TEXT, club_name TEXT, college_name TEXT, brand_contact_name TEXT, brand_name TEXT, brand_email TEXT, brand_website TEXT, brand_phone TEXT, industry TEXT, collaboration_format TEXT, budget_range TEXT, proposal_note TEXT, created_at INTEGER NOT NULL)',
+      )
+      .run()
+  } catch (err) {
+    console.warn('sponsorship_inquiries create check:', err)
+  }
+
+  const { results: cols } = await db
+    .prepare('PRAGMA table_info(sponsorship_inquiries)')
+    .all<{ name: string }>()
+  const existingCols = new Set(cols.map((c) => c.name))
+
+  const migrations: Array<[string, string]> = [
+    ['club_id', 'TEXT'],
+    ['club_name', 'TEXT'],
+    ['college_name', 'TEXT'],
+    ['brand_contact_name', 'TEXT'],
+    ['brand_name', 'TEXT'],
+    ['brand_email', 'TEXT'],
+    ['brand_website', 'TEXT'],
+    ['brand_phone', 'TEXT'],
+    ['industry', 'TEXT'],
+    ['collaboration_format', 'TEXT'],
+    ['budget_range', 'TEXT'],
+    ['proposal_note', 'TEXT'],
+    ['created_at', 'INTEGER DEFAULT 0'],
+  ]
+
+  for (const [colName, colDef] of migrations) {
+    if (!existingCols.has(colName)) {
+      try {
+        await db
+          .prepare(`ALTER TABLE sponsorship_inquiries ADD COLUMN ${colName} ${colDef}`)
+          .run()
+        existingCols.add(colName)
+      } catch {
+        // Ignore if column already exists concurrently
+      }
+    }
+  }
+}
+
+function normalizeInquiryRow(row: Record<string, unknown>): SponsorshipInquiryRecord {
+  const collabRaw =
+    row.collaboration_format ??
+    row.collaborationFormat ??
+    row.collaborationInterests
+  const collabStr = Array.isArray(collabRaw)
+    ? collabRaw.map((x) => String(x)).join(', ')
+    : String(collabRaw ?? '')
+
+  const createdRaw = row.created_at ?? row.createdAt ?? row.submittedAt ?? 0
+  return {
+    id: pickStr(row, ['id', 'ID']),
+    clubId: pickStr(row, ['club_id', 'clubId', 'targetPortfolioId']),
+    clubName: pickStr(row, ['club_name', 'clubName', 'targetClubName']),
+    collegeName: pickStr(row, ['college_name', 'collegeName']),
+    brandContactName: pickStr(row, [
+      'brand_contact_name',
+      'brandContactName',
+      'contactPerson',
+    ]),
+    brandName: pickStr(row, ['brand_name', 'brandName', 'companyName']),
+    brandEmail: pickStr(row, ['brand_email', 'brandEmail', 'workEmail']),
+    brandWebsite: pickStr(row, [
+      'brand_website',
+      'brandWebsite',
+      'website',
+      'brandLink',
+    ]),
+    brandPhone: pickStr(row, ['brand_phone', 'brandPhone', 'phoneNumber']),
+    industry: pickStr(row, ['industry']),
+    collaborationFormat: collabStr,
+    budgetRange: pickStr(row, [
+      'budget_range',
+      'budgetRange',
+      'approximateBudget',
+    ]),
+    proposalNote: pickStr(row, [
+      'proposal_note',
+      'proposalNote',
+      'marketingObjective',
+    ]),
+    createdAt:
+      typeof createdRaw === 'number'
+        ? createdRaw
+        : /^\d+$/.test(String(createdRaw))
+          ? Number(createdRaw)
+          : String(createdRaw ?? ''),
+  }
+}
+
+async function handleSponsorshipInquiriesApi(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405)
+  }
+
+  let body: Record<string, unknown>
+  try {
+    body = (await request.json()) as Record<string, unknown>
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
+  }
+
+  const record = normalizeInquiryRow(body)
+  if (!record.brandPhone || record.brandPhone.replace(/\D/g, '').length < 6) {
+    return jsonResponse(
+      { ok: false, error: 'Please enter a valid phone or WhatsApp number.' },
+      400,
+    )
+  }
+  if (!record.proposalNote || record.proposalNote.length < 12) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'Please enter a sponsorship proposal note (at least 12 characters).',
+      },
+      400,
+    )
+  }
+  if (!record.brandName || !record.brandContactName) {
+    return jsonResponse(
+      { ok: false, error: 'Please enter your name and brand / company name.' },
+      400,
+    )
+  }
+
+  const nowMs = Date.now()
+  const inquiry: SponsorshipInquiryRecord = {
+    ...record,
+    id:
+      record.id ||
+      `INQ-${nowMs.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    brandEmail: normalizeName(record.brandEmail),
+    createdAt: nowMs,
+  }
+
+  if (env.DB) {
+    try {
+      await ensureInquiriesTable(env.DB)
+      await ensureAuthTables(env.DB)
+
+      await env.DB.prepare(
+        'INSERT INTO sponsorship_inquiries (id, club_id, club_name, college_name, brand_contact_name, brand_name, brand_email, brand_website, brand_phone, industry, collaboration_format, budget_range, proposal_note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+        .bind(
+          inquiry.id,
+          inquiry.clubId || null,
+          inquiry.clubName || null,
+          inquiry.collegeName || null,
+          inquiry.brandContactName,
+          inquiry.brandName,
+          inquiry.brandEmail || null,
+          inquiry.brandWebsite || null,
+          inquiry.brandPhone,
+          inquiry.industry || null,
+          inquiry.collaborationFormat || null,
+          inquiry.budgetRange || null,
+          inquiry.proposalNote,
+          nowMs,
+        )
+        .run()
+
+      if (inquiry.brandEmail) {
+        const inferred = inferBrandDetails(inquiry.brandEmail, inquiry.brandName)
+        await env.DB.prepare(
+          'INSERT INTO auth_users (email, name, role, provider, company_name, role_title, brand_link, account_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = COALESCE(NULLIF(auth_users.name, \'\'), excluded.name), role = \'brand\', company_name = COALESCE(NULLIF(excluded.company_name, \'\'), auth_users.company_name), brand_link = COALESCE(NULLIF(excluded.brand_link, \'\'), auth_users.brand_link), updated_at = excluded.updated_at',
+        )
+          .bind(
+            inquiry.brandEmail,
+            inquiry.brandContactName,
+            'brand',
+            'google',
+            inquiry.brandName || inferred.companyName,
+            'Sponsor Inquiry Lead',
+            inquiry.brandWebsite || null,
+            inferred.accountType,
+            nowMs,
+            nowMs,
+          )
+          .run()
+      }
+
+      return jsonResponse({ ok: true, persisted: true, inquiry }, 201)
+    } catch (err) {
+      return jsonResponse(
+        {
+          ok: false,
+          error:
+            err instanceof Error
+              ? `D1 inquiry save error: ${err.message}`
+              : 'Failed to save sponsorship inquiry to D1.',
+        },
+        500,
+      )
+    }
+  }
+
+  if (env.PORTFOLIOS_KV) {
+    const stored =
+      ((await env.PORTFOLIOS_KV.get(INQUIRIES_KV_KEY, 'json')) as SponsorshipInquiryRecord[] | null) ??
+      []
+    await env.PORTFOLIOS_KV.put(
+      INQUIRIES_KV_KEY,
+      JSON.stringify([inquiry, ...stored]),
+    )
+    return jsonResponse({ ok: true, persisted: true, inquiry }, 201)
+  }
+
+  return jsonResponse(
+    {
+      ok: false,
+      error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+    },
+    500,
+  )
+}
 
 async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {

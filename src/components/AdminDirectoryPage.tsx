@@ -79,13 +79,30 @@ interface AdminClubPitchRecord {
   createdAt: string | number
 }
 
+interface AdminInquiryRecord {
+  id: string
+  clubId: string
+  clubName: string
+  collegeName: string
+  brandContactName: string
+  brandName: string
+  brandEmail: string
+  brandWebsite: string
+  brandPhone: string
+  industry: string
+  collaborationFormat: string
+  budgetRange: string
+  proposalNote: string
+  createdAt: string | number
+}
+
 interface AdminDirectoryResponse {
   adminEmail: string
   clubs: AdminClubRecord[]
   brands: AdminBrandRecord[]
   brandOffers: AdminBrandOfferRecord[]
   clubPitches: AdminClubPitchRecord[]
-  inquiries: Array<Record<string, unknown>>
+  inquiries: AdminInquiryRecord[]
 }
 
 type AdminTab = 'clubs' | 'brands' | 'offers' | 'pitches' | 'inquiries'
@@ -309,7 +326,22 @@ export function AdminDirectoryPage() {
     const raw = directory?.inquiries ?? []
     if (!q) return raw
     return raw.filter((item) =>
-      JSON.stringify(item).toLowerCase().includes(q),
+      [
+        item.brandName,
+        item.brandContactName,
+        item.brandEmail,
+        item.brandPhone,
+        item.brandWebsite,
+        item.clubName,
+        item.collegeName,
+        item.industry,
+        item.collaborationFormat,
+        item.budgetRange,
+        item.proposalNote,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
     )
   }, [directory, searchQuery])
 
@@ -445,14 +477,38 @@ export function AdminDirectoryPage() {
   }
 
   const exportInquiriesCsv = () => {
-    const keys = Array.from(
-      new Set(filteredInquiries.flatMap((row) => Object.keys(row))),
-    )
-    if (keys.length === 0) return
     downloadCsv(
       'clubfolio-inquiries-directory.csv',
-      keys,
-      filteredInquiries.map((row) => keys.map((key) => row[key])),
+      [
+        'Inquiry ID',
+        'Brand Name',
+        'Contact Person',
+        'Brand Email',
+        'Phone / WhatsApp',
+        'Website',
+        'Target Club',
+        'College Name',
+        'Industry',
+        'Collaboration Format',
+        'Budget Range',
+        'Proposal Note',
+        'Submitted At',
+      ],
+      filteredInquiries.map((inq) => [
+        inq.id,
+        inq.brandName,
+        inq.brandContactName,
+        inq.brandEmail,
+        inq.brandPhone,
+        inq.brandWebsite,
+        inq.clubName,
+        inq.collegeName,
+        inq.industry,
+        inq.collaborationFormat,
+        inq.budgetRange,
+        inq.proposalNote,
+        formatDateValue(inq.createdAt),
+      ]),
     )
   }
 
@@ -736,6 +792,15 @@ export function AdminDirectoryPage() {
               <span>Export Brands CSV</span>
             </button>
 
+            <button
+              type="button"
+              onClick={exportInquiriesCsv}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export Inquiries CSV</span>
+            </button>
+
             {filteredOffers.length > 0 && (
               <button
                 type="button"
@@ -755,17 +820,6 @@ export function AdminDirectoryPage() {
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Export Pitches CSV</span>
-              </button>
-            )}
-
-            {filteredInquiries.length > 0 && (
-              <button
-                type="button"
-                onClick={exportInquiriesCsv}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Export Inquiries CSV</span>
               </button>
             )}
           </div>
@@ -1222,22 +1276,103 @@ export function AdminDirectoryPage() {
 
         {/* Tab Panel: Inquiries */}
         {activeTab === 'inquiries' && (
-          <section className="mt-6">
+          <section className="mt-6 space-y-4">
             {filteredInquiries.length === 0 ? (
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
                 No sponsorship inquiries are stored in D1 yet.
               </div>
             ) : (
-              <div className="space-y-3">
-                {filteredInquiries.map((inquiry, idx) => (
-                  <pre
-                    key={`inquiry-${idx}`}
-                    className="overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 font-mono text-xs text-[#000000]"
-                  >
-                    {JSON.stringify(inquiry, null, 2)}
-                  </pre>
-                ))}
-              </div>
+              filteredInquiries.map((inq, idx) => (
+                <article
+                  key={inq.id || `inquiry-${idx}`}
+                  className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+                    <div>
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                        {inq.clubName || 'Target Club'}
+                        {inq.collegeName ? ` · ${inq.collegeName}` : ''}
+                      </p>
+                      <h2 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                        {inq.brandName || 'Brand Partner'}
+                      </h2>
+                    </div>
+
+                    <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                      {inq.budgetRange && (
+                        <p className="font-bold text-[#000000]">
+                          {inq.budgetRange}
+                        </p>
+                      )}
+                      {inq.createdAt && (
+                        <p className="mt-0.5">{formatDateValue(inq.createdAt)}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Contact Person
+                      </p>
+                      <p className="mt-1 font-semibold text-[#000000]">
+                        {inq.brandContactName || '—'}
+                      </p>
+                      <p className="mt-0.5 break-all text-xs text-[#475569]">
+                        {inq.brandEmail || '—'}
+                      </p>
+                      <p className="mt-0.5 font-sf-rounded text-xs font-bold tabular-nums text-[#000000]">
+                        {inq.brandPhone || '—'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Industry &amp; Format
+                      </p>
+                      <p className="mt-1 font-semibold text-[#000000]">
+                        {inq.industry || '—'}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#475569]">
+                        {inq.collaborationFormat || '—'}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Target Campus &amp; Website
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-[#000000]">
+                        {inq.collegeName || '—'}
+                      </p>
+                      {inq.brandWebsite && (
+                        <a
+                          href={
+                            /^https?:\/\//i.test(inq.brandWebsite)
+                              ? inq.brandWebsite
+                              : `https://${inq.brandWebsite}`
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
+                        >
+                          <span>{inq.brandWebsite}</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+
+                    <div>
+                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                        Proposal Note
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                        {inq.proposalNote || '—'}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))
             )}
           </section>
         )}

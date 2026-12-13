@@ -162,19 +162,29 @@ export function BrandNetworkForm({
           ? 'Verified Corporate Domain'
           : undefined
 
-    const result = await clubfolioService.submitBrandInquiry({
-      ...values,
-      targetPortfolioId: targetPortfolio?.id,
-      targetClubName: targetPortfolio?.clubName,
-      brandLink: brandSession?.brandLink,
-      accountType,
-      verificationTier,
-    })
-    setReceipt(result)
-    showToast({
-      title: 'Brand inquiry saved',
-      description: result.notice,
-    })
+    try {
+      const result = await clubfolioService.submitBrandInquiry({
+        ...values,
+        targetPortfolioId: targetPortfolio?.id,
+        targetClubName: targetPortfolio?.clubName,
+        brandLink: brandSession?.brandLink,
+        accountType,
+        verificationTier,
+      })
+      setReceipt(result)
+      showToast({
+        title: 'Brand inquiry saved',
+        description: result.notice,
+      })
+    } catch (err) {
+      showToast({
+        title: 'Inquiry failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : 'Could not submit sponsorship inquiry.',
+      })
+    }
   }
 
   const onInvalidSubmit = () => {

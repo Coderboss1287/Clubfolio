@@ -353,25 +353,57 @@ class HybridPortfolioAdapter implements ClubfolioService {
       verificationTier?: BrandVerificationTier
     },
   ): Promise<SubmissionReceipt<StoredBrandSubmission>> {
-    await new Promise((resolve) => window.setTimeout(resolve, 300))
+    const res = await fetch('/api/inquiries', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        clubId: values.targetPortfolioId ?? '',
+        clubName: values.targetClubName ?? '',
+        collegeName: values.preferredAudience ?? '',
+        brandContactName: values.contactPerson,
+        brandName: values.companyName,
+        brandEmail: values.workEmail,
+        brandWebsite: values.brandLink || values.website || '',
+        brandPhone: values.phoneNumber,
+        industry: values.industry,
+        collaborationFormat: values.collaborationInterests.join(', '),
+        budgetRange: values.approximateBudget ?? '',
+        proposalNote: values.marketingObjective,
+      }),
+    })
 
-    const existing = this.listBrandInquiries()
+    const contentType = res.headers.get('content-type') ?? ''
+    const data = contentType.includes('application/json')
+      ? ((await res.json()) as {
+          ok?: boolean
+          error?: string
+          inquiry?: { id?: string; createdAt?: number | string }
+        })
+      : null
+
+    if (!res.ok || !data?.ok) {
+      throw new Error(
+        data?.error ||
+          `Failed to save sponsorship inquiry (HTTP ${res.status}).`,
+      )
+    }
+
     const record: StoredBrandSubmission = {
       ...values,
-      id: createSubmissionId('BRND'),
+      id: data.inquiry?.id || createSubmissionId('BRND'),
       submittedAt: new Date().toISOString(),
     }
-    safeSetLocalJson<StoredBrandSubmission[]>(BRAND_SUBMISSIONS_KEY, [
-      record,
-      ...existing,
-    ])
 
     return {
       record,
-      mode: 'demo-local',
+      mode: 'cloud-api',
       notice: values.targetClubName
         ? `Sponsorship inquiry saved for ${values.targetClubName}.`
-        : 'Sponsorship inquiry saved on this device.',
+        : 'Sponsorship inquiry saved to Cloudflare D1.',
     }
   }
 
