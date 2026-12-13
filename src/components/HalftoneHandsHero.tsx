@@ -51,30 +51,49 @@ function easeInOutCubic(x: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
+const IDLE_LEFT_ROLL_Y = (-108 * Math.PI) / 180
+const IDLE_RIGHT_ROLL_Y = (54 * Math.PI) / 180
+const CLASP_LEFT_ROLL_Y = (-152 * Math.PI) / 180
+const CLASP_RIGHT_ROLL_Y = (28 * Math.PI) / 180
+const CLASP_LEFT_ROT_Z = (-84 * Math.PI) / 180
+const CLASP_RIGHT_ROT_Z = (96 * Math.PI) / 180
+const CLASP_LEFT_POS: readonly [number, number, number] = [-0.64, -0.09, -0.14]
+const CLASP_RIGHT_POS: readonly [number, number, number] = [0.64, 0.04, 0.16]
+
 interface IdlePoseSnapshot {
   leftX: number
   leftY: number
+  leftZ: number
   leftRotZ: number
+  leftRollY: number
   leftWristX: number
   rightX: number
   rightY: number
+  rightZ: number
   rightRotZ: number
+  rightRollY: number
   rightWristX: number
   hoverL: number
   hoverR: number
+  handshakeT: number
 }
 
 const INITIAL_IDLE_POSE: IdlePoseSnapshot = {
   leftX: -1.9,
   leftY: 0.58,
+  leftZ: 0,
   leftRotZ: (-115 * Math.PI) / 180,
+  leftRollY: IDLE_LEFT_ROLL_Y,
   leftWristX: 0,
   rightX: 1.92,
   rightY: -0.44,
+  rightZ: 0,
   rightRotZ: (72 * Math.PI) / 180,
+  rightRollY: IDLE_RIGHT_ROLL_Y,
   rightWristX: 0,
   hoverL: 0,
   hoverR: 0,
+  handshakeT: 0,
 }
 
 /**
@@ -137,6 +156,8 @@ export function HalftoneHandsHero({
 }: HalftoneHandsHeroProps) {
   const reduced = useReducedMotion()
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
+  const [hoveredHands, setHoveredHands] = useState(false)
+  const [isHandshaken, setIsHandshaken] = useState(false)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
   const [startedWithIntro] = useState(() => !introReady)
 
@@ -147,6 +168,10 @@ export function HalftoneHandsHero({
     right: false,
     both: false,
   })
+  const isHandshakenRef = useRef(false)
+  const handshakeProgressRef = useRef(0)
+  const handshakeVelRef = useRef(0)
+  const claspPulseAtRef = useRef(0)
   const onSelectRoleRef = useRef(onSelectRole)
   const introReadyRef = useRef(introReady)
   const introReadyAtRef = useRef<number>(introReady ? -1 : 0)
@@ -172,18 +197,25 @@ export function HalftoneHandsHero({
   useDocumentMeta({
     title: 'CLUBFOLIO — Make the connection stronger.',
     description:
-      'Fund college fests or sponsor [X colleges] across India. Pick Brand or Club to connect directly.',
+      'Fund college fests or sponsor Navi Mumbai, Mumbai & Pune campuses. Pick Brand or Club to connect directly.',
     themeColor: '#FFFFFF',
   })
 
   useEffect(() => {
     hoveredRef.current = hoveredRole
     hoverTargetRef.current = {
-      left: hoveredRole === 'brand',
-      right: hoveredRole === 'club',
-      both: false,
+      left: hoveredRole === 'brand' || hoveredHands,
+      right: hoveredRole === 'club' || hoveredHands,
+      both: hoveredHands,
     }
-  }, [hoveredRole])
+  }, [hoveredRole, hoveredHands])
+
+  useEffect(() => {
+    isHandshakenRef.current = isHandshaken
+    if (isHandshaken) {
+      claspPulseAtRef.current = performance.now()
+    }
+  }, [isHandshaken])
 
   useEffect(() => {
     onSelectRoleRef.current = onSelectRole
@@ -195,6 +227,11 @@ export function HalftoneHandsHero({
       introReadyAtRef.current = performance.now()
     }
   }, [introReady])
+
+  const toggleHandshake = () => {
+    if (connectRef.current.active || !introReady) return
+    setIsHandshaken((prev) => !prev)
+  }
 
   const triggerConnect = (role: AudienceSide, campusId?: string) => {
     if (connectRef.current.active) return
@@ -289,11 +326,7 @@ export function HalftoneHandsHero({
     rightAimGroup.rotation.z = (72 * Math.PI) / 180
     scene.add(rightAimGroup)
 
-    const tmpLeftTip = new THREE.Vector3()
-    const tmpRightTip = new THREE.Vector3()
-    const contactPoint = new THREE.Vector3(0, 0.04, 0.24)
-    const leftContactTarget = new THREE.Vector3(-0.014, 0.04, 0.24)
-    const rightContactTarget = new THREE.Vector3(0.014, 0.04, 0.24)
+    const contactPoint = new THREE.Vector3(0, -0.02, 0.08)
     const contactProjected = new THREE.Vector3()
 
     let renderTarget: THREE.WebGLRenderTarget | null = null
@@ -302,6 +335,7 @@ export function HalftoneHandsHero({
     let sampleH = 0
 
     let animId = 0
+    let prevFrameNow = performance.now()
     let leftHoverVal = 0
     let rightHoverVal = 0
     const startTime = performance.now()
@@ -382,6 +416,9 @@ export function HalftoneHandsHero({
         Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))
 
       const t = reduced ? 0 : (now - startTime) * 0.001
+      const dtSec = clamp((now - prevFrameNow) * 0.001, 0.004, 0.05)
+      prevFrameNow = now
+
       const currentHover = hoveredRef.current
       const hoverTarget = hoverTargetRef.current
       const targetLeftHover = hoverTarget.left ? 1 : 0
@@ -392,7 +429,8 @@ export function HalftoneHandsHero({
       let rippleProgress = 0
       let pZoom = 0
       let contactCssX = cssW * 0.5
-      let contactCssY = cssH * 0.48
+      let contactCssY = cssH * 0.5
+      let activeHandshakeT = handshakeProgressRef.current
       const activeConnect = connectRef.current
 
       if (activeConnect.active) {
@@ -416,68 +454,58 @@ export function HalftoneHandsHero({
         }
 
         const { snap } = activeConnect
+        const connectGripT = lerp(snap.handshakeT, 1, pReach)
+        activeHandshakeT = connectGripT
+        handshakeProgressRef.current = connectGripT
 
-        // 1. Set poised fingertip extension pose from the snap moment
-        leftAimGroup.rotation.z = lerp(
-          snap.leftRotZ,
-          (-113 * Math.PI) / 180,
-          pReach,
+        // Smoothly sweep both hands into the firm clasped handshake at center
+        leftRollGroup.rotation.y = lerp(snap.leftRollY, CLASP_LEFT_ROLL_Y, pReach)
+        leftAimGroup.rotation.z = lerp(snap.leftRotZ, CLASP_LEFT_ROT_Z, pReach)
+        leftAimGroup.position.set(
+          lerp(snap.leftX, CLASP_LEFT_POS[0], pReach),
+          lerp(snap.leftY, CLASP_LEFT_POS[1], pReach),
+          lerp(snap.leftZ, CLASP_LEFT_POS[2], pReach),
         )
-        leftRig.wristPivot.rotation.x = lerp(snap.leftWristX, 0.02, pReach)
+        leftRig.wristPivot.rotation.x = lerp(snap.leftWristX, 0.04, pReach)
         updateArticulatedHandAnimation(
           leftRig,
           t,
           lerp(snap.hoverL, 1, pReach),
           reduced,
-          pReach,
+          0,
+          connectGripT,
         )
 
-        rightAimGroup.rotation.z = lerp(
-          snap.rightRotZ,
-          (71 * Math.PI) / 180,
+        rightRollGroup.rotation.y = lerp(
+          snap.rightRollY,
+          CLASP_RIGHT_ROLL_Y,
           pReach,
         )
-        rightRig.wristPivot.rotation.x = lerp(snap.rightWristX, 0.02, pReach)
+        rightAimGroup.rotation.z = lerp(
+          snap.rightRotZ,
+          CLASP_RIGHT_ROT_Z,
+          pReach,
+        )
+        rightAimGroup.position.set(
+          lerp(snap.rightX, CLASP_RIGHT_POS[0], pReach),
+          lerp(snap.rightY, CLASP_RIGHT_POS[1], pReach),
+          lerp(snap.rightZ, CLASP_RIGHT_POS[2], pReach),
+        )
+        rightRig.wristPivot.rotation.x = lerp(snap.rightWristX, 0.04, pReach)
         updateArticulatedHandAnimation(
           rightRig,
           t,
           lerp(snap.hoverR, 1, pReach),
           reduced,
-          pReach,
-        )
-
-        // 2. Solve exact world translation so extended index tips meet cleanly tip-to-tip
-        leftAimGroup.position.set(snap.leftX, snap.leftY, 0)
-        rightAimGroup.position.set(snap.rightX, snap.rightY, 0)
-        scene.updateMatrixWorld(true)
-
-        leftRig.fingers.index.tipMarker.getWorldPosition(tmpLeftTip)
-        rightRig.fingers.index.tipMarker.getWorldPosition(tmpRightTip)
-
-        const leftDxToTouch = leftContactTarget.x - tmpLeftTip.x
-        const leftDyToTouch = leftContactTarget.y - tmpLeftTip.y
-        const leftDzToTouch = leftContactTarget.z - tmpLeftTip.z
-
-        const rightDxToTouch = rightContactTarget.x - tmpRightTip.x
-        const rightDyToTouch = rightContactTarget.y - tmpRightTip.y
-        const rightDzToTouch = rightContactTarget.z - tmpRightTip.z
-
-        leftAimGroup.position.set(
-          snap.leftX + leftDxToTouch * pReach,
-          snap.leftY + leftDyToTouch * pReach,
-          leftDzToTouch * pReach,
-        )
-        rightAimGroup.position.set(
-          snap.rightX + rightDxToTouch * pReach,
-          snap.rightY + rightDyToTouch * pReach,
-          rightDzToTouch * pReach,
+          0,
+          connectGripT,
         )
         scene.updateMatrixWorld(true)
 
-        // 3. Dolly Three.js camera forward toward the contact point during 750ms - 1150ms
-        const camZ = baseCamZ * (1 - 0.44 * pZoom)
-        camera.position.set(0, 0.04 * pZoom, camZ)
-        camera.lookAt(0, 0.04 * pZoom, 0)
+        // Dolly camera smoothly toward the clasped handshake during zoom phase
+        const camZ = baseCamZ * (1 - 0.36 * pZoom)
+        camera.position.set(0, -0.02 * pZoom, camZ)
+        camera.lookAt(0, -0.02 * pZoom, 0)
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld(true)
 
@@ -485,59 +513,143 @@ export function HalftoneHandsHero({
         contactCssX = (contactProjected.x * 0.5 + 0.5) * cssW
         contactCssY = (-contactProjected.y * 0.5 + 0.5) * cssH
       } else {
-        // Default autonomous reaching float, inward edge sweep & finger motion
+        // Spring-eased handshake lock/unlock toggle + idle reach breathing
+        const targetHandshake = isHandshakenRef.current ? 1 : 0
+        if (reduced) {
+          handshakeProgressRef.current = targetHandshake
+          handshakeVelRef.current = 0
+        } else {
+          const stiffness = 135
+          const damping = 18.5
+          const force =
+            (targetHandshake - handshakeProgressRef.current) * stiffness
+          handshakeVelRef.current =
+            (handshakeVelRef.current + force * dtSec) *
+            Math.exp(-damping * dtSec)
+          handshakeProgressRef.current = clamp(
+            handshakeProgressRef.current + handshakeVelRef.current * dtSec,
+            0,
+            1.02,
+          )
+        }
+
+        const grip = clamp(handshakeProgressRef.current, 0, 1)
+        const gripSlight = clamp(handshakeProgressRef.current, 0, 1.02)
+        activeHandshakeT = grip
+
+        if (isHandshakenRef.current && claspPulseAtRef.current > 0 && !reduced) {
+          const pulseElapsed = now - claspPulseAtRef.current - 320
+          if (pulseElapsed > 0 && pulseElapsed < 580) {
+            rippleProgress = clamp(pulseElapsed / 580, 0, 1)
+          }
+        }
+
         const sweepOffsetX = (1 - sweepProgress) * 3.15
         const sweepOffsetY = (1 - sweepProgress) * -0.42
-        const leftDriftX = Math.sin(t * 0.85) * 0.08 + leftHoverVal * 0.22
-        const leftDriftY =
-          Math.sin(t * 0.72 + 0.4) * 0.045 - leftHoverVal * 0.05
-        const leftRotZ =
-          (-115 * Math.PI) / 180 + (reduced ? 0 : Math.sin(t * 0.64) * 0.025)
-        const leftWristX = reduced ? 0 : Math.sin(t * 0.9) * 0.035
+        const idleBreathAmp = 1 - grip
+        const handshakeBobY =
+          reduced ? 0 : Math.sin(t * 2.2) * 0.028 * grip
+        const handshakeBobRot =
+          reduced ? 0 : Math.sin(t * 2.2) * 0.022 * grip
 
-        leftAimGroup.position.set(
-          -1.9 + leftDriftX - sweepOffsetX,
-          0.58 + leftDriftY + sweepOffsetY,
+        const leftDriftX =
+          (Math.sin(t * 0.85) * 0.08 + leftHoverVal * 0.22) * idleBreathAmp
+        const leftDriftY =
+          (Math.sin(t * 0.72 + 0.4) * 0.045 - leftHoverVal * 0.05) *
+          idleBreathAmp
+        const idleLeftRotZ =
+          (-115 * Math.PI) / 180 +
+          (reduced ? 0 : Math.sin(t * 0.64) * 0.025 * idleBreathAmp)
+        const leftWristX =
+          (reduced ? 0 : Math.sin(t * 0.9) * 0.035) * idleBreathAmp
+
+        const curLeftX =
+          lerp(-1.9 + leftDriftX, CLASP_LEFT_POS[0], gripSlight) - sweepOffsetX
+        const curLeftY =
+          lerp(0.58 + leftDriftY, CLASP_LEFT_POS[1], gripSlight) +
+          handshakeBobY +
+          sweepOffsetY
+        const curLeftZ = lerp(0, CLASP_LEFT_POS[2], grip)
+        const curLeftRotZ = lerp(idleLeftRotZ, CLASP_LEFT_ROT_Z, grip) + handshakeBobRot
+        const curLeftRollY = lerp(IDLE_LEFT_ROLL_Y, CLASP_LEFT_ROLL_Y, grip)
+
+        leftRollGroup.rotation.y = curLeftRollY
+        leftAimGroup.position.set(curLeftX, curLeftY, curLeftZ)
+        leftAimGroup.rotation.z = curLeftRotZ
+        leftRig.wristPivot.rotation.x = lerp(leftWristX, 0.04, grip)
+        updateArticulatedHandAnimation(
+          leftRig,
+          t,
+          leftHoverVal,
+          reduced,
           0,
+          grip,
         )
-        leftAimGroup.rotation.z = leftRotZ
-        leftRig.wristPivot.rotation.x = leftWristX
-        updateArticulatedHandAnimation(leftRig, t, leftHoverVal, reduced, 0)
 
         const rightDriftX =
-          -Math.sin(t * 0.85 + 1.35) * 0.08 - rightHoverVal * 0.22
+          (-Math.sin(t * 0.85 + 1.35) * 0.08 - rightHoverVal * 0.22) *
+          idleBreathAmp
         const rightDriftY =
-          Math.sin(t * 0.72 + 1.95) * 0.045 + rightHoverVal * 0.045
-        const rightRotZ =
+          (Math.sin(t * 0.72 + 1.95) * 0.045 + rightHoverVal * 0.045) *
+          idleBreathAmp
+        const idleRightRotZ =
           (72 * Math.PI) / 180 +
-          (reduced ? 0 : Math.sin(t * 0.64 + 1.1) * 0.025)
-        const rightWristX = reduced ? 0 : Math.sin(t * 0.9 + 1.1) * 0.035
+          (reduced ? 0 : Math.sin(t * 0.64 + 1.1) * 0.025 * idleBreathAmp)
+        const rightWristX =
+          (reduced ? 0 : Math.sin(t * 0.9 + 1.1) * 0.035) * idleBreathAmp
 
-        rightAimGroup.position.set(
-          1.92 + rightDriftX + sweepOffsetX,
-          -0.44 + rightDriftY + sweepOffsetY,
+        const curRightX =
+          lerp(1.92 + rightDriftX, CLASP_RIGHT_POS[0], gripSlight) + sweepOffsetX
+        const curRightY =
+          lerp(-0.44 + rightDriftY, CLASP_RIGHT_POS[1], gripSlight) +
+          handshakeBobY +
+          sweepOffsetY
+        const curRightZ = lerp(0, CLASP_RIGHT_POS[2], grip)
+        const curRightRotZ =
+          lerp(idleRightRotZ, CLASP_RIGHT_ROT_Z, grip) - handshakeBobRot
+        const curRightRollY = lerp(IDLE_RIGHT_ROLL_Y, CLASP_RIGHT_ROLL_Y, grip)
+
+        rightRollGroup.rotation.y = curRightRollY
+        rightAimGroup.position.set(curRightX, curRightY, curRightZ)
+        rightAimGroup.rotation.z = curRightRotZ
+        rightRig.wristPivot.rotation.x = lerp(rightWristX, 0.04, grip)
+        updateArticulatedHandAnimation(
+          rightRig,
+          t,
+          rightHoverVal,
+          reduced,
           0,
+          grip,
         )
-        rightAimGroup.rotation.z = rightRotZ
-        rightRig.wristPivot.rotation.x = rightWristX
-        updateArticulatedHandAnimation(rightRig, t, rightHoverVal, reduced, 0)
 
         liveIdlePoseRef.current = {
-          leftX: -1.9 + leftDriftX,
-          leftY: 0.58 + leftDriftY,
-          leftRotZ,
-          leftWristX,
-          rightX: 1.92 + rightDriftX,
-          rightY: -0.44 + rightDriftY,
-          rightRotZ,
-          rightWristX,
+          leftX: curLeftX + sweepOffsetX,
+          leftY: curLeftY - sweepOffsetY,
+          leftZ: curLeftZ,
+          leftRotZ: curLeftRotZ,
+          leftRollY: curLeftRollY,
+          leftWristX: leftRig.wristPivot.rotation.x,
+          rightX: curRightX - sweepOffsetX,
+          rightY: curRightY - sweepOffsetY,
+          rightZ: curRightZ,
+          rightRotZ: curRightRotZ,
+          rightRollY: curRightRollY,
+          rightWristX: rightRig.wristPivot.rotation.x,
           hoverL: leftHoverVal,
           hoverR: rightHoverVal,
+          handshakeT: grip,
         }
 
         camera.position.set(0, 0, baseCamZ)
         camera.lookAt(0, 0, 0)
         camera.updateProjectionMatrix()
+
+        if (rippleProgress > 0) {
+          camera.updateMatrixWorld(true)
+          contactProjected.copy(contactPoint).project(camera)
+          contactCssX = (contactProjected.x * 0.5 + 0.5) * cssW
+          contactCssY = (-contactProjected.y * 0.5 + 0.5) * cssH
+        }
       }
 
       // Render 3D sculptural scene into offscreen WebGLRenderTarget and sample halftone grid
@@ -563,18 +675,21 @@ export function HalftoneHandsHero({
       const maxXFade = cssW * 0.975
 
       const isContactActive = activeConnect.active
-      const leftAlpha =
+      const handshakeBlend = clamp(activeHandshakeT * 2, 0, 1)
+      const baseLeftAlpha =
         isContactActive || hoverTarget.both
           ? 0.96
           : currentHover === 'club'
             ? 0.58
             : 0.93 + leftHoverVal * 0.07
-      const rightAlpha =
+      const baseRightAlpha =
         isContactActive || hoverTarget.both
           ? 0.96
           : currentHover === 'brand'
             ? 0.58
             : 0.93 + rightHoverVal * 0.07
+      const leftAlpha = lerp(baseLeftAlpha, 0.96, handshakeBlend)
+      const rightAlpha = lerp(baseRightAlpha, 0.96, handshakeBlend)
       const splitX = cssW * 0.5
 
       const maxRippleR = Math.min(cssW * 0.3, Math.max(108, cssH * 0.45))
@@ -879,7 +994,7 @@ export function HalftoneHandsHero({
 
         {/* Step 3: Larger 3D Articulated Halftone Dot-Matrix Hands in Lower Viewport Zone */}
         <section
-          aria-label="Choose Brand or Club"
+          aria-label="Interactive handshake artwork"
           className="relative mx-auto w-full max-w-[1440px] shrink-0"
         >
           <div className="relative w-full overflow-hidden select-none">
@@ -889,44 +1004,30 @@ export function HalftoneHandsHero({
               className="block h-[27dvh] min-h-[195px] max-h-[340px] w-full sm:h-[32dvh] md:h-[35dvh] lg:h-[37dvh]"
             />
 
-            {/* Direct interactive hit zones over Left (Brand) & Right (Club) hands */}
-            <div
+            {/* Direct interactive hit zone to clasp or separate the halftone handshake */}
+            <button
+              type="button"
+              disabled={isConnecting || !introReady}
+              aria-pressed={isHandshaken}
+              onClick={toggleHandshake}
+              onMouseEnter={() => {
+                if (!isConnecting && introReady) setHoveredHands(true)
+              }}
+              onMouseLeave={() => setHoveredHands(false)}
+              onFocus={() => {
+                if (!isConnecting && introReady) setHoveredHands(true)
+              }}
+              onBlur={() => setHoveredHands(false)}
+              aria-label={
+                isHandshaken
+                  ? 'Release clasped handshake'
+                  : 'Clasp hands into a handshake'
+              }
               className={cn(
-                'absolute inset-0 grid grid-cols-2',
+                'absolute inset-0 h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-[-4px] disabled:cursor-default',
                 (isConnecting || !introReady) && 'pointer-events-none',
               )}
-            >
-              <button
-                type="button"
-                disabled={isConnecting || !introReady}
-                onClick={() => triggerConnect('brand')}
-                onMouseEnter={() => {
-                  if (!isConnecting && introReady) setHoveredRole('brand')
-                }}
-                onMouseLeave={() => setHoveredRole(null)}
-                onFocus={() => {
-                  if (!isConnecting && introReady) setHoveredRole('brand')
-                }}
-                onBlur={() => setHoveredRole(null)}
-                aria-label="Enter as a Brand"
-                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-[-4px] disabled:cursor-default"
-              />
-              <button
-                type="button"
-                disabled={isConnecting || !introReady}
-                onClick={() => triggerConnect('club')}
-                onMouseEnter={() => {
-                  if (!isConnecting && introReady) setHoveredRole('club')
-                }}
-                onMouseLeave={() => setHoveredRole(null)}
-                onFocus={() => {
-                  if (!isConnecting && introReady) setHoveredRole('club')
-                }}
-                onBlur={() => setHoveredRole(null)}
-                aria-label="Enter as a Club"
-                className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-[-4px] disabled:cursor-default"
-              />
-            </div>
+            />
           </div>
         </section>
       </main>

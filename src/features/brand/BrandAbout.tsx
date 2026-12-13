@@ -40,12 +40,11 @@ export function BrandAbout() {
               bloated pitch decks from third-party brokers.&rdquo;
             </blockquote>
 
-            {/* PLACEHOLDER: Replace [X ...] metrics with live numbers as onboarding grows. */}
             <div className="cf-prose mt-6 space-y-4 text-[#B5B3AC]">
               <p>
-                Clubfolio connects Indian brand teams with [X clubs] across
-                [X colleges] in [X cities]. Set your sponsorship budget once, see
-                real student footfall numbers, and talk straight to event heads.
+                Clubfolio connects Indian brand teams with student clubs across
+                Navi Mumbai, Mumbai &amp; Pune campuses. Set your sponsorship budget once, see
+                real student footfall details, and talk straight to event heads.
               </p>
             </div>
           </Reveal>

@@ -509,7 +509,7 @@ export function RoleShowcaseView({
       ? 'Brands funding college fests, hackathons, and campus activations on Clubfolio.'
       : selectedCollege
         ? `Sponsor student clubs and committees at ${selectedCollege.name} on Clubfolio.`
-        : 'Pick from [X colleges] to view registered student clubs and send sponsorship offers.',
+        : 'Pick from Navi Mumbai, Mumbai & Pune campuses to view registered student clubs and send sponsorship offers.',
     themeColor: isClub ? '#F6F4EF' : '#FAF9F6',
   })
 

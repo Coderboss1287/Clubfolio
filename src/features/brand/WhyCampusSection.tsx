@@ -16,7 +16,7 @@ export function WhyCampusSection() {
           title={
             <>
               Direct campus reach across{' '}
-              <span className="italic">[X colleges]</span>
+              <span className="italic">partner campuses</span>
             </>
           }
           portal="brand"

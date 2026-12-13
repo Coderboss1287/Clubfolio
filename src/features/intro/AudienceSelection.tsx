@@ -23,7 +23,7 @@ export function AudienceSelection({
   useDocumentMeta({
     title: 'Clubfolio — Sponsor Indian College Fests & Clubs',
     description:
-      'List your club for event funding or find [X colleges] to sponsor across India on Clubfolio.',
+      'List your club for event funding or find Navi Mumbai, Mumbai & Pune campuses to sponsor on Clubfolio.',
     themeColor: '#101426',
   })
 
@@ -180,7 +180,7 @@ export function AudienceSelection({
               I&apos;m a Brand
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#B5B3AC] md:mt-4 md:text-[17px]">
-              Reach [X students] across [X colleges] through fest sponsorships,
+              Reach students in person across Navi Mumbai, Mumbai &amp; Pune campuses through fest sponsorships,
               stalls, and product sampling.
             </p>
           </div>

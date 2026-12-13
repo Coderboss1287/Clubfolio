@@ -18,6 +18,8 @@ export interface ThumbJointChain {
   cmc: THREE.Group
   mcp: THREE.Group
   ip: THREE.Group
+  baseAbductZ: number
+  basePalmarAngleY: number
   baseCmcFlex: number
   baseMcpFlex: number
   baseIpFlex: number
@@ -467,6 +469,8 @@ function buildArticulatedThumb(
     cmc,
     mcp,
     ip,
+    baseAbductZ: pose.abductZ,
+    basePalmarAngleY: pose.palmarAngleY,
     baseCmcFlex: pose.cmcFlex,
     baseMcpFlex: pose.mcpFlex,
     baseIpFlex: pose.ipFlex,
@@ -584,7 +588,7 @@ export function createArticulatedHandRig(
 
 /**
  * Applies smooth autonomous joint-flexing/extending motion, hover responsiveness,
- * and optional poised index extension (connectReach in [0..1]) during contact choreography.
+ * poised reach extension (`connectReach`), and firm clasped handshake grip (`handshakeGrip`).
  */
 export function updateArticulatedHandAnimation(
   rig: ArticulatedHandRig,
@@ -592,13 +596,22 @@ export function updateArticulatedHandAnimation(
   hoverAmount: number,
   reducedMotion: boolean,
   connectReach = 0,
+  handshakeGrip = 0,
 ): void {
   const { index, middle, ring, pinky } = rig.fingers
   const chains = [index, middle, ring, pinky]
+  const isLeft = rig.handedness === 'left'
+  const mirrorSign = isLeft ? 1 : -1
 
   // Gentle hover extension so fingers reach a fraction closer on focus/hover
   const hoverRelax = hoverAmount * 0.1
-  const idleAmp = reducedMotion ? 0 : 1 - connectReach
+  const idleAmp = reducedMotion
+    ? 0
+    : clamp(1 - Math.max(connectReach, handshakeGrip), 0, 1)
+
+  const gripMcp = isLeft ? [0.44, 0.54, 0.62, 0.7] : [0.54, 0.64, 0.7, 0.76]
+  const gripPip = isLeft ? [0.74, 0.86, 0.94, 1.0] : [0.84, 0.94, 1.0, 1.06]
+  const gripDip = isLeft ? [0.44, 0.52, 0.56, 0.6] : [0.5, 0.56, 0.6, 0.64]
 
   for (let i = 0; i < chains.length; i++) {
     const f = chains[i]
@@ -612,16 +625,22 @@ export function updateArticulatedHandAnimation(
     let pipTarget = Math.max(0.05, f.basePipFlex + waveB - hoverRelax)
     let dipTarget = Math.max(0.03, f.baseDipFlex + waveC - hoverRelax * 0.5)
 
-    // Poised extended reaching curve on index finger during contact sequence;
-    // middle/ring/pinky soften slightly inward so the two index tips meet in clean solitude
-    if (i === 0 && connectReach > 0) {
-      mcpTarget = mcpTarget + (0.025 - mcpTarget) * connectReach
-      pipTarget = pipTarget + (0.035 - pipTarget) * connectReach
-      dipTarget = dipTarget + (0.02 - dipTarget) * connectReach
-    } else if (i > 0 && connectReach > 0) {
-      const graceCurl = i === 1 ? 0.14 : i === 2 ? 0.1 : 0.08
-      mcpTarget += graceCurl * connectReach
-      pipTarget += graceCurl * 1.15 * connectReach
+    if (connectReach > 0 && handshakeGrip === 0) {
+      if (i === 0) {
+        mcpTarget = mcpTarget + (0.025 - mcpTarget) * connectReach
+        pipTarget = pipTarget + (0.035 - pipTarget) * connectReach
+        dipTarget = dipTarget + (0.02 - dipTarget) * connectReach
+      } else {
+        const graceCurl = i === 1 ? 0.14 : i === 2 ? 0.1 : 0.08
+        mcpTarget += graceCurl * connectReach
+        pipTarget += graceCurl * 1.15 * connectReach
+      }
+    }
+
+    if (handshakeGrip > 0) {
+      mcpTarget = mcpTarget + (gripMcp[i] - mcpTarget) * handshakeGrip
+      pipTarget = pipTarget + (gripPip[i] - pipTarget) * handshakeGrip
+      dipTarget = dipTarget + (gripDip[i] - dipTarget) * handshakeGrip
     }
 
     f.mcp.rotation.x = -mcpTarget
@@ -629,9 +648,36 @@ export function updateArticulatedHandAnimation(
     f.dip.rotation.x = -dipTarget
   }
 
-  // Subtle autonomous thumb breathing motion (stabilizing as fingers make contact)
+  // Subtle autonomous thumb breathing motion, blending smoothly into thumb-lock clasp
   const tWave = Math.sin(timeSec * 1.0 + rig.thumb.phaseOffset) * idleAmp
-  rig.thumb.cmc.rotation.x = -(rig.thumb.baseCmcFlex + tWave * 0.035)
-  rig.thumb.mcp.rotation.x = -(rig.thumb.baseMcpFlex + tWave * 0.048)
-  rig.thumb.ip.rotation.x = -(rig.thumb.baseIpFlex + tWave * 0.055)
+  const targetAbduct = isLeft ? 0.42 : 0.34
+  const targetPalmar = isLeft ? 0.78 : 0.72
+  const targetCmcFlex = isLeft ? 0.44 : 0.48
+  const targetMcpFlex = isLeft ? 0.44 : 0.46
+  const targetIpFlex = isLeft ? 0.42 : 0.44
+
+  const abductZ =
+    rig.thumb.baseAbductZ +
+    (targetAbduct - rig.thumb.baseAbductZ) * handshakeGrip
+  const palmarY =
+    rig.thumb.basePalmarAngleY +
+    (targetPalmar - rig.thumb.basePalmarAngleY) * handshakeGrip
+  const cmcFlex =
+    rig.thumb.baseCmcFlex +
+    tWave * 0.035 +
+    (targetCmcFlex - rig.thumb.baseCmcFlex) * handshakeGrip
+  const mcpFlex =
+    rig.thumb.baseMcpFlex +
+    tWave * 0.048 +
+    (targetMcpFlex - rig.thumb.baseMcpFlex) * handshakeGrip
+  const ipFlex =
+    rig.thumb.baseIpFlex +
+    tWave * 0.055 +
+    (targetIpFlex - rig.thumb.baseIpFlex) * handshakeGrip
+
+  rig.thumb.cmc.rotation.z = mirrorSign * -abductZ
+  rig.thumb.cmc.rotation.y = mirrorSign * palmarY
+  rig.thumb.cmc.rotation.x = -cmcFlex
+  rig.thumb.mcp.rotation.x = -mcpFlex
+  rig.thumb.ip.rotation.x = -ipFlex
 }

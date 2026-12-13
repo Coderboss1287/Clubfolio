@@ -25,7 +25,7 @@ export function BrandDirectoryView() {
   useDocumentMeta({
     title: 'Sponsor Offers Directory — Clubfolio',
     description:
-      'Browse [X brands] funding college fests, hackathons, stalls, and campus workshops on Clubfolio.',
+      'Browse partner brands funding college fests, hackathons, stalls, and campus workshops on Clubfolio.',
     themeColor: '#F6F4EF',
   })
 

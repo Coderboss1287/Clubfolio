@@ -58,7 +58,7 @@ function ClubOverviewPage() {
   useDocumentMeta({
     title: 'Club Portal — Clubfolio',
     description:
-      'List your college club, pitch [X brands], and lock event funding or goodies on Clubfolio.',
+      'List your college club, pitch partner brands, and lock event funding or goodies on Clubfolio.',
     themeColor: '#F6F4EF',
   })
 

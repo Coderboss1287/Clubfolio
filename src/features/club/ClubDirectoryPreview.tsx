@@ -44,7 +44,7 @@ export function ClubDirectoryPreview() {
                   <span className="italic">campus tie-ups</span>
                 </>
               }
-              description="Browse [X brands] across categories for event sponsorships, goodies, and stalls."
+              description="Browse partner brands across categories for event sponsorships, goodies, and stalls."
               portal="club"
             />
 

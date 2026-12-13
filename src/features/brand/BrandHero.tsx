@@ -31,12 +31,12 @@ export function BrandHero({ onSelectFormat }: BrandHeroProps) {
               className="cf-display-hero mt-5 text-[#F6F4EF]"
             >
               Put your brand in front of{' '}
-              <span className="italic">[X students]</span>.
+              <span className="italic">college students</span>.
             </h1>
 
             <p className="cf-prose mt-6 text-[#B5B3AC]">
               Sponsor college fests, hand out product samples, and host campus
-              workshops across [X colleges] in India with zero agency fees.
+              workshops across Navi Mumbai, Mumbai &amp; Pune campuses with zero agency fees.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">

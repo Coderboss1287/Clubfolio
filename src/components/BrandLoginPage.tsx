@@ -55,7 +55,7 @@ export function BrandLoginPage() {
   useDocumentMeta({
     title: 'Brand Partner Login — Clubfolio',
     description:
-      'Sign in with Google to browse [X colleges] and sponsor student fests on Clubfolio.',
+      'Sign in with Google to browse registered campuses and sponsor student fests on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 

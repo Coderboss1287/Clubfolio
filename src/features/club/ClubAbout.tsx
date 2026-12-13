@@ -42,12 +42,11 @@ export function ClubAbout() {
                 direct sponsorship hub.&rdquo;
               </blockquote>
 
-              {/* PLACEHOLDER: Replace [X ...] metrics with live numbers as onboarding grows. */}
               <div className="cf-prose mt-6 space-y-4 text-[#4A4E62]">
                 <p>
                   We built Clubfolio so fest committees stop chasing dead brand
-                  inboxes. Today we link [X clubs] across [X colleges] with
-                  [X brands] for clear cash funding, product stalls, and goodies.
+                  inboxes. Student clubs across Navi Mumbai, Mumbai &amp; Pune campuses link directly with
+                  partner brands for clear cash funding, product stalls, and goodies.
                 </p>
               </div>
             </Reveal>
