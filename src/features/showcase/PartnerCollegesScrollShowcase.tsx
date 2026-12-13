@@ -542,6 +542,22 @@ function CityScrollStagesDeck({
   )
 }
 
+function clubMatchesCollege(
+  club: { collegeId?: string; collegeSlug: string; collegeName?: string },
+  college: CollegeItem,
+): boolean {
+  const targetId = college.id.trim().toLowerCase()
+  const targetName = college.name.trim().toLowerCase()
+  const clubId = (club.collegeId || '').trim().toLowerCase()
+  const clubSlug = (club.collegeSlug || '').trim().toLowerCase()
+  const clubName = (club.collegeName || '').trim().toLowerCase()
+  return (
+    clubId === targetId ||
+    clubSlug === targetId ||
+    (Boolean(clubName) && clubName === targetName)
+  )
+}
+
 export function PartnerCollegesScrollShowcase({
   colleges,
   onSelectCollege,
@@ -551,9 +567,12 @@ export function PartnerCollegesScrollShowcase({
   const [clubCountsByCollege, setClubCountsByCollege] = useState<
     Record<string, number>
   >(() => {
+    const cached = clubfolioService.getCachedPortfolios()
     const counts: Record<string, number> = {}
-    for (const item of clubfolioService.getCachedPortfolios()) {
-      counts[item.collegeSlug] = (counts[item.collegeSlug] ?? 0) + 1
+    for (const college of colleges) {
+      counts[college.id] = cached.filter((item) =>
+        clubMatchesCollege(item, college),
+      ).length
     }
     return counts
   })
@@ -564,8 +583,10 @@ export function PartnerCollegesScrollShowcase({
       void clubfolioService.listPortfolios().then((items) => {
         if (!active) return
         const counts: Record<string, number> = {}
-        for (const item of items) {
-          counts[item.collegeSlug] = (counts[item.collegeSlug] ?? 0) + 1
+        for (const college of colleges) {
+          counts[college.id] = items.filter((item) =>
+            clubMatchesCollege(item, college),
+          ).length
         }
         setClubCountsByCollege(counts)
       })
@@ -577,7 +598,7 @@ export function PartnerCollegesScrollShowcase({
       active = false
       window.removeEventListener('clubfolio:portfolios-updated', syncCounts)
     }
-  }, [])
+  }, [colleges])
 
   const cityCounts = useMemo<Record<CollegeCity, number>>(
     () => ({

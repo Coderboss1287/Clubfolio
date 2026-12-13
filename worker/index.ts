@@ -37,6 +37,8 @@ export interface Env {
 interface PortfolioRow {
   id: string
   college_slug: string
+  college_id?: string | null
+  college_name?: string | null
   committee_slug: string
   club_slug?: string | null
   club_name: string
@@ -48,6 +50,8 @@ interface PortfolioRow {
   contact_phone: string
   event_title: string
   event_schedule: string
+  event_start_date?: string | null
+  event_end_date?: string | null
   expected_footfall: number
   target_audience: string
   sponsorship_tiers_json: string
@@ -59,7 +63,9 @@ interface PortfolioRow {
 
 interface PortfolioStored {
   id: string
+  collegeId: string
   collegeSlug: string
+  collegeName: string
   committeeSlug: string
   clubSlug: string
   clubName: string
@@ -70,6 +76,8 @@ interface PortfolioStored {
   contactPhone: string
   eventTitle: string
   eventSchedule: string
+  eventStartDate?: string
+  eventEndDate?: string
   expectedFootfall: number
   targetAudience: string
   sponsorshipTiers: Array<{
@@ -85,7 +93,9 @@ interface PortfolioStored {
 
 interface PortfolioPublic {
   id: string
+  collegeId: string
   collegeSlug: string
+  collegeName: string
   clubSlug: string
   committeeSlug: string
   clubName: string
@@ -94,11 +104,20 @@ interface PortfolioPublic {
   updatedAt: string
 }
 
-type PortfolioUnlocked = PortfolioStored
+interface PortfolioUnlocked extends PortfolioStored {
+  headName: string
+  headEmail: string
+  headPhone: string
+  eventDates: string
+  pastSponsors: string
+  brochureUrl: string
+}
 
 interface UpdatePortfolioRequest {
   id: string
+  collegeId?: string
   collegeSlug: string
+  collegeName?: string
   clubName: string
   domainTag?: string
   sessionEmail?: string
@@ -107,6 +126,8 @@ interface UpdatePortfolioRequest {
   contactPhone: string
   eventTitle: string
   eventSchedule: string
+  eventStartDate?: string
+  eventEndDate?: string
   expectedFootfall: number
   targetAudience: string
   sponsorshipTiers: Array<{
@@ -120,12 +141,128 @@ interface UpdatePortfolioRequest {
 
 const KV_KEY = 'club_portfolios_v1'
 
+const COLLEGES_CATALOG: ReadonlyArray<{ id: string; name: string }> = [
+  { id: 'sies-gst', name: 'SIES Graduate School of Technology (SIES GST)' },
+  {
+    id: 'dyp-rait',
+    name: 'Ramrao Adik Institute of Technology (DY Patil University)',
+  },
+  { id: 'pillai-pce', name: 'Pillai College of Engineering (PCE)' },
+  {
+    id: 'bvcoe-nm',
+    name: 'Bharati Vidyapeeth College of Engineering (BVCOE)',
+  },
+  {
+    id: 'fcrit-vashi',
+    name: 'Fr. C. Rodrigues Institute of Technology (FCRIT)',
+  },
+  { id: 'terna-nerul', name: 'Terna Engineering College' },
+  { id: 'mgm-kamothe', name: "MGM's College of Engineering and Technology" },
+  { id: 'dmce-airoli', name: 'Datta Meghe College of Engineering (DMCE)' },
+  {
+    id: 'iit-bombay',
+    name: 'Indian Institute of Technology Bombay (IIT Bombay)',
+  },
+  {
+    id: 'vjti-matunga',
+    name: 'Veermata Jijabai Technological Institute (VJTI)',
+  },
+  {
+    id: 'nmims-vileparle',
+    name: "SVKM's NMIMS Mukesh Patel School of Technology",
+  },
+  {
+    id: 'djsce-vileparle',
+    name: 'Dwarkadas J. Sanghvi College of Engineering (DJSCE)',
+  },
+  {
+    id: 'spit-andheri',
+    name: 'Sardar Patel Institute of Technology (SPIT)',
+  },
+  {
+    id: 'kjsce-vidyavihar',
+    name: 'K. J. Somaiya College of Engineering (KJSCE)',
+  },
+  { id: 'tsec-bandra', name: 'Thadomal Shahani Engineering College (TSEC)' },
+  { id: 'xaviers-mumbai', name: "St. Xavier's College" },
+  { id: 'coep-pune', name: 'COEP Technological University' },
+  {
+    id: 'pict-pune',
+    name: 'Pune Institute of Computer Technology (PICT)',
+  },
+  { id: 'vit-pune', name: 'Vishwakarma Institute of Technology (VIT)' },
+  { id: 'mit-wpu', name: 'MIT World Peace University (MIT-WPU)' },
+  { id: 'sit-pune', name: 'Symbiosis Institute of Technology (SIT)' },
+  {
+    id: 'pccoe-pune',
+    name: 'Pimpri Chinchwad College of Engineering (PCCOE)',
+  },
+  {
+    id: 'cummins-pune',
+    name: "MKSSS's Cummins College of Engineering for Women",
+  },
+  { id: 'fergusson-pune', name: 'Fergusson College' },
+]
+
+const LEGACY_COLLEGE_ID_MAP: Record<string, string> = {
+  'dy-patil': 'dyp-rait',
+  'pillai-college': 'pillai-pce',
+  'bharati-vidyapeeth': 'bvcoe-nm',
+  'vjti-mumbai': 'vjti-matunga',
+  'nmims-mumbai': 'nmims-vileparle',
+  'djsce-mumbai': 'djsce-vileparle',
+  'spit-mumbai': 'spit-andheri',
+  'kjsce-mumbai': 'kjsce-vidyavihar',
+  'tsec-mumbai': 'tsec-bandra',
+  'st-xaviers-mumbai': 'xaviers-mumbai',
+}
+
+function resolveCollegeIdentity(
+  rawId?: string | null,
+  rawName?: string | null,
+): { collegeId: string; collegeSlug: string; collegeName: string } {
+  const cleanId = (rawId ?? '').trim()
+  const lowerId = cleanId.toLowerCase()
+  const mappedId = LEGACY_COLLEGE_ID_MAP[lowerId] ?? lowerId
+  const cleanName = (rawName ?? '').trim()
+  const lowerName = cleanName.toLowerCase()
+
+  const matchById = COLLEGES_CATALOG.find((c) => c.id === mappedId)
+  if (matchById) {
+    return {
+      collegeId: matchById.id,
+      collegeSlug: matchById.id,
+      collegeName: matchById.name,
+    }
+  }
+
+  if (lowerName) {
+    const matchByName = COLLEGES_CATALOG.find(
+      (c) => c.name.toLowerCase() === lowerName,
+    )
+    if (matchByName) {
+      return {
+        collegeId: matchByName.id,
+        collegeSlug: matchByName.id,
+        collegeName: matchByName.name,
+      }
+    }
+  }
+
+  return {
+    collegeId: cleanId,
+    collegeSlug: cleanId,
+    collegeName: cleanName || cleanId,
+  }
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      Pragma: 'no-cache',
     },
   })
 }
@@ -144,9 +281,15 @@ function slugifyName(name: string): string {
 }
 
 function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
+  const college = resolveCollegeIdentity(
+    item.collegeId || item.collegeSlug,
+    item.collegeName,
+  )
   return {
     id: item.id,
-    collegeSlug: item.collegeSlug,
+    collegeId: college.collegeId,
+    collegeSlug: college.collegeSlug,
+    collegeName: college.collegeName,
     clubSlug: item.clubSlug,
     committeeSlug: item.committeeSlug,
     clubName: item.clubName,
@@ -157,9 +300,22 @@ function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
 }
 
 function toUnlockedPortfolio(item: PortfolioStored): PortfolioUnlocked {
+  const college = resolveCollegeIdentity(
+    item.collegeId || item.collegeSlug,
+    item.collegeName,
+  )
   return {
     ...item,
+    collegeId: college.collegeId,
+    collegeSlug: college.collegeSlug,
+    collegeName: college.collegeName,
     ownerEmail: normalizeName(item.ownerEmail || item.contactEmail),
+    headName: item.leadName,
+    headEmail: item.contactEmail,
+    headPhone: item.contactPhone,
+    eventDates: item.eventSchedule,
+    pastSponsors: item.pastTrackRecord ?? '',
+    brochureUrl: item.deckUrl ?? '',
   }
 }
 
@@ -177,6 +333,8 @@ async function ensureTable(db: D1Database): Promise<void> {
     CREATE TABLE IF NOT EXISTS club_portfolios (
       id TEXT PRIMARY KEY,
       college_slug TEXT NOT NULL,
+      college_id TEXT,
+      college_name TEXT,
       committee_slug TEXT NOT NULL,
       club_slug TEXT,
       club_name TEXT NOT NULL,
@@ -189,6 +347,8 @@ async function ensureTable(db: D1Database): Promise<void> {
       passcode TEXT NOT NULL DEFAULT '',
       event_title TEXT NOT NULL,
       event_schedule TEXT NOT NULL,
+      event_start_date TEXT,
+      event_end_date TEXT,
       expected_footfall INTEGER NOT NULL,
       target_audience TEXT NOT NULL,
       sponsorship_tiers_json TEXT NOT NULL,
@@ -199,11 +359,15 @@ async function ensureTable(db: D1Database): Promise<void> {
     );
   `)
   const alters = [
+    'ALTER TABLE club_portfolios ADD COLUMN college_id TEXT;',
+    'ALTER TABLE club_portfolios ADD COLUMN college_name TEXT;',
     'ALTER TABLE club_portfolios ADD COLUMN club_slug TEXT;',
     'ALTER TABLE club_portfolios ADD COLUMN normalized_club_name TEXT;',
     'ALTER TABLE club_portfolios ADD COLUMN domain_tag TEXT;',
     'ALTER TABLE club_portfolios ADD COLUMN owner_email TEXT;',
     "ALTER TABLE club_portfolios ADD COLUMN passcode TEXT NOT NULL DEFAULT '';",
+    'ALTER TABLE club_portfolios ADD COLUMN event_start_date TEXT;',
+    'ALTER TABLE club_portfolios ADD COLUMN event_end_date TEXT;',
   ]
   for (const sql of alters) {
     try {
@@ -222,9 +386,16 @@ function rowToStored(row: PortfolioRow): PortfolioStored {
     tiers = []
   }
 
+  const college = resolveCollegeIdentity(
+    row.college_id || row.college_slug,
+    row.college_name,
+  )
+
   return {
     id: row.id,
-    collegeSlug: row.college_slug,
+    collegeId: college.collegeId,
+    collegeSlug: college.collegeSlug,
+    collegeName: college.collegeName,
     committeeSlug: row.committee_slug,
     clubSlug: row.club_slug ?? row.committee_slug,
     clubName: row.club_name,
@@ -235,6 +406,8 @@ function rowToStored(row: PortfolioRow): PortfolioStored {
     contactPhone: row.contact_phone,
     eventTitle: row.event_title,
     eventSchedule: row.event_schedule,
+    eventStartDate: row.event_start_date ?? undefined,
+    eventEndDate: row.event_end_date ?? undefined,
     expectedFootfall: row.expected_footfall,
     targetAudience: row.target_audience,
     sponsorshipTiers: tiers,
@@ -245,13 +418,25 @@ function rowToStored(row: PortfolioRow): PortfolioStored {
   }
 }
 
+function matchesCollegeFilter(item: PortfolioStored, collegeQuery: string): boolean {
+  const clean = normalizeName(collegeQuery)
+  if (!clean) return true
+  const resolvedQuery = resolveCollegeIdentity(collegeQuery, collegeQuery)
+  return (
+    normalizeName(item.collegeId) === clean ||
+    normalizeName(item.collegeSlug) === clean ||
+    normalizeName(item.collegeId) === normalizeName(resolvedQuery.collegeId) ||
+    normalizeName(item.collegeName) === clean
+  )
+}
+
 function filterList(
   items: PortfolioStored[],
   college: string | null,
   club: string | null,
 ): PortfolioStored[] {
   return items.filter((item) => {
-    if (college && item.collegeSlug !== college) return false
+    if (college && !matchesCollegeFilter(item, college)) return false
     if (
       club &&
       item.id !== club &&
@@ -367,8 +552,15 @@ async function handlePortfoliosApi(
       const conditions: string[] = []
       const bindings: unknown[] = []
       if (college) {
-        conditions.push('college_slug = ?')
-        bindings.push(college)
+        const resolved = resolveCollegeIdentity(college, college)
+        conditions.push(
+          "(college_slug = ? OR college_id = ? OR LOWER(TRIM(COALESCE(college_name, ''))) = ?)",
+        )
+        bindings.push(
+          resolved.collegeId,
+          resolved.collegeId,
+          normalizeName(resolved.collegeName),
+        )
       }
       if (club) {
         conditions.push('(id = ? OR club_slug = ? OR committee_slug = ?)')
@@ -405,7 +597,11 @@ async function handlePortfoliosApi(
 
   if (request.method === 'POST') {
     const payload = (await request.json()) as Partial<PortfolioStored>
-    if (!payload?.id || !payload?.collegeSlug || !payload?.clubName) {
+    const resolvedCollege = resolveCollegeIdentity(
+      payload?.collegeId || payload?.collegeSlug,
+      payload?.collegeName,
+    )
+    if (!payload?.id || !resolvedCollege.collegeId || !payload?.clubName) {
       return jsonResponse({ error: 'Invalid portfolio payload.' }, 400)
     }
 
@@ -419,7 +615,9 @@ async function handlePortfoliosApi(
 
     const normalizedRecord: PortfolioStored = {
       id: payload.id,
-      collegeSlug: payload.collegeSlug,
+      collegeId: resolvedCollege.collegeId,
+      collegeSlug: resolvedCollege.collegeSlug,
+      collegeName: resolvedCollege.collegeName,
       committeeSlug: payload.committeeSlug?.trim() || resolvedSlug,
       clubSlug: resolvedSlug,
       clubName: payload.clubName.trim(),
@@ -430,6 +628,8 @@ async function handlePortfoliosApi(
       contactPhone: (payload.contactPhone ?? '').trim(),
       eventTitle: payload.eventTitle ?? '',
       eventSchedule: payload.eventSchedule ?? '',
+      eventStartDate: payload.eventStartDate,
+      eventEndDate: payload.eventEndDate,
       expectedFootfall: payload.expectedFootfall ?? 0,
       targetAudience: payload.targetAudience ?? '',
       sponsorshipTiers: payload.sponsorshipTiers ?? [],
@@ -443,11 +643,16 @@ async function handlePortfoliosApi(
       await ensureTable(env.DB)
       const { results: duplicates } = await env.DB.prepare(
         `SELECT * FROM club_portfolios
-         WHERE college_slug = ?
+         WHERE (college_slug = ? OR college_id = ?)
            AND (normalized_club_name = ? OR LOWER(TRIM(club_name)) = ?)
          LIMIT 1`,
       )
-        .bind(normalizedRecord.collegeSlug, normalizedClubName, normalizedClubName)
+        .bind(
+          normalizedRecord.collegeId,
+          normalizedRecord.collegeId,
+          normalizedClubName,
+          normalizedClubName,
+        )
         .all<PortfolioRow>()
 
       if (duplicates.length > 0) {
@@ -464,15 +669,18 @@ async function handlePortfoliosApi(
 
       await env.DB.prepare(
         `INSERT INTO club_portfolios (
-          id, college_slug, committee_slug, club_slug, club_name, normalized_club_name,
-          domain_tag, owner_email, lead_name, contact_email, contact_phone, passcode,
-          event_title, event_schedule, expected_footfall, target_audience,
+          id, college_slug, college_id, college_name, committee_slug, club_slug,
+          club_name, normalized_club_name, domain_tag, owner_email, lead_name,
+          contact_email, contact_phone, passcode, event_title, event_schedule,
+          event_start_date, event_end_date, expected_footfall, target_audience,
           sponsorship_tiers_json, past_track_record, deck_url, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
         .bind(
           normalizedRecord.id,
           normalizedRecord.collegeSlug,
+          normalizedRecord.collegeId,
+          normalizedRecord.collegeName,
           normalizedRecord.committeeSlug,
           normalizedRecord.clubSlug,
           normalizedRecord.clubName,
@@ -485,6 +693,8 @@ async function handlePortfoliosApi(
           '',
           normalizedRecord.eventTitle,
           normalizedRecord.eventSchedule,
+          normalizedRecord.eventStartDate ?? null,
+          normalizedRecord.eventEndDate ?? null,
           normalizedRecord.expectedFootfall,
           normalizedRecord.targetAudience,
           JSON.stringify(normalizedRecord.sponsorshipTiers),
@@ -498,7 +708,7 @@ async function handlePortfoliosApi(
       scheduleRegistrationAlert(ctx, env, {
         kind: 'club',
         subjectName: normalizedRecord.clubName,
-        detailLabel: normalizedRecord.collegeSlug,
+        detailLabel: normalizedRecord.collegeName,
       })
 
       return jsonResponse(
@@ -513,7 +723,7 @@ async function handlePortfoliosApi(
         []
       const duplicate = stored.find(
         (item) =>
-          item.collegeSlug === normalizedRecord.collegeSlug &&
+          (item.collegeId || item.collegeSlug) === normalizedRecord.collegeId &&
           normalizeName(item.clubName) === normalizedClubName,
       )
       if (duplicate) {
@@ -533,7 +743,7 @@ async function handlePortfoliosApi(
       scheduleRegistrationAlert(ctx, env, {
         kind: 'club',
         subjectName: normalizedRecord.clubName,
-        detailLabel: normalizedRecord.collegeSlug,
+        detailLabel: normalizedRecord.collegeName,
       })
 
       return jsonResponse(
@@ -551,12 +761,18 @@ async function handlePortfoliosApi(
   if (request.method === 'PUT') {
     const body = (await request.json()) as Partial<UpdatePortfolioRequest>
     const targetId = pathId || body?.id
-    if (!targetId || !body?.collegeSlug || !body?.clubName) {
+    const resolvedCollege = resolveCollegeIdentity(
+      body?.collegeId || body?.collegeSlug,
+      body?.collegeName,
+    )
+    if (!targetId || !resolvedCollege.collegeId || !body?.clubName) {
       return jsonResponse({ error: 'Invalid update payload.' }, 400)
     }
 
     const sessionEmail = normalizeName(body.sessionEmail ?? '')
-    const normalizedClubName = normalizeName(body.clubName)
+    const cleanClubName = body.clubName.trim()
+    const normalizedClubName = normalizeName(cleanClubName)
+    const nextClubSlug = slugifyName(cleanClubName)
     const now = new Date().toISOString()
 
     if (env.DB) {
@@ -579,11 +795,45 @@ async function handlePortfoliosApi(
         )
       }
 
+      const { results: dupOther } = await env.DB.prepare(
+        `SELECT * FROM club_portfolios
+         WHERE id != ?
+           AND (college_slug = ? OR college_id = ?)
+           AND (normalized_club_name = ? OR LOWER(TRIM(club_name)) = ?)
+         LIMIT 1`,
+      )
+        .bind(
+          targetId,
+          resolvedCollege.collegeId,
+          resolvedCollege.collegeId,
+          normalizedClubName,
+          normalizedClubName,
+        )
+        .all<PortfolioRow>()
+
+      if (dupOther.length > 0) {
+        return jsonResponse(
+          {
+            error: 'Another club with this name is already registered under the selected college.',
+            code: 'DUPLICATE_CLUB',
+          },
+          409,
+        )
+      }
+
       const nextContactEmail = (body.contactEmail ?? existing.contactEmail).trim()
-      const nextOwnerEmail = normalizeName(nextContactEmail || existing.ownerEmail || '')
+      const nextOwnerEmail = normalizeName(
+        existing.ownerEmail || nextContactEmail || sessionEmail,
+      )
 
       const updated: PortfolioStored = {
         ...existing,
+        collegeId: resolvedCollege.collegeId,
+        collegeSlug: resolvedCollege.collegeSlug,
+        collegeName: resolvedCollege.collegeName,
+        clubSlug: nextClubSlug,
+        committeeSlug: nextClubSlug,
+        clubName: cleanClubName,
         domainTag: body.domainTag ?? existing.domainTag,
         ownerEmail: nextOwnerEmail,
         leadName: body.leadName ?? existing.leadName,
@@ -591,6 +841,8 @@ async function handlePortfoliosApi(
         contactPhone: (body.contactPhone ?? existing.contactPhone).trim(),
         eventTitle: body.eventTitle ?? existing.eventTitle,
         eventSchedule: body.eventSchedule ?? existing.eventSchedule,
+        eventStartDate: body.eventStartDate ?? existing.eventStartDate,
+        eventEndDate: body.eventEndDate ?? existing.eventEndDate,
         expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
         targetAudience: body.targetAudience ?? existing.targetAudience,
         sponsorshipTiers: body.sponsorshipTiers ?? existing.sponsorshipTiers,
@@ -601,6 +853,12 @@ async function handlePortfoliosApi(
 
       await env.DB.prepare(
         `UPDATE club_portfolios SET
+          college_slug = ?,
+          college_id = ?,
+          college_name = ?,
+          committee_slug = ?,
+          club_slug = ?,
+          club_name = ?,
           normalized_club_name = ?,
           domain_tag = ?,
           owner_email = ?,
@@ -609,6 +867,8 @@ async function handlePortfoliosApi(
           contact_phone = ?,
           event_title = ?,
           event_schedule = ?,
+          event_start_date = ?,
+          event_end_date = ?,
           expected_footfall = ?,
           target_audience = ?,
           sponsorship_tiers_json = ?,
@@ -618,6 +878,12 @@ async function handlePortfoliosApi(
          WHERE id = ?`,
       )
         .bind(
+          updated.collegeSlug,
+          updated.collegeId,
+          updated.collegeName,
+          updated.committeeSlug,
+          updated.clubSlug,
+          updated.clubName,
           normalizedClubName,
           updated.domainTag ?? null,
           updated.ownerEmail ?? null,
@@ -626,6 +892,8 @@ async function handlePortfoliosApi(
           updated.contactPhone,
           updated.eventTitle,
           updated.eventSchedule,
+          updated.eventStartDate ?? null,
+          updated.eventEndDate ?? null,
           updated.expectedFootfall,
           updated.targetAudience,
           JSON.stringify(updated.sponsorshipTiers),
@@ -658,10 +926,18 @@ async function handlePortfoliosApi(
       }
 
       const nextContactEmail = (body.contactEmail ?? existing.contactEmail).trim()
-      const nextOwnerEmail = normalizeName(nextContactEmail || existing.ownerEmail || '')
+      const nextOwnerEmail = normalizeName(
+        existing.ownerEmail || nextContactEmail || sessionEmail,
+      )
 
       const updated: PortfolioStored = {
         ...existing,
+        collegeId: resolvedCollege.collegeId,
+        collegeSlug: resolvedCollege.collegeSlug,
+        collegeName: resolvedCollege.collegeName,
+        clubSlug: nextClubSlug,
+        committeeSlug: nextClubSlug,
+        clubName: cleanClubName,
         domainTag: body.domainTag ?? existing.domainTag,
         ownerEmail: nextOwnerEmail,
         leadName: body.leadName ?? existing.leadName,
@@ -669,6 +945,8 @@ async function handlePortfoliosApi(
         contactPhone: (body.contactPhone ?? existing.contactPhone).trim(),
         eventTitle: body.eventTitle ?? existing.eventTitle,
         eventSchedule: body.eventSchedule ?? existing.eventSchedule,
+        eventStartDate: body.eventStartDate ?? existing.eventStartDate,
+        eventEndDate: body.eventEndDate ?? existing.eventEndDate,
         expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
         targetAudience: body.targetAudience ?? existing.targetAudience,
         sponsorshipTiers: body.sponsorshipTiers ?? existing.sponsorshipTiers,

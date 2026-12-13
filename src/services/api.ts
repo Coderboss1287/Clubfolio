@@ -1,4 +1,4 @@
-import { slugifyClubName } from '../data/colleges'
+import { COLLEGES, slugifyClubName } from '../data/colleges'
 import { safeGetLocalJson, safeSetLocalJson } from '../lib/storage'
 import type {
   AssociateClubFormValues,
@@ -135,9 +135,41 @@ function normalizeEmail(email: string | undefined): string {
   return (email ?? '').trim().toLowerCase()
 }
 
+function resolveCanonicalCollege(
+  rawId?: unknown,
+  rawName?: unknown,
+): { collegeId: string; collegeSlug: string; collegeName: string } {
+  const cleanId = typeof rawId === 'string' ? rawId.trim() : ''
+  const cleanName = typeof rawName === 'string' ? rawName.trim() : ''
+  const lowerId = cleanId.toLowerCase()
+  const lowerName = cleanName.toLowerCase()
+
+  const found =
+    COLLEGES.find((c) => c.id.toLowerCase() === lowerId) ??
+    (lowerName
+      ? COLLEGES.find((c) => c.name.trim().toLowerCase() === lowerName)
+      : undefined)
+
+  if (found) {
+    return {
+      collegeId: found.id,
+      collegeSlug: found.id,
+      collegeName: found.name,
+    }
+  }
+
+  return {
+    collegeId: cleanId,
+    collegeSlug: cleanId,
+    collegeName: cleanName || cleanId,
+  }
+}
+
 function sanitizeToPublic(item: {
   id?: unknown
+  collegeId?: unknown
   collegeSlug?: unknown
+  collegeName?: unknown
   clubSlug?: unknown
   committeeSlug?: unknown
   clubName?: unknown
@@ -146,7 +178,12 @@ function sanitizeToPublic(item: {
   updatedAt?: unknown
 }): ClubPortfolio {
   const clubName = typeof item.clubName === 'string' ? item.clubName : ''
-  const collegeSlug = typeof item.collegeSlug === 'string' ? item.collegeSlug : ''
+  const college = resolveCanonicalCollege(
+    typeof item.collegeId === 'string' && item.collegeId.trim()
+      ? item.collegeId
+      : item.collegeSlug,
+    item.collegeName,
+  )
   const id = typeof item.id === 'string' ? item.id : ''
   const rawClubSlug = typeof item.clubSlug === 'string' ? item.clubSlug : ''
   const rawCommitteeSlug =
@@ -155,7 +192,9 @@ function sanitizeToPublic(item: {
     rawClubSlug || rawCommitteeSlug || (clubName ? slugifyClubName(clubName) : '')
   return {
     id,
-    collegeSlug,
+    collegeId: college.collegeId,
+    collegeSlug: college.collegeSlug,
+    collegeName: college.collegeName,
     clubSlug: resolvedSlug,
     committeeSlug: rawCommitteeSlug || resolvedSlug,
     clubName,
@@ -250,8 +289,16 @@ function filterPortfolios(
   filter?: PortfolioFilter,
 ): ClubPortfolio[] {
   return items.filter((item) => {
-    if (filter?.collegeSlug && item.collegeSlug !== filter.collegeSlug) {
-      return false
+    if (filter?.collegeSlug) {
+      const target = resolveCanonicalCollege(filter.collegeSlug)
+      const itemCollegeId = (item.collegeId || item.collegeSlug || '').trim().toLowerCase()
+      const itemCollegeName = (item.collegeName || '').trim().toLowerCase()
+      const matchesCollege =
+        itemCollegeId === target.collegeId.toLowerCase() ||
+        item.collegeSlug.trim().toLowerCase() === target.collegeId.toLowerCase() ||
+        (Boolean(itemCollegeName) &&
+          itemCollegeName === target.collegeName.trim().toLowerCase())
+      if (!matchesCollege) return false
     }
     if (
       filter?.committeeSlug &&
@@ -363,6 +410,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
       if (filter?.committeeSlug) params.set('club', filter.committeeSlug)
       const query = params.toString()
       const res = await fetch(`/api/portfolios${query ? `?${query}` : ''}`, {
+        cache: 'no-store',
         headers: { Accept: 'application/json' },
       })
 
@@ -376,7 +424,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
           Array.isArray(data) ||
           (Boolean(data) &&
             typeof data === 'object' &&
-            (data.persisted !== false) &&
+            data.persisted !== false &&
             Array.isArray(data.portfolios))
         if (hasPersistedPortfolios) {
           const sanitized = normalizePortfolioArray(data)
@@ -398,19 +446,10 @@ class HybridPortfolioAdapter implements ClubfolioService {
   ): Promise<PortfolioCreateResult> {
     const local = readPublicLocalList()
     const normalizedInput = normalizeClubName(input.clubName)
-
-    const localDuplicate = local.find(
-      (item) =>
-        item.collegeSlug === input.collegeSlug &&
-        normalizeClubName(item.clubName) === normalizedInput,
+    const college = resolveCanonicalCollege(
+      input.collegeId || input.collegeSlug,
+      input.collegeName,
     )
-    if (localDuplicate) {
-      return {
-        ok: false,
-        duplicate: localDuplicate,
-        error: 'This club is already registered under the selected college.',
-      }
-    }
 
     const now = new Date().toISOString()
     const id = createSubmissionId('PORT')
@@ -425,21 +464,31 @@ class HybridPortfolioAdapter implements ClubfolioService {
 
     const privatePortfolio: ClubPortfolioPrivate = {
       id,
-      collegeSlug: input.collegeSlug,
+      collegeId: college.collegeId,
+      collegeSlug: college.collegeSlug,
+      collegeName: college.collegeName,
       clubSlug: computedClubSlug,
       committeeSlug: computedCommitteeSlug,
       clubName: input.clubName.trim(),
       domainTag: input.domainTag,
       ownerEmail: normalizedOwnerEmail,
+      headName: input.leadName,
+      headEmail: input.contactEmail.trim(),
+      headPhone: input.contactPhone.trim(),
       leadName: input.leadName,
       contactEmail: input.contactEmail.trim(),
       contactPhone: input.contactPhone.trim(),
       eventTitle: input.eventTitle,
+      eventDates: input.eventSchedule,
       eventSchedule: input.eventSchedule,
+      eventStartDate: input.eventStartDate,
+      eventEndDate: input.eventEndDate,
       expectedFootfall: input.expectedFootfall,
       targetAudience: input.targetAudience,
       sponsorshipTiers: input.sponsorshipTiers,
+      pastSponsors: input.pastTrackRecord,
       pastTrackRecord: input.pastTrackRecord,
+      brochureUrl: input.deckUrl,
       deckUrl: input.deckUrl,
       createdAt: now,
       updatedAt: now,
@@ -475,7 +524,10 @@ class HybridPortfolioAdapter implements ClubfolioService {
           portfolio?: ClubPortfolioPrivate
         }
         if (data.persisted && data.portfolio) {
-          writePublicLocalList([sanitizeToPublic(data.portfolio), ...local])
+          writePublicLocalList([
+            sanitizeToPublic(data.portfolio),
+            ...local.filter((item) => item.id !== data.portfolio!.id),
+          ])
           saveSessionPrivateRecord(data.portfolio)
           emitPortfolioUpdate()
           return {
@@ -490,6 +542,19 @@ class HybridPortfolioAdapter implements ClubfolioService {
       }
     } catch {
       // Fall back cleanly to local sanitized public + session private vault
+    }
+
+    const localDuplicate = local.find(
+      (item) =>
+        (item.collegeId || item.collegeSlug) === college.collegeId &&
+        normalizeClubName(item.clubName) === normalizedInput,
+    )
+    if (localDuplicate) {
+      return {
+        ok: false,
+        duplicate: localDuplicate,
+        error: 'This club is already registered under the selected college.',
+      }
     }
 
     writePublicLocalList([sanitizeToPublic(privatePortfolio), ...local])
@@ -592,7 +657,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
       const contentType = res.headers.get('content-type') ?? ''
 
       if (
-        (res.status === 401 || res.status === 403) &&
+        (res.status === 401 || res.status === 403 || res.status === 409) &&
         contentType.includes('application/json')
       ) {
         const errData = (await res.json()) as { error?: string }
@@ -649,19 +714,37 @@ class HybridPortfolioAdapter implements ClubfolioService {
       }
     }
 
+    const college = resolveCanonicalCollege(
+      input.collegeId || input.collegeSlug,
+      input.collegeName,
+    )
     const updatedPrivate: ClubPortfolioPrivate = {
       ...existing,
+      collegeId: college.collegeId,
+      collegeSlug: college.collegeSlug,
+      collegeName: college.collegeName,
+      clubName: input.clubName.trim() || existing.clubName,
+      clubSlug: slugifyClubName(input.clubName || existing.clubName),
+      committeeSlug: slugifyClubName(input.clubName || existing.clubName),
       domainTag: input.domainTag ?? existing.domainTag,
-      ownerEmail: normalizeEmail(input.contactEmail) || existing.ownerEmail,
+      ownerEmail: existing.ownerEmail || normalizeEmail(input.contactEmail),
+      headName: input.leadName,
+      headEmail: input.contactEmail.trim(),
+      headPhone: input.contactPhone.trim(),
       leadName: input.leadName,
       contactEmail: input.contactEmail.trim(),
       contactPhone: input.contactPhone.trim(),
       eventTitle: input.eventTitle,
+      eventDates: input.eventSchedule,
       eventSchedule: input.eventSchedule,
+      eventStartDate: input.eventStartDate,
+      eventEndDate: input.eventEndDate,
       expectedFootfall: input.expectedFootfall,
       targetAudience: input.targetAudience,
       sponsorshipTiers: input.sponsorshipTiers,
+      pastSponsors: input.pastTrackRecord,
       pastTrackRecord: input.pastTrackRecord,
+      brochureUrl: input.deckUrl,
       deckUrl: input.deckUrl,
       updatedAt: new Date().toISOString(),
     }
@@ -840,7 +923,10 @@ class HybridPortfolioAdapter implements ClubfolioService {
     try {
       const res = await fetch(
         `/api/portfolios/mine?email=${encodeURIComponent(cleanEmail)}`,
-        { headers: { Accept: 'application/json' } },
+        {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        },
       )
       const contentType = res.headers.get('content-type') ?? ''
       if (res.ok && contentType.includes('application/json')) {
@@ -849,10 +935,28 @@ class HybridPortfolioAdapter implements ClubfolioService {
           clubs?: ClubPortfolioPrivate[]
         }
         if (data.persisted && Array.isArray(data.clubs)) {
-          for (const club of data.clubs) {
+          const normalized = data.clubs.map((club) => {
+            const college = resolveCanonicalCollege(
+              club.collegeId || club.collegeSlug,
+              club.collegeName,
+            )
+            return {
+              ...club,
+              collegeId: college.collegeId,
+              collegeSlug: college.collegeSlug,
+              collegeName: college.collegeName,
+              leadName: club.leadName || club.headName || '',
+              contactEmail: club.contactEmail || club.headEmail || '',
+              contactPhone: club.contactPhone || club.headPhone || '',
+              eventSchedule: club.eventSchedule || club.eventDates || '',
+              pastTrackRecord: club.pastTrackRecord ?? club.pastSponsors ?? '',
+              deckUrl: club.deckUrl ?? club.brochureUrl ?? '',
+            }
+          })
+          for (const club of normalized) {
             saveSessionPrivateRecord(club)
           }
-          return data.clubs
+          return normalized
         }
       }
     } catch {

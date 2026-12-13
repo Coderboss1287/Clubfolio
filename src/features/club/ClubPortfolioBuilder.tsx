@@ -2,18 +2,19 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
+  Calendar,
   Check,
-  KeyRound,
+  Edit3,
+  ExternalLink,
   LogOut,
+  Phone,
   Plus,
-  ShieldCheck,
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ClubfolioLogo } from '../../components/ClubfolioLogo'
 import { useToast } from '../../components/ui/toastContext'
 import {
@@ -27,17 +28,38 @@ import { cn } from '../../lib/cn'
 import {
   CLUB_DOMAIN_TAGS,
   clubPortfolioSchema,
-  clubPortfolioUpdateSchema,
   normalizeUrl,
   type ClubPortfolioFormValues,
-  type ClubPortfolioUpdateFormValues,
 } from '../../lib/validation'
 import { clubfolioService } from '../../services/api'
-import type { ClubPortfolio, ClubPortfolioPrivate } from '../../types/portfolio'
+import type { ClubPortfolioPrivate } from '../../types/portfolio'
 
-type PortalMode = 'register' | 'update'
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const
 
-const EMPTY_REGISTER_VALUES: ClubPortfolioFormValues = {
+const EVENT_DATE_OPTIONS: readonly string[] = (() => {
+  const options: string[] = []
+  for (let year = 2026; year <= 2028; year++) {
+    for (const month of MONTH_NAMES) {
+      options.push(`${month} ${year}`)
+    }
+  }
+  return options
+})()
+
+const EMPTY_PORTFOLIO_VALUES: ClubPortfolioFormValues = {
   collegeSlug: '',
   clubName: '',
   domainTag: '',
@@ -45,20 +67,8 @@ const EMPTY_REGISTER_VALUES: ClubPortfolioFormValues = {
   contactEmail: '',
   contactPhone: '',
   eventTitle: '',
-  eventSchedule: '',
-  expectedFootfall: 0,
-  targetAudience: '',
-  sponsorshipTiers: [{ tierName: '', amountInr: 0, deliverables: '' }],
-  pastTrackRecord: '',
-  deckUrl: '',
-}
-
-const EMPTY_UPDATE_VALUES: ClubPortfolioUpdateFormValues = {
-  domainTag: '',
-  leadName: '',
-  contactEmail: '',
-  contactPhone: '',
-  eventTitle: '',
+  eventStartDate: '',
+  eventEndDate: '',
   eventSchedule: '',
   expectedFootfall: 0,
   targetAudience: '',
@@ -71,36 +81,45 @@ function formatInr(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`
 }
 
+function resolveStartEndDates(portfolio: ClubPortfolioPrivate): {
+  fromDate: string
+  toDate: string
+} {
+  const explicitFrom = (portfolio.eventStartDate ?? '').trim()
+  const explicitTo = (portfolio.eventEndDate ?? '').trim()
+  if (explicitFrom && explicitTo) {
+    return { fromDate: explicitFrom, toDate: explicitTo }
+  }
+  const combined = (portfolio.eventDates || portfolio.eventSchedule || '').trim()
+  if (!combined) {
+    return { fromDate: explicitFrom, toDate: explicitTo || explicitFrom }
+  }
+  const parts = combined
+    .split(/\s*[–—-]\s*|\s+to\s+/i)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (parts.length >= 2) {
+    return { fromDate: explicitFrom || parts[0], toDate: explicitTo || parts[1] }
+  }
+  return {
+    fromDate: explicitFrom || combined,
+    toDate: explicitTo || combined,
+  }
+}
+
+function formatDateRange(fromDate: string, toDate: string): string {
+  const from = fromDate.trim()
+  const to = toDate.trim()
+  if (from && to) {
+    return from === to ? from : `${from} – ${to}`
+  }
+  return from || to
+}
+
 export function ClubPortfolioBuilder() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
   const { showToast } = useToast()
   const { clubSession, signOutClub } = useAuthSession()
-
-  const initialCollegeId = clubSession?.collegeId ?? ''
-  const initialMode: PortalMode =
-    searchParams.get('mode') === 'update' ? 'update' : 'register'
-
-  const [mode, setMode] = useState<PortalMode>(initialMode)
-  const [portfolios, setPortfolios] = useState<ClubPortfolio[]>(() =>
-    clubfolioService.getCachedPortfolios(),
-  )
-  const [publishedPreview, setPublishedPreview] =
-    useState<ClubPortfolioPrivate | null>(null)
-  const [duplicateNotice, setDuplicateNotice] = useState<{
-    collegeSlug: string
-    collegeName: string
-    clubId: string
-    clubName: string
-  } | null>(null)
-
-  // Tab 2 state: Update Existing Club / Head Handover (Google email ownership)
-  const [updateCollegeSlug, setUpdateCollegeSlug] = useState<string>(initialCollegeId)
-  const [updateClubId, setUpdateClubId] = useState<string>('')
-  const [claimError, setClaimError] = useState<string | null>(null)
-  const [isClaiming, setIsClaiming] = useState(false)
-  const [unlockedPortfolio, setUnlockedPortfolio] =
-    useState<ClubPortfolioPrivate | null>(null)
 
   const sessionEmail = (
     clubSession?.email ||
@@ -110,181 +129,279 @@ export function ClubPortfolioBuilder() {
     .trim()
     .toLowerCase()
 
+  const [myPortfolios, setMyPortfolios] = useState<ClubPortfolioPrivate[]>([])
+  const [loadingMine, setLoadingMine] = useState<boolean>(true)
+  const [selectedCopyId, setSelectedCopyId] = useState<string>('')
+  const [editingPortfolioId, setEditingPortfolioId] = useState<string | null>(
+    null,
+  )
+  const [publishedPreview, setPublishedPreview] =
+    useState<ClubPortfolioPrivate | null>(null)
+  const [duplicateNotice, setDuplicateNotice] = useState<{
+    collegeName: string
+    clubName: string
+    ownedCopyId?: string
+  } | null>(null)
+
   useDocumentMeta({
-    title: 'Manage Club Portfolio — Clubfolio',
+    title: 'Manage Club Portfolios — Clubfolio',
     description:
-      'One-time club registration, head handover, and event sponsorship portfolio management for college clubs on Clubfolio.',
+      'Register college clubs, manage multiple submitted portfolios, and publish upcoming event decks on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
-  const refreshPortfolios = useCallback(async () => {
-    const items = await clubfolioService.listPortfolios()
-    setPortfolios(items)
-  }, [])
+  const refreshMyPortfolios = useCallback(
+    async (preferredCopyId?: string) => {
+      if (!sessionEmail) {
+        setMyPortfolios([])
+        setLoadingMine(false)
+        return
+      }
+      const mine = await clubfolioService.listMyClubPortfolios(sessionEmail)
+      setMyPortfolios(mine)
+      setLoadingMine(false)
+      if (preferredCopyId) {
+        setSelectedCopyId(preferredCopyId)
+      } else {
+        setSelectedCopyId((prev) =>
+          prev && mine.some((m) => m.id === prev)
+            ? prev
+            : (mine[0]?.id ?? ''),
+        )
+      }
+    },
+    [sessionEmail],
+  )
 
   useEffect(() => {
     let active = true
-    const sync = () => {
-      void clubfolioService.listPortfolios().then((items) => {
-        if (active) setPortfolios(items)
+    const load = () => {
+      if (!sessionEmail) {
+        setMyPortfolios([])
+        setLoadingMine(false)
+        return
+      }
+      void clubfolioService.listMyClubPortfolios(sessionEmail).then((mine) => {
+        if (!active) return
+        setMyPortfolios(mine)
+        setLoadingMine(false)
+        setSelectedCopyId((prev) =>
+          prev && mine.some((m) => m.id === prev)
+            ? prev
+            : (mine[0]?.id ?? ''),
+        )
       })
     }
-    sync()
-    window.addEventListener('clubfolio:portfolios-updated', sync)
+
+    load()
+    window.addEventListener('clubfolio:portfolios-updated', load)
     return () => {
       active = false
-      window.removeEventListener('clubfolio:portfolios-updated', sync)
+      window.removeEventListener('clubfolio:portfolios-updated', load)
     }
-  }, [])
+  }, [sessionEmail])
 
-  // Register form (Tab 1)
-  const registerForm = useForm<ClubPortfolioFormValues>({
+  const portfolioForm = useForm<ClubPortfolioFormValues>({
     resolver: zodResolver(clubPortfolioSchema),
     mode: 'onBlur',
     defaultValues: {
-      ...EMPTY_REGISTER_VALUES,
-      collegeSlug: initialCollegeId,
-      leadName: clubSession?.studentName ?? '',
-      contactEmail: clubSession?.studentEmail ?? '',
+      ...EMPTY_PORTFOLIO_VALUES,
+      collegeSlug: clubSession?.collegeId ?? '',
+      leadName: clubSession?.name || clubSession?.studentName || '',
+      contactEmail: sessionEmail,
     },
   })
 
-  const registerTiers = useFieldArray({
-    control: registerForm.control,
+  const tiersArray = useFieldArray({
+    control: portfolioForm.control,
     name: 'sponsorshipTiers',
   })
 
   useEffect(() => {
-    if (clubSession?.studentName && !registerForm.getValues('leadName')) {
-      registerForm.setValue('leadName', clubSession.studentName)
+    if (editingPortfolioId) return
+    const sessionLead = clubSession?.name || clubSession?.studentName || ''
+    if (sessionLead && !portfolioForm.getValues('leadName')) {
+      portfolioForm.setValue('leadName', sessionLead)
     }
-    if (clubSession?.studentEmail && !registerForm.getValues('contactEmail')) {
-      registerForm.setValue('contactEmail', clubSession.studentEmail)
+    if (sessionEmail && !portfolioForm.getValues('contactEmail')) {
+      portfolioForm.setValue('contactEmail', sessionEmail)
     }
-  }, [clubSession, registerForm])
+  }, [clubSession, sessionEmail, editingPortfolioId, portfolioForm])
 
-  const updateForm = useForm<ClubPortfolioUpdateFormValues>({
-    resolver: zodResolver(clubPortfolioUpdateSchema),
-    mode: 'onBlur',
-    defaultValues: EMPTY_UPDATE_VALUES,
-  })
-
-  const updateTiers = useFieldArray({
-    control: updateForm.control,
-    name: 'sponsorshipTiers',
-  })
-
-  const getCollegeName = (slug: string) =>
-    COLLEGES.find((c) => c.id === slug)?.name ?? slug
-
-  const registeredClubsForCollege = useMemo(
-    () =>
-      updateCollegeSlug
-        ? portfolios.filter((p) => p.collegeSlug === updateCollegeSlug)
-        : [],
-    [portfolios, updateCollegeSlug],
-  )
-
-  const selectedUpdateClub = useMemo(
-    () => portfolios.find((p) => p.id === updateClubId) ?? null,
-    [portfolios, updateClubId],
-  )
-
-  const isUnlockedForSelected =
-    Boolean(selectedUpdateClub) &&
-    unlockedPortfolio?.id === selectedUpdateClub?.id
-
-  const claimClubForEdit = useCallback(
-    async (clubId: string) => {
-      if (!clubId) {
-        setUnlockedPortfolio(null)
-        setClaimError(null)
-        return
+  const legacyDateOptions = useMemo(() => {
+    const extras = new Set<string>()
+    for (const item of myPortfolios) {
+      const { fromDate, toDate } = resolveStartEndDates(item)
+      if (fromDate && !EVENT_DATE_OPTIONS.includes(fromDate)) {
+        extras.add(fromDate)
       }
-      setClaimError(null)
-      setUnlockedPortfolio(null)
-      setIsClaiming(true)
+      if (toDate && !EVENT_DATE_OPTIONS.includes(toDate)) {
+        extras.add(toDate)
+      }
+    }
+    return Array.from(extras)
+  }, [myPortfolios])
 
-      const res = await clubfolioService.claimClubPortfolioEdit(
-        clubId,
-        sessionEmail,
+  const getCollegeName = (slugOrId: string, fallbackName?: string) => {
+    if (fallbackName && fallbackName.trim()) {
+      return (
+        COLLEGES.find((c) => c.id === slugOrId)?.name ?? fallbackName.trim()
       )
-      setIsClaiming(false)
-
-      if (!res.ok || !res.portfolio) {
-        setClaimError(
-          res.error ??
-            'Only the registered Club Head email can edit this club portfolio.',
-        )
-        return
-      }
-
-      const unlocked = res.portfolio
-      setUnlockedPortfolio(unlocked)
-      updateForm.reset({
-        domainTag: unlocked.domainTag ?? '',
-        leadName: unlocked.leadName,
-        contactEmail: unlocked.contactEmail,
-        contactPhone: unlocked.contactPhone,
-        eventTitle: unlocked.eventTitle,
-        eventSchedule: unlocked.eventSchedule,
-        expectedFootfall: unlocked.expectedFootfall,
-        targetAudience: unlocked.targetAudience,
-        sponsorshipTiers:
-          unlocked.sponsorshipTiers.length > 0
-            ? unlocked.sponsorshipTiers
-            : [{ tierName: '', amountInr: 0, deliverables: '' }],
-        pastTrackRecord: unlocked.pastTrackRecord ?? '',
-        deckUrl: unlocked.deckUrl ?? '',
-      })
-    },
-    [sessionEmail, updateForm],
-  )
-
-  const switchToUpdateForClub = (collegeSlug: string, clubId: string) => {
-    setMode('update')
-    setDuplicateNotice(null)
-    setPublishedPreview(null)
-    setUpdateCollegeSlug(collegeSlug)
-    setUpdateClubId(clubId)
-    void claimClubForEdit(clubId)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    return COLLEGES.find((c) => c.id === slugOrId)?.name ?? slugOrId
   }
 
-  const handleRegisterSubmit = async (values: ClubPortfolioFormValues) => {
-    setDuplicateNotice(null)
+  const selectedCopy = useMemo(
+    () => myPortfolios.find((item) => item.id === selectedCopyId) ?? null,
+    [myPortfolios, selectedCopyId],
+  )
 
-    const localDup = clubfolioService.findDuplicateClub(
-      values.collegeSlug,
-      values.clubName,
+  const startBlankCreate = () => {
+    setEditingPortfolioId(null)
+    setDuplicateNotice(null)
+    setPublishedPreview(null)
+    portfolioForm.reset({
+      ...EMPTY_PORTFOLIO_VALUES,
+      collegeSlug: '',
+      leadName: clubSession?.name || clubSession?.studentName || '',
+      contactEmail: sessionEmail,
+    })
+    const formEl = document.getElementById('portfolio-form')
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const loadCopyIntoForm = (copy: ClubPortfolioPrivate) => {
+    const resolvedCollegeId =
+      copy.collegeId ||
+      copy.collegeSlug ||
+      COLLEGES.find(
+        (c) =>
+          c.name.trim().toLowerCase() ===
+          (copy.collegeName ?? '').trim().toLowerCase(),
+      )?.id ||
+      ''
+    const { fromDate, toDate } = resolveStartEndDates(copy)
+
+    setEditingPortfolioId(copy.id)
+    setDuplicateNotice(null)
+    setPublishedPreview(null)
+    setSelectedCopyId(copy.id)
+
+    portfolioForm.reset({
+      collegeSlug: resolvedCollegeId,
+      clubName: copy.clubName,
+      domainTag: copy.domainTag ?? '',
+      leadName: copy.leadName || copy.headName || '',
+      contactEmail: copy.contactEmail || copy.headEmail || sessionEmail,
+      contactPhone: copy.contactPhone || copy.headPhone || '',
+      eventTitle: copy.eventTitle,
+      eventStartDate: fromDate,
+      eventEndDate: toDate,
+      eventSchedule: formatDateRange(fromDate, toDate),
+      expectedFootfall: Number(copy.expectedFootfall ?? 0),
+      targetAudience: copy.targetAudience ?? '',
+      sponsorshipTiers:
+        Array.isArray(copy.sponsorshipTiers) && copy.sponsorshipTiers.length > 0
+          ? copy.sponsorshipTiers
+          : [{ tierName: '', amountInr: 0, deliverables: '' }],
+      pastTrackRecord: copy.pastTrackRecord ?? copy.pastSponsors ?? '',
+      deckUrl: copy.deckUrl ?? copy.brochureUrl ?? '',
+    })
+
+    const formEl = document.getElementById('portfolio-form')
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const handleFormSubmit = async (values: ClubPortfolioFormValues) => {
+    setDuplicateNotice(null)
+    const collegeObj = COLLEGES.find((c) => c.id === values.collegeSlug)
+    const collegeId = collegeObj?.id ?? values.collegeSlug
+    const collegeName = collegeObj?.name ?? getCollegeName(values.collegeSlug)
+    const scheduleLabel = formatDateRange(
+      values.eventStartDate,
+      values.eventEndDate,
     )
-    if (localDup) {
-      setDuplicateNotice({
-        collegeSlug: values.collegeSlug,
-        collegeName: getCollegeName(values.collegeSlug),
-        clubId: localDup.id,
-        clubName: localDup.clubName,
+    const clubSlug = slugifyClubName(values.clubName)
+
+    if (editingPortfolioId) {
+      const res = await clubfolioService.updatePortfolio({
+        id: editingPortfolioId,
+        collegeId,
+        collegeSlug: collegeId,
+        collegeName,
+        clubName: values.clubName.trim(),
+        domainTag: values.domainTag.trim(),
+        sessionEmail,
+        leadName: values.leadName.trim(),
+        contactEmail: values.contactEmail.trim(),
+        contactPhone: values.contactPhone.trim(),
+        eventTitle: values.eventTitle.trim(),
+        eventSchedule: scheduleLabel,
+        eventStartDate: values.eventStartDate,
+        eventEndDate: values.eventEndDate,
+        expectedFootfall: values.expectedFootfall,
+        targetAudience: values.targetAudience.trim(),
+        sponsorshipTiers: values.sponsorshipTiers,
+        pastTrackRecord: values.pastTrackRecord?.trim() || '',
+        deckUrl: values.deckUrl ? normalizeUrl(values.deckUrl) : '',
       })
+
+      if (!res.ok || !res.receipt) {
+        showToast({
+          title: 'Update blocked',
+          description:
+            res.error ?? 'Could not save updates for this club portfolio.',
+        })
+        return
+      }
+
+      const saved = res.receipt.record
+      setPublishedPreview(saved)
+      setEditingPortfolioId(null)
+      portfolioForm.reset({
+        ...EMPTY_PORTFOLIO_VALUES,
+        collegeSlug: '',
+        leadName: clubSession?.name || clubSession?.studentName || '',
+        contactEmail: sessionEmail,
+      })
+      await refreshMyPortfolios(saved.id)
+      showToast({
+        title: 'Portfolio copy updated',
+        description: res.receipt.notice,
+      })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
 
-    const clubSlug = slugifyClubName(values.clubName)
     const result = await clubfolioService.createPortfolio({
       ...values,
+      collegeId,
+      collegeSlug: collegeId,
+      collegeName,
       clubSlug,
       committeeSlug: clubSlug,
       domainTag: values.domainTag.trim(),
       ownerEmail: sessionEmail || values.contactEmail.trim().toLowerCase(),
+      eventSchedule: scheduleLabel,
+      eventStartDate: values.eventStartDate,
+      eventEndDate: values.eventEndDate,
+      pastTrackRecord: values.pastTrackRecord?.trim() || '',
       deckUrl: values.deckUrl ? normalizeUrl(values.deckUrl) : '',
     })
 
     if (!result.ok) {
       if (result.duplicate) {
+        const ownedMatch = myPortfolios.find(
+          (item) => item.id === result.duplicate?.id,
+        )
         setDuplicateNotice({
-          collegeSlug: values.collegeSlug,
-          collegeName: getCollegeName(values.collegeSlug),
-          clubId: result.duplicate.id,
+          collegeName,
           clubName: result.duplicate.clubName,
+          ownedCopyId: ownedMatch?.id,
         })
       } else {
         showToast({
@@ -296,14 +413,15 @@ export function ClubPortfolioBuilder() {
     }
 
     if (result.receipt) {
-      setPublishedPreview(result.receipt.record)
-      registerForm.reset({
-        ...EMPTY_REGISTER_VALUES,
-        collegeSlug: values.collegeSlug,
-        leadName: clubSession?.studentName ?? '',
-        contactEmail: clubSession?.studentEmail ?? '',
+      const saved = result.receipt.record
+      setPublishedPreview(saved)
+      portfolioForm.reset({
+        ...EMPTY_PORTFOLIO_VALUES,
+        collegeSlug: '',
+        leadName: clubSession?.name || clubSession?.studentName || '',
+        contactEmail: sessionEmail,
       })
-      await refreshPortfolios()
+      await refreshMyPortfolios(saved.id)
       showToast({
         title: 'Club registered & published',
         description: result.receipt.notice,
@@ -312,61 +430,8 @@ export function ClubPortfolioBuilder() {
     }
   }
 
-  const handleUpdateSubmit = async (values: ClubPortfolioUpdateFormValues) => {
-    if (!selectedUpdateClub || !isUnlockedForSelected) return
-
-    const res = await clubfolioService.updatePortfolio({
-      id: selectedUpdateClub.id,
-      collegeSlug: selectedUpdateClub.collegeSlug,
-      clubName: selectedUpdateClub.clubName,
-      domainTag: values.domainTag?.trim() || undefined,
-      sessionEmail,
-      leadName: values.leadName,
-      contactEmail: values.contactEmail,
-      contactPhone: values.contactPhone,
-      eventTitle: values.eventTitle,
-      eventSchedule: values.eventSchedule,
-      expectedFootfall: values.expectedFootfall,
-      targetAudience: values.targetAudience,
-      sponsorshipTiers: values.sponsorshipTiers,
-      pastTrackRecord: values.pastTrackRecord,
-      deckUrl: values.deckUrl ? normalizeUrl(values.deckUrl) : '',
-    })
-
-    if (!res.ok || !res.receipt) {
-      setClaimError(
-        res.error ??
-          'Only the registered Club Head email can edit this club portfolio.',
-      )
-      return
-    }
-
-    setPublishedPreview(res.receipt.record)
-    const updatedOwner = (
-      res.receipt.record.ownerEmail ||
-      res.receipt.record.contactEmail ||
-      ''
-    )
-      .trim()
-      .toLowerCase()
-    if (updatedOwner && updatedOwner !== sessionEmail) {
-      setUnlockedPortfolio(null)
-      setClaimError(
-        'Ownership transferred to the new Club Head email. They can now sign in with Google to manage this club.',
-      )
-    } else {
-      setUnlockedPortfolio(res.receipt.record)
-    }
-    await refreshPortfolios()
-    showToast({
-      title: 'Club portfolio updated',
-      description: res.receipt.notice,
-    })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
   const inputClass =
-    'w-full min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#000000] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-2'
+    'w-full min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#000000] transition-colors hover:border-[#CBD5E1] focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-2'
 
   if (!clubSession) {
     return <Navigate to="/club/login" replace />
@@ -374,7 +439,7 @@ export function ClubPortfolioBuilder() {
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-      {/* Standalone Pure White Top Header with Blinking ClubfolioLogo, Verified Google Account, Sign Out & Back Button */}
+      {/* Standalone Pure White Top Header with Blinking ClubfolioLogo, Google Account, Sign Out & Back */}
       <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <Link
@@ -389,8 +454,7 @@ export function ClubPortfolioBuilder() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#0047FF]">
               <span className="max-w-[220px] truncate sm:max-w-none">
                 {clubSession.name || clubSession.studentName}
-                {(clubSession.email || clubSession.studentEmail) &&
-                  ` · ${clubSession.email || clubSession.studentEmail}`}
+                {sessionEmail && ` · ${sessionEmail}`}
               </span>
             </span>
 
@@ -407,77 +471,40 @@ export function ClubPortfolioBuilder() {
             </button>
 
             <Link
-              to="/"
+              to="/club"
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back</span>
+              <span>Back to Offers</span>
             </Link>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-12">
-        {/* Page Title & Mode Switcher */}
-        <div className="border-b border-[#E2E8F0] pb-6">
-          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#0047FF]">
-            Club Portal · One-Time Registration &amp; Handover
-          </p>
-          <h1 className="mt-2 font-sf-display text-3xl font-bold tracking-[-0.03em] text-[#000000] sm:text-4xl">
-            Manage Club Portfolio
-          </h1>
-          <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
-            Register your club once under your college, or select an existing
-            club using the Club Head&apos;s Google email to hand over leadership
-            and update upcoming events.
-          </p>
-
-          {/* Two-Tab Switcher */}
-          <div
-            role="tablist"
-            aria-label="Portfolio management modes"
-            className="mt-6 inline-flex flex-wrap gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1.5"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              onClick={() => {
-                setMode('register')
-                setDuplicateNotice(null)
-                setPublishedPreview(null)
-                setClaimError(null)
-                setUnlockedPortfolio(null)
-              }}
-              className={cn(
-                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
-                mode === 'register'
-                  ? 'bg-[#0047FF] text-[#FFFFFF]'
-                  : 'text-[#475569] hover:text-[#000000]',
-              )}
-            >
-              Register New Club Portfolio
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'update'}
-              onClick={() => {
-                setMode('update')
-                setDuplicateNotice(null)
-                setPublishedPreview(null)
-              }}
-              className={cn(
-                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
-                mode === 'update'
-                  ? 'bg-[#0047FF] text-[#FFFFFF]'
-                  : 'text-[#475569] hover:text-[#000000]',
-              )}
-            >
-              Update Existing Club / Head Handover
-            </button>
+        {/* Page Heading & Quick Add CTA */}
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] pb-6">
+          <div>
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#0047FF]">
+              Club Portal · Portfolios &amp; Committees
+            </p>
+            <h1 className="mt-2 font-sf-display text-3xl font-bold tracking-[-0.03em] text-[#000000] sm:text-4xl">
+              Manage Club Portfolios
+            </h1>
+            <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
+              Register one or more clubs and committees under your Google
+              account, review each saved copy, and update details anytime.
+            </p>
           </div>
+
+          <button
+            type="button"
+            onClick={startBlankCreate}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] sm:text-sm"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Add Another Club / Committee</span>
+          </button>
         </div>
 
         {/* Live Published / Updated Confirmation Card */}
@@ -490,7 +517,12 @@ export function ClubPortfolioBuilder() {
                 </span>
                 <div>
                   <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
-                    Live in Brand View · {getCollegeName(publishedPreview.collegeSlug)}
+                    Live in Brand View ·{' '}
+                    {getCollegeName(
+                      publishedPreview.collegeId ||
+                        publishedPreview.collegeSlug,
+                      publishedPreview.collegeName,
+                    )}
                     {publishedPreview.domainTag
                       ? ` · ${publishedPreview.domainTag}`
                       : ''}
@@ -501,22 +533,15 @@ export function ClubPortfolioBuilder() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link
-                  to={`/?role=brand&campus=${encodeURIComponent(publishedPreview.collegeSlug)}`}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-[#000000] hover:border-[#000000]"
-                >
-                  <span>Campus Club List</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-                <Link
-                  to={`/brand?college=${encodeURIComponent(publishedPreview.collegeSlug)}&club=${encodeURIComponent(publishedPreview.id)}`}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0047FF] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-white hover:bg-[#0039CC]"
-                >
-                  <span>View Brand Page</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
+              <Link
+                to={`/?role=brand&campus=${encodeURIComponent(
+                  publishedPreview.collegeId || publishedPreview.collegeSlug,
+                )}`}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-[#000000] hover:border-[#000000]"
+              >
+                <span>View Campus Club List</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
@@ -525,7 +550,8 @@ export function ClubPortfolioBuilder() {
                   Event Dates
                 </p>
                 <p className="mt-1 font-medium text-[#000000]">
-                  {publishedPreview.eventSchedule}
+                  {publishedPreview.eventDates ||
+                    publishedPreview.eventSchedule}
                 </p>
               </div>
               <div>
@@ -539,1108 +565,867 @@ export function ClubPortfolioBuilder() {
               </div>
               <div>
                 <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
-                  Current Club Head
+                  Club Head
                 </p>
                 <p className="mt-1 text-[#000000]">
-                  {publishedPreview.leadName} ({publishedPreview.contactEmail})
+                  {publishedPreview.leadName || publishedPreview.headName} (
+                  {publishedPreview.contactEmail || publishedPreview.headEmail})
                 </p>
               </div>
             </div>
-
-            {publishedPreview.sponsorshipTiers.length > 0 && (
-              <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-[#E2E8F0] pt-4 sm:grid-cols-2">
-                {publishedPreview.sponsorshipTiers.map((tier, idx) => (
-                  <div
-                    key={`${tier.tierName}-${idx}`}
-                    className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-3"
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-sf-display text-sm font-bold text-[#000000]">
-                        {tier.tierName}
-                      </span>
-                      <span className="font-sf-rounded text-sm font-bold tabular-nums text-[#0047FF]">
-                        {formatInr(tier.amountInr)}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#475569]">
-                      {tier.deliverables}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         )}
 
-        {/* TAB 1: Register New Club Portfolio (One-Time Registration) */}
-        {mode === 'register' && (
-          <form
-            onSubmit={registerForm.handleSubmit(handleRegisterSubmit)}
-            noValidate
-            className="mt-8 space-y-8 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 sm:p-8"
+        {/* My Submitted Portfolios Section (Visible when user has >= 1 submitted portfolio) */}
+        {!loadingMine && myPortfolios.length > 0 && (
+          <section
+            aria-label="My Submitted Portfolios"
+            className="mt-8 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 sm:p-6"
           >
-            {/* Duplicate Registration Blocker Banner */}
-            {duplicateNotice && (
-              <div
-                role="alert"
-                className="rounded-xl border border-[#DC2626] bg-[#FFFFFF] p-5"
-              >
-                <div className="flex items-start gap-3">
-                  <AlertCircle
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]"
-                    aria-hidden="true"
-                  />
-                  <div className="flex-1">
-                    <p className="font-sf-display text-base font-bold text-[#000000]">
-                      {duplicateNotice.clubName} is already registered under{' '}
-                      {duplicateNotice.collegeName}.
-                    </p>
-                    <p className="mt-1 font-sf-text text-sm text-[#475569]">
-                      Duplicate registrations are not allowed—switch to
-                      &apos;Update Existing Club&apos; to update leadership or
-                      upcoming events.
-                    </p>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <h2 className="font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000] sm:text-2xl">
+                    My Submitted Portfolios
+                  </h2>
+                  <span className="rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-0.5 font-sf-rounded text-xs font-bold tabular-nums text-[#0047FF]">
+                    {myPortfolios.length} Submitted
+                  </span>
+                </div>
+                <p className="mt-1 font-sf-text text-xs text-[#475569] sm:text-sm">
+                  Review your submitted copies below or load any club portfolio
+                  into the form to edit.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <select
+                  aria-label="Select a saved portfolio copy"
+                  value={selectedCopyId}
+                  onChange={(e) => setSelectedCopyId(e.target.value)}
+                  className="min-h-[40px] min-w-[230px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 font-sf-text text-xs font-semibold text-[#000000] focus-visible:outline-2 focus-visible:outline-[#0047FF]"
+                >
+                  <option value="">Select a saved portfolio copy...</option>
+                  {myPortfolios.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.clubName} —{' '}
+                      {getCollegeName(
+                        item.collegeId || item.collegeSlug,
+                        item.collegeName,
+                      )}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={startBlankCreate}
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#0047FF] hover:text-[#0047FF]"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add Another Club / Committee</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+              {/* Scrollable List of Submitted Copies */}
+              <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1 lg:col-span-5">
+                {myPortfolios.map((item, index) => {
+                  const isSelected = selectedCopy?.id === item.id
+                  const collegeDisplay = getCollegeName(
+                    item.collegeId || item.collegeSlug,
+                    item.collegeName,
+                  )
+                  const phoneDisplay = item.headPhone || item.contactPhone
+                  const scheduleDisplay =
+                    item.eventDates || item.eventSchedule || '—'
+                  return (
                     <button
+                      key={item.id}
                       type="button"
-                      onClick={() =>
-                        switchToUpdateForClub(
-                          duplicateNotice.collegeSlug,
-                          duplicateNotice.clubId,
-                        )
-                      }
-                      className="mt-3 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#0047FF] px-4 py-1.5 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#0039CC]"
+                      onClick={() => setSelectedCopyId(item.id)}
+                      className={cn(
+                        'w-full cursor-pointer rounded-xl border p-4 text-left transition-colors',
+                        isSelected
+                          ? 'border-[#0047FF] bg-[#FFFFFF]'
+                          : 'border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#94A3B8]',
+                      )}
                     >
-                      <span>Switch to Update Existing Club</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Section 1: College & Club Identity */}
-            <div>
-              <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
-                1. Campus &amp; Club Identity (One-Time Registration)
-              </h2>
-              <p className="mt-1 text-xs text-[#475569]">
-                Each official club can register once per campus. Duplicate club
-                names under the same college are automatically prevented.
-              </p>
-
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label
-                    htmlFor="reg-collegeSlug"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Select Your College <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <select
-                    id="reg-collegeSlug"
-                    {...registerForm.register('collegeSlug')}
-                    className={inputClass}
-                  >
-                    <option value="">Select your college campus</option>
-                    {COLLEGE_CITIES.map((city) => (
-                      <optgroup key={city} label={city}>
-                        {COLLEGES.filter((c) => c.city === city).map(
-                          (college) => (
-                            <option key={college.id} value={college.id}>
-                              {college.name}
-                            </option>
-                          ),
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-sf-rounded text-[11px] font-bold tabular-nums text-[#0047FF]">
+                          #{String(index + 1).padStart(2, '0')} ·{' '}
+                          {item.domainTag || 'Campus Club'}
+                        </span>
+                        {isSelected && (
+                          <span className="rounded-full bg-[#0047FF] px-2 py-0.5 font-sf-rounded text-[10px] font-bold text-[#FFFFFF]">
+                            Selected
+                          </span>
                         )}
-                      </optgroup>
-                    ))}
-                  </select>
-                  {registerForm.formState.errors.collegeSlug && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.collegeSlug.message}
-                    </p>
-                  )}
-                </div>
+                      </div>
 
-                <div>
-                  <label
-                    htmlFor="reg-clubName"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Club / Committee Name{' '}
-                    <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-clubName"
-                    type="text"
-                    placeholder=""
-                    className={inputClass}
-                    {...registerForm.register('clubName')}
-                  />
-                  {registerForm.formState.errors.clubName && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.clubName.message}
-                    </p>
-                  )}
-                </div>
+                      <h3 className="mt-1.5 font-sf-display text-base font-bold text-[#000000]">
+                        {item.clubName}
+                      </h3>
+                      <p className="mt-0.5 text-xs font-medium text-[#475569]">
+                        {collegeDisplay}
+                      </p>
 
-                <div>
-                  <label
-                    htmlFor="reg-domainTag"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Club Domain Tag <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <select
-                    id="reg-domainTag"
-                    className={inputClass}
-                    {...registerForm.register('domainTag')}
-                  >
-                    <option value="">Select club domain</option>
-                    {CLUB_DOMAIN_TAGS.map((tag) => (
-                      <option key={tag} value={tag}>
-                        {tag}
-                      </option>
-                    ))}
-                  </select>
-                  {registerForm.formState.errors.domainTag && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.domainTag.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Section 2: Current Club Head Details */}
-            <div className="border-t border-[#E2E8F0] pt-6">
-              <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
-                2. Current Club Head Details
-              </h2>
-
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label
-                    htmlFor="reg-leadName"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Club Head Full Name <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-leadName"
-                    type="text"
-                    placeholder=""
-                    className={inputClass}
-                    {...registerForm.register('leadName')}
-                  />
-                  {registerForm.formState.errors.leadName && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.leadName.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-contactEmail"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Official Email <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-contactEmail"
-                    type="email"
-                    placeholder=""
-                    className={inputClass}
-                    {...registerForm.register('contactEmail')}
-                  />
-                  {registerForm.formState.errors.contactEmail && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.contactEmail.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-contactPhone"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Phone / WhatsApp <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-contactPhone"
-                    type="tel"
-                    placeholder=""
-                    className={inputClass}
-                    {...registerForm.register('contactPhone')}
-                  />
-                  {registerForm.formState.errors.contactPhone && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.contactPhone.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Section 3: Flagship Event & Sponsorship Portfolio */}
-            <div className="border-t border-[#E2E8F0] pt-6">
-              <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
-                3. Event &amp; Sponsorship Portfolio
-              </h2>
-
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label
-                    htmlFor="reg-eventTitle"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Flagship Event Title <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-eventTitle"
-                    type="text"
-                    placeholder=""
-                    className={inputClass}
-                    {...registerForm.register('eventTitle')}
-                  />
-                  {registerForm.formState.errors.eventTitle && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.eventTitle.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-eventSchedule"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Event Dates / Month <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-eventSchedule"
-                    type="text"
-                    placeholder=""
-                    className={inputClass}
-                    {...registerForm.register('eventSchedule')}
-                  />
-                  {registerForm.formState.errors.eventSchedule && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.eventSchedule.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-expectedFootfall"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Expected Student Footfall{' '}
-                    <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-expectedFootfall"
-                    type="number"
-                    min={20}
-                    step={10}
-                    placeholder=""
-                    className={`${inputClass} tabular-nums`}
-                    {...registerForm.register('expectedFootfall', {
-                      valueAsNumber: true,
-                    })}
-                  />
-                  {registerForm.formState.errors.expectedFootfall && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.expectedFootfall.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-targetAudience"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Target Audience / Departments{' '}
-                    <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <input
-                    id="reg-targetAudience"
-                    type="text"
-                    placeholder=""
-                    className={inputClass}
-                    {...registerForm.register('targetAudience')}
-                  />
-                  {registerForm.formState.errors.targetAudience && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.targetAudience.message}
-                    </p>
-                  )}
-                </div>
+                      <div className="mt-3 space-y-1 border-t border-[#E2E8F0] pt-2.5 text-xs text-[#475569]">
+                        <p className="truncate font-semibold text-[#0F172A]">
+                          Event: {item.eventTitle}
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                          <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>{scheduleDisplay}</span>
+                        </p>
+                        {phoneDisplay && (
+                          <p className="flex items-center gap-1.5 tabular-nums">
+                            <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>{phoneDisplay}</span>
+                          </p>
+                        )}
+                        {item.sponsorshipTiers.length > 0 && (
+                          <p className="font-sf-rounded font-semibold tabular-nums text-[#0047FF]">
+                            {item.sponsorshipTiers.length} Sponsorship Tier
+                            {item.sponsorshipTiers.length > 1 ? 's' : ''} (
+                            {item.sponsorshipTiers
+                              .map((t) =>
+                                `${t.tierName}: ${formatInr(Number(t.amountInr ?? 0))}`,
+                              )
+                              .join(' · ')}
+                            )
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  )
+                })}
               </div>
 
-              {/* Sponsorship Tiers */}
-              <div className="mt-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-medium text-[#000000]">
-                      Sponsorship Tiers &amp; Deliverables{' '}
-                      <span className="text-[#DC2626]">*</span>
-                    </p>
-                    <p className="text-xs text-[#475569]">
-                      Define ₹ tiers (Title Sponsor, Associate Sponsor, Stall
-                      Partner) and exact deliverables.
-                    </p>
-                  </div>
+              {/* Clean Read-Only Preview of Selected Submitted Copy */}
+              <div className="lg:col-span-7">
+                {selectedCopy ? (
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+                      <div>
+                        <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
+                          {getCollegeName(
+                            selectedCopy.collegeId || selectedCopy.collegeSlug,
+                            selectedCopy.collegeName,
+                          )}
+                          {selectedCopy.domainTag
+                            ? ` · ${selectedCopy.domainTag}`
+                            : ''}
+                        </p>
+                        <h3 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                          {selectedCopy.clubName}
+                        </h3>
+                      </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      registerTiers.append({
-                        tierName: '',
-                        amountInr: 0,
-                        deliverables: '',
-                      })
-                    }
-                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#000000] hover:border-[#0047FF] hover:text-[#0047FF]"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Add Tier</span>
-                  </button>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => loadCopyIntoForm(selectedCopy)}
+                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#0047FF] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Load Copy into Form to Edit</span>
+                      </button>
+                    </div>
 
-                <div className="mt-3 space-y-3">
-                  {registerTiers.fields.map((field, index) => (
-                    <div
-                      key={field.id}
-                      className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-4"
-                    >
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                        <div className="sm:col-span-5">
-                          <label
-                            htmlFor={`reg-tier-name-${index}`}
-                            className="mb-1 block text-xs font-medium text-[#475569]"
+                    <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                      <div>
+                        <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                          Flagship Event
+                        </p>
+                        <p className="mt-1 font-semibold text-[#000000]">
+                          {selectedCopy.eventTitle || '—'}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#475569]">
+                          {selectedCopy.eventDates ||
+                            selectedCopy.eventSchedule ||
+                            '—'}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                          Footfall &amp; Target Audience
+                        </p>
+                        <p className="mt-1 font-sf-rounded font-bold tabular-nums text-[#000000]">
+                          {Number(
+                            selectedCopy.expectedFootfall ?? 0,
+                          ).toLocaleString('en-IN')}{' '}
+                          Students
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#475569]">
+                          {selectedCopy.targetAudience || '—'}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                          Club Head Contact
+                        </p>
+                        <p className="mt-1 font-semibold text-[#000000]">
+                          {selectedCopy.headName ||
+                            selectedCopy.leadName ||
+                            '—'}
+                        </p>
+                        <p className="mt-0.5 break-all text-xs text-[#475569]">
+                          {selectedCopy.headEmail ||
+                            selectedCopy.contactEmail ||
+                            '—'}
+                        </p>
+                        <p className="mt-0.5 font-sf-rounded text-xs font-bold tabular-nums text-[#000000]">
+                          {selectedCopy.headPhone ||
+                            selectedCopy.contactPhone ||
+                            '—'}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                          Past Sponsors &amp; Deck
+                        </p>
+                        <p className="mt-1 text-xs text-[#0F172A]">
+                          {selectedCopy.pastSponsors ||
+                            selectedCopy.pastTrackRecord ||
+                            'None listed'}
+                        </p>
+                        {(selectedCopy.brochureUrl || selectedCopy.deckUrl) && (
+                          <a
+                            href={
+                              selectedCopy.brochureUrl || selectedCopy.deckUrl
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1.5 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
                           >
-                            Tier Name
-                          </label>
-                          <input
-                            id={`reg-tier-name-${index}`}
-                            type="text"
-                            placeholder=""
-                            className={inputClass}
-                            {...registerForm.register(
-                              `sponsorshipTiers.${index}.tierName`,
-                            )}
-                          />
-                          {registerForm.formState.errors.sponsorshipTiers?.[
-                            index
-                          ]?.tierName && (
-                            <p className="mt-1 text-xs text-[#DC2626]">
-                              {
-                                registerForm.formState.errors.sponsorshipTiers[
-                                  index
-                                ]?.tierName?.message
-                              }
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="sm:col-span-4">
-                          <label
-                            htmlFor={`reg-tier-amount-${index}`}
-                            className="mb-1 block text-xs font-medium text-[#475569]"
-                          >
-                            Amount (₹ INR)
-                          </label>
-                          <input
-                            id={`reg-tier-amount-${index}`}
-                            type="number"
-                            min={1000}
-                            step={500}
-                            placeholder=""
-                            className={`${inputClass} tabular-nums`}
-                            {...registerForm.register(
-                              `sponsorshipTiers.${index}.amountInr`,
-                              { valueAsNumber: true },
-                            )}
-                          />
-                          {registerForm.formState.errors.sponsorshipTiers?.[
-                            index
-                          ]?.amountInr && (
-                            <p className="mt-1 text-xs text-[#DC2626]">
-                              {
-                                registerForm.formState.errors.sponsorshipTiers[
-                                  index
-                                ]?.amountInr?.message
-                              }
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-end sm:col-span-3 sm:justify-end">
-                          {registerTiers.fields.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => registerTiers.remove(index)}
-                              className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Remove</span>
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="sm:col-span-12">
-                          <label
-                            htmlFor={`reg-tier-deliverables-${index}`}
-                            className="mb-1 block text-xs font-medium text-[#475569]"
-                          >
-                            Deliverables
-                          </label>
-                          <input
-                            id={`reg-tier-deliverables-${index}`}
-                            type="text"
-                            placeholder=""
-                            className={inputClass}
-                            {...registerForm.register(
-                              `sponsorshipTiers.${index}.deliverables`,
-                            )}
-                          />
-                          {registerForm.formState.errors.sponsorshipTiers?.[
-                            index
-                          ]?.deliverables && (
-                            <p className="mt-1 text-xs text-[#DC2626]">
-                              {
-                                registerForm.formState.errors.sponsorshipTiers[
-                                  index
-                                ]?.deliverables?.message
-                              }
-                            </p>
-                          )}
-                        </div>
+                            <span>Open Brochure</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
+
+                    {selectedCopy.sponsorshipTiers.length > 0 && (
+                      <div className="mt-4 space-y-2 border-t border-[#E2E8F0] pt-4">
+                        <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                          Sponsorship Tiers
+                        </p>
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          {selectedCopy.sponsorshipTiers.map((tier, idx) => (
+                            <div
+                              key={`${selectedCopy.id}-copy-tier-${idx}`}
+                              className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3"
+                            >
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="font-sf-display text-xs font-bold text-[#000000]">
+                                  {tier.tierName}
+                                </span>
+                                <span className="font-sf-rounded text-xs font-bold tabular-nums text-[#0047FF]">
+                                  {formatInr(Number(tier.amountInr ?? 0))}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs text-[#475569]">
+                                {tier.deliverables}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-[#FFFFFF] p-8 text-center text-sm text-[#475569]">
+                    Select a submitted club portfolio card or choose one from
+                    the switcher dropdown to inspect its saved copy.
+                  </div>
+                )}
               </div>
+            </div>
+          </section>
+        )}
 
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="reg-pastTrackRecord"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Past Sponsors / Track Record (optional)
-                  </label>
-                  <textarea
-                    id="reg-pastTrackRecord"
-                    rows={3}
-                    placeholder=""
-                    className={`${inputClass} min-h-[88px] resize-y`}
-                    {...registerForm.register('pastTrackRecord')}
-                  />
-                </div>
+        {/* Unified Club Portfolio Form (Create New or Edit Loaded Copy) */}
+        <form
+          id="portfolio-form"
+          onSubmit={portfolioForm.handleSubmit(handleFormSubmit)}
+          noValidate
+          className="mt-8 space-y-8 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 sm:p-8"
+        >
+          {editingPortfolioId && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0047FF] bg-[#FFFFFF] p-4">
+              <div>
+                <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
+                  Editing Saved Portfolio Copy
+                </p>
+                <p className="mt-0.5 font-sf-display text-base font-bold text-[#000000]">
+                  {portfolioForm.getValues('clubName') || 'Selected Club'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={startBlankCreate}
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#475569] hover:border-[#000000] hover:text-[#000000]"
+              >
+                <span>Cancel Edit &amp; Start Blank</span>
+              </button>
+            </div>
+          )}
 
-                <div>
-                  <label
-                    htmlFor="reg-deckUrl"
-                    className="mb-1.5 block text-sm font-medium text-[#000000]"
-                  >
-                    Brochure / Deck URL (optional)
-                  </label>
-                  <input
-                    id="reg-deckUrl"
-                    type="url"
-                    placeholder=""
-                    className={inputClass}
-                    {...registerForm.register('deckUrl')}
-                  />
-                  {registerForm.formState.errors.deckUrl && (
-                    <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                      {registerForm.formState.errors.deckUrl.message}
-                    </p>
+          {/* Duplicate Registration Blocker Banner */}
+          {duplicateNotice && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#DC2626] bg-[#FFFFFF] p-5"
+            >
+              <div className="flex items-start gap-3">
+                <AlertCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]"
+                  aria-hidden="true"
+                />
+                <div className="flex-1">
+                  <p className="font-sf-display text-base font-bold text-[#000000]">
+                    {duplicateNotice.clubName} is already registered under{' '}
+                    {duplicateNotice.collegeName}.
+                  </p>
+                  <p className="mt-1 font-sf-text text-sm text-[#475569]">
+                    Duplicate club registrations under the same campus are not
+                    allowed.
+                  </p>
+                  {duplicateNotice.ownedCopyId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const copy = myPortfolios.find(
+                          (item) => item.id === duplicateNotice.ownedCopyId,
+                        )
+                        if (copy) loadCopyIntoForm(copy)
+                      }}
+                      className="mt-3 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#0047FF] px-4 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Load Existing Copy to Edit</span>
+                    </button>
                   )}
                 </div>
               </div>
             </div>
+          )}
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E8F0] pt-6">
-              <p className="text-xs text-[#475569]">
-                Once registered, your club appears immediately inside your
-                campus showcase for brands.
-              </p>
-              <button
-                type="submit"
-                disabled={registerForm.formState.isSubmitting}
-                className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-6 py-2.5 font-sf-rounded text-sm font-bold text-white transition-colors hover:bg-[#0039CC] disabled:opacity-60"
-              >
-                <span>
-                  {registerForm.formState.isSubmitting
-                    ? 'Registering Club...'
-                    : 'Register & Publish Club Portfolio'}
-                </span>
-              </button>
-            </div>
-          </form>
-        )}
+          {/* Section 1: Campus & Club Identity */}
+          <div>
+            <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
+              1. Campus &amp; Club Identity
+            </h2>
+            <p className="mt-1 text-xs text-[#475569]">
+              Choose your college campus and enter your official club or
+              committee name.
+            </p>
 
-        {/* TAB 2: Update Existing Club / Head Handover */}
-        {mode === 'update' && (
-          <div className="mt-8 space-y-6 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 sm:p-8">
-            <div>
-              <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
-                Update Existing Club or Hand Over Leadership
-              </h2>
-              <p className="mt-1 text-xs text-[#475569]">
-                Select your college and registered club to verify Club Head
-                ownership with your Google account and update details in place.
-              </p>
-            </div>
-
-            {/* Step 1: Select College + Registered Club */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label
-                  htmlFor="upd-collegeSlug"
+                  htmlFor="port-collegeSlug"
                   className="mb-1.5 block text-sm font-medium text-[#000000]"
                 >
                   Select Your College <span className="text-[#DC2626]">*</span>
                 </label>
                 <select
-                  id="upd-collegeSlug"
-                  value={updateCollegeSlug}
-                  onChange={(e) => {
-                    setUpdateCollegeSlug(e.target.value)
-                    setUpdateClubId('')
-                    setClaimError(null)
-                    setUnlockedPortfolio(null)
-                    setPublishedPreview(null)
-                  }}
+                  id="port-collegeSlug"
+                  {...portfolioForm.register('collegeSlug')}
                   className={inputClass}
                 >
                   <option value="">Select your college campus</option>
                   {COLLEGE_CITIES.map((city) => (
                     <optgroup key={city} label={city}>
-                      {COLLEGES.filter((c) => c.city === city).map((college) => (
-                        <option key={college.id} value={college.id}>
-                          {college.name}
-                        </option>
-                      ))}
+                      {COLLEGES.filter((c) => c.city === city).map(
+                        (college) => (
+                          <option key={college.id} value={college.id}>
+                            {college.name}
+                          </option>
+                        ),
+                      )}
                     </optgroup>
                   ))}
                 </select>
+                {portfolioForm.formState.errors.collegeSlug && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.collegeSlug.message}
+                  </p>
+                )}
               </div>
 
               <div>
                 <label
-                  htmlFor="upd-clubId"
+                  htmlFor="port-clubName"
                   className="mb-1.5 block text-sm font-medium text-[#000000]"
                 >
-                  Select Registered Club{' '}
-                  <span className="text-[#DC2626]">*</span>
+                  Club / Committee Name <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  id="port-clubName"
+                  type="text"
+                  placeholder=""
+                  className={inputClass}
+                  {...portfolioForm.register('clubName')}
+                />
+                {portfolioForm.formState.errors.clubName && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.clubName.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-domainTag"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Club Domain Tag <span className="text-[#DC2626]">*</span>
                 </label>
                 <select
-                  id="upd-clubId"
-                  value={updateClubId}
-                  disabled={!updateCollegeSlug || registeredClubsForCollege.length === 0}
-                  onChange={(e) => {
-                    const nextClubId = e.target.value
-                    setUpdateClubId(nextClubId)
-                    setPublishedPreview(null)
-                    void claimClubForEdit(nextClubId)
-                  }}
-                  className={`${inputClass} disabled:cursor-not-allowed disabled:bg-[#F1F5F9]`}
+                  id="port-domainTag"
+                  className={inputClass}
+                  {...portfolioForm.register('domainTag')}
                 >
-                  <option value="">
-                    {!updateCollegeSlug
-                      ? 'Choose a college first'
-                      : registeredClubsForCollege.length === 0
-                        ? 'No registered clubs under this college'
-                        : 'Select registered club'}
-                  </option>
-                  {registeredClubsForCollege.map((club) => (
-                    <option key={club.id} value={club.id}>
-                      {club.clubName}
+                  <option value="">Select club domain</option>
+                  {CLUB_DOMAIN_TAGS.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
                     </option>
                   ))}
                 </select>
-              </div>
-            </div>
-
-            {updateCollegeSlug && registeredClubsForCollege.length === 0 && (
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-5 text-sm">
-                <p className="font-medium text-[#000000]">
-                  No clubs are registered under{' '}
-                  {getCollegeName(updateCollegeSlug)} yet.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    registerForm.setValue('collegeSlug', updateCollegeSlug)
-                    setMode('register')
-                  }}
-                  className="mt-3 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#0047FF] px-4 py-1.5 font-sf-rounded text-xs font-bold text-white hover:bg-[#0039CC]"
-                >
-                  <span>Register First Club for This College</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-
-            {/* Step 2: Google Email Ownership Check (Zero Passcode) */}
-            {selectedUpdateClub && !isUnlockedForSelected && (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5">
-                {isClaiming ? (
-                  <p className="font-sf-rounded text-sm font-semibold text-[#0047FF]">
-                    Verifying Club Head ownership for {selectedUpdateClub.clubName}...
+                {portfolioForm.formState.errors.domainTag && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.domainTag.message}
                   </p>
-                ) : (
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle
-                      className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="font-sf-display text-sm font-bold text-[#000000]">
-                        {claimError ??
-                          'Only the registered Club Head email can edit this club portfolio.'}
-                      </p>
-                      <p className="mt-1 text-xs text-[#475569]">
-                        Signed in as {sessionEmail}. Ask the current Club Head to
-                        transfer ownership by updating Official Email to your Google
-                        address.
-                      </p>
-                    </div>
-                  </div>
                 )}
               </div>
-            )}
-
-            {/* Step 3: Unlocked Leadership Handover & Event Edit Form */}
-            {selectedUpdateClub && isUnlockedForSelected && (
-              <form
-                onSubmit={updateForm.handleSubmit(handleUpdateSubmit)}
-                noValidate
-                className="space-y-6 rounded-xl border border-[#0047FF]/30 bg-[#FFFFFF] p-5 sm:p-6"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#000000]">
-                    <ShieldCheck
-                      className="h-4 w-4 text-[#0047FF]"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      Unlocked: {selectedUpdateClub.clubName} (
-                      {getCollegeName(selectedUpdateClub.collegeSlug)})
-                    </span>
-                  </div>
-                  <span className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
-                    Updates Existing Record
-                  </span>
-                </div>
-
-                {/* Leadership Handover Details */}
-                <div>
-                  <h3 className="font-sf-display text-base font-bold text-[#000000]">
-                    Club Head &amp; Handover Details
-                  </h3>
-                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div>
-                      <label
-                        htmlFor="upd-leadName"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        New / Current Club Head Full Name{' '}
-                        <span className="text-[#DC2626]">*</span>
-                      </label>
-                      <input
-                        id="upd-leadName"
-                        type="text"
-                        placeholder=""
-                        className={inputClass}
-                        {...updateForm.register('leadName')}
-                      />
-                      {updateForm.formState.errors.leadName && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.leadName.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="upd-contactEmail"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Official Email <span className="text-[#DC2626]">*</span>
-                      </label>
-                      <input
-                        id="upd-contactEmail"
-                        type="email"
-                        placeholder=""
-                        className={inputClass}
-                        {...updateForm.register('contactEmail')}
-                      />
-                      <p className="mt-1 text-[11px] text-[#475569]">
-                        Update this email to the incoming Club Head&apos;s Google
-                        address to transfer ownership.
-                      </p>
-                      {updateForm.formState.errors.contactEmail && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.contactEmail.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="upd-contactPhone"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Phone / WhatsApp <span className="text-[#DC2626]">*</span>
-                      </label>
-                      <input
-                        id="upd-contactPhone"
-                        type="tel"
-                        placeholder=""
-                        className={inputClass}
-                        {...updateForm.register('contactPhone')}
-                      />
-                      {updateForm.formState.errors.contactPhone && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.contactPhone.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Upcoming Event & Sponsorship Portfolio */}
-                <div className="border-t border-[#E2E8F0] pt-5">
-                  <h3 className="font-sf-display text-base font-bold text-[#000000]">
-                    Upcoming Event &amp; Sponsorship Portfolio
-                  </h3>
-
-                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="upd-domainTag"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Club Domain Tag
-                      </label>
-                      <select
-                        id="upd-domainTag"
-                        className={inputClass}
-                        {...updateForm.register('domainTag')}
-                      >
-                        <option value="">Select domain tag</option>
-                        {CLUB_DOMAIN_TAGS.map((tag) => (
-                          <option key={tag} value={tag}>
-                            {tag}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="upd-eventTitle"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Upcoming Event Title{' '}
-                        <span className="text-[#DC2626]">*</span>
-                      </label>
-                      <input
-                        id="upd-eventTitle"
-                        type="text"
-                        placeholder=""
-                        className={inputClass}
-                        {...updateForm.register('eventTitle')}
-                      />
-                      {updateForm.formState.errors.eventTitle && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.eventTitle.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="upd-eventSchedule"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Event Dates / Month{' '}
-                        <span className="text-[#DC2626]">*</span>
-                      </label>
-                      <input
-                        id="upd-eventSchedule"
-                        type="text"
-                        placeholder=""
-                        className={inputClass}
-                        {...updateForm.register('eventSchedule')}
-                      />
-                      {updateForm.formState.errors.eventSchedule && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.eventSchedule.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="upd-expectedFootfall"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Expected Student Footfall{' '}
-                        <span className="text-[#DC2626]">*</span>
-                      </label>
-                      <input
-                        id="upd-expectedFootfall"
-                        type="number"
-                        min={20}
-                        step={10}
-                        className={`${inputClass} tabular-nums`}
-                        {...updateForm.register('expectedFootfall', {
-                          valueAsNumber: true,
-                        })}
-                      />
-                      {updateForm.formState.errors.expectedFootfall && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.expectedFootfall.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor="upd-targetAudience"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Target Audience / Departments{' '}
-                        <span className="text-[#DC2626]">*</span>
-                      </label>
-                      <input
-                        id="upd-targetAudience"
-                        type="text"
-                        className={inputClass}
-                        {...updateForm.register('targetAudience')}
-                      />
-                      {updateForm.formState.errors.targetAudience && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.targetAudience.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Sponsorship Tiers */}
-                  <div className="mt-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-medium text-[#000000]">
-                        Sponsorship Tiers (₹){' '}
-                        <span className="text-[#DC2626]">*</span>
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateTiers.append({
-                            tierName: '',
-                            amountInr: 0,
-                            deliverables: '',
-                          })
-                        }
-                        className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1 font-sf-rounded text-xs font-semibold text-[#000000] hover:border-[#0047FF] hover:text-[#0047FF]"
-                      >
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Add Tier</span>
-                      </button>
-                    </div>
-
-                    <div className="mt-3 space-y-3">
-                      {updateTiers.fields.map((field, index) => (
-                        <div
-                          key={field.id}
-                          className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4"
-                        >
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                            <div className="sm:col-span-5">
-                              <label className="mb-1 block text-xs font-medium text-[#475569]">
-                                Tier Name
-                              </label>
-                              <input
-                                type="text"
-                                placeholder=""
-                                aria-label="Tier Name"
-                                className={inputClass}
-                                {...updateForm.register(
-                                  `sponsorshipTiers.${index}.tierName`,
-                                )}
-                              />
-                            </div>
-                            <div className="sm:col-span-4">
-                              <label className="mb-1 block text-xs font-medium text-[#475569]">
-                                Amount (₹ INR)
-                              </label>
-                              <input
-                                type="number"
-                                min={1000}
-                                step={500}
-                                placeholder=""
-                                aria-label="Amount in INR"
-                                className={`${inputClass} tabular-nums`}
-                                {...updateForm.register(
-                                  `sponsorshipTiers.${index}.amountInr`,
-                                  { valueAsNumber: true },
-                                )}
-                              />
-                            </div>
-                            <div className="flex items-end sm:col-span-3 sm:justify-end">
-                              {updateTiers.fields.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => updateTiers.remove(index)}
-                                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>Remove</span>
-                                </button>
-                              )}
-                            </div>
-                            <div className="sm:col-span-12">
-                              <label className="mb-1 block text-xs font-medium text-[#475569]">
-                                Deliverables
-                              </label>
-                              <input
-                                type="text"
-                                placeholder=""
-                                aria-label="Tier Deliverables"
-                                className={inputClass}
-                                {...updateForm.register(
-                                  `sponsorshipTiers.${index}.deliverables`,
-                                )}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div>
-                      <label
-                        htmlFor="upd-pastTrackRecord"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Past Sponsors / Track Record
-                      </label>
-                      <textarea
-                        id="upd-pastTrackRecord"
-                        rows={3}
-                        className={`${inputClass} min-h-[88px] resize-y`}
-                        {...updateForm.register('pastTrackRecord')}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="upd-deckUrl"
-                        className="mb-1.5 block text-sm font-medium text-[#000000]"
-                      >
-                        Brochure / Deck URL
-                      </label>
-                      <input
-                        id="upd-deckUrl"
-                        type="url"
-                        className={inputClass}
-                        {...updateForm.register('deckUrl')}
-                      />
-                      {updateForm.formState.errors.deckUrl && (
-                        <p className="mt-1 text-xs font-medium text-[#DC2626]">
-                          {updateForm.formState.errors.deckUrl.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E8F0] pt-5">
-                  <p className="text-xs text-[#475569]">
-                    Changes overwrite the existing club record cleanly with zero
-                    duplicates.
-                  </p>
-                  <button
-                    type="submit"
-                    disabled={updateForm.formState.isSubmitting}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-6 py-2 font-sf-rounded text-sm font-bold text-white transition-colors hover:bg-[#0039CC] disabled:opacity-60"
-                  >
-                    <span>
-                      {updateForm.formState.isSubmitting
-                        ? 'Updating Club...'
-                        : 'Save Leadership & Event Updates'}
-                    </span>
-                  </button>
-                </div>
-              </form>
-            )}
+            </div>
           </div>
-        )}
 
-        {/* Registered Clubs Directory */}
-        <section
-          aria-label="Registered club portfolios"
-          className="mt-10 border-t border-[#E2E8F0] pt-8"
-        >
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000]">
-              Registered Clubs
+          {/* Section 2: Current Club Head Details */}
+          <div className="border-t border-[#E2E8F0] pt-6">
+            <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
+              2. Club Head Details
             </h2>
-            <span className="font-sf-rounded text-xs font-bold tabular-nums text-[#475569]">
-              {portfolios.length} Total
-            </span>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label
+                  htmlFor="port-leadName"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Club Head Full Name <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  id="port-leadName"
+                  type="text"
+                  placeholder=""
+                  className={inputClass}
+                  {...portfolioForm.register('leadName')}
+                />
+                {portfolioForm.formState.errors.leadName && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.leadName.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-contactEmail"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Official Email <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  id="port-contactEmail"
+                  type="email"
+                  placeholder=""
+                  className={inputClass}
+                  {...portfolioForm.register('contactEmail')}
+                />
+                {portfolioForm.formState.errors.contactEmail && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.contactEmail.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-contactPhone"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Phone / WhatsApp <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  id="port-contactPhone"
+                  type="tel"
+                  placeholder=""
+                  className={inputClass}
+                  {...portfolioForm.register('contactPhone')}
+                />
+                {portfolioForm.formState.errors.contactPhone && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.contactPhone.message}
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
 
-          {portfolios.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-sm text-[#475569]">
-              No clubs have registered yet. Complete Tab 1 above to publish your
-              club&apos;s one-time campus registration.
-            </div>
-          ) : (
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-              {portfolios.map((item) => (
-                <article
-                  key={item.id}
-                  className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5"
-                >
-                  <div>
-                    <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
-                      {getCollegeName(item.collegeSlug)}
-                      {item.domainTag ? ` · ${item.domainTag}` : ''}
-                    </p>
-                    <h3 className="mt-1 font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
-                      {item.clubName}
-                    </h3>
-                  </div>
+          {/* Section 3: Flagship Event & Sponsorship Portfolio */}
+          <div className="border-t border-[#E2E8F0] pt-6">
+            <h2 className="font-sf-display text-lg font-bold tracking-[-0.015em] text-[#000000]">
+              3. Event &amp; Sponsorship Portfolio
+            </h2>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] pt-3.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        switchToUpdateForClub(item.collegeSlug, item.id)
-                      }
-                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#000000] hover:border-[#000000]"
-                    >
-                      <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Update / Handover</span>
-                    </button>
-                  </div>
-                </article>
-              ))}
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="lg:col-span-2">
+                <label
+                  htmlFor="port-eventTitle"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Flagship Event Title <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  id="port-eventTitle"
+                  type="text"
+                  placeholder=""
+                  className={inputClass}
+                  {...portfolioForm.register('eventTitle')}
+                />
+                {portfolioForm.formState.errors.eventTitle && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.eventTitle.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-eventStartDate"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Event From <span className="text-[#DC2626]">*</span>
+                </label>
+                <select
+                  id="port-eventStartDate"
+                  className={inputClass}
+                  {...portfolioForm.register('eventStartDate')}
+                >
+                  <option value="">Select start month</option>
+                  {legacyDateOptions.map((option) => (
+                    <option key={`from-legacy-${option}`} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                  {EVENT_DATE_OPTIONS.map((option) => (
+                    <option key={`from-${option}`} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                {portfolioForm.formState.errors.eventStartDate && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.eventStartDate.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-eventEndDate"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Event To <span className="text-[#DC2626]">*</span>
+                </label>
+                <select
+                  id="port-eventEndDate"
+                  className={inputClass}
+                  {...portfolioForm.register('eventEndDate')}
+                >
+                  <option value="">Select end month</option>
+                  {legacyDateOptions.map((option) => (
+                    <option key={`to-legacy-${option}`} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                  {EVENT_DATE_OPTIONS.map((option) => (
+                    <option key={`to-${option}`} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                {portfolioForm.formState.errors.eventEndDate && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.eventEndDate.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-expectedFootfall"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Expected Student Footfall{' '}
+                  <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  id="port-expectedFootfall"
+                  type="number"
+                  min={20}
+                  step={10}
+                  placeholder=""
+                  className={`${inputClass} tabular-nums`}
+                  {...portfolioForm.register('expectedFootfall', {
+                    valueAsNumber: true,
+                  })}
+                />
+                {portfolioForm.formState.errors.expectedFootfall && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.expectedFootfall.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="lg:col-span-3">
+                <label
+                  htmlFor="port-targetAudience"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Target Audience / Departments{' '}
+                  <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  id="port-targetAudience"
+                  type="text"
+                  placeholder=""
+                  className={inputClass}
+                  {...portfolioForm.register('targetAudience')}
+                />
+                {portfolioForm.formState.errors.targetAudience && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.targetAudience.message}
+                  </p>
+                )}
+              </div>
             </div>
-          )}
-        </section>
+
+            {/* Sponsorship Tiers */}
+            <div className="mt-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium text-[#000000]">
+                    Sponsorship Tiers &amp; Deliverables{' '}
+                    <span className="text-[#DC2626]">*</span>
+                  </p>
+                  <p className="text-xs text-[#475569]">
+                    Define ₹ tiers (Title Sponsor, Associate Sponsor, Stall
+                    Partner) and exact deliverables.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    tiersArray.append({
+                      tierName: '',
+                      amountInr: 0,
+                      deliverables: '',
+                    })
+                  }
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#000000] hover:border-[#0047FF] hover:text-[#0047FF]"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add Tier</span>
+                </button>
+              </div>
+
+              <div className="mt-3 space-y-3">
+                {tiersArray.fields.map((field, index) => (
+                  <div
+                    key={field.id}
+                    className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-4"
+                  >
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                      <div className="sm:col-span-5">
+                        <label
+                          htmlFor={`port-tier-name-${index}`}
+                          className="mb-1 block text-xs font-medium text-[#475569]"
+                        >
+                          Tier Name
+                        </label>
+                        <input
+                          id={`port-tier-name-${index}`}
+                          type="text"
+                          placeholder=""
+                          className={inputClass}
+                          {...portfolioForm.register(
+                            `sponsorshipTiers.${index}.tierName`,
+                          )}
+                        />
+                        {portfolioForm.formState.errors.sponsorshipTiers?.[
+                          index
+                        ]?.tierName && (
+                          <p className="mt-1 text-xs text-[#DC2626]">
+                            {
+                              portfolioForm.formState.errors.sponsorshipTiers[
+                                index
+                              ]?.tierName?.message
+                            }
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="sm:col-span-4">
+                        <label
+                          htmlFor={`port-tier-amount-${index}`}
+                          className="mb-1 block text-xs font-medium text-[#475569]"
+                        >
+                          Amount (₹ INR)
+                        </label>
+                        <input
+                          id={`port-tier-amount-${index}`}
+                          type="number"
+                          min={1000}
+                          step={500}
+                          placeholder=""
+                          className={`${inputClass} tabular-nums`}
+                          {...portfolioForm.register(
+                            `sponsorshipTiers.${index}.amountInr`,
+                            { valueAsNumber: true },
+                          )}
+                        />
+                        {portfolioForm.formState.errors.sponsorshipTiers?.[
+                          index
+                        ]?.amountInr && (
+                          <p className="mt-1 text-xs text-[#DC2626]">
+                            {
+                              portfolioForm.formState.errors.sponsorshipTiers[
+                                index
+                              ]?.amountInr?.message
+                            }
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-end sm:col-span-3 sm:justify-end">
+                        {tiersArray.fields.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => tiersArray.remove(index)}
+                            className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Remove</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="sm:col-span-12">
+                        <label
+                          htmlFor={`port-tier-deliverables-${index}`}
+                          className="mb-1 block text-xs font-medium text-[#475569]"
+                        >
+                          Deliverables
+                        </label>
+                        <input
+                          id={`port-tier-deliverables-${index}`}
+                          type="text"
+                          placeholder=""
+                          className={inputClass}
+                          {...portfolioForm.register(
+                            `sponsorshipTiers.${index}.deliverables`,
+                          )}
+                        />
+                        {portfolioForm.formState.errors.sponsorshipTiers?.[
+                          index
+                        ]?.deliverables && (
+                          <p className="mt-1 text-xs text-[#DC2626]">
+                            {
+                              portfolioForm.formState.errors.sponsorshipTiers[
+                                index
+                              ]?.deliverables?.message
+                            }
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="port-pastTrackRecord"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Past Sponsors / Track Record (optional)
+                </label>
+                <textarea
+                  id="port-pastTrackRecord"
+                  rows={3}
+                  placeholder=""
+                  className={`${inputClass} min-h-[88px] resize-y`}
+                  {...portfolioForm.register('pastTrackRecord')}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-deckUrl"
+                  className="mb-1.5 block text-sm font-medium text-[#000000]"
+                >
+                  Brochure / Deck URL (optional)
+                </label>
+                <input
+                  id="port-deckUrl"
+                  type="url"
+                  placeholder=""
+                  className={inputClass}
+                  {...portfolioForm.register('deckUrl')}
+                />
+                {portfolioForm.formState.errors.deckUrl && (
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {portfolioForm.formState.errors.deckUrl.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E8F0] pt-6">
+            <p className="text-xs text-[#475569]">
+              {editingPortfolioId
+                ? 'Saving overwrites the selected portfolio copy cleanly in D1.'
+                : 'Once registered, your club appears immediately inside your campus showcase for brands.'}
+            </p>
+            <button
+              type="submit"
+              disabled={portfolioForm.formState.isSubmitting}
+              className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-6 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:opacity-60"
+            >
+              <span>
+                {portfolioForm.formState.isSubmitting
+                  ? editingPortfolioId
+                    ? 'Saving Updates...'
+                    : 'Registering Club...'
+                  : editingPortfolioId
+                    ? 'Save Portfolio Updates'
+                    : 'Register & Publish Club Portfolio'}
+              </span>
+            </button>
+          </div>
+        </form>
       </main>
     </div>
   )

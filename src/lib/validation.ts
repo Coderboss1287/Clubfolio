@@ -171,10 +171,15 @@ export const clubPortfolioSchema = z.object({
     .string()
     .trim()
     .min(2, 'Enter the flagship event title.'),
-  eventSchedule: z
+  eventStartDate: z
     .string()
     .trim()
-    .min(2, 'Enter the event dates or month.'),
+    .min(1, 'Select the event start month/date.'),
+  eventEndDate: z
+    .string()
+    .trim()
+    .min(1, 'Select the event end month/date.'),
+  eventSchedule: z.string().trim().optional(),
   expectedFootfall: z
     .number({ message: 'Enter expected student footfall as a number.' })
     .int('Footfall must be a whole number.')

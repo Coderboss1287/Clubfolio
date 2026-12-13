@@ -418,7 +418,7 @@ export function RoleShowcaseView({
       active = false
       window.removeEventListener('clubfolio:portfolios-updated', syncPortfolios)
     }
-  }, [isClub])
+  }, [isClub, activeCollegeId])
 
   useEffect(() => {
     if (isClub || !brandSession?.email) return
@@ -434,13 +434,21 @@ export function RoleShowcaseView({
     }
   }, [isClub, brandSession?.email])
 
-  const campusPortfolios = useMemo(
-    () =>
-      activeCollegeId
-        ? allPortfolios.filter((p) => p.collegeSlug === activeCollegeId)
-        : [],
-    [allPortfolios, activeCollegeId],
-  )
+  const campusPortfolios = useMemo(() => {
+    if (!selectedCollege) return []
+    const targetId = selectedCollege.id.trim().toLowerCase()
+    const targetName = selectedCollege.name.trim().toLowerCase()
+    return allPortfolios.filter((club) => {
+      const clubId = (club.collegeId || '').trim().toLowerCase()
+      const clubSlug = (club.collegeSlug || '').trim().toLowerCase()
+      const clubName = (club.collegeName || '').trim().toLowerCase()
+      return (
+        clubId === targetId ||
+        clubSlug === targetId ||
+        (Boolean(clubName) && clubName === targetName)
+      )
+    })
+  }, [allPortfolios, selectedCollege])
 
   useDocumentMeta({
     title: isClub
