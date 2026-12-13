@@ -36,15 +36,15 @@ export function ClubDirectoryPreview() {
         <Reveal>
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <SectionHeading
-              kicker="02 / Brand Discovery"
+              kicker="02 / Brand Offers"
               headingId="discover-preview-heading"
               title={
                 <>
-                  Explore potential brand{' '}
-                  <span className="italic">collaborations</span>
+                  Brands open to{' '}
+                  <span className="italic">campus tie-ups</span>
                 </>
               }
-              description="Directory entries are illustrative prospects and are not confirmed partners."
+              description="Browse [X brands] across categories for event sponsorships, goodies, and stalls."
               portal="club"
             />
 
@@ -55,7 +55,7 @@ export function ClubDirectoryPreview() {
               withArrow
               className="shrink-0"
             >
-              Browse the full directory
+              Browse sponsor offers
             </LinkButton>
           </div>
         </Reveal>

@@ -421,7 +421,7 @@ function CityScrollStagesDeck({
             Partner Colleges
           </h1>
           <p className="mt-1.5 text-sm text-[#475569] sm:text-base">
-            Select a campus network to explore verified student clubs
+            Pick a college to see registered student clubs and sponsor their next fest.
           </p>
 
           {/* City Filter Tabs */}

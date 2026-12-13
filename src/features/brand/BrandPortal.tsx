@@ -35,7 +35,7 @@ const BRAND_NAV_ITEMS: NavItem[] = [
     sectionId: 'campus-network',
   },
   {
-    label: 'Collaboration Opportunities',
+    label: 'Sponsorship Formats',
     to: '/brand#opportunities',
     sectionId: 'opportunities',
   },
@@ -51,7 +51,7 @@ const BRAND_NAV_ITEMS: NavItem[] = [
 const VERTICAL_INDEX = [
   { id: 'overview', num: '01', label: 'Overview' },
   { id: 'why-campus', num: '02', label: 'Why Campus' },
-  { id: 'opportunities', num: '03', label: 'Opportunities' },
+  { id: 'opportunities', num: '03', label: 'Sponsorship Formats' },
   { id: 'campus-network', num: '04', label: 'Campus Network' },
   { id: 'how-it-works', num: '05', label: 'How It Works' },
   { id: 'about', num: '06', label: 'About Clubfolio' },
@@ -83,7 +83,7 @@ export function BrandPortal() {
   useDocumentMeta({
     title: 'Brand Portal — Clubfolio',
     description:
-      'Connect with student communities, review published club portfolios, and submit sponsorship inquiries on Clubfolio.',
+      'Browse [X colleges], review student club event decks, and book campus sponsorships on Clubfolio.',
     themeColor: isCommitteePortfolioView ? '#FFFFFF' : '#101426',
   })
 

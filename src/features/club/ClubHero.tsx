@@ -26,13 +26,13 @@ export function ClubHero() {
                 id="club-hero-heading"
                 className="cf-display-hero mt-5 text-[#101426]"
               >
-                Your next event deserves the{' '}
-                <span className="italic">right partners</span>.
+                Get event funding and{' '}
+                <span className="italic">brand sponsors directly</span>.
               </h1>
 
               <p className="cf-prose mt-6 text-[#4A4E62]">
-                Discover brands that align with your audience, connect with
-                potential sponsors and make your campus events bigger.
+                Post your fest deck once, pitch live brand offers, and lock cash
+                or product sponsors for your college events.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -43,7 +43,7 @@ export function ClubHero() {
                   size="lg"
                   withArrow
                 >
-                  Upload / Manage Club Portfolio
+                  List your club
                 </LinkButton>
 
                 <Button
@@ -62,7 +62,7 @@ export function ClubHero() {
                   size="lg"
                   withArrow
                 >
-                  Explore Brand Opportunities
+                  Browse sponsor offers
                 </LinkButton>
               </div>
             </Reveal>

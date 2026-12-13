@@ -506,10 +506,10 @@ export function RoleShowcaseView({
         ? `${selectedCollege.shortName} Registered Clubs — ClubFolio`
         : 'Registered Colleges — ClubFolio',
     description: isClub
-      ? 'Brands actively sponsoring college events & clubs on ClubFolio.'
+      ? 'Brands funding college fests, hackathons, and campus activations on Clubfolio.'
       : selectedCollege
-        ? `Registered clubs & committees at ${selectedCollege.name} on ClubFolio.`
-        : 'Browse verified colleges with registered student clubs on ClubFolio.',
+        ? `Sponsor student clubs and committees at ${selectedCollege.name} on Clubfolio.`
+        : 'Pick from [X colleges] to view registered student clubs and send sponsorship offers.',
     themeColor: isClub ? '#F6F4EF' : '#FAF9F6',
   })
 
@@ -687,8 +687,8 @@ export function RoleShowcaseView({
                   )}
                 >
                   {isClub
-                    ? 'Brands actively sponsoring college events & clubs'
-                    : `Registered clubs and committees at ${selectedCollege?.name ?? ''}${selectedCollege?.location ? ` (${selectedCollege.location})` : ''}`}
+                    ? 'Brands funding college fests, hackathons, and campus stalls'
+                    : `Student clubs at ${selectedCollege?.name ?? ''}${selectedCollege?.location ? ` (${selectedCollege.location})` : ''} open for event funding`}
                 </p>
               </div>
 

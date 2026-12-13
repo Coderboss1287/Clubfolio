@@ -32,14 +32,15 @@ export function ClubHelpList() {
       <div className="cf-container">
         <Reveal>
           <SectionHeading
-            kicker="01 / Partnership Opportunities"
+            kicker="01 / For Student Organisers"
             headingId="club-help-heading"
             title={
               <>
-                How Clubfolio <span className="italic">helps your club</span>
+                How Clubfolio{' '}
+                <span className="italic">funds your events</span>
               </>
             }
-            description="Built for student organisers who spend too many hours sending unanswered sponsorship emails."
+            description="Built for fest teams tired of sending unanswered sponsorship emails to generic brand inboxes."
             portal="club"
           />
         </Reveal>

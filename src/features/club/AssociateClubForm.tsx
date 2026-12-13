@@ -109,7 +109,7 @@ export function AssociateClubForm() {
                     <span className="italic">Associate Club</span>
                   </>
                 }
-                description="Tell us about your student community and upcoming events so we can introduce you when relevant brands match."
+                description="Share your club calendar, audience count, and deck so matching brands can sponsor you."
                 portal="club"
               />
 

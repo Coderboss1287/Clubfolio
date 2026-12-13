@@ -44,7 +44,7 @@ export function ClubLoginPage() {
   useDocumentMeta({
     title: 'Club Lead Login | Clubfolio',
     description:
-      'Continue with Google to publish and manage your college club portfolio on Clubfolio.',
+      'Sign in with Google to list your club, set sponsorship tiers, and pitch brands on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
@@ -89,7 +89,7 @@ export function ClubLoginPage() {
     <AuthPageShell
       badge="Club Lead Access"
       title="Club Lead Portal"
-      subtitle="Sign in with Google to register or manage your college club portfolio."
+      subtitle="Sign in with Google to list your club and pitch active brand sponsors."
     >
       {displayedError && (
         <div

@@ -11,12 +11,12 @@ export function WhyCampusSection() {
     >
       <Reveal>
         <SectionHeading
-          kicker="01 / Why Campus Marketing"
+          kicker="01 / Why Campus Sponsorships"
           headingId="why-campus-heading"
           title={
             <>
-              Meet students where{' '}
-              <span className="italic">attention is earned</span>
+              Direct campus reach across{' '}
+              <span className="italic">[X colleges]</span>
             </>
           }
           portal="brand"

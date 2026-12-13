@@ -30,23 +30,23 @@ export interface CollaborationFormat {
 export const CLUB_HELP_PILLARS: HelpPillar[] = [
   {
     number: '01',
-    title: 'Discover Brands',
+    title: 'Pitch active brand offers',
     description:
-      'Browse companies and startups whose products, tools, or categories match your event theme and student audience, instead of sending cold messages to unrelated companies.',
+      'See which brands have budget for college fests or free goodies, and skip cold-messaging random companies.',
     illustration: 'magnifier',
   },
   {
     number: '02',
-    title: 'Get Connected',
+    title: 'Publish your fest deck once',
     description:
-      'Share your club profile and upcoming calendar once. Clubfolio reviews fit and facilitates direct introductions to relevant brand contacts.',
+      'List your event dates, expected student footfall, and sponsorship tiers once so interested brands find you.',
     illustration: 'bridge',
   },
   {
     number: '03',
-    title: 'Build Partnerships',
+    title: 'Close deals with zero middlemen',
     description:
-      'Explore product collaborations, workshops, speaker sessions, and sponsorship formats where both your attendees and the visiting brand get clear value.',
+      'Lock cash funding, exhibition stalls, workshops, or product drops directly with brand teams on your terms.',
     illustration: 'megaphone',
   },
 ]
@@ -54,48 +54,48 @@ export const CLUB_HELP_PILLARS: HelpPillar[] = [
 export const CLUB_TIMELINE_STEPS: TimelineStep[] = [
   {
     number: '01',
-    title: 'Apply',
+    title: 'List your club',
     description:
-      'Submit your college, club category, public links, and typical event size through the associate application.',
+      'Add your college, club name, event dates, and sponsorship tiers through your Google account.',
   },
   {
     number: '02',
-    title: 'Profile review',
+    title: 'Set deliverables',
     description:
-      'Our team reviews your club calendar and event details so we understand the audience you actually bring together.',
+      'Spell out the exact stage branding, stall space, or workshop slots sponsors get for their budget.',
   },
   {
     number: '03',
-    title: 'Relevant introductions',
+    title: 'Pitch or get contacted',
     description:
-      'When a brand objective aligns with your event type and timing, Clubfolio introduces both teams directly.',
+      'Send pitches to live brand offers or receive sponsorship applications directly from visiting brands.',
   },
   {
     number: '04',
-    title: 'You decide the partnership',
+    title: 'Lock event funding',
     description:
-      'Clubfolio facilitates the introduction. Your club and the brand discuss deliverables, terms, and scope directly.',
+      'Finalise sponsorship money, product kits, and event-day execution straight with the brand lead.',
   },
 ]
 
 export const WHY_CAMPUS_PILLARS: WhyCampusPillar[] = [
   {
     number: '01',
-    title: 'Reach Young Audiences',
+    title: 'Reach [X students] in person',
     description:
-      'Connect with college students and specialised campus communities when they are actively building habits, testing tools, and discovering new products.',
+      'Put your product in student hands across [X colleges] during hackathons, cultural fests, and sports meets.',
   },
   {
     number: '02',
-    title: 'Real-World Engagement',
+    title: 'Sampling, stalls, and workshops',
     description:
-      'Move beyond passive online ads with product sampling, live demonstrations, technical workshops, and hands-on event activations.',
+      'Move past ignored online ads with booth demos, product sampling drops, and hands-on campus workshops.',
   },
   {
     number: '03',
-    title: 'Relevant Partnerships',
+    title: 'Sponsor the clubs that fit',
     description:
-      'Match your campaign goals to the specific clubs and campus events that naturally fit your category—whether engineering, design, culture, or athletics.',
+      'Pick exact coding societies, cultural boards, or business cells across [X cities] that match your buyers.',
   },
 ]
 
@@ -165,26 +165,26 @@ export const COLLABORATION_FORMATS: CollaborationFormat[] = [
 export const BRAND_TIMELINE_STEPS: TimelineStep[] = [
   {
     number: '01',
-    title: 'Join',
+    title: 'Post a sponsor offer',
     description:
-      'Register your brand details and contact team in the network directory.',
+      'Set your budget bracket, perks, and target cities for college clubs to see.',
   },
   {
     number: '02',
-    title: 'Share your objective',
+    title: 'Pick target campuses',
     description:
-      'Outline whether you want product sampling, workshops, event stalls, or festival associations.',
+      'Filter [X colleges] by city and review registered student clubs and fests.',
   },
   {
     number: '03',
-    title: 'Relevant introductions',
+    title: 'Contact club leads',
     description:
-      'Clubfolio identifies student clubs and upcoming events aligned with your audience and introduces both sides.',
+      'Send your sponsorship brief straight to club heads or review incoming student pitches.',
   },
   {
     number: '04',
-    title: 'You decide the collaboration',
+    title: 'Run your campus stall',
     description:
-      'Clubfolio facilitates the match. Your team and the student organisers agree on deliverables and terms directly.',
+      'Lock booth specs, sampling counts, and stage branding directly with the organisers.',
   },
 ]

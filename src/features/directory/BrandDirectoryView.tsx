@@ -23,9 +23,9 @@ export function BrandDirectoryView() {
   const [activeBrand, setActiveBrand] = useState<BrandProspect | null>(null)
 
   useDocumentMeta({
-    title: 'Discover Brands — Clubfolio',
+    title: 'Sponsor Offers Directory — Clubfolio',
     description:
-      'Browse illustrative brand prospects across technology, food & beverage, lifestyle, education, and fitness on Clubfolio.',
+      'Browse [X brands] funding college fests, hackathons, stalls, and campus workshops on Clubfolio.',
     themeColor: '#F6F4EF',
   })
 
@@ -76,14 +76,14 @@ export function BrandDirectoryView() {
 
         <div className="border-b border-[rgba(16,20,38,0.12)] pb-10">
           <SectionHeading
-            kicker="Brand Discovery Directory"
+            kicker="Sponsor Offers Directory"
             title={
               <>
-                Explore <span className="italic">illustrative</span> brand
-                prospects
+                Brands backing{' '}
+                <span className="italic">Indian college events</span>
               </>
             }
-            description="Browse examples of companies across categories that align with college festivals, hackathons, workshops, and campus activities."
+            description="Check brand categories open to sponsoring college fests, hackathons, workshops, and sampling booths."
             portal="club"
           />
           <p className="mt-4 inline-block border-l-2 border-[#E8553D] pl-3 text-sm font-medium text-[#101426]">

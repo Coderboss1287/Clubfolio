@@ -21,9 +21,9 @@ export function AudienceSelection({
   const [hoveredSide, setHoveredSide] = useState<AudienceSide | null>(null)
 
   useDocumentMeta({
-    title: 'Clubfolio — Where Brands Meet Campus',
+    title: 'Clubfolio — Sponsor Indian College Fests & Clubs',
     description:
-      'Choose your side of Clubfolio: apply as a college club or explore student communities as a brand.',
+      'List your club for event funding or find [X colleges] to sponsor across India on Clubfolio.',
     themeColor: '#101426',
   })
 
@@ -40,7 +40,7 @@ export function AudienceSelection({
             Welcome to Clubfolio.
           </h1>
           <p className="mt-0.5 text-xs text-[#4A4E62] sm:text-sm md:mt-1 md:text-base">
-            Let&apos;s get you to the right place.
+            Fund your next fest or sponsor Indian college events.
           </p>
         </div>
       </header>
@@ -108,15 +108,15 @@ export function AudienceSelection({
               I&apos;m a College Club
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#4A4E62] md:mt-4 md:text-[17px]">
-              We organise events, build communities and are looking for meaningful
-              brand partnerships.
+              List your club, pitch brand offers, and get cash funding or goodies
+              for your next fest.
             </p>
           </div>
 
           <div className="flex items-center justify-between border-t border-[rgba(16,20,38,0.1)] pt-3.5 md:pt-5">
             <span className="inline-flex items-center gap-2.5 text-sm font-medium text-[#101426] md:text-base">
               <span className="inline-block h-2 w-2 rounded-[2px] bg-[#E8553D]" aria-hidden="true" />
-              <span>Explore as a Club</span>
+              <span>List your club</span>
             </span>
             <ArrowRight
               className="h-4 w-4 text-[#101426] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5 md:h-5 md:w-5"
@@ -180,15 +180,15 @@ export function AudienceSelection({
               I&apos;m a Brand
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#B5B3AC] md:mt-4 md:text-[17px]">
-              We want to connect with college communities and explore campus
-              marketing opportunities.
+              Reach [X students] across [X colleges] through fest sponsorships,
+              stalls, and product sampling.
             </p>
           </div>
 
           <div className="flex items-center justify-between border-t border-[rgba(246,244,239,0.12)] pt-3.5 md:pt-5">
             <span className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F6F4EF] md:text-base">
               <span className="inline-block h-2 w-2 rounded-[2px] bg-[#F2B84B]" aria-hidden="true" />
-              <span>Explore as a Brand</span>
+              <span>Find campus partners</span>
             </span>
             <ArrowRight
               className="h-4 w-4 text-[#F6F4EF] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5 md:h-5 md:w-5"

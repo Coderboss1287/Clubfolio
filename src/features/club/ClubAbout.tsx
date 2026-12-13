@@ -37,23 +37,17 @@ export function ClubAbout() {
           <div className="lg:col-span-7">
             <Reveal delay={0.08}>
               <blockquote className="font-sf-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#101426] sm:text-4xl">
-                &ldquo;Student organisers build vibrant campus moments every
-                semester, while brands search for genuine ways to meet students
-                in person. Yet both sides rarely have a straightforward way to
-                find each other.&rdquo;
+                &ldquo;Student teams run high-footfall college fests every
+                semester, while brands look for honest campus reach—without a
+                direct sponsorship hub.&rdquo;
               </blockquote>
 
-              {/* PLACEHOLDER: Founding team should edit or expand the paragraph below before public launch. */}
+              {/* PLACEHOLDER: Replace [X ...] metrics with live numbers as onboarding grows. */}
               <div className="cf-prose mt-6 space-y-4 text-[#4A4E62]">
                 <p>
-                  [Placeholder founder note — replace with your own words before
-                  launch.] We started Clubfolio after seeing college event teams
-                  spend months cold-messaging brand inboxes without context,
-                  while marketing teams struggled to tell which student events
-                  matched their product. Clubfolio is currently in its early
-                  stage: we are onboarding our initial network of associate
-                  clubs and prospective brand teams so introductions are
-                  relevant, transparent, and honest from day one.
+                  We built Clubfolio so fest committees stop chasing dead brand
+                  inboxes. Today we link [X clubs] across [X colleges] with
+                  [X brands] for clear cash funding, product stalls, and goodies.
                 </p>
               </div>
             </Reveal>

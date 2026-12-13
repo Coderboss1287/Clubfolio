@@ -55,7 +55,7 @@ export function BrandLoginPage() {
   useDocumentMeta({
     title: 'Brand Partner Login — Clubfolio',
     description:
-      'Continue with Google to connect with registered college committees on Clubfolio.',
+      'Sign in with Google to browse [X colleges] and sponsor student fests on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
@@ -109,7 +109,7 @@ export function BrandLoginPage() {
     <AuthPageShell
       badge="Brand & Startup Access"
       title="Brand Partner Access"
-      subtitle="Sign in with Google to discover registered college committees."
+      subtitle="Sign in with Google to browse student clubs and book campus sponsorships."
     >
       {displayedError && (
         <div

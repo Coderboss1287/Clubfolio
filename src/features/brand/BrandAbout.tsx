@@ -17,8 +17,8 @@ export function BrandAbout() {
               headingId="brand-about-heading"
               title={
                 <>
-                  Honest discovery,{' '}
-                  <span className="italic">without middleman bloat</span>
+                  Direct campus tie-ups,{' '}
+                  <span className="italic">zero agency fees</span>
                 </>
               }
               portal="brand"
@@ -36,21 +36,16 @@ export function BrandAbout() {
         <div className="lg:col-span-7">
           <Reveal delay={0.08}>
             <blockquote className="font-sf-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#F6F4EF] sm:text-4xl">
-              &ldquo;Campus marketing works best when a brand meets the right
-              student community at the right moment—not through blanket pitch
-              decks.&rdquo;
+              &ldquo;Sponsor the exact college clubs and fests your buyers run—not
+              bloated pitch decks from third-party brokers.&rdquo;
             </blockquote>
 
-            {/* PLACEHOLDER: Founding team should edit this statement for brand visitors before launch. */}
+            {/* PLACEHOLDER: Replace [X ...] metrics with live numbers as onboarding grows. */}
             <div className="cf-prose mt-6 space-y-4 text-[#B5B3AC]">
               <p>
-                [Placeholder founder note — replace with your own words before
-                launch.] Clubfolio is an early-stage partnership network built
-                to make campus outreach legible for brand teams. Rather than
-                promising inflated reach metrics, we focus on matching your
-                objective to the exact student clubs, fests, and workshops
-                where your product makes sense. We are currently onboarding
-                initial clubs and brand partners.
+                Clubfolio connects Indian brand teams with [X clubs] across
+                [X colleges] in [X cities]. Set your sponsorship budget once, see
+                real student footfall numbers, and talk straight to event heads.
               </p>
             </div>
           </Reveal>

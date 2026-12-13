@@ -275,7 +275,7 @@ export function ClubOffersPortal() {
   useDocumentMeta({
     title: 'Partner Brand Offers | Clubfolio',
     description:
-      'Browse active brand sponsorship offers and pitch your college club on Clubfolio.',
+      'Compare live brand budgets and pitch your college club for event funding on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
@@ -396,8 +396,8 @@ export function ClubOffersPortal() {
             Partner Brand Offers
           </h1>
           <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
-            Review active corporate &amp; startup sponsorship offers and pitch
-            your registered club directly.
+            Compare brand cash budgets and goodies offers, then pitch your club
+            for event funding.
           </p>
         </div>
 
@@ -498,8 +498,8 @@ export function ClubOffersPortal() {
                 No partner brand offers are live yet.
               </h2>
               <p className="mx-auto mt-2.5 max-w-lg font-sf-text text-sm leading-relaxed text-[#475569]">
-                Register your club portfolio now so incoming brands can discover
-                and sponsor your campus events.
+                List your club portfolio now so visiting brands can fund and
+                sponsor your upcoming campus events.
               </p>
               <Link
                 to="/club/portfolio"

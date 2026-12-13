@@ -218,8 +218,8 @@ export function BrandNetworkForm({
               }
               description={
                 targetPortfolio
-                  ? `Send a sponsorship inquiry directly to ${targetPortfolio.clubName}.`
-                  : 'Tell us what your team wants to explore on college campuses and the kinds of student communities you want to meet.'
+                  ? `Send a sponsorship brief directly to ${targetPortfolio.clubName}.`
+                  : 'Share your budget, target colleges, and deliverables to receive student pitches.'
               }
               portal={formPortal}
             />

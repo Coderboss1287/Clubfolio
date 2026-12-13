@@ -36,12 +36,12 @@ const CLUB_NAV_ITEMS: NavItem[] = [
     exactPath: '/club/portfolio',
   },
   {
-    label: 'Discover Brands',
+    label: 'Browse Sponsor Offers',
     to: '/club/discover',
     exactPath: '/club/discover',
   },
   {
-    label: 'Partnership Opportunities',
+    label: 'How Clubfolio Helps',
     to: '/club#opportunities',
     sectionId: 'opportunities',
   },
@@ -58,7 +58,7 @@ function ClubOverviewPage() {
   useDocumentMeta({
     title: 'Club Portal — Clubfolio',
     description:
-      'Discover brands aligned with your student audience, connect with potential sponsors, and apply as an Associate Club on Clubfolio.',
+      'List your college club, pitch [X brands], and lock event funding or goodies on Clubfolio.',
     themeColor: '#F6F4EF',
   })
 

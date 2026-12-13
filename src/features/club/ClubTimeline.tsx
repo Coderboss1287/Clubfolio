@@ -19,11 +19,11 @@ export function ClubTimeline() {
                 headingId="club-how-heading"
                 title={
                   <>
-                    Four simple steps from{' '}
-                    <span className="italic">application to introduction</span>
+                    Four steps to{' '}
+                    <span className="italic">fund your next event</span>
                   </>
                 }
-                description="Clubfolio facilitates introductions when there is genuine alignment. Your club and the brand always decide terms, deliverables, and agreements directly."
+                description="Publish your club deck and pitch brand offers directly. Your club controls pricing and deliverables."
                 portal="club"
               />
             </div>

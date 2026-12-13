@@ -26,15 +26,15 @@ export function CollaborationMatrix({
       <Reveal>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeading
-            kicker="02 / Campus Collaboration Opportunities"
+            kicker="02 / Event Formats"
             headingId="brand-opps-heading"
             title={
               <>
-                Six ways brands can{' '}
-                <span className="italic">show up on campus</span>
+                Six ways brands sponsor{' '}
+                <span className="italic">campus events</span>
               </>
             }
-            description="Select any format below to see typical activations, event setup, and audience fit."
+            description="Pick any event format to see how stalls, workshops, and title sponsorships work."
             portal="brand"
           />
           <span className="self-start rounded-[4px] border border-[rgba(246,244,239,0.2)] px-2.5 py-1 cf-mono-label text-[11px] text-[#B5B3AC] sm:self-end shrink-0">

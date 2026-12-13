@@ -17,11 +17,11 @@ export function BrandTimeline() {
             headingId="brand-how-heading"
             title={
               <>
-                From campaign brief to{' '}
-                <span className="italic">direct campus introductions</span>
+                Go live on campus{' '}
+                <span className="italic">in four steps</span>
               </>
             }
-            description="Clubfolio introduces your marketing team to relevant college organisers. Both sides decide collaboration terms directly."
+            description="Pick colleges, send a sponsorship brief, and finalize booth deliverables directly with student leads."
             portal="brand"
           />
           <CalendarPin

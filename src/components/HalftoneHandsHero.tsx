@@ -165,7 +165,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   useDocumentMeta({
     title: 'CLUBFOLIO — Make the connection stronger.',
     description:
-      'Choose your side on ClubFolio: connect brands with college clubs and student communities.',
+      'Fund college fests or sponsor [X colleges] across India. Pick Brand or Club to connect directly.',
     themeColor: '#FFFFFF',
   })
 
@@ -890,7 +890,7 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
         )}
       >
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1.5 text-center text-xs text-[#000000]/75 sm:flex-row">
-          <p>Select Brand or Club to open the interactive showcase.</p>
+          <p>Pick Brand or Club to list your club or post a campus sponsor offer.</p>
           <p className="cf-mono-label text-[10px] text-[#000000]/70">
             Where Brands Meet Campus
           </p>

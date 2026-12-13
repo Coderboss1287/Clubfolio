@@ -30,14 +30,13 @@ export function BrandHero({ onSelectFormat }: BrandHeroProps) {
               id="brand-hero-heading"
               className="cf-display-hero mt-5 text-[#F6F4EF]"
             >
-              Your next audience is{' '}
-              <span className="italic">on campus</span>.
+              Put your brand in front of{' '}
+              <span className="italic">[X students]</span>.
             </h1>
 
             <p className="cf-prose mt-6 text-[#B5B3AC]">
-              Connect with college communities, discover relevant campus events
-              and build meaningful relationships with India&apos;s next
-              generation of consumers.
+              Sponsor college fests, hand out product samples, and host campus
+              workshops across [X colleges] in India with zero agency fees.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -48,7 +47,7 @@ export function BrandHero({ onSelectFormat }: BrandHeroProps) {
                 withArrow
                 onClick={() => scrollToSection('opportunities')}
               >
-                Explore Campus Opportunities
+                Find campus partners
               </Button>
 
               <Button
@@ -58,7 +57,7 @@ export function BrandHero({ onSelectFormat }: BrandHeroProps) {
                 withArrow
                 onClick={() => scrollToSection('join')}
               >
-                Join Brand Network
+                Post a sponsor offer
               </Button>
             </div>
           </Reveal>
