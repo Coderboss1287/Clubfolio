@@ -25,6 +25,7 @@ interface ExecutionContext {
 export interface Env {
   ASSETS: AssetsFetcher
   DB?: D1Database
+  clubfolio_db?: D1Database
   PORTFOLIOS_KV?: KVNamespace
   RESEND_API_KEY?: string
   FROM_EMAIL?: string
@@ -32,6 +33,25 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string
   OAUTH_STATE_SECRET?: string
   ADMIN_EMAIL?: string
+}
+
+function resolveDbBinding(env: Env): D1Database | undefined {
+  if (env.DB && typeof env.DB.prepare === 'function') {
+    return env.DB
+  }
+  if (env.clubfolio_db && typeof env.clubfolio_db.prepare === 'function') {
+    return env.clubfolio_db
+  }
+  for (const value of Object.values(env as unknown as Record<string, unknown>)) {
+    if (
+      value &&
+      typeof value === 'object' &&
+      typeof (value as { prepare?: unknown }).prepare === 'function'
+    ) {
+      return value as D1Database
+    }
+  }
+  return undefined
 }
 
 interface PortfolioStored {
@@ -1311,43 +1331,46 @@ export default {
     env: Env,
     ctx?: ExecutionContext,
   ): Promise<Response> {
+    const resolvedDb = resolveDbBinding(env)
+    const effectiveEnv: Env =
+      resolvedDb && !env.DB ? { ...env, DB: resolvedDb } : env
     const url = new URL(request.url)
     if (url.pathname === '/api/admin/directory') {
-      return handleAdminDirectory(request, env)
+      return handleAdminDirectory(request, effectiveEnv)
     }
     if (url.pathname === '/api/admin/logout') {
       return handleAdminLogout(request)
     }
     if (url.pathname === '/api/auth/oauth/google') {
-      return handleGoogleOAuthStart(request, env)
+      return handleGoogleOAuthStart(request, effectiveEnv)
     }
     if (url.pathname === '/api/auth/oauth/google/callback') {
-      return handleGoogleOAuthCallback(request, env, ctx)
+      return handleGoogleOAuthCallback(request, effectiveEnv, ctx)
     }
     if (url.pathname === '/api/brand-offers/mine') {
-      return handleMyBrandOffer(request, env)
+      return handleMyBrandOffer(request, effectiveEnv)
     }
     if (url.pathname === '/api/brand-offers') {
-      return handleBrandOffersApi(request, env, ctx)
+      return handleBrandOffersApi(request, effectiveEnv, ctx)
     }
     if (url.pathname === '/api/brand-pitches') {
-      return handleBrandPitchesApi(request, env, ctx)
+      return handleBrandPitchesApi(request, effectiveEnv, ctx)
     }
     if (url.pathname === '/api/portfolios/mine') {
-      return handleMyPortfolios(request, env)
+      return handleMyPortfolios(request, effectiveEnv)
     }
     if (url.pathname === '/api/portfolios/claim-edit') {
-      return handleClaimPortfolioEdit(request, env)
+      return handleClaimPortfolioEdit(request, effectiveEnv)
     }
     if (url.pathname === '/api/portfolios') {
-      return handlePortfoliosApi(request, env, undefined, ctx)
+      return handlePortfoliosApi(request, effectiveEnv, undefined, ctx)
     }
     if (url.pathname.startsWith('/api/portfolios/')) {
       const pathId = decodeURIComponent(
         url.pathname.slice('/api/portfolios/'.length),
       )
       if (pathId) {
-        return handlePortfoliosApi(request, env, pathId, ctx)
+        return handlePortfoliosApi(request, effectiveEnv, pathId, ctx)
       }
     }
 
@@ -2061,6 +2084,9 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
           createdAt: item.createdAt,
         })
       }
+
+      await ensureAuthTables(env.DB)
+      await ensureMarketplaceTables(env.DB)
 
       const { results: tableRows } = await env.DB.prepare(
         "SELECT name FROM sqlite_master WHERE type='table'",
