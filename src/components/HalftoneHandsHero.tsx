@@ -16,24 +16,6 @@ export interface HalftoneHandsHeroProps {
   onSelectRole: (role: AudienceSide, campusId?: string) => void
 }
 
-const CAMPUS_PILLS = [
-  { id: 'sies-gst', label: 'SIES GST', committees: 6 },
-  { id: 'vjti-matunga', label: 'VJTI Mumbai', committees: 6 },
-  { id: 'nmims-vileparle', label: 'NMIMS', committees: 6 },
-  { id: 'dyp-rait', label: 'DY Patil', committees: 6 },
-  { id: 'pillai-pce', label: 'Pillai College', committees: 6 },
-  { id: 'bvcoe-nm', label: 'Bharati Vidyapeeth', committees: 6 },
-] as const
-
-const SPONSOR_CHIPS = [
-  { id: 'red-bull', label: 'Red Bull', category: 'Energy & Campus Drops' },
-  { id: 'notion', label: 'Notion', category: 'Productivity & Club Grants' },
-  { id: 'spotify', label: 'Spotify', category: 'Audio & Festival Stages' },
-  { id: 'github', label: 'GitHub', category: 'Hackathons & Tech' },
-  { id: 'boat', label: 'boAt', category: 'Audio Gear & Cultural Fests' },
-  { id: 'monster-energy', label: 'Monster', category: 'Esports & Sports Meets' },
-] as const
-
 const DOT_SPACING = 4
 const MIN_DOT_RADIUS = 0.3
 const MAX_DOT_RADIUS = 2.1
@@ -151,9 +133,6 @@ function computeSobelEdge(
 export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   const reduced = useReducedMotion()
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
-  const [flankHovered, setFlankHovered] = useState(false)
-  const [hoveredCampusId, setHoveredCampusId] = useState<string | null>(null)
-  const [hoveredSponsorId, setHoveredSponsorId] = useState<string | null>(null)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -193,11 +172,11 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   useEffect(() => {
     hoveredRef.current = hoveredRole
     hoverTargetRef.current = {
-      left: flankHovered || hoveredRole === 'brand',
-      right: flankHovered || hoveredRole === 'club',
-      both: flankHovered,
+      left: hoveredRole === 'brand',
+      right: hoveredRole === 'club',
+      both: false,
     }
-  }, [hoveredRole, flankHovered])
+  }, [hoveredRole])
 
   useEffect(() => {
     onSelectRoleRef.current = onSelectRole
@@ -694,8 +673,6 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
   const isConnecting = connectingRole !== null
   const isBrandHovered = !isConnecting && hoveredRole === 'brand'
   const isClubHovered = !isConnecting && hoveredRole === 'club'
-  const hoveredCampus = CAMPUS_PILLS.find((c) => c.id === hoveredCampusId)
-  const hoveredSponsor = SPONSOR_CHIPS.find((s) => s.id === hoveredSponsorId)
 
   return (
     <div className="relative flex h-dvh max-h-dvh flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#000000]">
@@ -761,157 +738,11 @@ export function HalftoneHandsHero({ onSelectRole }: HalftoneHandsHeroProps) {
           </motion.p>
         </motion.div>
 
-        {/* 3D Articulated Halftone Dot-Matrix Canvas Stage with Interactive Desktop Flanks */}
+        {/* 3D Articulated Halftone Dot-Matrix Canvas Stage */}
         <section
           aria-label="Choose Brand or Club"
           className="relative mx-auto mt-1.5 w-full max-w-[1440px] sm:mt-2"
         >
-          {/* Left Flank: Campus Network Interactive Card */}
-          <motion.aside
-            aria-label="Active partner campuses"
-            animate={{ opacity: isConnecting ? 0 : 1 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            onMouseEnter={() => {
-              if (!isConnecting) setFlankHovered(true)
-            }}
-            onMouseLeave={() => {
-              setFlankHovered(false)
-              setHoveredCampusId(null)
-            }}
-            className={cn(
-              'hidden lg:flex absolute left-8 xl:left-14 top-1/2 -translate-y-1/2 z-20 w-[236px] xl:w-[260px] flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-[#000000]',
-              isConnecting && 'pointer-events-none',
-            )}
-          >
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-              <span className="font-sf-display text-[11px] font-bold uppercase tracking-[0.12em] text-[#000000] tabular-nums">
-                ACTIVE CAMPUSES · 06
-              </span>
-              <span
-                className="h-2 w-2 rounded-full bg-[#0047FF]"
-                aria-hidden="true"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {CAMPUS_PILLS.map((campus) => {
-                const active = hoveredCampusId === campus.id
-                return (
-                  <button
-                    key={campus.id}
-                    type="button"
-                    disabled={isConnecting}
-                    onClick={() => triggerConnect('brand', campus.id)}
-                    onMouseEnter={() => setHoveredCampusId(campus.id)}
-                    onMouseLeave={() => setHoveredCampusId(null)}
-                    onFocus={() => {
-                      setFlankHovered(true)
-                      setHoveredCampusId(campus.id)
-                    }}
-                    onBlur={() => {
-                      setFlankHovered(false)
-                      setHoveredCampusId(null)
-                    }}
-                    className={cn(
-                      'cursor-pointer rounded-md border px-2.5 py-1 text-left font-sf-text text-[11px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#0047FF] disabled:cursor-default',
-                      active
-                        ? 'border-[#000000] bg-[#000000] text-[#FFFFFF]'
-                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#000000] hover:border-[#000000]',
-                    )}
-                  >
-                    {campus.label}
-                  </button>
-                )
-              })}
-            </div>
-
-            <p className="border-t border-[#E2E8F0] pt-2.5 font-sf-text text-[11px] text-[#475569] tabular-nums">
-              {hoveredCampus ? (
-                <span>
-                  <strong className="font-semibold text-[#000000]">
-                    {hoveredCampus.label}
-                  </strong>{' '}
-                  · {hoveredCampus.committees} Committees
-                </span>
-              ) : (
-                'Click any campus · 6 Committees'
-              )}
-            </p>
-          </motion.aside>
-
-          {/* Right Flank: Partner Brands Interactive Card */}
-          <motion.aside
-            aria-label="Live brand sponsors"
-            animate={{ opacity: isConnecting ? 0 : 1 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            onMouseEnter={() => {
-              if (!isConnecting) setFlankHovered(true)
-            }}
-            onMouseLeave={() => {
-              setFlankHovered(false)
-              setHoveredSponsorId(null)
-            }}
-            className={cn(
-              'hidden lg:flex absolute right-8 xl:right-14 top-1/2 -translate-y-1/2 z-20 w-[236px] xl:w-[260px] flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-[#000000]',
-              isConnecting && 'pointer-events-none',
-            )}
-          >
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-              <span className="font-sf-display text-[11px] font-bold uppercase tracking-[0.12em] text-[#000000] tabular-nums">
-                BRAND SPONSORS · LIVE
-              </span>
-              <span
-                className="h-2 w-2 rounded-full bg-[#0047FF]"
-                aria-hidden="true"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {SPONSOR_CHIPS.map((sponsor) => {
-                const active = hoveredSponsorId === sponsor.id
-                return (
-                  <button
-                    key={sponsor.id}
-                    type="button"
-                    disabled={isConnecting}
-                    onClick={() => triggerConnect('club')}
-                    onMouseEnter={() => setHoveredSponsorId(sponsor.id)}
-                    onMouseLeave={() => setHoveredSponsorId(null)}
-                    onFocus={() => {
-                      setFlankHovered(true)
-                      setHoveredSponsorId(sponsor.id)
-                    }}
-                    onBlur={() => {
-                      setFlankHovered(false)
-                      setHoveredSponsorId(null)
-                    }}
-                    className={cn(
-                      'cursor-pointer rounded-md border px-2.5 py-1 text-left font-sf-text text-[11px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#0047FF] disabled:cursor-default',
-                      active
-                        ? 'border-[#000000] bg-[#000000] text-[#FFFFFF]'
-                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#000000] hover:border-[#000000]',
-                    )}
-                  >
-                    {sponsor.label}
-                  </button>
-                )
-              })}
-            </div>
-
-            <p className="border-t border-[#E2E8F0] pt-2.5 font-sf-text text-[11px] text-[#475569] tabular-nums">
-              {hoveredSponsor ? (
-                <span>
-                  <strong className="font-semibold text-[#000000]">
-                    {hoveredSponsor.label}
-                  </strong>{' '}
-                  · {hoveredSponsor.category}
-                </span>
-              ) : (
-                '36+ Campus Committees · Direct Deals'
-              )}
-            </p>
-          </motion.aside>
-
           <div className="relative w-full overflow-hidden select-none">
             <canvas
               ref={canvasRef}
