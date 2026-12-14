@@ -186,7 +186,7 @@ export function ClubfolioLogo({
         <circle cx="212" cy="78.5" r="15.5" />
       </g>
 
-      {/* Pure White 4-Point Blinking Sparkle Cutouts inside "b" and "o" */}
+      {/* Pure White 4-Point Blinking Sparkle Cutouts inside "b", first "o", and second "o" */}
       <g fill="#FFFFFF">
         <path
           d={sparklePath(210, 32, 10.2, 2.4)}
@@ -197,7 +197,20 @@ export function ClubfolioLogo({
               : {
                   transformBox: 'fill-box',
                   transformOrigin: 'center',
-                  animation: 'clubfolioStarBlink 2s ease-in-out infinite',
+                  animation: 'clubfolioStarBlink 2s ease-in-out 0s infinite',
+                }
+          }
+        />
+        <path
+          d={sparklePath(150, 78.5, 10.2, 2.4)}
+          className="clubfolio-star-blink"
+          style={
+            reduced
+              ? undefined
+              : {
+                  transformBox: 'fill-box',
+                  transformOrigin: 'center',
+                  animation: 'clubfolioStarBlink 2s ease-in-out 0.35s infinite',
                 }
           }
         />
@@ -210,7 +223,7 @@ export function ClubfolioLogo({
               : {
                   transformBox: 'fill-box',
                   transformOrigin: 'center',
-                  animation: 'clubfolioStarBlink 2s ease-in-out 0.35s infinite',
+                  animation: 'clubfolioStarBlink 2s ease-in-out 0.7s infinite',
                 }
           }
         />

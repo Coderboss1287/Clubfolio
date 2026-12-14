@@ -282,6 +282,10 @@
   top: 1rem;
 }
 
+.clubfolio-star-blink {
+  will-change: transform, opacity;
+}
+
 @keyframes clubfolioStarBlink {
   0%,
   100% {
@@ -307,5 +311,6 @@
   .clubfolio-star-blink,
   .clubfolio-c-arrow-rotate {
     animation: none !important;
+    will-change: auto;
   }
 }
