@@ -16,15 +16,15 @@ export interface HalftoneHandsHeroProps {
   introReady?: boolean
 }
 
-const GRID_STEP = 4.5
-const ROW_STEP = GRID_STEP * 0.9
-const MIN_DOT_RADIUS = 0.42
-const MAX_DOT_RADIUS = 2.02
+const GRID_STEP = 3.5
+const ROW_STEP = GRID_STEP * 0.88
+const MIN_DOT_RADIUS = 0.34
+const MAX_DOT_RADIUS = 1.62
 
-const CLASP_IN_DURATION_MS = 680
+const CLASP_IN_DURATION_MS = 720
 const UNCLASP_DURATION_MS = 560
 const DIP_DURATION_MS = 480
-const CONNECT_COMMIT_MS = 660
+const CONNECT_COMMIT_MS = 580
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v
@@ -53,6 +53,7 @@ export function HalftoneHandsHero({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const isHandshakingRef = useRef(false)
   const hoveredHandsRef = useRef(false)
+  const userInteractedRef = useRef(false)
   const redrawFrameRef = useRef<(() => void) | null>(null)
   const onSelectRoleRef = useRef(onSelectRole)
   const introReadyRef = useRef(introReady)
@@ -96,16 +97,6 @@ export function HalftoneHandsHero({
     onSelectRoleRef.current = onSelectRole
   }, [onSelectRole])
 
-  useEffect(() => {
-    introReadyRef.current = introReady
-    if (introReady && introReadyAtRef.current === 0) {
-      introReadyAtRef.current = performance.now()
-    }
-    if (reduced && redrawFrameRef.current) {
-      redrawFrameRef.current()
-    }
-  }, [introReady, reduced])
-
   const beginClaspTransition = (nextLock: boolean) => {
     const now = performance.now()
     const anim = claspAnimRef.current
@@ -116,20 +107,54 @@ export function HalftoneHandsHero({
     anim.dipStartTime = nextLock ? now + CLASP_IN_DURATION_MS * 0.72 : 0
   }
 
+  // Sync introReady & automatically glide from initial slight open reach into clasped handshake
+  useEffect(() => {
+    introReadyRef.current = introReady
+    if (introReady && introReadyAtRef.current === 0) {
+      introReadyAtRef.current = performance.now()
+    }
+    if (reduced && redrawFrameRef.current) {
+      redrawFrameRef.current()
+    }
+
+    if (!introReady) return
+    const autoClaspDelay = reduced ? 80 : startedWithIntro ? 1480 : 520
+    const timer = window.setTimeout(() => {
+      if (userInteractedRef.current || connectRef.current.active) return
+      isHandshakingRef.current = true
+      setIsHandshaking(true)
+      const now = performance.now()
+      const anim = claspAnimRef.current
+      anim.from = anim.current
+      anim.target = 1
+      anim.startTime = now
+      anim.duration = CLASP_IN_DURATION_MS
+      anim.dipStartTime = now + CLASP_IN_DURATION_MS * 0.72
+      if (reduced && redrawFrameRef.current) {
+        redrawFrameRef.current()
+      }
+    }, autoClaspDelay)
+
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [introReady, reduced, startedWithIntro])
+
   const toggleHandshake = () => {
     if (connectRef.current.active || !introReady) return
+    userInteractedRef.current = true
     const next = !isHandshakingRef.current
     isHandshakingRef.current = next
     setIsHandshaking(next)
     beginClaspTransition(next)
     if (reduced && redrawFrameRef.current) {
-      window.requestAnimationFrame(redrawFrameRef.current)
+      redrawFrameRef.current()
     }
   }
 
   const triggerConnect = (role: AudienceSide, campusId?: string) => {
     if (connectRef.current.active) return
-
+    userInteractedRef.current = true
     setConnectingRole(role)
     if (reduced) {
       onSelectRoleRef.current(role, campusId)
@@ -171,9 +196,8 @@ export function HalftoneHandsHero({
     const renderFrame = (now: number) => {
       if (disposed) return
 
-      const rect = displayCanvas.getBoundingClientRect()
-      const cssW = Math.max(320, Math.round(rect.width))
-      const cssH = Math.max(170, Math.round(rect.height))
+      const cssW = Math.max(320, Math.round(window.innerWidth))
+      const cssH = Math.max(540, Math.round(window.innerHeight))
       const dpr = Math.max(1, window.devicePixelRatio || 1)
       const targetW = Math.round(cssW * dpr)
       const targetH = Math.round(cssH * dpr)
@@ -198,8 +222,8 @@ export function HalftoneHandsHero({
         return
       }
 
-      const HANDS_DELAY_MS = reduced ? 0 : 820
-      const HANDS_SWEEP_MS = reduced ? 0 : 860
+      const HANDS_DELAY_MS = reduced ? 0 : 780
+      const HANDS_SWEEP_MS = reduced ? 0 : 780
       let sweepProgress = 1
       let handsRevealAlpha = 1
       if (readyAt > 0 && !reduced) {
@@ -237,17 +261,17 @@ export function HalftoneHandsHero({
         anim.current = lerp(anim.from, anim.target, eased)
       }
 
-      // Single natural vertical handshake dip right after locking
+      // Subtle single handshake settle dip right after locking
       let dipOffsetY = 0
       if (!reduced && anim.target === 1 && anim.dipStartTime > 0 && now >= anim.dipStartTime) {
         const dipElapsed = now - anim.dipStartTime
         if (dipElapsed < DIP_DURATION_MS) {
           const dipPhase = dipElapsed / DIP_DURATION_MS
-          dipOffsetY = Math.sin(dipPhase * Math.PI) * 7.5
+          dipOffsetY = Math.sin(dipPhase * Math.PI) * 8.5
         }
       }
 
-      // Check role-connect completion
+      // Commit role navigation smoothly after clasp transition
       const activeConnect = connectRef.current
       if (
         activeConnect.active &&
@@ -266,8 +290,8 @@ export function HalftoneHandsHero({
       hoverPull += (targetHoverPull - hoverPull) * 0.14
       const floatPhase = reduced ? 0 : (now - startTime) * 0.001
 
-      // 1. Paint anatomical grayscale hands onto offscreen canvas
-      const { claspCenterX, claspCenterY, scale } =
+      // 1. Paint full-length shaded shoulders -> arms -> hands on offscreen grayscale canvas
+      const { claspCenterX, claspCenterY, scale, bandTop, bandBottom } =
         renderOffscreenHandshakeGrayscale(offscreenCtx, {
           cssW,
           cssH,
@@ -279,55 +303,51 @@ export function HalftoneHandsHero({
           reduced,
         })
 
-      // 2. Sample grayscale offscreen image on uniform 4.5px grid & render high-DPI halftone dots
-      const imageData = offscreenCtx.getImageData(0, 0, cssW, cssH).data
+      // 2. Sample active vertical band on crisp 3.5px staggered halftone grid
+      const bandHeight = Math.max(1, bandBottom - bandTop)
+      const imageData = offscreenCtx.getImageData(0, bandTop, cssW, bandHeight).data
 
       ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx2d.clearRect(0, 0, cssW, cssH)
 
-      const edgeZone = cssW * 0.145
-      const minXFade = cssW * 0.02
-      const maxXFade = cssW * 0.98
-      const focalRadius = 36 * scale
+      const focalRadius = 38 * scale
       const lockAccentStrength = smoothstep(0.68, 1, anim.current)
+      const fadeOpacity = activeConnect.active ? 0.92 : handsRevealAlpha
 
       const blackDots: Array<[number, number, number]> = []
       const blueDots: Array<[number, number, number]> = []
 
-      let rowIndex = 0
-      for (let cssY = GRID_STEP * 0.5; cssY < cssH - 1; cssY += ROW_STEP) {
-        const py = clamp(Math.round(cssY), 0, cssH - 1)
+      const firstGridY = Math.max(
+        GRID_STEP * 0.5,
+        Math.floor(bandTop / ROW_STEP) * ROW_STEP + GRID_STEP * 0.5,
+      )
+      let rowIndex = Math.round(firstGridY / ROW_STEP)
+
+      for (let cssY = firstGridY; cssY < bandBottom; cssY += ROW_STEP) {
+        const py = clamp(Math.round(cssY) - bandTop, 0, bandHeight - 1)
         const stagger = (rowIndex % 2) * (GRID_STEP * 0.5)
 
-        for (let cssX = GRID_STEP * 0.5 + stagger; cssX < cssW - 1; cssX += GRID_STEP) {
+        for (let cssX = stagger; cssX < cssW; cssX += GRID_STEP) {
           const px = clamp(Math.round(cssX), 0, cssW - 1)
           const idx = (py * cssW + px) * 4
           const alphaByte = imageData[idx + 3]
           if (alphaByte < 14) continue
-
-          const fadeLeft = smoothstep(minXFade, edgeZone, cssX)
-          const fadeRight = smoothstep(maxXFade, cssW - edgeZone, cssX)
-          const fadeVert =
-            smoothstep(2, 16, cssY) * smoothstep(cssH - 2, cssH - 16, cssY)
-          const edgeFade = fadeLeft * fadeRight * fadeVert * handsRevealAlpha
-          if (edgeFade <= 0.03) continue
 
           const r = imageData[idx]
           const g = imageData[idx + 1]
           const b = imageData[idx + 2]
           const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
           const coverage = alphaByte / 255
-          const shadeDarkness = clamp(1 - luminance * 0.88, 0.14, 1)
+          const shadeDarkness = clamp(1 - luminance * 0.88, 0.16, 1)
 
           const dotRadius =
             (MIN_DOT_RADIUS +
               Math.pow(shadeDarkness, 0.88) * (MAX_DOT_RADIUS - MIN_DOT_RADIUS)) *
             coverage *
-            edgeFade
+            fadeOpacity
 
-          if (dotRadius < 0.25) continue
+          if (dotRadius < 0.22) continue
 
-          // Optional subtle #1D4ED8 accent dots around the clasped focal point when locked
           if (lockAccentStrength > 0.05) {
             const distFromClasp = Math.hypot(
               cssX - claspCenterX,
@@ -337,9 +357,13 @@ export function HalftoneHandsHero({
               distFromClasp < focalRadius &&
               luminance > 0.26 &&
               luminance < 0.72 &&
-              ((px + py) % 3 === 0)
+              (px + py) % 3 === 0
             ) {
-              blueDots.push([cssX, cssY, dotRadius * (0.9 + 0.14 * lockAccentStrength)])
+              blueDots.push([
+                cssX,
+                cssY,
+                dotRadius * (0.9 + 0.15 * lockAccentStrength),
+              ])
               continue
             }
           }
@@ -402,9 +426,41 @@ export function HalftoneHandsHero({
 
   return (
     <div className="relative flex h-dvh max-h-dvh flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#000000]">
-      {/* Choreographed Centered Hero Stack */}
-      <main className="flex min-h-0 flex-1 flex-col justify-between pb-3 pt-6 sm:pb-5 sm:pt-8 md:pt-10">
-        {/* Step 1: Animated ClubFolio Logo at Top-Center (glides up from dead-center intro) */}
+      {/* Full-Viewport Edge-to-Edge Halftone Arms Layer (Fixed Behind UI, Zero Clipping) */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
+      />
+
+      {/* Interactive Toggle Hit Zone Centered Around Clasped Hands */}
+      <button
+        type="button"
+        disabled={isConnecting || !introReady}
+        aria-pressed={isHandshaking}
+        onClick={toggleHandshake}
+        onMouseEnter={() => {
+          if (!isConnecting && introReady) setHoveredHands(true)
+        }}
+        onMouseLeave={() => setHoveredHands(false)}
+        onFocus={() => {
+          if (!isConnecting && introReady) setHoveredHands(true)
+        }}
+        onBlur={() => setHoveredHands(false)}
+        aria-label={
+          isHandshaking
+            ? 'Separate clasped handshake back to open reach'
+            : 'Clasp hands into a handshake'
+        }
+        className={cn(
+          'fixed left-1/2 top-[68%] z-10 h-[140px] w-[260px] -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-transparent focus-visible:outline-2 focus-visible:outline-[#0047FF] sm:h-[170px] sm:w-[340px] disabled:cursor-default',
+          (isConnecting || !introReady) && 'pointer-events-none',
+        )}
+      />
+
+      {/* Upper UI Layer Positioned Above Shoulder Entry Height (z-10) */}
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-start pt-5 sm:pt-7 md:pt-8 pointer-events-none">
+        {/* Step 1: Animated ClubFolio Logo at Top-Center */}
         <motion.div
           animate={
             isConnecting
@@ -412,10 +468,7 @@ export function HalftoneHandsHero({
               : { opacity: 1, y: 0 }
           }
           transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-          className={cn(
-            'mx-auto flex w-full max-w-4xl shrink-0 justify-center px-5 text-center sm:px-8',
-            isConnecting && 'pointer-events-none',
-          )}
+          className="mx-auto flex w-full max-w-4xl shrink-0 justify-center px-5 text-center sm:px-8"
         >
           {introReady ? (
             <motion.div
@@ -426,31 +479,31 @@ export function HalftoneHandsHero({
                   ease: [0.22, 1, 0.36, 1],
                 },
               }}
-              className="mx-auto w-[180px] max-w-[60vw] sm:w-[215px] md:w-[240px]"
+              className="mx-auto w-[170px] max-w-[58vw] sm:w-[205px] md:w-[225px]"
             >
               <ClubfolioLogo showTagline={true} animateCArrow={false} />
             </motion.div>
           ) : (
             <div
               aria-hidden="true"
-              className="mx-auto aspect-[234/122] w-[180px] max-w-[60vw] opacity-0 sm:w-[215px] md:w-[240px]"
+              className="mx-auto aspect-[234/122] w-[170px] max-w-[58vw] opacity-0 sm:w-[205px] md:w-[225px]"
             />
           )}
         </motion.div>
 
-        {/* Step 2: Role Prompt + Large Prominent Buttons in Middle-Center Focal Zone */}
+        {/* Step 2: Role Prompt + Large Prominent Buttons Cleanly Above 46vh Shoulder Line */}
         <motion.div
           initial={
             reduced || !startedWithIntro
               ? { opacity: introReady ? 1 : 0, y: 0 }
-              : { opacity: 0, y: 22 }
+              : { opacity: 0, y: 20 }
           }
           animate={
             isConnecting
               ? { opacity: 0, y: reduced ? 0 : 10 }
               : introReady
                 ? { opacity: 1, y: 0 }
-                : { opacity: 0, y: 22 }
+                : { opacity: 0, y: 20 }
           }
           transition={{
             duration: reduced ? 0.16 : isConnecting ? 0.34 : 0.52,
@@ -463,11 +516,11 @@ export function HalftoneHandsHero({
             ease: [0.22, 1, 0.36, 1],
           }}
           className={cn(
-            'relative z-20 mx-auto my-auto w-full max-w-4xl shrink-0 px-5 py-2 sm:px-8',
+            'pointer-events-auto mx-auto mt-5 w-full max-w-4xl shrink-0 px-5 sm:mt-7 sm:px-8 md:mt-8',
             (!introReady || isConnecting) && 'pointer-events-none',
           )}
         >
-          <p className="mb-3.5 text-center font-sf-text text-sm font-semibold tracking-[-0.01em] text-[#000000] sm:mb-4 sm:text-base md:text-lg">
+          <p className="mb-3 text-center font-sf-text text-sm font-semibold tracking-[-0.01em] text-[#000000] sm:mb-3.5 sm:text-base md:text-lg">
             Are you entering as a Brand or a Club?
           </p>
 
@@ -488,7 +541,7 @@ export function HalftoneHandsHero({
               whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'group inline-flex min-h-[58px] min-w-[160px] flex-1 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-[#000000] px-8 py-4 font-sf-rounded text-lg font-bold transition-all duration-200 sm:min-h-[66px] sm:min-w-[220px] sm:flex-none sm:px-12 sm:py-5 sm:text-xl disabled:cursor-default',
+                'group inline-flex min-h-[54px] min-w-[155px] flex-1 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-[#000000] px-7 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 sm:min-h-[62px] sm:min-w-[210px] sm:flex-none sm:px-11 sm:py-4 sm:text-xl disabled:cursor-default',
                 isBrandHovered
                   ? 'bg-[#171717] text-[#FFFFFF] shadow-[0_12px_28px_rgba(0,0,0,0.16)] ring-2 ring-[#0047FF]/30'
                   : 'bg-[#000000] text-[#FFFFFF] hover:bg-[#171717] hover:shadow-[0_10px_24px_rgba(0,0,0,0.14)]',
@@ -520,7 +573,7 @@ export function HalftoneHandsHero({
               whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'group inline-flex min-h-[58px] min-w-[160px] flex-1 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-[#0047FF] px-8 py-4 font-sf-rounded text-lg font-bold transition-all duration-200 sm:min-h-[66px] sm:min-w-[220px] sm:flex-none sm:px-12 sm:py-5 sm:text-xl disabled:cursor-default',
+                'group inline-flex min-h-[54px] min-w-[155px] flex-1 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-[#0047FF] px-7 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 sm:min-h-[62px] sm:min-w-[210px] sm:flex-none sm:px-11 sm:py-4 sm:text-xl disabled:cursor-default',
                 isClubHovered
                   ? 'bg-[#0039CC] text-[#FFFFFF] shadow-[0_12px_28px_rgba(0,71,255,0.28)] ring-2 ring-[#0047FF]/25'
                   : 'bg-[#0047FF] text-[#FFFFFF] hover:bg-[#0039CC] hover:shadow-[0_10px_24px_rgba(0,71,255,0.24)]',
@@ -537,44 +590,6 @@ export function HalftoneHandsHero({
             </motion.button>
           </div>
         </motion.div>
-
-        {/* Step 3: Centered Anatomical Halftone Hands with Breathing Room Above Footer */}
-        <section
-          aria-label="Interactive handshake artwork"
-          className="relative mx-auto my-auto w-full max-w-[1040px] shrink-0 px-4 sm:px-8"
-        >
-          <div className="relative w-full overflow-hidden select-none">
-            <canvas
-              ref={canvasRef}
-              aria-hidden="true"
-              className="block h-[22dvh] min-h-[170px] max-h-[250px] w-full sm:h-[25dvh] md:h-[27dvh]"
-            />
-
-            <button
-              type="button"
-              disabled={isConnecting || !introReady}
-              aria-pressed={isHandshaking}
-              onClick={toggleHandshake}
-              onMouseEnter={() => {
-                if (!isConnecting && introReady) setHoveredHands(true)
-              }}
-              onMouseLeave={() => setHoveredHands(false)}
-              onFocus={() => {
-                if (!isConnecting && introReady) setHoveredHands(true)
-              }}
-              onBlur={() => setHoveredHands(false)}
-              aria-label={
-                isHandshaking
-                  ? 'Separate clasped handshake back to open reach'
-                  : 'Clasp hands into a handshake'
-              }
-              className={cn(
-                'absolute inset-0 h-full w-full cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-[-4px] disabled:cursor-default',
-                (isConnecting || !introReady) && 'pointer-events-none',
-              )}
-            />
-          </div>
-        </section>
       </main>
 
       {/* Quiet Editorial Footer */}
@@ -582,7 +597,7 @@ export function HalftoneHandsHero({
         animate={{ opacity: isConnecting ? 0 : 1 }}
         transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'shrink-0 border-t border-[#E2E8F0] px-5 py-3 sm:px-8',
+          'relative z-10 shrink-0 border-t border-[#E2E8F0] bg-[#FFFFFF]/90 px-5 py-3 sm:px-8',
           isConnecting && 'pointer-events-none',
         )}
       >
