@@ -397,12 +397,6 @@ export function ClubOffersPortal() {
                       </div>
                     </div>
                   </div>
-
-                  <div className="mt-5 border-t border-[#E5E5E5] pt-4">
-                    <p className="text-xs text-[#525252]">
-                      Create or update your Club Portfolio above to get matched with partner brands.
-                    </p>
-                  </div>
                 </article>
               ))}
             </div>
