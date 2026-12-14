@@ -38,20 +38,13 @@ const GRID_STEP = 2.6
 const ROW_STEP = GRID_STEP * 0.88
 const MAX_DOT_RADIUS = 1.15
 const WHITE_CUTOFF = 235
-const OPEN_HALF_OFFSET_PX = 36
-const SEAM_FEATHER_PX = 22
+const CENTER_ZONE_HALF_WIDTH_PX = 95
 
-const CLASP_IN_DURATION_MS = 640
-const UNCLASP_DURATION_MS = 520
-const DIP_DURATION_MS = 540
-const ARM_NAV_CONNECT_MS = 380
+const PUMP_DURATION_MS = 450
+const ARM_NAV_CONNECT_MS = 350
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -202,12 +195,11 @@ export function HalftoneHandsHero({
   const reduced = useReducedMotion()
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
   const [armHoverZone, setArmHoverZone] = useState<ArmHitZone>(null)
-  const [isHandshaking, setIsHandshaking] = useState(false)
+  const [isPumping, setIsPumping] = useState(false)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
   const [startedWithIntro] = useState(() => !introReady)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const isHandshakingRef = useRef(false)
   const armHoverZoneRef = useRef<ArmHitZone>(null)
   const redrawFrameRef = useRef<(() => void) | null>(null)
   const onSelectRoleRef = useRef(onSelectRole)
@@ -222,18 +214,19 @@ export function HalftoneHandsHero({
     offsetY: number
   }>({
     cache: null,
-    offsetXLeft: -OPEN_HALF_OFFSET_PX,
-    offsetXRight: OPEN_HALF_OFFSET_PX,
+    offsetXLeft: 0,
+    offsetXRight: 0,
     offsetY: 0,
   })
 
-  const claspAnimRef = useRef({
-    from: 0,
-    target: 0,
-    current: 0,
+  const pumpAnimRef = useRef<{
+    active: boolean
+    startTime: number
+    duration: number
+  }>({
+    active: false,
     startTime: 0,
-    duration: CLASP_IN_DURATION_MS,
-    dipStartTime: 0,
+    duration: PUMP_DURATION_MS,
   })
 
   const connectRef = useRef<{
@@ -288,27 +281,19 @@ export function HalftoneHandsHero({
     }
   }, [introReady, reduced])
 
-  const beginClaspTransition = (nextLock: boolean, durationOverride?: number) => {
-    const now = performance.now()
-    const anim = claspAnimRef.current
-    const dur =
-      durationOverride ?? (nextLock ? CLASP_IN_DURATION_MS : UNCLASP_DURATION_MS)
-    anim.from = anim.current
-    anim.target = nextLock ? 1 : 0
-    anim.startTime = now
-    anim.duration = dur
-    anim.dipStartTime = nextLock ? now + dur * 0.72 : 0
+  const startHandshakePump = (durationMs = PUMP_DURATION_MS) => {
+    if (reduced) return
+    pumpAnimRef.current = {
+      active: true,
+      startTime: performance.now(),
+      duration: durationMs,
+    }
+    setIsPumping(true)
   }
 
-  const toggleHandshake = () => {
+  const triggerHandshakeCenter = () => {
     if (connectRef.current.active || !introReady) return
-    const next = !isHandshakingRef.current
-    isHandshakingRef.current = next
-    setIsHandshaking(next)
-    beginClaspTransition(next)
-    if (reduced && redrawFrameRef.current) {
-      redrawFrameRef.current()
-    }
+    startHandshakePump(PUMP_DURATION_MS)
   }
 
   const triggerConnect = (role: AudienceSide, campusId?: string) => {
@@ -319,11 +304,7 @@ export function HalftoneHandsHero({
       return
     }
 
-    if (!isHandshakingRef.current) {
-      isHandshakingRef.current = true
-      setIsHandshaking(true)
-      beginClaspTransition(true, ARM_NAV_CONNECT_MS)
-    }
+    startHandshakePump(ARM_NAV_CONNECT_MS)
 
     connectRef.current = {
       active: true,
@@ -344,7 +325,6 @@ export function HalftoneHandsHero({
 
     const rowOffset = (localY - cache.bandTop) * cache.cssW
 
-    // Test both rendered halves at their live shifted horizontal offsets
     const checkHalf = (srcXFloat: number, isLeftHalf: boolean): boolean => {
       const srcX = Math.round(srcXFloat)
       if (srcX < 0 || srcX >= cache.cssW) return false
@@ -358,8 +338,8 @@ export function HalftoneHandsHero({
     const hitRight = checkHalf(clientX - offsetXRight, false)
     if (!hitLeft && !hitRight) return null
 
-    if (Math.abs(clientX - centerX) <= 90) return 'center'
-    return clientX < centerX - 90 ? 'left' : 'right'
+    if (Math.abs(clientX - centerX) <= CENTER_ZONE_HALF_WIDTH_PX) return 'center'
+    return clientX < centerX - CENTER_ZONE_HALF_WIDTH_PX ? 'left' : 'right'
   }
 
   useEffect(() => {
@@ -431,22 +411,22 @@ export function HalftoneHandsHero({
       }
 
       const HANDS_DELAY_MS = reduced ? 0 : 760
-      const HANDS_SWEEP_MS = reduced ? 0 : 760
-      let sweepProgress = 1
+      const HANDS_REVEAL_MS = reduced ? 0 : 520
       let handsRevealAlpha = 1
+      let revealLiftY = 0
       if (readyAt > 0 && !reduced) {
         const sinceReady = now - readyAt
         if (sinceReady < HANDS_DELAY_MS) {
-          sweepProgress = 0
           handsRevealAlpha = 0
         } else {
-          const rawSweep = clamp(
-            (sinceReady - HANDS_DELAY_MS) / HANDS_SWEEP_MS,
+          const rawReveal = clamp(
+            (sinceReady - HANDS_DELAY_MS) / HANDS_REVEAL_MS,
             0,
             1,
           )
-          sweepProgress = easeOutQuinticCurve(rawSweep)
-          handsRevealAlpha = smoothstep(0, 0.35, rawSweep)
+          const easedReveal = easeOutQuinticCurve(rawReveal)
+          handsRevealAlpha = smoothstep(0, 0.55, rawReveal)
+          revealLiftY = (1 - easedReveal) * 14
         }
       }
 
@@ -460,36 +440,27 @@ export function HalftoneHandsHero({
         return
       }
 
-      // Advance two-half handshake clasp via cubic-bezier(0.22, 1, 0.36, 1)
-      const anim = claspAnimRef.current
-      if (reduced) {
-        anim.current = anim.target
-      } else if (anim.current !== anim.target) {
-        const raw = clamp((now - anim.startTime) / anim.duration, 0, 1)
-        const eased = easeOutQuinticCurve(raw)
-        anim.current = lerp(anim.from, anim.target, eased)
-      }
-
-      // Natural single vertical handshake dip (+6px down / -3px gentle rebound settle)
-      let dipOffsetY = 0
-      if (
-        !reduced &&
-        anim.target === 1 &&
-        anim.dipStartTime > 0 &&
-        now >= anim.dipStartTime
-      ) {
-        const dipElapsed = now - anim.dipStartTime
-        if (dipElapsed < DIP_DURATION_MS) {
-          const p = dipElapsed / DIP_DURATION_MS
+      // Natural handshake pump (+8px down / -4px upward rebound + subtle 2.5px clasp squeeze)
+      let pumpOffsetY = 0
+      let squeezePx = 0
+      const pump = pumpAnimRef.current
+      if (!reduced && pump.active) {
+        const elapsed = now - pump.startTime
+        if (elapsed >= pump.duration) {
+          pump.active = false
+          setIsPumping(false)
+        } else {
+          const p = clamp(elapsed / pump.duration, 0, 1)
           if (p < 0.55) {
-            dipOffsetY = Math.sin((p / 0.55) * Math.PI) * 6
+            pumpOffsetY = Math.sin((p / 0.55) * Math.PI) * 8
           } else {
-            dipOffsetY = -Math.sin(((p - 0.55) / 0.45) * Math.PI) * 3
+            pumpOffsetY = -Math.sin(((p - 0.55) / 0.45) * Math.PI) * 4
           }
+          squeezePx = Math.sin(p * Math.PI) * 2.5
         }
       }
 
-      // Commit portal transition 380ms after clicking left/right arm or top role buttons
+      // Commit portal transition 350ms after clicking left/right arm or top role buttons
       const activeConnect = connectRef.current
       if (
         activeConnect.active &&
@@ -504,22 +475,13 @@ export function HalftoneHandsHero({
         )
       }
 
-      const claspT = anim.current
-      const openFactor = 1 - claspT
-      const sweepShift = (1 - sweepProgress) * (cssW * 0.25)
-
       const breathPhase = reduced ? 0 : (now - startTime) * 0.001
-      const idleBreathX = reduced ? 0 : Math.sin(breathPhase * 1.15) * 2.5 * openFactor
-      const idleBreathY = reduced ? 0 : Math.sin(breathPhase * 0.9 + 0.5) * 2 * openFactor
+      const idleBreathY = reduced ? 0 : Math.sin(breathPhase * 0.95) * 1.5
 
       const zone = armHoverZoneRef.current
-      const hoverShift = zone === 'center' ? 5 * openFactor : 0
-
-      const offsetXLeft =
-        -OPEN_HALF_OFFSET_PX * openFactor - sweepShift + hoverShift + idleBreathX
-      const offsetXRight =
-        OPEN_HALF_OFFSET_PX * openFactor + sweepShift - hoverShift - idleBreathX
-      const offsetY = dipOffsetY + idleBreathY
+      const offsetXLeft = squeezePx
+      const offsetXRight = -squeezePx
+      const offsetY = revealLiftY + pumpOffsetY + idleBreathY
 
       liveSampleRef.current = {
         cache: cached,
@@ -533,9 +495,9 @@ export function HalftoneHandsHero({
 
       const baseOpacity = activeConnect.active ? 0.96 : handsRevealAlpha
       const leftAlpha =
-        zone === 'right' ? baseOpacity * 0.78 : baseOpacity
+        zone === 'right' ? baseOpacity * 0.8 : baseOpacity
       const rightAlpha =
-        zone === 'left' ? baseOpacity * 0.78 : baseOpacity
+        zone === 'left' ? baseOpacity * 0.8 : baseOpacity
 
       const renderHalf = (
         dots: HalftoneDot[],
@@ -547,11 +509,8 @@ export function HalftoneHandsHero({
         ctx2d.beginPath()
         for (let i = 0; i < dots.length; i += 1) {
           const dot = dots[i]
-          // Soft inner feather near horizontal split in Open-Reach; 100% solid seamless seam when Clasped
-          const seamFeather = smoothstep(0, SEAM_FEATHER_PX, dot.seamDist)
-          const seamScale = lerp(seamFeather, 1, claspT)
-          const rad = dot.r * seamScale
-          if (rad < 0.12) continue
+          const rad = dot.r
+          if (rad < 0.14) continue
           const rx = dot.x + dx
           if (rx < -2 || rx > cssW + 2) continue
           const ry = dot.y + dy
@@ -615,7 +574,7 @@ export function HalftoneHandsHero({
     const zone = sampleArmZoneAtPoint(e.clientX, e.clientY)
     if (!zone) return
     if (zone === 'center') {
-      toggleHandshake()
+      triggerHandshakeCenter()
       return
     }
     triggerConnect(zone === 'left' ? 'brand' : 'club')
@@ -644,20 +603,16 @@ export function HalftoneHandsHero({
         className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
       />
 
-      {/* Keyboard-accessible clasp toggle centered over hands */}
+      {/* Keyboard-accessible handshake pump trigger centered over hands */}
       <button
         type="button"
         disabled={isConnecting || !introReady}
-        aria-pressed={isHandshaking}
-        onClick={toggleHandshake}
-        aria-label={
-          isHandshaking
-            ? 'Release clasped handshake back to open reach'
-            : 'Clasp hands into a handshake'
-        }
+        aria-pressed={isPumping}
+        onClick={triggerHandshakeCenter}
+        aria-label="Play handshake animation"
         className="sr-only focus:not-sr-only focus:fixed focus:left-1/2 focus:top-[60%] focus:z-20 focus:-translate-x-1/2 focus:-translate-y-1/2 focus:rounded-lg focus:bg-[#FFFFFF] focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-[#000000] focus:outline-2 focus:outline-[#0047FF]"
       >
-        {isHandshaking ? 'Release Handshake' : 'Clasp Handshake'}
+        Handshake
       </button>
 
       {/* Upper UI Layer Above Arms (relative z-10) */}
