@@ -17,7 +17,7 @@ function gaussian(x: number, center: number, width: number): number {
 }
 
 /**
- * Exact solver for CSS `cubic-bezier(0.22, 1, 0.36, 1)` for spring-damped inward motion.
+ * Exact solver for CSS `cubic-bezier(0.22, 1, 0.36, 1)` for damped spring motion.
  */
 export function easeOutQuinticCurve(t: number): number {
   const x = clamp(t, 0, 1)
@@ -63,7 +63,9 @@ export interface HandshakeRenderParams {
   cssH: number
   claspT: number
   dipOffsetY: number
-  hoverPull: number
+  hoverLeft: number
+  hoverRight: number
+  hoverCenter: number
   floatPhase: number
   sweepProgress: number
   reduced: boolean
@@ -85,31 +87,28 @@ function evalQuadTangent(p0: Point2D, p1: Point2D, p2: Point2D, t: number): Poin
 }
 
 /**
- * Draws a continuous full-length anatomical arm from shoulder (bleeding off viewport side edge)
- * through deltoid, bicep/tricep, elbow bend, and muscular forearm into the wrist.
+ * Pure chiaroscuro studio-lit full arm (shoulder -> bicep/tricep -> elbow -> forearm -> wrist).
+ * Zero black outlines — 100% continuous-tone studio gradients and soft muscular contours.
  */
-function drawFullAnatomicalArm(
+function drawPhotorealFullArm(
   ctx: CanvasRenderingContext2D,
   side: 'left' | 'right',
   shoulder: Point2D,
   elbow: Point2D,
   wrist: Point2D,
   handScale: number,
-  armShadeOffset = 0,
+  isBackgroundPlane: boolean,
 ): void {
-  const segments = 56
+  const segments = 64
   const upperPts: Point2D[] = []
   const lowerPts: Point2D[] = []
-
-  // Scale arm girth smoothly relative to handScale so wide viewports keep balanced shoulder proportions
-  const shoulderScale = Math.max(handScale, 0.82)
+  const shoulderScale = Math.max(handScale, 0.84)
 
   for (let i = 0; i <= segments; i += 1) {
     const t = i / segments
     const center = evalQuadSpline(shoulder, elbow, wrist, t)
     const tang = evalQuadTangent(shoulder, elbow, wrist, t)
 
-    // Choose upward-pointing normal (ny < 0) so light consistently hits upper ridges
     let nx = -tang.y
     let ny = tang.x
     if (ny > 0) {
@@ -117,21 +116,21 @@ function drawFullAnatomicalArm(
       ny = -ny
     }
 
-    // Anatomical cross-sectional radii along shoulder -> upper arm -> elbow -> forearm -> wrist
-    const baseTaper = lerp(45 * shoulderScale, 15.5 * handScale, smoothstep(0.0, 1.0, t))
-    const deltoidCap = gaussian(t, 0.08, 0.11) * 10 * shoulderScale
-    const bicepArch = gaussian(t, 0.28, 0.12) * 5.2 * shoulderScale
-    const tricepDrop = gaussian(t, 0.3, 0.13) * 4.5 * shoulderScale
-    const elbowPinch = -gaussian(t, 0.48, 0.065) * 2.2 * handScale
-    const forearmBelly = gaussian(t, 0.64, 0.12) * 6.5 * handScale
+    // Realistic anatomical arm cross-sections from deltoid down to wrist styloid
+    const baseTaper = lerp(46 * shoulderScale, 15.2 * handScale, smoothstep(0, 1, t))
+    const deltoidCap = gaussian(t, 0.08, 0.11) * 11 * shoulderScale
+    const bicepCurve = gaussian(t, 0.27, 0.12) * 5.8 * shoulderScale
+    const tricepCurve = gaussian(t, 0.29, 0.13) * 4.8 * shoulderScale
+    const elbowIndent = -gaussian(t, 0.47, 0.06) * 2.5 * handScale
+    const forearmBelly = gaussian(t, 0.63, 0.12) * 6.8 * handScale
 
     const rTop = Math.max(
       12 * handScale,
-      baseTaper + deltoidCap + bicepArch + elbowPinch + forearmBelly * 0.9,
+      baseTaper + deltoidCap + bicepCurve + elbowIndent + forearmBelly * 0.92,
     )
     const rBot = Math.max(
       12.5 * handScale,
-      baseTaper + deltoidCap * 0.78 + tricepDrop + elbowPinch * 0.6 + forearmBelly * 0.75,
+      baseTaper + deltoidCap * 0.78 + tricepCurve + elbowIndent * 0.6 + forearmBelly * 0.76,
     )
 
     upperPts.push({ x: center.x + nx * rTop, y: center.y + ny * rTop })
@@ -149,142 +148,232 @@ function drawFullAnatomicalArm(
   }
   ctx.closePath()
 
-  // Consistent top-lit 3D grayscale gradient across the arm's vertical sweep
-  const minY = Math.min(shoulder.y, elbow.y, wrist.y) - 52 * shoulderScale
-  const maxY = Math.max(shoulder.y, elbow.y, wrist.y) + 48 * shoulderScale
-  const armGrad = ctx.createLinearGradient(0, minY, 0, maxY)
-  const lift = armShadeOffset
-  armGrad.addColorStop(0, lift > 0 ? '#EAEAEA' : '#E2E2E2')
-  armGrad.addColorStop(0.28, lift > 0 ? '#C0C0C0' : '#B4B4B4')
-  armGrad.addColorStop(0.62, '#6A6A6A')
-  armGrad.addColorStop(1, '#1E1E1E')
-  ctx.fillStyle = armGrad
+  const minY = Math.min(shoulder.y, elbow.y, wrist.y) - 54 * shoulderScale
+  const maxY = Math.max(shoulder.y, elbow.y, wrist.y) + 52 * shoulderScale
+
+  // Top-lit studio chiaroscuro gradient: sunlit 10% gray skin top fading smoothly to deep underside contour
+  const bodyGrad = ctx.createLinearGradient(0, minY, 0, maxY)
+  if (isBackgroundPlane) {
+    bodyGrad.addColorStop(0, '#EBEBEB')
+    bodyGrad.addColorStop(0.24, '#C4C4C4')
+    bodyGrad.addColorStop(0.56, '#7E7E7E')
+    bodyGrad.addColorStop(0.84, '#363636')
+    bodyGrad.addColorStop(1, '#181818')
+  } else {
+    bodyGrad.addColorStop(0, '#F3F3F3')
+    bodyGrad.addColorStop(0.24, '#CECECE')
+    bodyGrad.addColorStop(0.56, '#868686')
+    bodyGrad.addColorStop(0.84, '#3B3B3B')
+    bodyGrad.addColorStop(1, '#1A1A1A')
+  }
+  ctx.fillStyle = bodyGrad
   ctx.fill()
 
-  // Clip interior anatomical muscle & tendon contours inside arm silhouette
+  // Clip soft internal anatomical volumetric highlights & muscle hollows (NO outlines)
   ctx.clip()
 
-  // Subtle deltoid-to-bicep separation shadow near outer arm
-  const deltoidPt = evalQuadSpline(shoulder, elbow, wrist, 0.19)
-  const deltoidShadow = ctx.createRadialGradient(
+  const s = side === 'left' ? 1 : -1
+
+  // 1. Deltoid lateral studio highlight & anterior groove
+  const deltoidPt = evalQuadSpline(shoulder, elbow, wrist, 0.14)
+  const deltoidLight = ctx.createRadialGradient(
     deltoidPt.x,
-    deltoidPt.y + 8 * shoulderScale,
-    4 * shoulderScale,
+    deltoidPt.y - 14 * shoulderScale,
+    2,
     deltoidPt.x,
-    deltoidPt.y + 8 * shoulderScale,
-    42 * shoulderScale,
+    deltoidPt.y - 10 * shoulderScale,
+    46 * shoulderScale,
   )
-  deltoidShadow.addColorStop(0, 'rgba(20, 20, 20, 0.28)')
-  deltoidShadow.addColorStop(1, 'rgba(20, 20, 20, 0)')
-  ctx.fillStyle = deltoidShadow
+  deltoidLight.addColorStop(0, 'rgba(255, 255, 255, 0.34)')
+  deltoidLight.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = deltoidLight
   ctx.fillRect(0, minY - 20, ctx.canvas.width, maxY - minY + 60)
 
-  // Subtle inner elbow crease + forearm flexor tendon lines
-  const s = side === 'left' ? 1 : -1
+  const bicepHollowPt = evalQuadSpline(shoulder, elbow, wrist, 0.33)
+  const bicepHollow = ctx.createRadialGradient(
+    bicepHollowPt.x,
+    bicepHollowPt.y + 8 * shoulderScale,
+    3,
+    bicepHollowPt.x,
+    bicepHollowPt.y + 8 * shoulderScale,
+    36 * shoulderScale,
+  )
+  bicepHollow.addColorStop(0, 'rgba(18, 18, 18, 0.26)')
+  bicepHollow.addColorStop(1, 'rgba(18, 18, 18, 0)')
+  ctx.fillStyle = bicepHollow
+  ctx.fillRect(0, minY - 20, ctx.canvas.width, maxY - minY + 60)
+
+  // 2. Soft antecubital elbow crease shadow (blurred, never stroked)
   const elbowMid = evalQuadSpline(shoulder, elbow, wrist, 0.48)
-  ctx.strokeStyle = 'rgba(20, 20, 20, 0.28)'
-  ctx.lineWidth = Math.max(1.2, 1.8 * handScale)
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(elbowMid.x - s * 10 * handScale, elbowMid.y - 18 * handScale)
-  ctx.quadraticCurveTo(
-    elbowMid.x + s * 4 * handScale,
+  const elbowFold = ctx.createRadialGradient(
+    elbowMid.x + s * 2 * handScale,
     elbowMid.y - 2 * handScale,
-    elbowMid.x + s * 12 * handScale,
-    elbowMid.y + 12 * handScale,
+    2,
+    elbowMid.x + s * 2 * handScale,
+    elbowMid.y - 2 * handScale,
+    24 * handScale,
   )
-  ctx.stroke()
+  elbowFold.addColorStop(0, 'rgba(18, 18, 18, 0.28)')
+  elbowFold.addColorStop(0.55, 'rgba(18, 18, 18, 0.10)')
+  elbowFold.addColorStop(1, 'rgba(18, 18, 18, 0)')
+  ctx.fillStyle = elbowFold
+  ctx.fillRect(0, minY - 20, ctx.canvas.width, maxY - minY + 60)
 
-  // Radial/flexor tendon highlight & crease along lower forearm to wrist
-  const forearmStart = evalQuadSpline(shoulder, elbow, wrist, 0.56)
-  const forearmMid = evalQuadSpline(shoulder, elbow, wrist, 0.78)
-  ctx.strokeStyle = 'rgba(22, 22, 22, 0.26)'
-  ctx.lineWidth = Math.max(1.0, 1.5 * handScale)
-  ctx.beginPath()
-  ctx.moveTo(forearmStart.x, forearmStart.y + 5 * handScale)
-  ctx.quadraticCurveTo(
-    forearmMid.x,
-    forearmMid.y + 3 * handScale,
-    wrist.x - s * 4 * handScale,
-    wrist.y + 2 * handScale,
+  // 3. Forearm brachioradialis sunlit ridge + subtle lower tendon trough
+  const forearmRidgePt = evalQuadSpline(shoulder, elbow, wrist, 0.68)
+  const forearmLight = ctx.createRadialGradient(
+    forearmRidgePt.x,
+    forearmRidgePt.y - 7 * handScale,
+    2,
+    forearmRidgePt.x,
+    forearmRidgePt.y - 7 * handScale,
+    40 * handScale,
   )
-  ctx.stroke()
+  forearmLight.addColorStop(0, 'rgba(255, 255, 255, 0.24)')
+  forearmLight.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = forearmLight
+  ctx.fillRect(0, minY - 20, ctx.canvas.width, maxY - minY + 60)
 
-  // Wrist styloid crease shadow
-  ctx.strokeStyle = 'rgba(24, 24, 24, 0.28)'
-  ctx.lineWidth = Math.max(1.0, 1.3 * handScale)
-  ctx.beginPath()
-  ctx.moveTo(wrist.x - s * 4 * handScale, wrist.y - 10 * handScale)
-  ctx.quadraticCurveTo(
-    wrist.x - s * 7 * handScale,
-    wrist.y + 2 * handScale,
-    wrist.x - s * 2 * handScale,
-    wrist.y + 12 * handScale,
+  const tendonPt = evalQuadSpline(shoulder, elbow, wrist, 0.84)
+  const wristShadow = ctx.createRadialGradient(
+    tendonPt.x,
+    tendonPt.y + 4 * handScale,
+    1.5,
+    tendonPt.x,
+    tendonPt.y + 4 * handScale,
+    22 * handScale,
   )
-  ctx.stroke()
+  wristShadow.addColorStop(0, 'rgba(18, 18, 18, 0.22)')
+  wristShadow.addColorStop(1, 'rgba(18, 18, 18, 0)')
+  ctx.fillStyle = wristShadow
+  ctx.fillRect(0, minY - 20, ctx.canvas.width, maxY - minY + 60)
 
   ctx.restore()
 }
 
-function drawShadedFinger(
+/**
+ * Draws a sculpted anatomical 3-segment human finger with smooth joint tapers (MCP -> PIP -> DIP -> pad)
+ * shaded purely with top-lit studio gradients and soft downward cast shadow (no black outlines).
+ */
+function drawPhotorealFinger(
   ctx: CanvasRenderingContext2D,
-  pts: {
+  spec: {
     x0: number
     y0: number
     x1: number
     y1: number
     x2: number
     y2: number
-    rBase: number
-    rMid: number
+    r0: number
+    r1: number
+    r2: number
     rTip: number
   },
   isThumb = false,
+  shadowStrength = 0.42,
 ): void {
-  const { x0, y0, x1, y1, x2, y2, rBase, rMid, rTip } = pts
-  const dx = x2 - x0
-  const dy = y2 - y0
-  const len = Math.max(1, Math.hypot(dx, dy))
-  const nx = -dy / len
-  const ny = dx / len
-  const sign = ny < 0 ? 1 : -1
-  const ux = nx * sign
-  const uy = ny * sign
+  const { x0, y0, x1, y1, x2, y2, r0, r1, r2, rTip } = spec
+  const steps = 18
+  const topEdge: Point2D[] = []
+  const botEdge: Point2D[] = []
+
+  const p0 = { x: x0, y: y0 }
+  const p1 = { x: x1, y: y1 }
+  const p2 = { x: x2, y: y2 }
+
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps
+    const c = evalQuadSpline(p0, p1, p2, t)
+    const tang = evalQuadTangent(p0, p1, p2, t)
+
+    let nx = -tang.y
+    let ny = tang.x
+    if (ny > 0) {
+      nx = -nx
+      ny = -ny
+    }
+
+    // Subtle anatomical joint swell at PIP (t≈0.44) and DIP (t≈0.76) tapering smoothly r0 -> r1 -> r2 -> rTip
+    const baseR =
+      t < 0.45
+        ? lerp(r0, r1, smoothstep(0, 0.45, t))
+        : t < 0.8
+          ? lerp(r1, r2, smoothstep(0.45, 0.8, t))
+          : lerp(r2, rTip, smoothstep(0.8, 1, t))
+    const jointSwell =
+      gaussian(t, 0.42, 0.08) * 0.42 + gaussian(t, 0.74, 0.07) * 0.26
+    const rad = baseR + jointSwell
+
+    topEdge.push({ x: c.x + nx * rad, y: c.y + ny * rad })
+    botEdge.push({ x: c.x - nx * rad, y: c.y - ny * rad })
+  }
 
   ctx.save()
+  if (shadowStrength > 0.01) {
+    ctx.shadowColor = `rgba(12, 12, 12, ${shadowStrength.toFixed(2)})`
+    ctx.shadowBlur = 4.5
+    ctx.shadowOffsetY = 2.4
+  }
+
   ctx.beginPath()
-  ctx.moveTo(x0 + ux * rBase, y0 + uy * rBase)
-  ctx.quadraticCurveTo(x1 + ux * rMid, y1 + uy * rMid, x2 + ux * rTip, y2 + uy * rTip)
-  ctx.arc(x2, y2, rTip, Math.atan2(uy, ux), Math.atan2(-uy, -ux), false)
-  ctx.quadraticCurveTo(x1 - ux * rMid, y1 - uy * rMid, x0 - ux * rBase, y0 - uy * rBase)
+  ctx.moveTo(topEdge[0].x, topEdge[0].y)
+  for (let i = 1; i < topEdge.length; i += 1) {
+    ctx.lineTo(topEdge[i].x, topEdge[i].y)
+  }
+  const endTang = evalQuadTangent(p0, p1, p2, 1)
+  const endAngle = Math.atan2(endTang.y, endTang.x)
+  ctx.arc(x2, y2, rTip, endAngle - Math.PI * 0.5, endAngle + Math.PI * 0.5, false)
+  for (let i = botEdge.length - 1; i >= 0; i -= 1) {
+    ctx.lineTo(botEdge[i].x, botEdge[i].y)
+  }
   ctx.closePath()
 
-  const grad = ctx.createLinearGradient(
-    x1 + ux * rMid,
-    y1 + uy * rMid,
-    x1 - ux * rMid,
-    y1 - uy * rMid,
+  const mid = evalQuadSpline(p0, p1, p2, 0.5)
+  const mTang = evalQuadTangent(p0, p1, p2, 0.5)
+  let mnx = -mTang.y
+  let mny = mTang.x
+  if (mny > 0) {
+    mnx = -mnx
+    mny = -mny
+  }
+  const gradSpan = Math.max(r0, r1) * 1.15
+  const fGrad = ctx.createLinearGradient(
+    mid.x + mnx * gradSpan,
+    mid.y + mny * gradSpan,
+    mid.x - mnx * gradSpan,
+    mid.y - mny * gradSpan,
   )
-  grad.addColorStop(0, isThumb ? '#E6E6E6' : '#DEDEDE')
-  grad.addColorStop(0.36, '#A8A8A8')
-  grad.addColorStop(0.74, '#565656')
-  grad.addColorStop(1, '#1A1A1A')
-  ctx.fillStyle = grad
+  fGrad.addColorStop(0, isThumb ? '#F3F3F3' : '#EDEDED')
+  fGrad.addColorStop(0.28, '#C8C8C8')
+  fGrad.addColorStop(0.68, '#6E6E6E')
+  fGrad.addColorStop(1, '#202020')
+  ctx.fillStyle = fGrad
   ctx.fill()
 
-  ctx.strokeStyle = 'rgba(16, 16, 16, 0.56)'
-  ctx.lineWidth = 1.25
-  ctx.beginPath()
-  ctx.moveTo(x0 - ux * rBase, y0 - uy * rBase)
-  ctx.quadraticCurveTo(x1 - ux * rMid, y1 - uy * rMid, x2 - ux * rTip, y2 - uy * rTip)
-  ctx.stroke()
+  // Subtle dorsal knuckle highlight over PIP without any outline
+  ctx.shadowColor = 'transparent'
+  ctx.shadowBlur = 0
+  ctx.shadowOffsetY = 0
+  ctx.clip()
+  const pipSpot = evalQuadSpline(p0, p1, p2, 0.42)
+  const pipHighlight = ctx.createRadialGradient(
+    pipSpot.x + mnx * 1.5,
+    pipSpot.y + mny * 1.5,
+    0.5,
+    pipSpot.x + mnx * 1.5,
+    pipSpot.y + mny * 1.5,
+    r1 * 1.4,
+  )
+  pipHighlight.addColorStop(0, 'rgba(255, 255, 255, 0.32)')
+  pipHighlight.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = pipHighlight
+  ctx.fillRect(
+    Math.min(x0, x2) - 20,
+    Math.min(y0, y2) - 20,
+    Math.abs(x2 - x0) + 40,
+    Math.abs(y2 - y0) + 40,
+  )
 
-  ctx.strokeStyle = 'rgba(24, 24, 24, 0.25)'
-  ctx.lineWidth = 1.0
-  ctx.beginPath()
-  ctx.moveTo(x1 + ux * (rMid * 0.45), y1 + uy * (rMid * 0.45))
-  ctx.lineTo(x1 - ux * (rMid * 0.45), y1 - uy * (rMid * 0.45))
-  ctx.stroke()
   ctx.restore()
 }
 
@@ -300,104 +389,128 @@ function drawOpenReachHand(
   ctx.save()
   ctx.translate(wrist.x, wrist.y)
   ctx.scale(handScale, handScale)
-  ctx.rotate(side === 'left' ? -0.025 : 0.025)
+  ctx.rotate(side === 'left' ? -0.03 : 0.03)
 
-  // Pinky & ring
-  drawShadedFinger(ctx, {
-    x0: s * 48,
-    y0: 13,
-    x1: s * 70,
-    y1: 18 + spreadFactor * 1.5,
-    x2: s * 90,
-    y2: 22 + spreadFactor * 2.2,
-    rBase: 5.8,
-    rMid: 4.8,
-    rTip: 3.9,
-  })
-  drawShadedFinger(ctx, {
-    x0: s * 54,
-    y0: 5,
-    x1: s * 80,
-    y1: 7 + spreadFactor * 0.8,
-    x2: s * 106,
-    y2: 10 + spreadFactor * 1.2,
-    rBase: 6.4,
-    rMid: 5.3,
-    rTip: 4.2,
-  })
+  // Deepest plane fingers first so upper fingers cast soft shadow separation
+  drawPhotorealFinger(
+    ctx,
+    {
+      x0: s * 46,
+      y0: 13.5,
+      x1: s * 68,
+      y1: 18 + spreadFactor * 1.4,
+      x2: s * 88,
+      y2: 22.5 + spreadFactor * 2.0,
+      r0: 5.7,
+      r1: 4.8,
+      r2: 4.0,
+      rTip: 3.8,
+    },
+    false,
+    0.34,
+  )
+  drawPhotorealFinger(
+    ctx,
+    {
+      x0: s * 52,
+      y0: 5.5,
+      x1: s * 78,
+      y1: 7.5 + spreadFactor * 0.8,
+      x2: s * 105,
+      y2: 11 + spreadFactor * 1.2,
+      r0: 6.3,
+      r1: 5.3,
+      r2: 4.4,
+      rTip: 4.2,
+    },
+    false,
+    0.4,
+  )
 
-  // Sculpted palm with thenar/hypothenar muscle pads & palmar crease
+  // Anatomically contoured palm bridging seamlessly from wrist (-15 .. +16)
+  ctx.save()
   ctx.beginPath()
   ctx.moveTo(-s * 4, -15)
-  ctx.bezierCurveTo(s * 20, -20, s * 42, -21, s * 60, -17)
+  ctx.bezierCurveTo(s * 18, -20, s * 42, -21, s * 60, -17)
   ctx.bezierCurveTo(s * 67, -5, s * 65, 11, s * 54, 19)
   ctx.bezierCurveTo(s * 34, 24, s * 14, 21, -s * 4, 16)
   ctx.closePath()
 
   const palmGrad = ctx.createLinearGradient(0, -22, 0, 24)
-  palmGrad.addColorStop(0, '#DFDFDF')
-  palmGrad.addColorStop(0.32, '#ABABAB')
-  palmGrad.addColorStop(0.7, '#626262')
-  palmGrad.addColorStop(1, '#222222')
+  palmGrad.addColorStop(0, '#EFEFEF')
+  palmGrad.addColorStop(0.28, '#C8C8C8')
+  palmGrad.addColorStop(0.65, '#727272')
+  palmGrad.addColorStop(1, '#202020')
   ctx.fillStyle = palmGrad
   ctx.fill()
 
-  const hollow = ctx.createRadialGradient(s * 34, 2, 2, s * 34, 2, 21)
-  hollow.addColorStop(0, 'rgba(30, 30, 30, 0.34)')
-  hollow.addColorStop(1, 'rgba(30, 30, 30, 0)')
-  ctx.fillStyle = hollow
-  ctx.beginPath()
-  ctx.arc(s * 34, 2, 21, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.clip()
 
-  ctx.strokeStyle = 'rgba(20, 20, 20, 0.28)'
-  ctx.lineWidth = 1.15
-  ctx.beginPath()
-  ctx.moveTo(s * 24, -8)
-  ctx.quadraticCurveTo(s * 40, -2, s * 52, 6)
-  ctx.moveTo(s * 20, 3)
-  ctx.quadraticCurveTo(s * 34, 10, s * 46, 12)
-  ctx.stroke()
+  // Raised sunlit thenar muscle pad at thumb base & concave central palmar shadow
+  const thenarLight = ctx.createRadialGradient(s * 22, -7, 2, s * 22, -7, 22)
+  thenarLight.addColorStop(0, 'rgba(255, 255, 255, 0.34)')
+  thenarLight.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = thenarLight
+  ctx.fillRect(-20, -30, 100, 70)
 
-  // Middle & Index
-  drawShadedFinger(ctx, {
-    x0: s * 58,
-    y0: -4,
-    x1: s * 88,
-    y1: -5,
-    x2: s * 116,
-    y2: -3,
-    rBase: 6.7,
-    rMid: 5.5,
-    rTip: 4.5,
-  })
-  drawShadedFinger(ctx, {
-    x0: s * 56,
-    y0: -13,
-    x1: s * 83,
-    y1: -16 - spreadFactor * 1.1,
-    x2: s * 108,
-    y2: -17 - spreadFactor * 1.4,
-    rBase: 6.6,
-    rMid: 5.4,
-    rTip: 4.3,
-  })
+  const palmCup = ctx.createRadialGradient(s * 38, 3, 2, s * 38, 3, 22)
+  palmCup.addColorStop(0, 'rgba(22, 22, 22, 0.30)')
+  palmCup.addColorStop(1, 'rgba(22, 22, 22, 0)')
+  ctx.fillStyle = palmCup
+  ctx.fillRect(-20, -30, 100, 70)
+  ctx.restore()
 
-  // Opposable thumb
-  drawShadedFinger(
+  // Upper plane Middle, Index & Opposable Thumb casting soft shadows downward
+  drawPhotorealFinger(
     ctx,
     {
-      x0: s * 20,
+      x0: s * 57,
+      y0: -4,
+      x1: s * 87,
+      y1: -5,
+      x2: s * 116,
+      y2: -2.5,
+      r0: 6.7,
+      r1: 5.6,
+      r2: 4.7,
+      rTip: 4.5,
+    },
+    false,
+    0.44,
+  )
+  drawPhotorealFinger(
+    ctx,
+    {
+      x0: s * 55,
       y0: -13,
-      x1: s * 44,
-      y1: -28 - spreadFactor * 1.2,
-      x2: s * 70,
-      y2: -35 - spreadFactor * 1.6,
-      rBase: 8.4,
-      rMid: 6.8,
+      x1: s * 82,
+      y1: -16 - spreadFactor * 1.1,
+      x2: s * 107,
+      y2: -17.5 - spreadFactor * 1.5,
+      r0: 6.6,
+      r1: 5.5,
+      r2: 4.5,
+      rTip: 4.3,
+    },
+    false,
+    0.46,
+  )
+  drawPhotorealFinger(
+    ctx,
+    {
+      x0: s * 18,
+      y0: -12,
+      x1: s * 43,
+      y1: -27 - spreadFactor * 1.2,
+      x2: s * 69,
+      y2: -34 - spreadFactor * 1.6,
+      r0: 8.6,
+      r1: 6.9,
+      r2: 5.5,
       rTip: 5.2,
     },
     true,
+    0.45,
   )
 
   ctx.restore()
@@ -415,7 +528,7 @@ function drawClaspedHandshakeCluster(
   ctx.translate(center.x, center.y)
   ctx.scale(handScale, handScale)
 
-  // Layer 1: Right Palm (behind Left's wrapped fingers)
+  // 1. Right Hand Palm & Dorsal Saddle (background layer)
   ctx.save()
   ctx.beginPath()
   ctx.moveTo(64, -15.5)
@@ -424,14 +537,15 @@ function drawClaspedHandshakeCluster(
   ctx.bezierCurveTo(18, 27, 42, 22, 64, 16.5)
   ctx.closePath()
   const rightPalmGrad = ctx.createLinearGradient(0, -23, 0, 26)
-  rightPalmGrad.addColorStop(0, '#CCCCCC')
-  rightPalmGrad.addColorStop(0.45, '#828282')
-  rightPalmGrad.addColorStop(1, '#242424')
+  rightPalmGrad.addColorStop(0, '#E4E4E4')
+  rightPalmGrad.addColorStop(0.32, '#B6B6B6')
+  rightPalmGrad.addColorStop(0.7, '#646464')
+  rightPalmGrad.addColorStop(1, '#1E1E1E')
   ctx.fillStyle = rightPalmGrad
   ctx.fill()
 
-  // Right thumb curving neatly across Left's thumb saddle
-  drawShadedFinger(
+  // Right thumb wrapping behind Left's thumb web
+  drawPhotorealFinger(
     ctx,
     {
       x0: 26,
@@ -440,36 +554,41 @@ function drawClaspedHandshakeCluster(
       y1: -30,
       x2: -14,
       y2: -31 + curl * 5,
-      rBase: 8.2,
-      rMid: 6.6,
+      r0: 8.2,
+      r1: 6.6,
+      r2: 5.2,
       rTip: 5.0,
     },
     true,
+    0.35,
   )
   ctx.restore()
 
-  // Right's 4 fingers curling tightly beneath Left's lower palmar heel
+  // 2. Right's 4 fingers gripping tightly around Left's lower palm heel (soft chiaroscuro pads)
   const lowerCurlShift = lerp(11, 0, curl)
   for (let i = 0; i < 4; i += 1) {
     const fx = -26 + i * 10.5
     const fy = 20.5 + Math.sin(i * 0.7) * 1.8 + lowerCurlShift * 0.4
     ctx.save()
+    ctx.shadowColor = 'rgba(12, 12, 12, 0.52)'
+    ctx.shadowBlur = 4
+    ctx.shadowOffsetY = 1.5
     ctx.beginPath()
-    ctx.ellipse(fx, fy, 5.9, 9.8, 0.25, 0, Math.PI * 2)
+    ctx.ellipse(fx, fy, 5.8, 9.6, 0.25, 0, Math.PI * 2)
     const tipGrad = ctx.createLinearGradient(fx, fy - 9, fx, fy + 9)
-    tipGrad.addColorStop(0, '#9A9A9A')
-    tipGrad.addColorStop(0.5, '#525252')
-    tipGrad.addColorStop(1, '#191919')
+    tipGrad.addColorStop(0, '#B8B8B8')
+    tipGrad.addColorStop(0.42, '#6A6A6A')
+    tipGrad.addColorStop(1, '#181818')
     ctx.fillStyle = tipGrad
     ctx.fill()
-    ctx.strokeStyle = 'rgba(14, 14, 14, 0.72)'
-    ctx.lineWidth = 1.25
-    ctx.stroke()
     ctx.restore()
   }
 
-  // Layer 2: Left Foreground Palm pressing flush palm-to-palm
+  // 3. Left Foreground Palm pressing flush palm-to-palm
   ctx.save()
+  ctx.shadowColor = 'rgba(10, 10, 10, 0.42)'
+  ctx.shadowBlur = 6
+  ctx.shadowOffsetX = 3
   ctx.beginPath()
   ctx.moveTo(-64, -15.5)
   ctx.bezierCurveTo(-34, -22, -4, -22, 17, -17)
@@ -478,83 +597,60 @@ function drawClaspedHandshakeCluster(
   ctx.closePath()
 
   const leftPalmGrad = ctx.createLinearGradient(0, -23, 0, 25)
-  leftPalmGrad.addColorStop(0, '#E0E0E0')
-  leftPalmGrad.addColorStop(0.32, '#AEAEAE')
-  leftPalmGrad.addColorStop(0.72, '#626262')
-  leftPalmGrad.addColorStop(1, '#202020')
+  leftPalmGrad.addColorStop(0, '#F0F0F0')
+  leftPalmGrad.addColorStop(0.28, '#C8C8C8')
+  leftPalmGrad.addColorStop(0.68, '#6C6C6C')
+  leftPalmGrad.addColorStop(1, '#1C1C1C')
   ctx.fillStyle = leftPalmGrad
   ctx.fill()
 
-  ctx.strokeStyle = 'rgba(15, 15, 15, 0.45)'
-  ctx.lineWidth = 1.8
-  ctx.beginPath()
-  ctx.moveTo(-16, -13)
-  ctx.quadraticCurveTo(2, 4, -7, 20)
-  ctx.stroke()
+  // Soft dorsal-saddle highlight on Left's foreground palm
+  ctx.shadowColor = 'transparent'
+  ctx.shadowBlur = 0
+  ctx.shadowOffsetX = 0
+  ctx.clip()
+  const dorsalSpot = ctx.createRadialGradient(-24, -7, 2, -24, -7, 30)
+  dorsalSpot.addColorStop(0, 'rgba(255, 255, 255, 0.34)')
+  dorsalSpot.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = dorsalSpot
+  ctx.fillRect(-70, -30, 110, 70)
   ctx.restore()
 
-  // Layer 3: Left Hand's 4 Interlocking Fingers Wrapping Around Right Hand's Back
+  // 4. Left Hand's 4 Interlocking Fingers Wrapping Around Right Hand's Back (zero outlines — pure chiaroscuro shadow separation)
   const wrapExtend = lerp(16, 0, curl)
   const claspFingers = [
-    { y: -14, len: 29, r: 6.0 },
-    { y: -3.5, len: 32, r: 6.3 },
-    { y: 6.8, len: 30, r: 5.9 },
-    { y: 16.2, len: 25, r: 5.2 },
+    { y: -14, len: 29, r: 5.9 },
+    { y: -3.5, len: 32, r: 6.2 },
+    { y: 6.8, len: 30, r: 5.8 },
+    { y: 16.2, len: 25, r: 5.1 },
   ]
   for (let i = 0; i < claspFingers.length; i += 1) {
     const f = claspFingers[i]
-    const xStart = 11 - i * 1.4
-    const xOuter = xStart + f.len * 0.56 + wrapExtend * 0.4
+    const xStart = 10 - i * 1.4
+    const xMid = xStart + f.len * 0.55 + wrapExtend * 0.35
     const xTip = xStart + f.len * 0.92 + wrapExtend * 0.25
 
-    ctx.save()
-    ctx.beginPath()
-    ctx.moveTo(xStart, f.y - f.r * 0.92)
-    ctx.bezierCurveTo(
-      xOuter,
-      f.y - f.r,
-      xTip + 4,
-      f.y - f.r * 0.5,
-      xTip,
-      f.y + f.r * 0.1,
+    drawPhotorealFinger(
+      ctx,
+      {
+        x0: xStart,
+        y0: f.y,
+        x1: xMid,
+        y1: f.y - 0.5,
+        x2: xTip,
+        y2: f.y + 1.2,
+        r0: f.r,
+        r1: f.r * 0.92,
+        r2: f.r * 0.78,
+        rTip: f.r * 0.74,
+      },
+      false,
+      0.55,
     )
-    ctx.bezierCurveTo(
-      xTip + 2,
-      f.y + f.r * 0.88,
-      xOuter - 2,
-      f.y + f.r * 0.96,
-      xStart - 2,
-      f.y + f.r * 0.88,
-    )
-    ctx.closePath()
-
-    const fGrad = ctx.createLinearGradient(xStart, f.y - f.r, xTip, f.y + f.r)
-    fGrad.addColorStop(0, '#DEDEDE')
-    fGrad.addColorStop(0.45, '#9A9A9A')
-    fGrad.addColorStop(0.82, '#4E4E4E')
-    fGrad.addColorStop(1, '#1A1A1A')
-    ctx.fillStyle = fGrad
-    ctx.fill()
-
-    ctx.strokeStyle = 'rgba(14, 14, 14, 0.72)'
-    ctx.lineWidth = 1.3
-    ctx.stroke()
-
-    ctx.strokeStyle = 'rgba(24, 24, 24, 0.28)'
-    ctx.lineWidth = 1.0
-    ctx.beginPath()
-    ctx.moveTo(xOuter - 1, f.y - f.r * 0.6)
-    ctx.lineTo(xOuter - 2, f.y + f.r * 0.65)
-    ctx.stroke()
-    ctx.restore()
   }
 
-  // Layer 4: Left Thumb Locking Across the Top of the Clasped Grip
-  ctx.save()
-  ctx.shadowColor = 'rgba(10, 10, 10, 0.42)'
-  ctx.shadowBlur = 5
-  ctx.shadowOffsetY = 2.5
-  drawShadedFinger(
+  // 5. Left Thumb Locking Over the Opposite Thumb Web
+  drawPhotorealFinger(
     ctx,
     {
       x0: -32,
@@ -563,21 +659,21 @@ function drawClaspedHandshakeCluster(
       y1: -26 - lerp(5, 0, curl),
       x2: 17,
       y2: -22 - lerp(8, 0, curl),
-      rBase: 8.6,
-      rMid: 7.0,
-      rTip: 5.4,
+      r0: 8.6,
+      r1: 7.0,
+      r2: 5.6,
+      rTip: 5.3,
     },
     true,
+    0.56,
   )
-  ctx.restore()
 
   ctx.restore()
 }
 
 /**
- * Draws full-length realistic anatomical arms from left & right shoulders (bleeding off the
- * left and right viewport edges at y = 46% height — well below 25vh) down through elbow bend
- * into the central clasped handshake at y = 68% height.
+ * Renders full-length chiaroscuro grayscale left and right arms from vertical side edges
+ * (y ≈ 44vh — well below 25vh) down into centered clasped handshake (y ≈ 69vh).
  */
 export function renderOffscreenHandshakeGrayscale(
   ctx: CanvasRenderingContext2D,
@@ -594,7 +690,9 @@ export function renderOffscreenHandshakeGrayscale(
     cssH,
     claspT,
     dipOffsetY,
-    hoverPull,
+    hoverLeft,
+    hoverRight,
+    hoverCenter,
     floatPhase,
     sweepProgress,
     reduced,
@@ -604,14 +702,14 @@ export function renderOffscreenHandshakeGrayscale(
 
   const handScale = clamp(Math.min(cssW / 980, cssH / 640), 0.56, 1.24)
   const centerX = cssW * 0.5
-  const shoulderY = cssH * 0.46
-  const claspBaseY = cssH * 0.68
+  const shoulderY = cssH * 0.44
+  const claspBaseY = cssH * 0.69
   const claspY = claspBaseY + dipOffsetY * handScale
 
-  // Anchor shoulders beyond the vertical viewport walls so both upper & lower contours bleed seamlessly off-edge at y ≈ 46vh
-  const shoulderScale = Math.max(handScale, 0.82)
-  const edgeBleed = 64 * shoulderScale
+  const shoulderScale = Math.max(handScale, 0.84)
+  const edgeBleed = 70 * shoulderScale
   const edgeSlide = (1 - sweepProgress) * (cssW * 0.34)
+
   const leftShoulder: Point2D = {
     x: -edgeBleed - edgeSlide,
     y: shoulderY - 14 * shoulderScale,
@@ -627,15 +725,15 @@ export function renderOffscreenHandshakeGrayscale(
   const rightBreathX = -Math.sin(floatPhase * 1.15 + 0.8) * 4 * handScale * breathAmp
   const rightBreathY = Math.sin(floatPhase * 0.9 + 1.6) * 2.5 * handScale * breathAmp
 
-  // Wrist positions transition smoothly from slight open reach into exact clasped handshake
-  const openWristDist = (132 - hoverPull * 14) * handScale
+  const leftPull = Math.max(hoverLeft, hoverCenter) * 14 * handScale
+  const rightPull = Math.max(hoverRight, hoverCenter) * 14 * handScale
   const claspWristDist = 62 * handScale
   const reachFactor = smoothstep(0, 0.72, claspT)
 
   const leftWrist: Point2D = {
     x:
       centerX -
-      lerp(openWristDist, claspWristDist, reachFactor) +
+      lerp(132 * handScale - leftPull, claspWristDist, reachFactor) +
       leftBreathX -
       edgeSlide,
     y: lerp(claspBaseY - 4 * handScale, claspY - 1 * handScale, reachFactor) + leftBreathY,
@@ -643,13 +741,12 @@ export function renderOffscreenHandshakeGrayscale(
   const rightWrist: Point2D = {
     x:
       centerX +
-      lerp(openWristDist, claspWristDist, reachFactor) +
+      lerp(132 * handScale - rightPull, claspWristDist, reachFactor) +
       rightBreathX +
       edgeSlide,
     y: lerp(claspBaseY - 4 * handScale, claspY + 1 * handScale, reachFactor) + rightBreathY,
   }
 
-  // Elbow bends dip cleanly along lower edge below buttons toward horizontal forearm
   const leftElbow: Point2D = {
     x: lerp(leftShoulder.x, leftWrist.x, 0.48),
     y: lerp(leftShoulder.y, leftWrist.y, 0.88),
@@ -662,11 +759,9 @@ export function renderOffscreenHandshakeGrayscale(
   const openAlpha = 1 - smoothstep(0.28, 0.68, claspT)
   const claspAlpha = smoothstep(0.24, 0.66, claspT)
 
-  // Draw right full arm first (so left palm overlaps cleanly when clasped)
-  drawFullAnatomicalArm(ctx, 'right', rightShoulder, rightElbow, rightWrist, handScale, 0)
-  drawFullAnatomicalArm(ctx, 'left', leftShoulder, leftElbow, leftWrist, handScale, 1)
+  drawPhotorealFullArm(ctx, 'right', rightShoulder, rightElbow, rightWrist, handScale, true)
+  drawPhotorealFullArm(ctx, 'left', leftShoulder, leftElbow, leftWrist, handScale, false)
 
-  // Open reach hands fade out cleanly as clasped handshake locks
   if (openAlpha > 0.01) {
     const spreadFactor = 1 - smoothstep(0.1, 0.6, claspT)
     ctx.save()
@@ -676,7 +771,6 @@ export function renderOffscreenHandshakeGrayscale(
     ctx.restore()
   }
 
-  // Clasped interlocking handshake centered cleanly at (centerX, claspY)
   if (claspAlpha > 0.01) {
     const curlAmount = smoothstep(0.22, 0.98, claspT)
     ctx.save()
@@ -685,8 +779,8 @@ export function renderOffscreenHandshakeGrayscale(
     ctx.restore()
   }
 
-  const bandTop = Math.max(0, Math.floor(shoulderY - 70 * Math.max(handScale, 0.82)))
-  const bandBottom = Math.min(cssH, Math.ceil(claspBaseY + 75 * Math.max(handScale, 0.82)))
+  const bandTop = Math.max(0, Math.floor(shoulderY - 72 * shoulderScale))
+  const bandBottom = Math.min(cssH, Math.ceil(claspBaseY + 75 * shoulderScale))
 
   return {
     claspCenterX: centerX,
