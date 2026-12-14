@@ -294,7 +294,7 @@ export function AdminDirectoryPage() {
         return {
           nextStatus: 'unauthorized',
           nextData: null,
-          nextError: 'Access Denied — Only clubfolio01@gmail.com is authorized',
+          nextError: 'Access Denied — Unauthorized account.',
         }
       }
       return {
@@ -1038,9 +1038,6 @@ export function AdminDirectoryPage() {
             <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000] sm:text-3xl">
               Admin Sign-In
             </h1>
-            <p className="mt-2.5 font-sf-text text-sm leading-relaxed text-[#475569]">
-              Every visit requires fresh verification with clubfolio01@gmail.com.
-            </p>
 
             {(isUnauthorizedError || oauthError || fetchError) && (
               <div
@@ -1050,7 +1047,7 @@ export function AdminDirectoryPage() {
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
                 <span>
                   {isUnauthorizedError
-                    ? 'Access Denied — Only clubfolio01@gmail.com is authorized'
+                    ? 'Access Denied — Unauthorized Google account.'
                     : oauthError || fetchError}
                 </span>
               </div>
