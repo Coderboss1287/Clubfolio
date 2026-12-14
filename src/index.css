@@ -180,7 +180,6 @@
 
 .editorial-quote {
   position: relative;
-  hanging-punctuation: first last;
 }
 
 .editorial-quote::before {
