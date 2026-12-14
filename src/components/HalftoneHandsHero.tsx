@@ -46,10 +46,11 @@ const WHITE_CUTOFF = 235
 const CENTER_ZONE_HALF_WIDTH_PX = 110
 const INWARD_CLASP_SHIFT_PX = 38
 
-const CLASP_IN_DURATION_MS = 360
-const UNCLASP_DURATION_MS = 360
-const DIP_DURATION_MS = 280
-const ARM_NAV_DELAY_MS = 660
+const CLASP_IN_DURATION_MS = 650
+const UNCLASP_DURATION_MS = 650
+const DIP_DURATION_MS = 500
+const CLASP_HOLD_DURATION_MS = 200
+const ARM_NAV_DELAY_MS = 1400
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v
@@ -577,7 +578,7 @@ export function HalftoneHandsHero({
         }
       }
 
-      // Realistic downward-and-upward handshake pump (+9px downward dip then -3px upward settle over 280ms)
+      // Phase 2: Deliberate vertical handshake pump (+11px downward dip, -5px upward lift, settle to 0px over 500ms + brief hold)
       let dipOffsetY = 0
       if (anim.target === 1 && anim.dipStartTime > 0) {
         if (now < anim.dipStartTime) {
@@ -587,11 +588,13 @@ export function HalftoneHandsHero({
           if (dipElapsed < DIP_DURATION_MS) {
             animActive = true
             const p = dipElapsed / DIP_DURATION_MS
-            if (p < 0.55) {
-              dipOffsetY = Math.sin((p / 0.55) * Math.PI) * 9
+            if (p < 0.52) {
+              dipOffsetY = Math.sin((p / 0.52) * Math.PI) * 11
             } else {
-              dipOffsetY = -Math.sin(((p - 0.55) / 0.45) * Math.PI) * 3
+              dipOffsetY = -Math.sin(((p - 0.52) / 0.48) * Math.PI) * 5
             }
+          } else if (dipElapsed < DIP_DURATION_MS + CLASP_HOLD_DURATION_MS) {
+            animActive = true
           }
         }
       }
