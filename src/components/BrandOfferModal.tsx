@@ -484,7 +484,7 @@ export function BrandOfferModal({
               htmlFor="bo-contribution-details"
               className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
             >
-              What We Contribute &amp; Perks{' '}
+              What will your brand offer?{' '}
               <span className="text-[#991B1B]">*</span>
             </label>
             <textarea
@@ -495,7 +495,7 @@ export function BrandOfferModal({
                 setContributionDetails(e.target.value)
                 setErrorMsg(null)
               }}
-              placeholder=""
+              placeholder="e.g., Campus food stall, free meal vouchers, goodies, or cash sponsorship"
               className={inputClass}
               required
             />
@@ -506,7 +506,7 @@ export function BrandOfferModal({
               htmlFor="bo-deliverables"
               className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
             >
-              Deliverables Expected from Club{' '}
+              What do you need from the college club?{' '}
               <span className="text-[#991B1B]">*</span>
             </label>
             <textarea
@@ -518,7 +518,7 @@ export function BrandOfferModal({
                 setDeliverables(e.target.value)
                 setErrorMsg(null)
               }}
-              placeholder=""
+              placeholder="e.g., Stall space at fest, power connection, logo on posters, or Instagram stories"
               className={inputClass}
               required
             />
