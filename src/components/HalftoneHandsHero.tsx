@@ -46,10 +46,10 @@ const WHITE_CUTOFF = 235
 const CENTER_ZONE_HALF_WIDTH_PX = 110
 const INWARD_CLASP_SHIFT_PX = 38
 
-const CLASP_IN_DURATION_MS = 320
-const UNCLASP_DURATION_MS = 320
-const DIP_DURATION_MS = 460
-const ARM_NAV_CONNECT_MS = 380
+const CLASP_IN_DURATION_MS = 360
+const UNCLASP_DURATION_MS = 360
+const DIP_DURATION_MS = 280
+const ARM_NAV_DELAY_MS = 660
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v
@@ -300,19 +300,8 @@ export function HalftoneHandsHero({
     dipStartTime: 0,
   })
 
-  const connectRef = useRef<{
-    active: boolean
-    role: AudienceSide | null
-    campusId: string | null
-    startTime: number
-    didCommit: boolean
-  }>({
-    active: false,
-    role: null,
-    campusId: null,
-    startTime: 0,
-    didCommit: false,
-  })
+  const isRoutingRef = useRef(false)
+  const routeTimerRef = useRef<number | null>(null)
 
   useDocumentMeta({
     title: 'CLUBFOLIO — Make the connection stronger.',
@@ -352,50 +341,53 @@ export function HalftoneHandsHero({
     }
   }, [introReady, reduced])
 
+  useEffect(() => {
+    return () => {
+      if (routeTimerRef.current !== null) {
+        window.clearTimeout(routeTimerRef.current)
+      }
+    }
+  }, [])
+
   const beginClaspTransition = (nextLock: boolean, durationOverride?: number) => {
     const now = performance.now()
     const anim = claspAnimRef.current
     const dur =
       durationOverride ?? (nextLock ? CLASP_IN_DURATION_MS : UNCLASP_DURATION_MS)
+    const alreadyClasped = nextLock && anim.current >= 0.98
     anim.from = anim.current
     anim.target = nextLock ? 1 : 0
     anim.startTime = now
-    anim.duration = dur
-    anim.dipStartTime = nextLock ? now + dur * 0.7 : 0
-  }
-
-  const toggleHandshake = () => {
-    if (connectRef.current.active || !introReady) return
-    const next = !isHandshakingRef.current
-    isHandshakingRef.current = next
-    setIsHandshaking(next)
-    beginClaspTransition(next)
-    if (reduced && redrawFrameRef.current) {
+    anim.duration = alreadyClasped ? 0 : dur
+    anim.dipStartTime = nextLock ? (alreadyClasped ? now : now + dur) : 0
+    if (redrawFrameRef.current) {
       redrawFrameRef.current()
     }
   }
 
+  const toggleHandshake = () => {
+    if (isRoutingRef.current || !introReady) return
+    const next = !isHandshakingRef.current
+    isHandshakingRef.current = next
+    setIsHandshaking(next)
+    beginClaspTransition(next)
+  }
+
   const triggerConnect = (role: AudienceSide, campusId?: string) => {
-    if (connectRef.current.active) return
+    if (isRoutingRef.current || !introReady) return
+    isRoutingRef.current = true
     setConnectingRole(role)
-    if (reduced) {
-      onSelectRoleRef.current(role, campusId)
-      return
-    }
 
     if (!isHandshakingRef.current) {
       isHandshakingRef.current = true
       setIsHandshaking(true)
-      beginClaspTransition(true, CLASP_IN_DURATION_MS)
     }
+    beginClaspTransition(true, CLASP_IN_DURATION_MS)
 
-    connectRef.current = {
-      active: true,
-      role,
-      campusId: campusId ?? null,
-      startTime: performance.now(),
-      didCommit: false,
-    }
+    routeTimerRef.current = window.setTimeout(() => {
+      routeTimerRef.current = null
+      onSelectRoleRef.current(role, campusId)
+    }, ARM_NAV_DELAY_MS)
   }
 
   const sampleArmZoneAtPoint = (clientX: number, clientY: number): ArmHitZone => {
@@ -567,48 +559,41 @@ export function HalftoneHandsHero({
         return
       }
 
-      // Advance separated -> clasped transition via cubic-bezier(0.22, 1, 0.36, 1) over 320ms
+      // Advance separated -> clasped handshakeProgress via cubic-bezier(0.22, 1, 0.36, 1) over 360ms
       const anim = claspAnimRef.current
-      if (reduced) {
-        anim.current = anim.target
-      } else if (anim.current !== anim.target) {
-        const raw = clamp((now - anim.startTime) / anim.duration, 0, 1)
-        const eased = easeOutQuinticCurve(raw)
-        anim.current = lerp(anim.from, anim.target, eased)
-      }
-
-      // Realistic downward-and-upward handshake pump (+8px dip then -3px settle)
-      let dipOffsetY = 0
-      if (
-        !reduced &&
-        anim.target === 1 &&
-        anim.dipStartTime > 0 &&
-        now >= anim.dipStartTime
-      ) {
-        const dipElapsed = now - anim.dipStartTime
-        if (dipElapsed < DIP_DURATION_MS) {
-          const p = dipElapsed / DIP_DURATION_MS
-          if (p < 0.55) {
-            dipOffsetY = Math.sin((p / 0.55) * Math.PI) * 8
+      let animActive = false
+      if (anim.current !== anim.target) {
+        if (anim.duration <= 0) {
+          anim.current = anim.target
+        } else {
+          const raw = clamp((now - anim.startTime) / anim.duration, 0, 1)
+          const eased = easeOutQuinticCurve(raw)
+          anim.current = lerp(anim.from, anim.target, eased)
+          if (raw < 1) {
+            animActive = true
           } else {
-            dipOffsetY = -Math.sin(((p - 0.55) / 0.45) * Math.PI) * 3
+            anim.current = anim.target
           }
         }
       }
 
-      // Commit portal transition 380ms after clicking left/right arm or top role buttons
-      const activeConnect = connectRef.current
-      if (
-        activeConnect.active &&
-        !activeConnect.didCommit &&
-        now - activeConnect.startTime >= ARM_NAV_CONNECT_MS &&
-        activeConnect.role
-      ) {
-        activeConnect.didCommit = true
-        onSelectRoleRef.current(
-          activeConnect.role,
-          activeConnect.campusId ?? undefined,
-        )
+      // Realistic downward-and-upward handshake pump (+9px downward dip then -3px upward settle over 280ms)
+      let dipOffsetY = 0
+      if (anim.target === 1 && anim.dipStartTime > 0) {
+        if (now < anim.dipStartTime) {
+          animActive = true
+        } else {
+          const dipElapsed = now - anim.dipStartTime
+          if (dipElapsed < DIP_DURATION_MS) {
+            animActive = true
+            const p = dipElapsed / DIP_DURATION_MS
+            if (p < 0.55) {
+              dipOffsetY = Math.sin((p / 0.55) * Math.PI) * 9
+            } else {
+              dipOffsetY = -Math.sin(((p - 0.55) / 0.45) * Math.PI) * 3
+            }
+          }
+        }
       }
 
       const claspT = anim.current
@@ -640,7 +625,7 @@ export function HalftoneHandsHero({
       ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx2d.clearRect(0, 0, cssW, cssH)
 
-      const baseOpacity = activeConnect.active ? 0.96 : handsRevealAlpha
+      const baseOpacity = isRoutingRef.current ? 1 : handsRevealAlpha
       const openAlpha = baseOpacity * (1 - smoothstep(0.22, 0.92, claspT))
       const claspedAlpha = baseOpacity * smoothstep(0.18, 0.88, claspT)
 
@@ -673,13 +658,14 @@ export function HalftoneHandsHero({
       renderDots(cached.rightOpen.dots, offsetXRight, offsetYOpen, rightOpenAlpha)
       renderDots(cached.clasped.dots, 0, offsetYClasped, claspedAlpha)
 
-      if (!reduced) {
+      if (!reduced || animActive) {
         animId = window.requestAnimationFrame(renderFrame)
       }
     }
 
     redrawFrameRef.current = () => {
-      window.requestAnimationFrame(renderFrame)
+      window.cancelAnimationFrame(animId)
+      animId = window.requestAnimationFrame(renderFrame)
     }
     animId = window.requestAnimationFrame(renderFrame)
 
@@ -732,9 +718,11 @@ export function HalftoneHandsHero({
 
   const isConnecting = connectingRole !== null
   const isBrandHighlighted =
-    !isConnecting && (hoveredRole === 'brand' || armHoverZone === 'left')
+    connectingRole === 'brand' ||
+    (!isConnecting && (hoveredRole === 'brand' || armHoverZone === 'left'))
   const isClubHighlighted =
-    !isConnecting && (hoveredRole === 'club' || armHoverZone === 'right')
+    connectingRole === 'club' ||
+    (!isConnecting && (hoveredRole === 'club' || armHoverZone === 'right'))
 
   return (
     <div
@@ -773,11 +761,7 @@ export function HalftoneHandsHero({
       <main className="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col items-center justify-start pt-5 sm:pt-7 md:pt-8">
         {/* Step 1: Animated ClubFolio Logo at Top-Center */}
         <motion.div
-          animate={
-            isConnecting
-              ? { opacity: 0, y: reduced ? 0 : -12 }
-              : { opacity: 1, y: 0 }
-          }
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto flex w-full max-w-4xl shrink-0 justify-center px-5 text-center sm:px-8"
         >
@@ -810,16 +794,12 @@ export function HalftoneHandsHero({
               : { opacity: 0, y: 20 }
           }
           animate={
-            isConnecting
-              ? { opacity: 0, y: reduced ? 0 : 10 }
-              : introReady
-                ? { opacity: 1, y: 0 }
-                : { opacity: 0, y: 20 }
+            introReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }
           }
           transition={{
-            duration: reduced ? 0.16 : isConnecting ? 0.34 : 0.52,
+            duration: reduced ? 0.16 : 0.52,
             delay:
-              isConnecting || !introReady || reduced
+              !introReady || reduced
                 ? 0
                 : startedWithIntro
                   ? 0.56
@@ -906,9 +886,7 @@ export function HalftoneHandsHero({
       </main>
 
       {/* Quiet Editorial Footer */}
-      <motion.footer
-        animate={{ opacity: isConnecting ? 0 : 1 }}
-        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+      <footer
         className={cn(
           'relative z-10 shrink-0 border-t border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 sm:px-8',
           isConnecting && 'pointer-events-none',
@@ -942,7 +920,7 @@ export function HalftoneHandsHero({
             </Link>
           </nav>
         </div>
-      </motion.footer>
+      </footer>
     </div>
   )
 }
