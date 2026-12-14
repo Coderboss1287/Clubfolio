@@ -3460,6 +3460,7 @@ interface BrandOfferRow {
   target_cities: string
   contribution_details: string
   deliverables: string
+  logo_url?: string | null
   updated_at: number
 }
 
@@ -3467,6 +3468,7 @@ interface BrandOfferStored {
   id: string
   ownerEmail: string
   brandName: string
+  logoUrl?: string
   category: string
   contributionType: string
   budgetRange: string
@@ -3787,11 +3789,19 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare(
-        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, updated_at INTEGER NOT NULL)',
       )
       .run()
   } catch (err) {
     console.warn('brand_offers create check:', err)
+  }
+
+  try {
+    await db
+      .prepare('ALTER TABLE brand_offers ADD COLUMN logo_url TEXT')
+      .run()
+  } catch {
+    // Column already exists on brand_offers
   }
 
   try {
@@ -3821,10 +3831,50 @@ function parseCitiesString(raw: string): string[] {
     .filter(Boolean)
 }
 
+const BRAND_LOGO_DATA_URL_RE =
+  /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+const MAX_BRAND_LOGO_DATA_URL_LENGTH = 160000
+
+function validateBrandLogoUrl(
+  raw: unknown,
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (raw === undefined || raw === null || raw === '') {
+    return { ok: true, value: null }
+  }
+  if (typeof raw !== 'string') {
+    return {
+      ok: false,
+      error: 'Brand logo must be a PNG, JPEG, or WebP image.',
+    }
+  }
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return { ok: true, value: null }
+  }
+  if (
+    trimmed.length > MAX_BRAND_LOGO_DATA_URL_LENGTH ||
+    !BRAND_LOGO_DATA_URL_RE.test(trimmed)
+  ) {
+    return {
+      ok: false,
+      error:
+        'Brand logo must be a base64 PNG, JPEG, or WebP image under 160,000 characters.',
+    }
+  }
+  return { ok: true, value: trimmed }
+}
+
 function rowToBrandOffer(row: BrandOfferRow): Omit<BrandOfferStored, 'ownerEmail'> {
+  const safeLogo =
+    typeof row.logo_url === 'string' &&
+    row.logo_url.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
+    BRAND_LOGO_DATA_URL_RE.test(row.logo_url)
+      ? row.logo_url
+      : undefined
   return {
     id: row.id,
     brandName: row.brand_name,
+    ...(safeLogo ? { logoUrl: safeLogo } : {}),
     category: row.category,
     contributionType: row.contribution_type,
     budgetRange: row.budget_range,
@@ -3946,6 +3996,12 @@ async function handleBrandOffersApi(
       )
     }
 
+    const logoCheck = validateBrandLogoUrl(body.logoUrl)
+    if (!logoCheck.ok) {
+      return jsonResponse({ ok: false, error: logoCheck.error }, 400)
+    }
+    const logoUrl = logoCheck.value
+
     const updatedAt = Date.now()
     const newId = `BO-${updatedAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 
@@ -3961,9 +4017,9 @@ async function handleBrandOffersApi(
       await env.DB.prepare(
         `INSERT INTO brand_offers (
            id, owner_email, brand_name, category, contribution_type,
-           budget_range, target_cities, contribution_details, deliverables, updated_at
+           budget_range, target_cities, contribution_details, deliverables, logo_url, updated_at
          )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(owner_email) DO UPDATE SET
            brand_name = excluded.brand_name,
            category = excluded.category,
@@ -3972,6 +4028,7 @@ async function handleBrandOffersApi(
            target_cities = excluded.target_cities,
            contribution_details = excluded.contribution_details,
            deliverables = excluded.deliverables,
+           logo_url = excluded.logo_url,
            updated_at = excluded.updated_at`,
       )
         .bind(
@@ -3984,6 +4041,7 @@ async function handleBrandOffersApi(
           JSON.stringify(targetCities),
           contributionDetails,
           deliverables,
+          logoUrl,
           updatedAt,
         )
         .run()
@@ -4002,6 +4060,7 @@ async function handleBrandOffersApi(
         offer: {
           id: finalId,
           brandName,
+          ...(logoUrl ? { logoUrl } : {}),
           category,
           contributionType,
           budgetRange,
@@ -4023,6 +4082,7 @@ async function handleBrandOffersApi(
         id: finalId,
         ownerEmail,
         brandName,
+        ...(logoUrl ? { logoUrl } : {}),
         category,
         contributionType,
         budgetRange,

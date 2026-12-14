@@ -56,6 +56,7 @@ export interface BrandOfferPublic {
 export interface BrandOfferInput {
   ownerEmail: string
   brandName: string
+  logoUrl?: string
   category: string
   contributionType: BrandContributionType | string
   budgetRange: string

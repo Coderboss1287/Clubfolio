@@ -60,6 +60,7 @@ interface AdminBrandOfferRecord {
   id: string
   ownerEmail: string
   brandName: string
+  logoUrl?: string
   brandCategory: string
   contributionType: string
   budgetRange: string
@@ -1584,13 +1585,29 @@ export function AdminDirectoryPage() {
                   className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
-                    <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-                        {offer.brandCategory} · {offer.contributionType}
-                      </p>
-                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
-                        {offer.brandName}
-                      </h2>
+                    <div className="flex min-w-0 items-center gap-3">
+                      {typeof offer.logoUrl === 'string' &&
+                        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(
+                          offer.logoUrl,
+                        ) && (
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFAFA]">
+                            <img
+                              src={offer.logoUrl}
+                              alt={`${offer.brandName} logo`}
+                              width={48}
+                              height={48}
+                              className="h-full w-full object-cover"
+                            />
+                          </span>
+                        )}
+                      <div className="min-w-0">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
+                          {offer.brandCategory} · {offer.contributionType}
+                        </p>
+                        <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
+                          {offer.brandName}
+                        </h2>
+                      </div>
                     </div>
 
                     <div className="flex items-start gap-3">

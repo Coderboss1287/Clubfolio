@@ -1,5 +1,5 @@
-import { ArrowRight, X } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { ArrowRight, ImagePlus, X } from 'lucide-react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 import { cn } from '../lib/cn'
 import { clubfolioService } from '../services/api'
@@ -11,7 +11,81 @@ import {
   TARGET_CITY_OPTIONS,
   type BrandOfferPublic,
 } from '../types/marketplace'
+import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
 import { useToast } from './ui/toastContext'
+
+const MAX_LOGO_FILE_BYTES = 5 * 1024 * 1024
+const MAX_LOGO_DIMENSION = 256
+const MAX_LOGO_DATA_URL_LENGTH = 160000
+const ACCEPTED_LOGO_MIME_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+])
+
+function compressBrandLogoFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!ACCEPTED_LOGO_MIME_TYPES.has(file.type)) {
+      reject(new Error('Upload a PNG, JPEG, or WebP logo image.'))
+      return
+    }
+    if (file.size > MAX_LOGO_FILE_BYTES) {
+      reject(new Error('Logo image must be 5 MB or smaller.'))
+      return
+    }
+
+    const objectUrl = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      try {
+        const srcW = image.naturalWidth || 1
+        const srcH = image.naturalHeight || 1
+        const scale = Math.min(MAX_LOGO_DIMENSION / srcW, MAX_LOGO_DIMENSION / srcH, 1)
+        const drawW = Math.max(1, Math.round(srcW * scale))
+        const drawH = Math.max(1, Math.round(srcH * scale))
+
+        const canvas = document.createElement('canvas')
+        canvas.width = MAX_LOGO_DIMENSION
+        canvas.height = MAX_LOGO_DIMENSION
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          reject(new Error('Unable to process logo image in this browser.'))
+          return
+        }
+
+        ctx.clearRect(0, 0, MAX_LOGO_DIMENSION, MAX_LOGO_DIMENSION)
+        const dx = Math.round((MAX_LOGO_DIMENSION - drawW) / 2)
+        const dy = Math.round((MAX_LOGO_DIMENSION - drawH) / 2)
+        ctx.drawImage(image, dx, dy, drawW, drawH)
+
+        let dataUrl = canvas.toDataURL('image/webp', 0.86)
+        if (!dataUrl.startsWith('data:image/webp')) {
+          dataUrl = canvas.toDataURL('image/png')
+        }
+        if (dataUrl.length > MAX_LOGO_DATA_URL_LENGTH) {
+          dataUrl = canvas.toDataURL('image/webp', 0.68)
+        }
+        if (dataUrl.length > MAX_LOGO_DATA_URL_LENGTH) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.78)
+        }
+        if (dataUrl.length > MAX_LOGO_DATA_URL_LENGTH) {
+          reject(new Error('Compressed logo exceeds size limit. Please choose a simpler image.'))
+          return
+        }
+        resolve(dataUrl)
+      } catch {
+        reject(new Error('Failed to process selected logo image.'))
+      } finally {
+        URL.revokeObjectURL(objectUrl)
+      }
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      reject(new Error('Could not read the selected image file.'))
+    }
+    image.src = objectUrl
+  })
+}
 
 export interface BrandOfferModalProps {
   brandSession: BrandSession | null
@@ -28,11 +102,18 @@ export function BrandOfferModal({
 }: BrandOfferModalProps) {
   const { showToast } = useToast()
   const dialogRef = useRef<HTMLDivElement>(null)
-  useDialogFocusTrap(true, onClose, dialogRef)
+  const logoInputRef = useRef<HTMLInputElement>(null)
 
   const [brandName, setBrandName] = useState(
     () => existingOffer?.brandName || brandSession?.companyName || '',
   )
+  const [logoUrl, setLogoUrl] = useState<string>(
+    () => existingOffer?.logoUrl || '',
+  )
+  const [logoFileName, setLogoFileName] = useState<string>(() =>
+    existingOffer?.logoUrl ? 'Current brand logo' : '',
+  )
+  const [logoProcessing, setLogoProcessing] = useState(false)
   const [category, setCategory] = useState<string>(
     () => existingOffer?.category || BRAND_CATEGORIES[0],
   )
@@ -56,6 +137,42 @@ export function BrandOfferModal({
   const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  const clearLogoState = () => {
+    setLogoUrl('')
+    setLogoFileName('')
+    if (logoInputRef.current) {
+      logoInputRef.current.value = ''
+    }
+  }
+
+  const handleModalClose = () => {
+    clearLogoState()
+    onClose()
+  }
+
+  useDialogFocusTrap(true, handleModalClose, dialogRef)
+
+  const handleLogoFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setErrorMsg(null)
+    setLogoProcessing(true)
+    try {
+      const compressed = await compressBrandLogoFile(file)
+      setLogoUrl(compressed)
+      setLogoFileName(file.name)
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to process brand logo.',
+      )
+      if (logoInputRef.current) {
+        logoInputRef.current.value = ''
+      }
+    } finally {
+      setLogoProcessing(false)
+    }
+  }
 
   const toggleCity = (city: string) => {
     setErrorMsg(null)
@@ -102,6 +219,7 @@ export function BrandOfferModal({
     const res = await clubfolioService.saveBrandOffer({
       ownerEmail: brandSession?.email || '',
       brandName: brandName.trim(),
+      logoUrl: logoUrl || undefined,
       category,
       contributionType,
       budgetRange,
@@ -122,6 +240,7 @@ export function BrandOfferModal({
       description: 'College clubs can now view and pitch to your offer.',
     })
     onSaved(res.offer)
+    clearLogoState()
     onClose()
   }
 
@@ -132,7 +251,7 @@ export function BrandOfferModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget) handleModalClose()
       }}
     >
       <div
@@ -158,7 +277,7 @@ export function BrandOfferModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleModalClose}
             aria-label="Close modal"
             className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
@@ -196,6 +315,76 @@ export function BrandOfferModal({
               className={inputClass}
               required
             />
+          </div>
+
+          <div>
+            <label
+              htmlFor="bo-brand-logo"
+              className="mb-1.5 block text-xs font-semibold text-[#0A0A0A]"
+            >
+              Brand Logo{' '}
+              <span className="font-normal text-[#525252]">(Optional)</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt={`${brandName.trim() || 'Brand'} logo preview`}
+                    width={56}
+                    height={56}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ImagePlus
+                    className="h-5 w-5 text-[#525252]"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={logoInputRef}
+                    id="bo-brand-logo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => void handleLogoFileChange(e)}
+                    className="sr-only"
+                  />
+                  <label
+                    htmlFor="bo-brand-logo"
+                    className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                  >
+                    {logoProcessing
+                      ? 'Processing...'
+                      : logoUrl
+                        ? 'Replace Logo'
+                        : 'Upload Logo'}
+                  </label>
+
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearLogoState()
+                        setErrorMsg(null)
+                      }}
+                      className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#991B1B] transition-colors hover:border-[#991B1B]"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <p className="mt-1.5 truncate font-sf-text text-xs text-[#525252]">
+                  {logoFileName
+                    ? formatMiddleTruncate(logoFileName, 26)
+                    : 'PNG, JPEG, or WebP up to 5 MB'}
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -314,6 +503,76 @@ export function BrandOfferModal({
 
           <div>
             <label
+              htmlFor="bo-brand-logo"
+              className="mb-1.5 block text-xs font-semibold text-[#0A0A0A]"
+            >
+              Brand Logo{' '}
+              <span className="font-normal text-[#525252]">(Optional)</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt={`${brandName.trim() || 'Brand'} logo preview`}
+                    width={56}
+                    height={56}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ImagePlus
+                    className="h-5 w-5 text-[#525252]"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={logoInputRef}
+                    id="bo-brand-logo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => void handleLogoFileChange(e)}
+                    className="sr-only"
+                  />
+                  <label
+                    htmlFor="bo-brand-logo"
+                    className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                  >
+                    {logoProcessing
+                      ? 'Processing...'
+                      : logoUrl
+                        ? 'Replace Logo'
+                        : 'Upload Logo'}
+                  </label>
+
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearLogoState()
+                        setErrorMsg(null)
+                      }}
+                      className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#991B1B] transition-colors hover:border-[#991B1B]"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <p className="mt-1.5 truncate font-sf-text text-xs text-[#525252]">
+                  {logoFileName
+                    ? formatMiddleTruncate(logoFileName, 26)
+                    : 'PNG, JPEG, or WebP up to 5 MB'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label
               htmlFor="bo-deliverables"
               className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
             >
@@ -333,6 +592,76 @@ export function BrandOfferModal({
               className={inputClass}
               required
             />
+          </div>
+
+          <div>
+            <label
+              htmlFor="bo-brand-logo"
+              className="mb-1.5 block text-xs font-semibold text-[#0A0A0A]"
+            >
+              Brand Logo{' '}
+              <span className="font-normal text-[#525252]">(Optional)</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt={`${brandName.trim() || 'Brand'} logo preview`}
+                    width={56}
+                    height={56}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ImagePlus
+                    className="h-5 w-5 text-[#525252]"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={logoInputRef}
+                    id="bo-brand-logo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => void handleLogoFileChange(e)}
+                    className="sr-only"
+                  />
+                  <label
+                    htmlFor="bo-brand-logo"
+                    className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                  >
+                    {logoProcessing
+                      ? 'Processing...'
+                      : logoUrl
+                        ? 'Replace Logo'
+                        : 'Upload Logo'}
+                  </label>
+
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearLogoState()
+                        setErrorMsg(null)
+                      }}
+                      className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#991B1B] transition-colors hover:border-[#991B1B]"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <p className="mt-1.5 truncate font-sf-text text-xs text-[#525252]">
+                  {logoFileName
+                    ? formatMiddleTruncate(logoFileName, 26)
+                    : 'PNG, JPEG, or WebP up to 5 MB'}
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs text-[#404040]">
@@ -378,7 +707,7 @@ export function BrandOfferModal({
           <div className="flex items-center justify-end gap-2.5 border-t border-[#E5E5E5] pt-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleModalClose}
               className="min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A]"
             >
               Cancel
