@@ -44,4 +44,16 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     deliverablesExpected:
       'Dedicated campus fest food-truck parking spot, power hookup, and student social shoutouts',
   },
+  {
+    id: 'brand-curioventors',
+    brandName: 'CurioVentors',
+    logoUrl: '/brands/curioventors.svg',
+    category: 'EdTech & Learning',
+    contributionType: 'Workshops & Internships',
+    targetCities: ['Navi Mumbai', 'Mumbai'],
+    contributionSummary:
+      'Hands-on STEM & Robotics Workshops, DIY Electronics Kits (Arduino, Sensors & Robotics), and Practical Innovation Sessions',
+    deliverablesExpected:
+      'Campus workshop venue, student participant registrations, event visibility, and social media shoutouts',
+  },
 ]
