@@ -257,7 +257,8 @@ function PitchBrandModal({
 
 export function ClubOffersPortal() {
   const navigate = useNavigate()
-  const { clubSession, signOutClub } = useAuthSession()
+  const { clubSession, signOutClub, deleteAccount } = useAuthSession()
+  const [deletingAccount, setDeletingAccount] = useState(false)
 
   const [offers, setOffers] = useState<BrandOfferPublic[]>([])
   const [hasLoadedOffers, setHasLoadedOffers] = useState(false)
@@ -340,6 +341,24 @@ export function ClubOffersPortal() {
     setPitchTargetOffer(offer)
   }
 
+  const handleDeleteAccount = async () => {
+    if (
+      !window.confirm(
+        'Permanently delete your Clubfolio account and any club portfolios or pitches you created?',
+      )
+    ) {
+      return
+    }
+    setDeletingAccount(true)
+    const res = await deleteAccount()
+    setDeletingAccount(false)
+    if (res.ok) {
+      navigate('/', { replace: true })
+    } else if (res.error) {
+      window.alert(res.error)
+    }
+  }
+
   if (!clubSession) {
     return <Navigate to="/club/login" replace />
   }
@@ -382,6 +401,15 @@ export function ClubOffersPortal() {
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign Out</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={deletingAccount}
+              onClick={() => void handleDeleteAccount()}
+              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-[#FECACA] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEF2F2] disabled:opacity-60"
+            >
+              <span>{deletingAccount ? 'Deleting...' : 'Delete Account'}</span>
             </button>
           </div>
         </div>

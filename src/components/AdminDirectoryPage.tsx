@@ -15,6 +15,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { COLLEGE_CITIES, COLLEGES, type CollegeCity } from '../data/colleges'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
+import { toSafeExternalUrl } from '../lib/url'
 import { ClubfolioLogo } from './ClubfolioLogo'
 
 interface AdminTier {
@@ -1432,17 +1433,21 @@ export function AdminDirectoryPage() {
                       <p className="mt-1 text-xs text-[#000000]">
                         {club.pastSponsors || 'None listed'}
                       </p>
-                      {club.brochureUrl && (
-                        <a
-                          href={club.brochureUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1.5 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
-                        >
-                          <span>Open Brochure</span>
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
-                      )}
+                      {(() => {
+                        const safeBrochureUrl = toSafeExternalUrl(club.brochureUrl)
+                        if (!safeBrochureUrl) return null
+                        return (
+                          <a
+                            href={safeBrochureUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1.5 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
+                          >
+                            <span>Open Brochure</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )
+                      })()}
                     </div>
                   </div>
 
@@ -1516,16 +1521,20 @@ export function AdminDirectoryPage() {
                         </td>
                         <td className="px-4 py-3 text-xs text-[#475569]">
                           <span>{brand.roleTitle || '—'}</span>
-                          {brand.brandLink && (
-                            <a
-                              href={brand.brandLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="ml-2 font-semibold text-[#0047FF] hover:underline"
-                            >
-                              Link
-                            </a>
-                          )}
+                          {(() => {
+                            const safeBrandLink = toSafeExternalUrl(brand.brandLink)
+                            if (!safeBrandLink) return null
+                            return (
+                              <a
+                                href={safeBrandLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="ml-2 font-semibold text-[#0047FF] hover:underline"
+                              >
+                                Link
+                              </a>
+                            )
+                          })()}
                         </td>
                         <td className="px-4 py-3 font-sf-rounded text-xs tabular-nums text-[#475569]">
                           {formatDateValue(brand.createdAt)}
@@ -1780,21 +1789,21 @@ export function AdminDirectoryPage() {
                       <p className="mt-1 text-xs font-medium text-[#000000]">
                         {inq.collegeName || '—'}
                       </p>
-                      {inq.brandWebsite && (
-                        <a
-                          href={
-                            /^https?:\/\//i.test(inq.brandWebsite)
-                              ? inq.brandWebsite
-                              : `https://${inq.brandWebsite}`
-                          }
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
-                        >
-                          <span>{inq.brandWebsite}</span>
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
-                      )}
+                      {(() => {
+                        const safeInquiryWebsite = toSafeExternalUrl(inq.brandWebsite)
+                        if (!safeInquiryWebsite) return null
+                        return (
+                          <a
+                            href={safeInquiryWebsite}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
+                          >
+                            <span>{inq.brandWebsite}</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )
+                      })()}
                     </div>
 
                     <div>

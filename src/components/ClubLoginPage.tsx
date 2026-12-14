@@ -1,7 +1,7 @@
 import { AlertCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useAuthSession } from '../hooks/useAuthSession'
+import { applyServerUserToStorage, fetchServerSession, useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { AuthPageShell } from './auth/AuthPageShell'
 
@@ -31,15 +31,14 @@ function GoogleIcon() {
 export function ClubLoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { clubSession, saveClubSession } = useAuthSession()
+  const { clubSession } = useAuthSession()
 
   const oauthFlag = searchParams.get('oauth') === '1'
-  const oauthEmail = (searchParams.get('email') ?? '').trim().toLowerCase()
-  const oauthName = (searchParams.get('name') ?? '').trim()
   const oauthError = searchParams.get('error')
 
   const [dismissedOauthError, setDismissedOauthError] = useState(false)
-  const displayedError = !dismissedOauthError ? oauthError : null
+  const [verifyError, setVerifyError] = useState<string | null>(null)
+  const displayedError = verifyError || (!dismissedOauthError ? oauthError : null)
 
   useDocumentMeta({
     title: 'Club Lead Login | Clubfolio',
@@ -55,30 +54,29 @@ export function ClubLoginPage() {
   }, [clubSession, navigate])
 
   useEffect(() => {
-    if (!oauthFlag || !oauthEmail) return
-    const resolvedName = oauthName || oauthEmail.split('@')[0] || 'Club Lead'
-
-    saveClubSession({
-      kind: 'club',
-      role: 'club',
-      name: resolvedName,
-      email: oauthEmail,
-      studentName: resolvedName,
-      studentEmail: oauthEmail,
-      verified: true,
-      loggedInAt: new Date().toISOString(),
+    if (!oauthFlag) return
+    let active = true
+    void fetchServerSession().then((res) => {
+      if (!active) return
+      if (res.authenticated && res.user && res.user.role === 'club') {
+        applyServerUserToStorage(res.user)
+        if (
+          typeof window !== 'undefined' &&
+          import.meta.env.BASE_URL === '/' &&
+          window.location.pathname !== '/club'
+        ) {
+          window.history.pushState({}, '', '/club')
+          window.dispatchEvent(new PopStateEvent('popstate'))
+        }
+        navigate('/club', { replace: true })
+      } else {
+        setVerifyError('Google authentication session could not be verified. Please try again.')
+      }
     })
-
-    if (
-      typeof window !== 'undefined' &&
-      import.meta.env.BASE_URL === '/' &&
-      window.location.pathname !== '/club'
-    ) {
-      window.history.pushState({}, '', '/club')
-      window.dispatchEvent(new PopStateEvent('popstate'))
+    return () => {
+      active = false
     }
-    navigate('/club', { replace: true })
-  }, [oauthFlag, oauthEmail, oauthName, saveClubSession, navigate])
+  }, [oauthFlag, navigate])
 
   const handleGoogleLogin = () => {
     setDismissedOauthError(true)

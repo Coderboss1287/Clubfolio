@@ -12,6 +12,7 @@ dist
 dist-ssr
 .wrangler
 *.local
+AUDIT.md
 
 # Editor directories and files
 .vscode/*

@@ -5,6 +5,7 @@ import { BrandLoginPage } from '../components/BrandLoginPage'
 import { ClubLoginPage } from '../components/ClubLoginPage'
 import { ClubOffersPortal } from '../components/ClubOffersPortal'
 import { ClubPortfolioPortal } from '../components/ClubPortfolioPortal'
+import { PrivacyPolicyPage, TermsOfServicePage } from '../components/LegalPages'
 import { NotFoundPage } from '../features/common/NotFoundPage'
 
 const BrandPortal = lazy(() =>
@@ -75,6 +76,8 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
       <Route path="/brand/join" element={<Navigate to="/brand#join" replace />} />
 
       <Route path="/admin" element={<AdminDirectoryPage />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsOfServicePage />} />
 
       {/* 404 Catch-all */}
       <Route path="*" element={<NotFoundPage />} />

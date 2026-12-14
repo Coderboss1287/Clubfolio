@@ -529,6 +529,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
       const res = await fetch('/api/portfolios', {
         method: 'POST',
         cache: 'no-store',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -626,11 +627,12 @@ class HybridPortfolioAdapter implements ClubfolioService {
     try {
       const res = await fetch('/api/portfolios/claim-edit', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({ id, email: cleanEmail }),
+        body: JSON.stringify({ id }),
       })
       const contentType = res.headers.get('content-type') ?? ''
       if (contentType.includes('application/json')) {
@@ -688,6 +690,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
         {
           method: 'PUT',
           cache: 'no-store',
+          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
@@ -764,6 +767,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     try {
       await fetch(`/api/portfolios?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
+        credentials: 'include',
         headers: { Accept: 'application/json' },
       })
     } catch {
@@ -804,10 +808,11 @@ class HybridPortfolioAdapter implements ClubfolioService {
     if (!cleanEmail) return null
 
     try {
-      const res = await fetch(
-        `/api/brand-offers/mine?email=${encodeURIComponent(cleanEmail)}`,
-        { headers: { Accept: 'application/json' } },
-      )
+      const res = await fetch('/api/brand-offers/mine', {
+        cache: 'no-store',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      })
       const contentType = res.headers.get('content-type') ?? ''
       if (res.ok && contentType.includes('application/json')) {
         const data = (await res.json()) as {
@@ -842,6 +847,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     try {
       const res = await fetch('/api/brand-offers', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -910,13 +916,11 @@ class HybridPortfolioAdapter implements ClubfolioService {
     if (!cleanEmail) return []
 
     try {
-      const res = await fetch(
-        `/api/portfolios/mine?email=${encodeURIComponent(cleanEmail)}`,
-        {
-          cache: 'no-store',
-          headers: { Accept: 'application/json' },
-        },
-      )
+      const res = await fetch('/api/portfolios/mine', {
+        cache: 'no-store',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      })
       const contentType = res.headers.get('content-type') ?? ''
       if (res.ok && contentType.includes('application/json')) {
         const data = (await res.json()) as {
@@ -988,6 +992,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     try {
       const res = await fetch('/api/brand-pitches', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { COLLEGES } from '../data/colleges'
+import { extractEmailDomain, inferCompanyName, isPersonalEmailDomain } from '../lib/authValidation'
 import { safeGetLocalJson, safeSetLocalJson } from '../lib/storage'
-import type { BrandSession, ClubSession } from '../types/auth'
+import type { BrandAccountType, BrandSession, ClubSession } from '../types/auth'
 
 export const BRAND_SESSION_KEY = 'clubfolio_brand_session'
 export const LEGACY_BRAND_SESSION_KEY = 'clubfolio:brand_session'
@@ -164,18 +165,126 @@ export function clearStoredClubSession() {
   emitAuthChange()
 }
 
+export interface ServerAuthUser {
+  email: string
+  name: string
+  role: 'brand' | 'club'
+  provider?: string
+  collegeId?: string
+  collegeName?: string
+  companyName?: string
+  roleTitle?: string
+  brandLink?: string
+  accountType?: string
+}
+
+export async function fetchServerSession(): Promise<{
+  known: boolean
+  authenticated: boolean
+  user: ServerAuthUser | null
+}> {
+  try {
+    const res = await fetch('/api/auth/me', {
+      cache: 'no-store',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+    const contentType = res.headers.get('content-type') ?? ''
+    if (!res.ok || !contentType.includes('application/json')) {
+      return { known: false, authenticated: false, user: null }
+    }
+    const data = (await res.json()) as {
+      authenticated?: boolean
+      user?: ServerAuthUser | null
+    }
+    return {
+      known: true,
+      authenticated: Boolean(data.authenticated && data.user),
+      user: data.user ?? null,
+    }
+  } catch {
+    return { known: false, authenticated: false, user: null }
+  }
+}
+
+export function applyServerUserToStorage(user: ServerAuthUser): {
+  brandSession: BrandSession | null
+  clubSession: ClubSession | null
+} {
+  if (user.role === 'brand') {
+    const domain = extractEmailDomain(user.email)
+    const isStandard = !domain || isPersonalEmailDomain(domain)
+    const accountType: BrandAccountType =
+      user.accountType === 'corporate' || (!isStandard && user.accountType !== 'standard')
+        ? 'corporate'
+        : 'standard'
+    const resolvedName = user.name || user.email.split('@')[0] || 'Brand Partner'
+    const resolvedCompanyName =
+      user.companyName || (!isStandard ? inferCompanyName(domain) : resolvedName)
+    const saved = setStoredBrandSession({
+      kind: 'brand',
+      role: 'brand',
+      name: resolvedName,
+      designation: user.roleTitle ?? '',
+      roleTitle: user.roleTitle ?? '',
+      email: user.email,
+      companyName: resolvedCompanyName,
+      companyDomain: isStandard ? '' : domain,
+      brandLink: user.brandLink ?? undefined,
+      accountType,
+      verified: true,
+      loggedInAt: new Date().toISOString(),
+    })
+    return { brandSession: saved, clubSession: null }
+  }
+
+  const savedClub = setStoredClubSession({
+    kind: 'club',
+    role: 'club',
+    name: user.name || user.email.split('@')[0] || 'Club Lead',
+    email: user.email,
+    studentName: user.name || user.email.split('@')[0] || 'Club Lead',
+    studentEmail: user.email,
+    collegeId: user.collegeId ?? undefined,
+    collegeName: user.collegeName ?? undefined,
+    verified: true,
+    loggedInAt: new Date().toISOString(),
+  })
+  return { brandSession: null, clubSession: savedClub }
+}
+
 export function useAuthSession() {
   const [brandSession, setBrandState] = useState<BrandSession | null>(readBrandSession)
   const [clubSession, setClubState] = useState<ClubSession | null>(readClubSession)
 
   useEffect(() => {
+    let active = true
     const sync = () => {
       setBrandState(readBrandSession())
       setClubState(readClubSession())
     }
     window.addEventListener(AUTH_EVENT, sync)
     window.addEventListener('storage', sync)
+
+    void fetchServerSession().then((result) => {
+      if (!active || !result.known) return
+      if (result.authenticated && result.user) {
+        applyServerUserToStorage(result.user)
+        if (result.user.role === 'brand') {
+          setBrandState(readBrandSession())
+        } else if (result.user.role === 'club') {
+          setClubState(readClubSession())
+        }
+      } else {
+        clearStoredBrandSession()
+        clearStoredClubSession()
+        setBrandState(null)
+        setClubState(null)
+      }
+    })
+
     return () => {
+      active = false
       window.removeEventListener(AUTH_EVENT, sync)
       window.removeEventListener('storage', sync)
     }
@@ -211,11 +320,34 @@ export function useAuthSession() {
   const signOutBrand = useCallback(() => {
     clearStoredBrandSession()
     setBrandState(null)
+    void fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
   }, [])
 
   const signOutClub = useCallback(() => {
     clearStoredClubSession()
     setClubState(null)
+    void fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
+  }, [])
+
+  const deleteAccount = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch('/api/account', {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      })
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string }
+        return { ok: false, error: data.error || 'Could not delete account.' }
+      }
+      clearStoredBrandSession()
+      clearStoredClubSession()
+      setBrandState(null)
+      setClubState(null)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'Network error deleting account.' }
+    }
   }, [])
 
   return {
@@ -225,5 +357,6 @@ export function useAuthSession() {
     saveClubSession,
     signOutBrand,
     signOutClub,
+    deleteAccount,
   }
 }

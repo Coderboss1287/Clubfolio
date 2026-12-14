@@ -31,6 +31,7 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
   OAUTH_STATE_SECRET?: string
+  SESSION_SECRET?: string
 }
 
 function resolveDbBinding(env: Env): D1Database | undefined {
@@ -102,32 +103,6 @@ interface PortfolioUnlocked extends PortfolioStored {
   eventDates: string
   pastSponsors: string
   brochureUrl: string
-}
-
-interface UpdatePortfolioRequest {
-  id: string
-  collegeId?: string
-  collegeSlug: string
-  collegeName?: string
-  clubName: string
-  domainTag?: string
-  sessionEmail?: string
-  leadName: string
-  contactEmail: string
-  contactPhone: string
-  eventTitle: string
-  eventSchedule: string
-  eventStartDate?: string
-  eventEndDate?: string
-  expectedFootfall: number
-  targetAudience: string
-  sponsorshipTiers: Array<{
-    tierName: string
-    amountInr: number
-    deliverables: string
-  }>
-  pastTrackRecord?: string
-  deckUrl?: string
 }
 
 const KV_KEY = 'club_portfolios_v1'
@@ -306,15 +281,208 @@ function resolveCollegeIdentity(
   }
 }
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store, no-cache, must-revalidate',
-      Pragma: 'no-cache',
-    },
+const CSP_REPORT_ONLY =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://oauth2.googleapis.com https://www.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
+function applySecurityHeaders(
+  headers: Headers,
+  isHtml: boolean,
+): void {
+  headers.set('X-Content-Type-Options', 'nosniff')
+  headers.set('X-Frame-Options', 'DENY')
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  if (isHtml && !headers.has('Content-Security-Policy-Report-Only')) {
+    headers.set('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY)
+  }
+}
+
+function withSecurityHeaders(
+  response: Response,
+  isHtml = false,
+): Response {
+  const headers = new Headers(response.headers)
+  applySecurityHeaders(headers, isHtml)
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   })
+}
+
+function jsonResponse(
+  body: unknown,
+  status = 200,
+  extraHeaders?: Record<string, string>,
+  setCookies?: string[],
+): Response {
+  const headers = new Headers({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+    Pragma: 'no-cache',
+    ...extraHeaders,
+  })
+  applySecurityHeaders(headers, false)
+  if (setCookies) {
+    for (const cookie of setCookies) {
+      headers.append('Set-Cookie', cookie)
+    }
+  }
+  return new Response(JSON.stringify(body), { status, headers })
+}
+
+function sanitizeHttpUrl(raw?: string | null, maxLen = 500): string {
+  const trimmed = String(raw ?? '').trim()
+  if (!trimmed || trimmed.length > maxLen) return ''
+  try {
+    const candidate = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : trimmed.includes('.') && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+        ? `https://${trimmed}`
+        : trimmed
+    const parsed = new URL(candidate)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return ''
+    }
+    return parsed.toString().slice(0, maxLen)
+  } catch {
+    return ''
+  }
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function clampText(value: unknown, maxLen: number): string {
+  return String(value ?? '').trim().slice(0, maxLen)
+}
+
+function parseEmailInput(value: unknown): string {
+  const clean = String(value ?? '').trim().toLowerCase()
+  if (!clean || clean.length > 254) return ''
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean) ? clean : ''
+}
+
+function hasHoneypotTriggered(body: Record<string, unknown>): boolean {
+  for (const key of ['company_hp', 'website_confirm', '_gotcha', 'honeypot']) {
+    const val = body[key]
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return true
+    }
+  }
+  return false
+}
+
+const USER_SESSION_COOKIE = 'cf_user_session'
+const OAUTH_STATE_COOKIE = 'cf_oauth_state'
+const USER_SESSION_MAX_AGE_SEC = 7 * 24 * 60 * 60
+const OAUTH_STATE_MAX_AGE_SEC = 15 * 60
+
+function isLocalHttpOrigin(originOrUrl: string): boolean {
+  return (
+    originOrUrl.startsWith('http://localhost') ||
+    originOrUrl.startsWith('http://127.0.0.1')
+  )
+}
+
+function buildCookieString(
+  name: string,
+  value: string,
+  maxAgeSec: number,
+  originOrUrl: string,
+): string {
+  const securePart = isLocalHttpOrigin(originOrUrl) ? '' : ' Secure;'
+  return `${name}=${value}; Path=/; HttpOnly;${securePart} SameSite=Lax; Max-Age=${maxAgeSec}`
+}
+
+function parseCookies(request: Request): Record<string, string> {
+  const header = request.headers.get('Cookie') || ''
+  const out: Record<string, string> = {}
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=')
+    if (idx <= 0) continue
+    const key = part.slice(0, idx).trim()
+    const val = part.slice(idx + 1).trim()
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(val)
+      } catch {
+        out[key] = val
+      }
+    }
+  }
+  return out
+}
+
+class MissingServerSecretError extends Error {
+  constructor() {
+    super('Server configuration error.')
+  }
+}
+
+let portfolioSchemaReady = false
+let authSchemaReady = false
+let inquirySchemaReady = false
+let marketplaceSchemaReady = false
+let rateLimitSchemaReady = false
+
+async function checkRateLimit(
+  request: Request,
+  db: D1Database | undefined,
+  bucket: string,
+  maxRequests = 12,
+  windowMs = 10 * 60 * 1000,
+): Promise<boolean> {
+  if (!db) return true
+  try {
+    if (!rateLimitSchemaReady) {
+      await db
+        .prepare(
+          'CREATE TABLE IF NOT EXISTS rate_limits (rate_key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL)',
+        )
+        .run()
+      rateLimitSchemaReady = true
+    }
+    const rawIp =
+      request.headers.get('CF-Connecting-IP') ||
+      request.headers.get('X-Forwarded-For')?.split(',')[0] ||
+      'unknown'
+    const ip = rawIp.trim().slice(0, 64) || 'unknown'
+    const key = `${bucket}:${ip}`
+    const now = Date.now()
+    const { results } = await db
+      .prepare('SELECT count, reset_at FROM rate_limits WHERE rate_key = ? LIMIT 1')
+      .bind(key)
+      .all<{ count: number; reset_at: number }>()
+    const current = results[0]
+    if (!current || Number(current.reset_at) <= now) {
+      await db
+        .prepare(
+          'INSERT INTO rate_limits (rate_key, count, reset_at) VALUES (?, ?, ?) ON CONFLICT(rate_key) DO UPDATE SET count = excluded.count, reset_at = excluded.reset_at',
+        )
+        .bind(key, 1, now + windowMs)
+        .run()
+      return true
+    }
+    const nextCount = Number(current.count) + 1
+    if (nextCount > maxRequests) {
+      return false
+    }
+    await db
+      .prepare('UPDATE rate_limits SET count = ? WHERE rate_key = ?')
+      .bind(nextCount, key)
+      .run()
+    return true
+  } catch (err) {
+    console.warn('rate limit check skipped:', err)
+    return true
+  }
 }
 
 function normalizeName(name: string): string {
@@ -378,7 +546,8 @@ function canEmailEditClub(existing: PortfolioStored, email: string): boolean {
   )
 }
 
-async function ensureTable(db: D1Database): Promise<Set<string>> {
+async function ensureTable(db: D1Database): Promise<void> {
+  if (portfolioSchemaReady) return
   try {
     await db
       .prepare(
@@ -442,7 +611,7 @@ async function ensureTable(db: D1Database): Promise<Set<string>> {
     }
   }
 
-  return existingCols
+  portfolioSchemaReady = true
 }
 
 function parseTimestampIso(value: unknown): string {
@@ -561,9 +730,10 @@ function rowToStored(row: Record<string, unknown>): PortfolioStored {
       'past_track_record',
       'pastTrackRecord',
     ]) || undefined
-  const deckUrl =
+  const rawDeckUrl =
     pickStr(row, ['brochure_url', 'brochureUrl', 'deck_url', 'deckUrl']) ||
     undefined
+  const deckUrl = rawDeckUrl ? sanitizeHttpUrl(rawDeckUrl) || undefined : undefined
 
   const createdRaw = row.created_at ?? row.createdAt ?? ''
   const updatedRaw = row.updated_at ?? row.updatedAt ?? createdRaw
@@ -673,6 +843,39 @@ function filterList(
   })
 }
 
+function validateSponsorshipTiers(
+  raw: unknown,
+): { ok: true; tiers: PortfolioStored['sponsorshipTiers'] } | { ok: false; error: string } {
+  if (!Array.isArray(raw)) {
+    return { ok: false, error: 'Sponsorship tiers must be a list.' }
+  }
+  if (raw.length === 0 || raw.length > 20) {
+    return { ok: false, error: 'Please include between 1 and 20 sponsorship tiers.' }
+  }
+  const clean: PortfolioStored['sponsorshipTiers'] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') {
+      return { ok: false, error: 'Invalid sponsorship tier entry.' }
+    }
+    const rec = item as Record<string, unknown>
+    const tierName = clampText(rec.tierName, 120)
+    const deliverables = clampText(rec.deliverables, 1000)
+    const amount = Number(rec.amountInr)
+    if (!tierName || !deliverables || !Number.isFinite(amount) || amount < 0 || amount > 50_000_000) {
+      return {
+        ok: false,
+        error: 'Each tier requires a name, deliverables, and a valid INR amount (0 - 50,000,000).',
+      }
+    }
+    clean.push({
+      tierName,
+      amountInr: Math.round(amount),
+      deliverables,
+    })
+  }
+  return { ok: true, tiers: clean }
+}
+
 async function handleClaimPortfolioEdit(
   request: Request,
   env: Env,
@@ -681,9 +884,28 @@ async function handleClaimPortfolioEdit(
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
-  const body = (await request.json()) as { id?: string; email?: string }
-  const cleanEmail = normalizeName(body?.email ?? '')
-  if (!body?.id || !cleanEmail) {
+  const session = await verifyUserSessionFromRequest(request, env)
+  if (!session || session.role !== 'club') {
+    return jsonResponse(
+      {
+        persisted: true,
+        verified: false,
+        error: 'Please sign in with Google as a Club Lead first.',
+      },
+      401,
+    )
+  }
+
+  let body: { id?: string } = {}
+  try {
+    body = (await request.json()) as { id?: string }
+  } catch {
+    return jsonResponse({ persisted: true, verified: false, error: 'Invalid JSON body.' }, 400)
+  }
+
+  const targetId = clampText(body?.id, 120)
+  const cleanEmail = session.email
+  if (!targetId || !cleanEmail) {
     return jsonResponse(
       {
         persisted: true,
@@ -697,7 +919,7 @@ async function handleClaimPortfolioEdit(
   if (env.DB) {
     try {
       const allItems = await readAllPortfoliosFromD1(env.DB)
-      const existing = allItems.find((item) => item.id === body.id)
+      const existing = allItems.find((item) => item.id === targetId)
       if (!existing) {
         return jsonResponse(
           { persisted: true, verified: false, error: 'Club record not found.' },
@@ -722,14 +944,12 @@ async function handleClaimPortfolioEdit(
         portfolio: toUnlockedPortfolio(existing),
       })
     } catch (err) {
+      console.error('claim-edit D1 error:', err)
       return jsonResponse(
         {
           persisted: false,
           verified: false,
-          error:
-            err instanceof Error
-              ? err.message
-              : 'Database error verifying portfolio ownership.',
+          error: 'Database error verifying portfolio ownership.',
         },
         500,
       )
@@ -740,7 +960,7 @@ async function handleClaimPortfolioEdit(
     const stored =
       ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioStored[] | null) ??
       []
-    const existing = stored.find((item) => item.id === body.id)
+    const existing = stored.find((item) => item.id === targetId)
     if (!existing) {
       return jsonResponse(
         { persisted: true, verified: false, error: 'Club record not found.' },
@@ -764,7 +984,7 @@ async function handleClaimPortfolioEdit(
     })
   }
 
-  return jsonResponse({ persisted: false, verified: false })
+  return jsonResponse({ persisted: false, verified: false }, 500)
 }
 
 async function handlePortfoliosApi(
@@ -787,14 +1007,12 @@ async function handlePortfoliosApi(
           portfolios: filterList(allItems, college, club).map(toPublicPortfolio),
         })
       } catch (err) {
+        console.error('GET /api/portfolios D1 error:', err)
         return jsonResponse(
           {
             persisted: false,
             portfolios: [],
-            error:
-              err instanceof Error
-                ? err.message
-                : 'Failed to read portfolios from D1 database.',
+            error: 'Failed to read portfolios from D1 database.',
           },
           500,
         )
@@ -822,46 +1040,102 @@ async function handlePortfoliosApi(
   }
 
   if (request.method === 'POST') {
-    const payload = (await request.json()) as Partial<PortfolioStored>
-    const resolvedCollege = resolveCollegeIdentity(
-      payload?.collegeId || payload?.collegeSlug,
-      payload?.collegeName,
-    )
-    if (!payload?.id || !resolvedCollege.collegeId || !payload?.clubName) {
+    const userSession = await verifyUserSessionFromRequest(request, env)
+    if (!userSession) {
+      return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
+    }
+    if (userSession.role !== 'club') {
+      return jsonResponse({ error: 'Only Club Lead accounts can register a club portfolio.' }, 403)
+    }
+
+    const allowed = await checkRateLimit(request, env.DB, 'portfolios_write', 12, 10 * 60 * 1000)
+    if (!allowed) {
+      return jsonResponse(
+        { error: 'Too many requests. Please wait a few minutes and try again.' },
+        429,
+      )
+    }
+
+    let payload: Record<string, unknown>
+    try {
+      payload = (await request.json()) as Record<string, unknown>
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body.' }, 400)
+    }
+
+    if (hasHoneypotTriggered(payload)) {
       return jsonResponse({ error: 'Invalid portfolio payload.' }, 400)
     }
 
+    const cleanId = clampText(payload.id, 120)
+    const cleanClubName = clampText(payload.clubName, 160)
+    const resolvedCollege = resolveCollegeIdentity(
+      clampText(payload.collegeId || payload.collegeSlug, 120),
+      clampText(payload.collegeName, 200),
+    )
+    if (!cleanId || !resolvedCollege.collegeId || !cleanClubName) {
+      return jsonResponse({ error: 'Invalid portfolio payload.' }, 400)
+    }
+
+    const leadName = clampText(payload.leadName, 120)
+    const contactEmail = parseEmailInput(payload.contactEmail)
+    const contactPhone = clampText(payload.contactPhone, 30)
+    const eventTitle = clampText(payload.eventTitle, 180)
+    const eventSchedule = clampText(payload.eventSchedule, 160)
+    const targetAudience = clampText(payload.targetAudience, 300)
+    const domainTag = clampText(payload.domainTag, 120) || undefined
+    const pastTrackRecord = clampText(payload.pastTrackRecord, 1200) || undefined
+    const rawDeckUrl = clampText(payload.deckUrl, 500)
+    const sanitizedDeckUrl = rawDeckUrl ? sanitizeHttpUrl(rawDeckUrl) : ''
+    if (rawDeckUrl && !sanitizedDeckUrl) {
+      return jsonResponse({ error: 'Please enter a valid http(s) URL for the brochure or deck.' }, 400)
+    }
+
+    const footfallNum = Number(payload.expectedFootfall ?? 0)
+    if (!Number.isFinite(footfallNum) || footfallNum < 1 || footfallNum > 500_000) {
+      return jsonResponse({ error: 'Expected student footfall must be between 1 and 500,000.' }, 400)
+    }
+
+    if (!leadName || !contactEmail || contactPhone.replace(/\D/g, '').length < 6 || !eventTitle || !eventSchedule || !targetAudience) {
+      return jsonResponse({ error: 'Please complete all required club and event fields.' }, 400)
+    }
+
+    const tiersResult = validateSponsorshipTiers(payload.sponsorshipTiers)
+    if (!tiersResult.ok) {
+      return jsonResponse({ error: tiersResult.error }, 400)
+    }
+
     const resolvedSlug =
-      payload.clubSlug?.trim() ||
-      payload.committeeSlug?.trim() ||
-      slugifyName(payload.clubName)
-    const normalizedClubName = normalizeName(payload.clubName)
+      clampText(payload.clubSlug, 120) ||
+      clampText(payload.committeeSlug, 120) ||
+      slugifyName(cleanClubName)
+    const normalizedClubName = normalizeName(cleanClubName)
     const nowMs = Date.now()
     const nowIso = new Date(nowMs).toISOString()
-    const ownerEmail = normalizeName(payload.ownerEmail || payload.contactEmail || '')
+    const ownerEmail = userSession.email
 
     const normalizedRecord: PortfolioStored = {
-      id: payload.id,
+      id: cleanId,
       collegeId: resolvedCollege.collegeId,
       collegeSlug: resolvedCollege.collegeSlug,
       collegeName: resolvedCollege.collegeName,
-      committeeSlug: payload.committeeSlug?.trim() || resolvedSlug,
+      committeeSlug: clampText(payload.committeeSlug, 120) || resolvedSlug,
       clubSlug: resolvedSlug,
-      clubName: payload.clubName.trim(),
-      domainTag: payload.domainTag,
+      clubName: cleanClubName,
+      domainTag,
       ownerEmail,
-      leadName: payload.leadName ?? '',
-      contactEmail: (payload.contactEmail ?? '').trim(),
-      contactPhone: (payload.contactPhone ?? '').trim(),
-      eventTitle: payload.eventTitle ?? '',
-      eventSchedule: payload.eventSchedule ?? '',
-      eventStartDate: payload.eventStartDate,
-      eventEndDate: payload.eventEndDate,
-      expectedFootfall: payload.expectedFootfall ?? 0,
-      targetAudience: payload.targetAudience ?? '',
-      sponsorshipTiers: payload.sponsorshipTiers ?? [],
-      pastTrackRecord: payload.pastTrackRecord,
-      deckUrl: payload.deckUrl,
+      leadName,
+      contactEmail,
+      contactPhone,
+      eventTitle,
+      eventSchedule,
+      eventStartDate: clampText(payload.eventStartDate, 40) || undefined,
+      eventEndDate: clampText(payload.eventEndDate, 40) || undefined,
+      expectedFootfall: Math.round(footfallNum),
+      targetAudience,
+      sponsorshipTiers: tiersResult.tiers,
+      pastTrackRecord,
+      deckUrl: sanitizedDeckUrl || undefined,
       createdAt: nowIso,
       updatedAt: nowIso,
     }
@@ -946,13 +1220,11 @@ async function handlePortfoliosApi(
           201,
         )
       } catch (err) {
+        console.error('POST /api/portfolios D1 error:', err)
         return jsonResponse(
           {
             persisted: false,
-            error:
-              err instanceof Error
-                ? `D1 save error: ${err.message}`
-                : 'Failed to persist club portfolio in D1 database.',
+            error: 'Failed to persist club portfolio in D1 database.',
           },
           500,
         )
@@ -1004,18 +1276,64 @@ async function handlePortfoliosApi(
   }
 
   if (request.method === 'PUT') {
-    const body = (await request.json()) as Partial<UpdatePortfolioRequest>
-    const targetId = pathId || body?.id
+    const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
+    const userSession = adminSession
+      ? null
+      : await verifyUserSessionFromRequest(request, env)
+    if (!adminSession && !userSession) {
+      return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
+    }
+
+    const allowed = await checkRateLimit(request, env.DB, 'portfolios_write', 20, 10 * 60 * 1000)
+    if (!allowed) {
+      return jsonResponse(
+        { error: 'Too many requests. Please wait a few minutes and try again.' },
+        429,
+      )
+    }
+
+    let body: Record<string, unknown>
+    try {
+      body = (await request.json()) as Record<string, unknown>
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body.' }, 400)
+    }
+
+    const targetId = pathId || clampText(body?.id, 120)
+    const cleanClubName = clampText(body?.clubName, 160)
     const resolvedCollege = resolveCollegeIdentity(
-      body?.collegeId || body?.collegeSlug,
-      body?.collegeName,
+      clampText(body?.collegeId || body?.collegeSlug, 120),
+      clampText(body?.collegeName, 200),
     )
-    if (!targetId || !resolvedCollege.collegeId || !body?.clubName) {
+    if (!targetId || !resolvedCollege.collegeId || !cleanClubName) {
       return jsonResponse({ error: 'Invalid update payload.' }, 400)
     }
 
-    const sessionEmail = normalizeName(body.sessionEmail ?? '')
-    const cleanClubName = body.clubName.trim()
+    const rawDeckUrl = clampText(body?.deckUrl, 500)
+    const sanitizedDeckUrl = rawDeckUrl ? sanitizeHttpUrl(rawDeckUrl) : ''
+    if (rawDeckUrl && !sanitizedDeckUrl) {
+      return jsonResponse({ error: 'Please enter a valid http(s) URL for the brochure or deck.' }, 400)
+    }
+
+    const footfallNum =
+      body?.expectedFootfall !== undefined ? Number(body.expectedFootfall) : undefined
+    if (
+      footfallNum !== undefined &&
+      (!Number.isFinite(footfallNum) || footfallNum < 1 || footfallNum > 500_000)
+    ) {
+      return jsonResponse({ error: 'Expected student footfall must be between 1 and 500,000.' }, 400)
+    }
+
+    let validatedTiers: PortfolioStored['sponsorshipTiers'] | undefined
+    if (body?.sponsorshipTiers !== undefined) {
+      const tiersResult = validateSponsorshipTiers(body.sponsorshipTiers)
+      if (!tiersResult.ok) {
+        return jsonResponse({ error: tiersResult.error }, 400)
+      }
+      validatedTiers = tiersResult.tiers
+    }
+
+    const actorEmail = adminSession ? adminSession.email : (userSession?.email ?? '')
     const normalizedClubName = normalizeName(cleanClubName)
     const nextClubSlug = slugifyName(cleanClubName)
     const nowMs = Date.now()
@@ -1030,7 +1348,7 @@ async function handlePortfoliosApi(
           return jsonResponse({ error: 'Club record not found.' }, 404)
         }
 
-        if (!canEmailEditClub(existing, sessionEmail)) {
+        if (!adminSession && !canEmailEditClub(existing, actorEmail)) {
           return jsonResponse(
             {
               error:
@@ -1059,9 +1377,16 @@ async function handlePortfoliosApi(
           )
         }
 
-        const nextContactEmail = (body.contactEmail ?? existing.contactEmail).trim()
+        const parsedContactEmail =
+          body?.contactEmail !== undefined
+            ? parseEmailInput(body.contactEmail)
+            : existing.contactEmail
+        if (body?.contactEmail !== undefined && !parsedContactEmail) {
+          return jsonResponse({ error: 'Please enter a valid Club Head email.' }, 400)
+        }
+        const nextContactEmail = parsedContactEmail
         const nextOwnerEmail = normalizeName(
-          existing.ownerEmail || nextContactEmail || sessionEmail,
+          existing.ownerEmail || nextContactEmail || actorEmail,
         )
 
         const updated: PortfolioStored = {
@@ -1072,20 +1397,51 @@ async function handlePortfoliosApi(
           clubSlug: nextClubSlug,
           committeeSlug: nextClubSlug,
           clubName: cleanClubName,
-          domainTag: body.domainTag ?? existing.domainTag,
+          domainTag:
+            body?.domainTag !== undefined
+              ? clampText(body.domainTag, 120) || undefined
+              : existing.domainTag,
           ownerEmail: nextOwnerEmail,
-          leadName: body.leadName ?? existing.leadName,
+          leadName:
+            body?.leadName !== undefined
+              ? clampText(body.leadName, 120)
+              : existing.leadName,
           contactEmail: nextContactEmail,
-          contactPhone: (body.contactPhone ?? existing.contactPhone).trim(),
-          eventTitle: body.eventTitle ?? existing.eventTitle,
-          eventSchedule: body.eventSchedule ?? existing.eventSchedule,
-          eventStartDate: body.eventStartDate ?? existing.eventStartDate,
-          eventEndDate: body.eventEndDate ?? existing.eventEndDate,
-          expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
-          targetAudience: body.targetAudience ?? existing.targetAudience,
-          sponsorshipTiers: body.sponsorshipTiers ?? existing.sponsorshipTiers,
-          pastTrackRecord: body.pastTrackRecord,
-          deckUrl: body.deckUrl,
+          contactPhone:
+            body?.contactPhone !== undefined
+              ? clampText(body.contactPhone, 30)
+              : existing.contactPhone,
+          eventTitle:
+            body?.eventTitle !== undefined
+              ? clampText(body.eventTitle, 180)
+              : existing.eventTitle,
+          eventSchedule:
+            body?.eventSchedule !== undefined
+              ? clampText(body.eventSchedule, 160)
+              : existing.eventSchedule,
+          eventStartDate:
+            body?.eventStartDate !== undefined
+              ? clampText(body.eventStartDate, 40) || undefined
+              : existing.eventStartDate,
+          eventEndDate:
+            body?.eventEndDate !== undefined
+              ? clampText(body.eventEndDate, 40) || undefined
+              : existing.eventEndDate,
+          expectedFootfall:
+            footfallNum !== undefined ? Math.round(footfallNum) : existing.expectedFootfall,
+          targetAudience:
+            body?.targetAudience !== undefined
+              ? clampText(body.targetAudience, 300)
+              : existing.targetAudience,
+          sponsorshipTiers: validatedTiers ?? existing.sponsorshipTiers,
+          pastTrackRecord:
+            body?.pastTrackRecord !== undefined
+              ? clampText(body.pastTrackRecord, 1200) || undefined
+              : existing.pastTrackRecord,
+          deckUrl:
+            body?.deckUrl !== undefined
+              ? sanitizedDeckUrl || undefined
+              : existing.deckUrl,
           updatedAt: nowIso,
         }
 
@@ -1211,13 +1567,11 @@ async function handlePortfoliosApi(
           portfolio: toUnlockedPortfolio(updated),
         })
       } catch (err) {
+        console.error('PUT /api/portfolios D1 error:', err)
         return jsonResponse(
           {
             persisted: false,
-            error:
-              err instanceof Error
-                ? `D1 update error: ${err.message}`
-                : 'Failed to update club portfolio in D1 database.',
+            error: 'Failed to update club portfolio in D1 database.',
           },
           500,
         )
@@ -1232,16 +1586,23 @@ async function handlePortfoliosApi(
       if (!existing) {
         return jsonResponse({ error: 'Club record not found.' }, 404)
       }
-      if (!canEmailEditClub(existing, sessionEmail)) {
+      if (!adminSession && !canEmailEditClub(existing, actorEmail)) {
         return jsonResponse(
           { error: 'Only the registered Club Head email can edit this club portfolio.' },
           403,
         )
       }
 
-      const nextContactEmail = (body.contactEmail ?? existing.contactEmail).trim()
+      const parsedContactEmail =
+        body?.contactEmail !== undefined
+          ? parseEmailInput(body.contactEmail)
+          : existing.contactEmail
+      if (body?.contactEmail !== undefined && !parsedContactEmail) {
+        return jsonResponse({ error: 'Please enter a valid Club Head email.' }, 400)
+      }
+      const nextContactEmail = parsedContactEmail
       const nextOwnerEmail = normalizeName(
-        existing.ownerEmail || nextContactEmail || sessionEmail,
+        existing.ownerEmail || nextContactEmail || actorEmail,
       )
 
       const updated: PortfolioStored = {
@@ -1252,20 +1613,51 @@ async function handlePortfoliosApi(
         clubSlug: nextClubSlug,
         committeeSlug: nextClubSlug,
         clubName: cleanClubName,
-        domainTag: body.domainTag ?? existing.domainTag,
+        domainTag:
+          body?.domainTag !== undefined
+            ? clampText(body.domainTag, 120) || undefined
+            : existing.domainTag,
         ownerEmail: nextOwnerEmail,
-        leadName: body.leadName ?? existing.leadName,
+        leadName:
+          body?.leadName !== undefined
+            ? clampText(body.leadName, 120)
+            : existing.leadName,
         contactEmail: nextContactEmail,
-        contactPhone: (body.contactPhone ?? existing.contactPhone).trim(),
-        eventTitle: body.eventTitle ?? existing.eventTitle,
-        eventSchedule: body.eventSchedule ?? existing.eventSchedule,
-        eventStartDate: body.eventStartDate ?? existing.eventStartDate,
-        eventEndDate: body.eventEndDate ?? existing.eventEndDate,
-        expectedFootfall: body.expectedFootfall ?? existing.expectedFootfall,
-        targetAudience: body.targetAudience ?? existing.targetAudience,
-        sponsorshipTiers: body.sponsorshipTiers ?? existing.sponsorshipTiers,
-        pastTrackRecord: body.pastTrackRecord,
-        deckUrl: body.deckUrl,
+        contactPhone:
+          body?.contactPhone !== undefined
+            ? clampText(body.contactPhone, 30)
+            : existing.contactPhone,
+        eventTitle:
+          body?.eventTitle !== undefined
+            ? clampText(body.eventTitle, 180)
+            : existing.eventTitle,
+        eventSchedule:
+          body?.eventSchedule !== undefined
+            ? clampText(body.eventSchedule, 160)
+            : existing.eventSchedule,
+        eventStartDate:
+          body?.eventStartDate !== undefined
+            ? clampText(body.eventStartDate, 40) || undefined
+            : existing.eventStartDate,
+        eventEndDate:
+          body?.eventEndDate !== undefined
+            ? clampText(body.eventEndDate, 40) || undefined
+            : existing.eventEndDate,
+        expectedFootfall:
+          footfallNum !== undefined ? Math.round(footfallNum) : existing.expectedFootfall,
+        targetAudience:
+          body?.targetAudience !== undefined
+            ? clampText(body.targetAudience, 300)
+            : existing.targetAudience,
+        sponsorshipTiers: validatedTiers ?? existing.sponsorshipTiers,
+        pastTrackRecord:
+          body?.pastTrackRecord !== undefined
+            ? clampText(body.pastTrackRecord, 1200) || undefined
+            : existing.pastTrackRecord,
+        deckUrl:
+          body?.deckUrl !== undefined
+            ? sanitizedDeckUrl || undefined
+            : existing.deckUrl,
         updatedAt: nowIso,
       }
 
@@ -1287,11 +1679,37 @@ async function handlePortfoliosApi(
   }
 
   if (request.method === 'DELETE' && deleteId) {
+    const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
+    const userSession = adminSession
+      ? null
+      : await verifyUserSessionFromRequest(request, env)
+    if (!adminSession && !userSession) {
+      return jsonResponse({ error: 'Authentication required.' }, 401)
+    }
+
     if (env.DB) {
       await ensureTable(env.DB)
+      const allItems = await readAllPortfoliosFromD1(env.DB)
+      const existing = allItems.find((item) => item.id === deleteId)
+      if (!existing) {
+        return jsonResponse({ error: 'Club record not found.' }, 404)
+      }
+      if (!adminSession && !canEmailEditClub(existing, userSession?.email ?? '')) {
+        return jsonResponse(
+          { error: 'Only the registered Club Head email can delete this club portfolio.' },
+          403,
+        )
+      }
       await env.DB.prepare('DELETE FROM club_portfolios WHERE id = ?')
         .bind(deleteId)
         .run()
+      try {
+        await env.DB.prepare('DELETE FROM portfolios WHERE id = ?')
+          .bind(deleteId)
+          .run()
+      } catch {
+        // Ignore if legacy table does not exist
+      }
       return jsonResponse({ persisted: true, deleted: deleteId })
     }
 
@@ -1299,12 +1717,22 @@ async function handlePortfoliosApi(
       const stored =
         ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioStored[] | null) ??
         []
+      const existing = stored.find((item) => item.id === deleteId)
+      if (!existing) {
+        return jsonResponse({ error: 'Club record not found.' }, 404)
+      }
+      if (!adminSession && !canEmailEditClub(existing, userSession?.email ?? '')) {
+        return jsonResponse(
+          { error: 'Only the registered Club Head email can delete this club portfolio.' },
+          403,
+        )
+      }
       const next = stored.filter((item) => item.id !== deleteId)
       await env.PORTFOLIOS_KV.put(KV_KEY, JSON.stringify(next))
       return jsonResponse({ persisted: true, deleted: deleteId })
     }
 
-    return jsonResponse({ persisted: false, deleted: deleteId })
+    return jsonResponse({ error: 'Database not configured.' }, 500)
   }
 
   return jsonResponse({ error: 'Method not allowed' }, 405)
@@ -1316,82 +1744,105 @@ export default {
     env: Env,
     ctx?: ExecutionContext,
   ): Promise<Response> {
-    const resolvedDb = resolveDbBinding(env)
-    const effectiveEnv: Env =
-      resolvedDb && !env.DB ? { ...env, DB: resolvedDb } : env
-    const url = new URL(request.url)
-    if (url.pathname === '/api/admin/verify-challenge') {
-      return handleAdminVerifyChallenge(request, effectiveEnv)
-    }
-    if (url.pathname === '/api/admin/directory') {
-      return handleAdminDirectory(request, effectiveEnv)
-    }
-    if (url.pathname.startsWith('/api/admin/directory/')) {
-      return handleAdminDirectoryDelete(request, effectiveEnv, url)
-    }
-    if (url.pathname.startsWith('/api/admin/')) {
-      return jsonResponse({ error: 'Not found' }, 404)
-    }
-    if (
-      url.pathname === '/api/auth/oauth/google' ||
-      url.pathname === '/api/auth/oauth/google/start'
-    ) {
-      return handleGoogleOAuthStart(request, effectiveEnv)
-    }
-    if (url.pathname === '/api/auth/oauth/google/callback') {
-      return handleGoogleOAuthCallback(request, effectiveEnv, ctx)
-    }
-    if (
-      url.pathname === '/api/inquiries' ||
-      url.pathname === '/api/sponsorship-inquiries'
-    ) {
-      return handleSponsorshipInquiriesApi(request, effectiveEnv)
-    }
-    if (url.pathname === '/api/brand-offers/mine') {
-      return handleMyBrandOffer(request, effectiveEnv)
-    }
-    if (url.pathname === '/api/brand-offers') {
-      return handleBrandOffersApi(request, effectiveEnv, ctx)
-    }
-    if (url.pathname === '/api/brand-pitches') {
-      return handleBrandPitchesApi(request, effectiveEnv, ctx)
-    }
-    if (url.pathname === '/api/portfolios/mine') {
-      return handleMyPortfolios(request, effectiveEnv)
-    }
-    if (url.pathname === '/api/portfolios/claim-edit') {
-      return handleClaimPortfolioEdit(request, effectiveEnv)
-    }
-    if (url.pathname === '/api/portfolios') {
-      return handlePortfoliosApi(request, effectiveEnv, undefined, ctx)
-    }
-    if (url.pathname.startsWith('/api/portfolios/')) {
-      const pathId = decodeURIComponent(
-        url.pathname.slice('/api/portfolios/'.length),
-      )
-      if (pathId) {
-        return handlePortfoliosApi(request, effectiveEnv, pathId, ctx)
-      }
-    }
+    try {
+      const resolvedDb = resolveDbBinding(env)
+      const effectiveEnv: Env =
+        resolvedDb && !env.DB ? { ...env, DB: resolvedDb } : env
+      const url = new URL(request.url)
 
-    const assetRes = await env.ASSETS.fetch(request)
-    if (assetRes.status === 404 && request.method === 'GET') {
-      const hasFileExtension = /\.[a-zA-Z0-9]+$/.test(url.pathname)
-      if (!hasFileExtension) {
-        const indexRequest = new Request(new URL('/index.html', url.origin), {
-          method: 'GET',
-          headers: request.headers,
-        })
-        const indexRes = await env.ASSETS.fetch(indexRequest)
-        if (indexRes.ok) {
-          return new Response(indexRes.body, {
-            status: 200,
-            headers: indexRes.headers,
-          })
+      if (url.pathname === '/api/admin/verify-challenge') {
+        return handleAdminVerifyChallenge(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/admin/directory') {
+        return handleAdminDirectory(request, effectiveEnv)
+      }
+      if (url.pathname.startsWith('/api/admin/directory/')) {
+        return handleAdminDirectoryDelete(request, effectiveEnv, url)
+      }
+      if (url.pathname.startsWith('/api/admin/')) {
+        return jsonResponse({ error: 'Not found' }, 404)
+      }
+      if (url.pathname === '/api/auth/me') {
+        return handleAuthMe(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/auth/logout') {
+        return handleAuthLogout(request)
+      }
+      if (url.pathname === '/api/account') {
+        return handleDeleteAccount(request, effectiveEnv)
+      }
+      if (
+        url.pathname === '/api/auth/oauth/google' ||
+        url.pathname === '/api/auth/oauth/google/start'
+      ) {
+        return handleGoogleOAuthStart(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/auth/oauth/google/callback') {
+        return handleGoogleOAuthCallback(request, effectiveEnv, ctx)
+      }
+      if (
+        url.pathname === '/api/inquiries' ||
+        url.pathname === '/api/sponsorship-inquiries'
+      ) {
+        return handleSponsorshipInquiriesApi(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/brand-offers/mine') {
+        return handleMyBrandOffer(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/brand-offers') {
+        return handleBrandOffersApi(request, effectiveEnv, ctx)
+      }
+      if (url.pathname === '/api/brand-pitches') {
+        return handleBrandPitchesApi(request, effectiveEnv, ctx)
+      }
+      if (url.pathname === '/api/portfolios/mine') {
+        return handleMyPortfolios(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/portfolios/claim-edit') {
+        return handleClaimPortfolioEdit(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/portfolios') {
+        return handlePortfoliosApi(request, effectiveEnv, undefined, ctx)
+      }
+      if (url.pathname.startsWith('/api/portfolios/')) {
+        const pathId = decodeURIComponent(
+          url.pathname.slice('/api/portfolios/'.length),
+        )
+        if (pathId) {
+          return handlePortfoliosApi(request, effectiveEnv, pathId, ctx)
         }
       }
+
+      const assetRes = await env.ASSETS.fetch(request)
+      const assetContentType = assetRes.headers.get('Content-Type') || ''
+      if (assetRes.status === 404 && request.method === 'GET') {
+        const hasFileExtension = /\.[a-zA-Z0-9]+$/.test(url.pathname)
+        if (!hasFileExtension) {
+          const indexRequest = new Request(new URL('/index.html', url.origin), {
+            method: 'GET',
+            headers: request.headers,
+          })
+          const indexRes = await env.ASSETS.fetch(indexRequest)
+          if (indexRes.ok) {
+            return withSecurityHeaders(
+              new Response(indexRes.body, {
+                status: 200,
+                headers: indexRes.headers,
+              }),
+              true,
+            )
+          }
+        }
+      }
+      return withSecurityHeaders(assetRes, assetContentType.includes('text/html'))
+    } catch (err) {
+      if (err instanceof MissingServerSecretError) {
+        console.error('Missing server signing secret:', err.message)
+        return jsonResponse({ error: 'Server configuration error.' }, 500)
+      }
+      console.error('Unhandled worker error:', err)
+      return jsonResponse({ error: 'Internal server error.' }, 500)
     }
-    return assetRes
   },
 }
 
@@ -1416,6 +1867,7 @@ interface OAuthStatePayload {
   role: OAuthRole
   provider: OAuthProvider
   campus?: string
+  nonce: string
   exp: number
 }
 
@@ -1502,8 +1954,8 @@ async function sendRegistrationAlertEmail(
       body: JSON.stringify({
         from: 'ClubFolio <onboarding@resend.dev>',
         to: ['clubfolio01@gmail.com'],
-        subject: heading,
-        html: `<p><strong>${heading}</strong></p><p>${summaryLine}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p>`,
+        subject: heading.slice(0, 200),
+        html: `<p><strong>${escapeHtml(heading)}</strong></p><p>${escapeHtml(summaryLine)}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p>`,
       }),
     })
   } catch {
@@ -1551,11 +2003,16 @@ function normalizeRoleParam(value: string | null): OAuthRole {
 
 function buildRedirectResponse(
   location: string,
-  setCookieHeader?: string,
+  setCookies?: string | string[],
 ): Response {
   const headers = new Headers({ Location: location })
-  if (setCookieHeader) {
-    headers.set('Set-Cookie', setCookieHeader)
+  applySecurityHeaders(headers, false)
+  if (typeof setCookies === 'string' && setCookies) {
+    headers.append('Set-Cookie', setCookies)
+  } else if (Array.isArray(setCookies)) {
+    for (const c of setCookies) {
+      if (c) headers.append('Set-Cookie', c)
+    }
   }
   return new Response(null, { status: 302, headers })
 }
@@ -1564,7 +2021,7 @@ function buildLoginRedirect(
   origin: string,
   role: OAuthRole,
   params: Record<string, string | undefined | null>,
-  setCookieHeader?: string,
+  setCookies?: string | string[],
 ): Response {
   const pathname = role === 'admin' ? '/admin' : `/${role}/login`
   const target = new URL(pathname, origin)
@@ -1573,14 +2030,17 @@ function buildLoginRedirect(
       target.searchParams.set(key, value)
     }
   }
-  return buildRedirectResponse(target.toString(), setCookieHeader)
+  return buildRedirectResponse(target.toString(), setCookies)
 }
 
 async function getAdminCookieKey(env: Env): Promise<CryptoKey> {
   const secret =
+    (env.SESSION_SECRET || '').trim() ||
     (env.GOOGLE_CLIENT_SECRET || '').trim() ||
-    (env.OAUTH_STATE_SECRET || '').trim() ||
-    'clubfolio-admin-fallback'
+    (env.OAUTH_STATE_SECRET || '').trim()
+  if (!secret) {
+    throw new MissingServerSecretError()
+  }
   return crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(secret),
@@ -1588,6 +2048,93 @@ async function getAdminCookieKey(env: Env): Promise<CryptoKey> {
     false,
     ['sign', 'verify'],
   )
+}
+
+async function getUserSessionKey(env: Env): Promise<CryptoKey> {
+  const secret =
+    (env.SESSION_SECRET || '').trim() ||
+    (env.GOOGLE_CLIENT_SECRET || '').trim() ||
+    (env.OAUTH_STATE_SECRET || '').trim()
+  if (!secret) {
+    throw new MissingServerSecretError()
+  }
+  return crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  )
+}
+
+interface VerifiedUserSession {
+  email: string
+  name: string
+  role: 'brand' | 'club'
+}
+
+async function signUserSessionToken(
+  env: Env,
+  user: VerifiedUserSession,
+): Promise<string> {
+  const payload = {
+    email: normalizeName(user.email),
+    name: user.name.trim() || user.email,
+    role: user.role,
+    exp: Date.now() + USER_SESSION_MAX_AGE_SEC * 1000,
+  }
+  const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
+  const key = await getUserSessionKey(env)
+  const sig = new Uint8Array(
+    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encoded)),
+  )
+  return `${encoded}.${base64UrlEncode(sig)}`
+}
+
+async function verifyUserSessionFromRequest(
+  request: Request,
+  env: Env,
+): Promise<VerifiedUserSession | null> {
+  const cookies = parseCookies(request)
+  const token = (cookies[USER_SESSION_COOKIE] || '').trim()
+  if (!token) return null
+  const parts = token.split('.')
+  if (parts.length !== 2) return null
+  const [encoded, sig] = parts
+  try {
+    const key = await getUserSessionKey(env)
+    const ok = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      base64UrlDecode(sig),
+      new TextEncoder().encode(encoded),
+    )
+    if (!ok) return null
+    const decoded = new TextDecoder().decode(base64UrlDecode(encoded))
+    const parsed = JSON.parse(decoded) as {
+      email?: string
+      name?: string
+      role?: string
+      exp?: number
+    }
+    const email = parseEmailInput(parsed.email)
+    if (!email || !parsed.exp || Date.now() > Number(parsed.exp)) {
+      return null
+    }
+    if (parsed.role !== 'brand' && parsed.role !== 'club') {
+      return null
+    }
+    return {
+      email,
+      name: clampText(parsed.name, 120) || email,
+      role: parsed.role,
+    }
+  } catch (err) {
+    if (err instanceof MissingServerSecretError) {
+      throw err
+    }
+    return null
+  }
 }
 
 async function signAdminSessionToken(
@@ -1665,8 +2212,11 @@ async function verifyAdminSessionFromRequest(
 async function getOAuthStateKey(env: Env): Promise<CryptoKey> {
   const secret =
     (env.OAUTH_STATE_SECRET || '').trim() ||
-    (env.GOOGLE_CLIENT_SECRET || '').trim() ||
-    'clubfolio-oauth-state-fallback'
+    (env.SESSION_SECRET || '').trim() ||
+    (env.GOOGLE_CLIENT_SECRET || '').trim()
+  if (!secret) {
+    throw new MissingServerSecretError()
+  }
   return crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(secret),
@@ -1704,7 +2254,13 @@ async function verifyOAuthState(
     if (!ok) return null
     const decoded = new TextDecoder().decode(base64UrlDecode(encoded))
     const parsed = JSON.parse(decoded) as Partial<OAuthStatePayload>
-    if (!parsed.role || !parsed.provider || !parsed.exp || Date.now() > parsed.exp) {
+    if (
+      !parsed.role ||
+      !parsed.provider ||
+      !parsed.nonce ||
+      !parsed.exp ||
+      Date.now() > parsed.exp
+    ) {
       return null
     }
     const resolvedRole: OAuthRole =
@@ -1717,14 +2273,19 @@ async function verifyOAuthState(
       role: resolvedRole,
       provider: parsed.provider,
       campus: parsed.campus,
+      nonce: String(parsed.nonce),
       exp: parsed.exp,
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof MissingServerSecretError) {
+      throw err
+    }
     return null
   }
 }
 
 async function ensureAuthTables(db: D1Database): Promise<void> {
+  if (authSchemaReady) return
   try {
     await db
       .prepare(
@@ -1780,6 +2341,7 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
       }
     }
   }
+  authSchemaReady = true
 }
 
 async function upsertOAuthUser(
@@ -1873,20 +2435,155 @@ async function upsertOAuthUser(
   }
 }
 
+async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+
+  const session = await verifyUserSessionFromRequest(request, env)
+  if (!session) {
+    return jsonResponse({ authenticated: false, user: null })
+  }
+
+  let profile: AuthUserRecord | null = null
+  if (env.DB) {
+    try {
+      await ensureAuthTables(env.DB)
+      const { results } = await env.DB.prepare(
+        'SELECT * FROM auth_users WHERE email = ? LIMIT 1',
+      )
+        .bind(session.email)
+        .all<AuthUserRecord>()
+      profile = results[0] ?? null
+    } catch (err) {
+      console.error('auth/me D1 lookup error:', err)
+    }
+  } else if (env.PORTFOLIOS_KV) {
+    const users =
+      ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
+      []
+    profile = users.find((u) => normalizeName(u.email) === session.email) ?? null
+  }
+
+  return jsonResponse({
+    authenticated: true,
+    user: {
+      email: session.email,
+      name: profile?.name || session.name,
+      role: session.role,
+      provider: 'google',
+      collegeId: profile?.college_id ?? undefined,
+      collegeName: profile?.college_name ?? undefined,
+      companyName: profile?.company_name ?? undefined,
+      roleTitle: profile?.role_title ?? undefined,
+      brandLink: profile?.brand_link ?? undefined,
+      accountType: profile?.account_type ?? undefined,
+    },
+  })
+}
+
+async function handleAuthLogout(request: Request): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const url = new URL(request.url)
+  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, url.origin)
+  return jsonResponse({ ok: true }, 200, undefined, [clearCookie])
+}
+
+async function handleDeleteAccount(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'DELETE') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const session = await verifyUserSessionFromRequest(request, env)
+  if (!session) {
+    return jsonResponse({ error: 'Authentication required.' }, 401)
+  }
+
+  const email = session.email
+  const url = new URL(request.url)
+  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, url.origin)
+
+  if (env.DB) {
+    try {
+      await ensureAuthTables(env.DB)
+      await ensureTable(env.DB)
+      await ensureMarketplaceTables(env.DB)
+
+      if (!isAuthorizedAdminEmail(email)) {
+        await env.DB.prepare('DELETE FROM auth_users WHERE LOWER(email) = ?')
+          .bind(email)
+          .run()
+      }
+      await env.DB.prepare(
+        'DELETE FROM club_portfolios WHERE LOWER(owner_email) = ? OR LOWER(contact_email) = ?',
+      )
+        .bind(email, email)
+        .run()
+      await env.DB.prepare('DELETE FROM brand_offers WHERE LOWER(owner_email) = ?')
+        .bind(email)
+        .run()
+      await env.DB.prepare('DELETE FROM club_pitches WHERE LOWER(club_email) = ?')
+        .bind(email)
+        .run()
+      return jsonResponse({ ok: true, deleted: true }, 200, undefined, [clearCookie])
+    } catch (err) {
+      console.error('DELETE /api/account D1 error:', err)
+      return jsonResponse({ error: 'Failed to delete account.' }, 500)
+    }
+  }
+
+  if (env.PORTFOLIOS_KV) {
+    const users =
+      ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
+      []
+    await env.PORTFOLIOS_KV.put(
+      AUTH_USERS_KV_KEY,
+      JSON.stringify(users.filter((u) => normalizeName(u.email) !== email)),
+    )
+    const clubs =
+      ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioStored[] | null) ?? []
+    await env.PORTFOLIOS_KV.put(
+      KV_KEY,
+      JSON.stringify(clubs.filter((c) => !canEmailEditClub(c, email))),
+    )
+    const offers =
+      ((await env.PORTFOLIOS_KV.get(BRAND_OFFERS_KV_KEY, 'json')) as BrandOfferStored[] | null) ??
+      []
+    await env.PORTFOLIOS_KV.put(
+      BRAND_OFFERS_KV_KEY,
+      JSON.stringify(offers.filter((o) => normalizeName(o.ownerEmail) !== email)),
+    )
+    const pitches =
+      ((await env.PORTFOLIOS_KV.get(CLUB_PITCHES_KV_KEY, 'json')) as ClubPitchStored[] | null) ??
+      []
+    await env.PORTFOLIOS_KV.put(
+      CLUB_PITCHES_KV_KEY,
+      JSON.stringify(pitches.filter((p) => normalizeName(p.clubEmail) !== email)),
+    )
+    return jsonResponse({ ok: true, deleted: true }, 200, undefined, [clearCookie])
+  }
+
+  return jsonResponse({ error: 'Database not configured.' }, 500)
+}
+
 function redirectAfterOAuth(
   origin: string,
-  role: OAuthRole,
+  role: 'brand' | 'club',
   provider: OAuthProvider,
-  user: AuthUserRecord,
-  campus?: string,
+  campus: string | undefined,
+  cookies: string[],
 ): Response {
-  return buildLoginRedirect(origin, role, {
-    oauth: '1',
-    provider,
-    email: user.email,
-    name: user.name,
-    campus,
-  })
+  return buildLoginRedirect(
+    origin,
+    role,
+    {
+      oauth: '1',
+      provider,
+      campus,
+    },
+    cookies,
+  )
 }
 
 async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Response> {
@@ -1902,14 +2599,20 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
     })
   }
 
-  const state = campus
-    ? await signOAuthState(env, {
-      role,
-      provider: 'google',
-      campus,
-      exp: Date.now() + 15 * 60 * 1000,
-    })
-    : role
+  const nonce = crypto.randomUUID()
+  const state = await signOAuthState(env, {
+    role,
+    provider: 'google',
+    campus,
+    nonce,
+    exp: Date.now() + OAUTH_STATE_MAX_AGE_SEC * 1000,
+  })
+  const stateCookie = buildCookieString(
+    OAUTH_STATE_COOKIE,
+    nonce,
+    OAUTH_STATE_MAX_AGE_SEC,
+    url.origin,
+  )
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   authUrl.searchParams.set('client_id', clientId)
@@ -1922,7 +2625,7 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
   }
   authUrl.searchParams.set('state', state)
 
-  return Response.redirect(authUrl.toString(), 302)
+  return buildRedirectResponse(authUrl.toString(), [stateCookie])
 }
 
 async function handleGoogleOAuthCallback(
@@ -1931,32 +2634,51 @@ async function handleGoogleOAuthCallback(
   ctx?: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url)
+  const cookies = parseCookies(request)
+  const cookieNonce = (cookies[OAUTH_STATE_COOKIE] || '').trim()
+  const clearStateCookie = buildCookieString(OAUTH_STATE_COOKIE, '', 0, url.origin)
+
   const rawState = url.searchParams.get('state')
-  const stateData =
-    rawState === 'club' || rawState === 'brand' || rawState === 'admin'
-      ? { role: rawState as OAuthRole, provider: 'google' as const, campus: undefined }
-      : await verifyOAuthState(env, rawState)
+  const stateData = await verifyOAuthState(env, rawState)
   const role: OAuthRole = stateData?.role ?? 'club'
   const campus = stateData?.campus
 
   const oauthError = url.searchParams.get('error')
   if (oauthError) {
-    return buildLoginRedirect(url.origin, role, {
-      error: 'Google sign-in was cancelled. Please try again.',
-      campus,
-    })
+    return buildLoginRedirect(
+      url.origin,
+      role,
+      {
+        error: 'Google sign-in was cancelled. Please try again.',
+        campus,
+      },
+      [clearStateCookie],
+    )
   }
 
   const code = url.searchParams.get('code')
   const clientId = (env.GOOGLE_CLIENT_ID || '').trim()
   const clientSecret = (env.GOOGLE_CLIENT_SECRET || '').trim()
-  if (!stateData || !code || !clientId || !clientSecret) {
-    return buildLoginRedirect(url.origin, role, {
-      error: !clientId || !clientSecret
-        ? 'Google OAuth secret not configured'
-        : 'Google authentication could not be verified. Please try again.',
-      campus,
-    })
+  if (
+    !stateData ||
+    !cookieNonce ||
+    stateData.nonce !== cookieNonce ||
+    !code ||
+    !clientId ||
+    !clientSecret
+  ) {
+    return buildLoginRedirect(
+      url.origin,
+      role,
+      {
+        error:
+          !clientId || !clientSecret
+            ? 'Google OAuth secret not configured'
+            : 'Google authentication could not be verified. Please try again.',
+        campus,
+      },
+      [clearStateCookie],
+    )
   }
 
   try {
@@ -1977,10 +2699,15 @@ async function handleGoogleOAuthCallback(
       error_description?: string
     }
     if (!tokenRes.ok || !tokenJson.access_token) {
-      return buildLoginRedirect(url.origin, role, {
-        error: tokenJson.error_description || 'Google token exchange failed.',
-        campus,
-      })
+      return buildLoginRedirect(
+        url.origin,
+        role,
+        {
+          error: 'Google token exchange failed. Please try again.',
+          campus,
+        },
+        [clearStateCookie],
+      )
     }
 
     const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
@@ -1992,10 +2719,15 @@ async function handleGoogleOAuthCallback(
     }
 
     if (!userInfoRes.ok || !profile.email) {
-      return buildLoginRedirect(url.origin, role, {
-        error: 'Unable to retrieve your verified email from Google.',
-        campus,
-      })
+      return buildLoginRedirect(
+        url.origin,
+        role,
+        {
+          error: 'Unable to retrieve your verified email from Google.',
+          campus,
+        },
+        [clearStateCookie],
+      )
     }
 
     const normalizedEmail = profile.email.trim().toLowerCase()
@@ -2005,7 +2737,7 @@ async function handleGoogleOAuthCallback(
       if (!isAuthorizedAdminEmail(normalizedEmail)) {
         const deniedUrl = new URL('/admin', url.origin)
         deniedUrl.searchParams.set('error', 'unauthorized')
-        return buildRedirectResponse(deniedUrl.toString())
+        return buildRedirectResponse(deniedUrl.toString(), [clearStateCookie])
       }
       const pendingToken = await signAdminSessionToken(
         env,
@@ -2015,7 +2747,7 @@ async function handleGoogleOAuthCallback(
       )
       const adminUrl = new URL('/admin', url.origin)
       adminUrl.hash = `pending_token=${encodeURIComponent(pendingToken)}`
-      return buildRedirectResponse(adminUrl.toString())
+      return buildRedirectResponse(adminUrl.toString(), [clearStateCookie])
     }
 
     const { user, isNewBrand } = await upsertOAuthUser(env, {
@@ -2033,12 +2765,36 @@ async function handleGoogleOAuthCallback(
       })
     }
 
-    return redirectAfterOAuth(url.origin, role, 'google', user, campus)
-  } catch {
-    return buildLoginRedirect(url.origin, role, {
-      error: 'Unexpected error during Google authentication. Please try again.',
-      campus,
+    const sessionToken = await signUserSessionToken(env, {
+      email: user.email,
+      name: user.name,
+      role,
     })
+    const sessionCookie = buildCookieString(
+      USER_SESSION_COOKIE,
+      sessionToken,
+      USER_SESSION_MAX_AGE_SEC,
+      url.origin,
+    )
+
+    return redirectAfterOAuth(url.origin, role, 'google', campus, [
+      clearStateCookie,
+      sessionCookie,
+    ])
+  } catch (err) {
+    if (err instanceof MissingServerSecretError) {
+      throw err
+    }
+    console.error('Google OAuth callback error:', err)
+    return buildLoginRedirect(
+      url.origin,
+      role,
+      {
+        error: 'Unexpected error during Google authentication. Please try again.',
+        campus,
+      },
+      [clearStateCookie],
+    )
   }
 }
 
@@ -2292,12 +3048,10 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
         clubPitches,
       })
     } catch (err) {
+      console.error('Admin D1 directory error:', err)
       return jsonResponse(
         {
-          error:
-            err instanceof Error
-              ? `Admin D1 query error: ${err.message}`
-              : 'Failed to load admin directory from D1.',
+          error: 'Failed to load admin directory from D1.',
         },
         500,
       )
@@ -2466,12 +3220,10 @@ async function handleAdminDirectoryDelete(
 
     return jsonResponse({ ok: true, collection, id, changes })
   } catch (err) {
+    console.error(`Admin delete ${collection} error:`, err)
     return jsonResponse(
       {
-        error:
-          err instanceof Error
-            ? `Failed to delete ${collection} record: ${err.message}`
-            : `Failed to delete ${collection} record.`,
+        error: `Failed to delete ${collection} record.`,
       },
       500,
     )
@@ -2550,6 +3302,7 @@ interface SponsorshipInquiryRecord {
 }
 
 async function ensureInquiriesTable(db: D1Database): Promise<void> {
+  if (inquirySchemaReady) return
   try {
     await db
       .prepare(
@@ -2593,6 +3346,7 @@ async function ensureInquiriesTable(db: D1Database): Promise<void> {
       }
     }
   }
+  inquirySchemaReady = true
 }
 
 function normalizeInquiryRow(row: Record<string, unknown>): SponsorshipInquiryRecord {
@@ -2617,12 +3371,14 @@ function normalizeInquiryRow(row: Record<string, unknown>): SponsorshipInquiryRe
     ]),
     brandName: pickStr(row, ['brand_name', 'brandName', 'companyName']),
     brandEmail: pickStr(row, ['brand_email', 'brandEmail', 'workEmail']),
-    brandWebsite: pickStr(row, [
-      'brand_website',
-      'brandWebsite',
-      'website',
-      'brandLink',
-    ]),
+    brandWebsite: sanitizeHttpUrl(
+      pickStr(row, [
+        'brand_website',
+        'brandWebsite',
+        'website',
+        'brandLink',
+      ]),
+    ),
     brandPhone: pickStr(row, ['brand_phone', 'brandPhone', 'phoneNumber']),
     industry: pickStr(row, ['industry']),
     collaborationFormat: collabStr,
@@ -2653,6 +3409,14 @@ async function handleSponsorshipInquiriesApi(
     return jsonResponse({ ok: false, error: 'Method not allowed' }, 405)
   }
 
+  const allowed = await checkRateLimit(request, env.DB, 'inquiries_write', 12, 10 * 60 * 1000)
+  if (!allowed) {
+    return jsonResponse(
+      { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' },
+      429,
+    )
+  }
+
   let body: Record<string, unknown>
   try {
     body = (await request.json()) as Record<string, unknown>
@@ -2660,21 +3424,39 @@ async function handleSponsorshipInquiriesApi(
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
   }
 
+  if (hasHoneypotTriggered(body)) {
+    return jsonResponse({ ok: false, error: 'Invalid inquiry submission.' }, 400)
+  }
+
+  const rawWebsite = clampText(
+    body.brandWebsite ?? body.brand_website ?? body.website ?? body.brandLink,
+    500,
+  )
+  const sanitizedWebsite = rawWebsite ? sanitizeHttpUrl(rawWebsite) : ''
+  if (rawWebsite && !sanitizedWebsite) {
+    return jsonResponse(
+      { ok: false, error: 'Please enter a valid http(s) website URL.' },
+      400,
+    )
+  }
+
   const record = normalizeInquiryRow(body)
-  const sessionEmail = normalizeName(String(body.sessionEmail ?? ''))
-  if (!record.brandEmail) {
+  const validEmail = parseEmailInput(record.brandEmail)
+  if (!validEmail) {
     return jsonResponse(
       { ok: false, error: 'Please enter a valid brand email address.' },
       400,
     )
   }
-  if (!record.brandPhone || record.brandPhone.replace(/\D/g, '').length < 6) {
+  const cleanPhone = clampText(record.brandPhone, 30)
+  if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 6) {
     return jsonResponse(
       { ok: false, error: 'Please enter a valid phone or WhatsApp number.' },
       400,
     )
   }
-  if (!record.proposalNote || record.proposalNote.length < 12) {
+  const cleanNote = clampText(record.proposalNote, 3000)
+  if (!cleanNote || cleanNote.length < 12) {
     return jsonResponse(
       {
         ok: false,
@@ -2683,7 +3465,9 @@ async function handleSponsorshipInquiriesApi(
       400,
     )
   }
-  if (!record.brandName || !record.brandContactName) {
+  const cleanBrandName = clampText(record.brandName, 140)
+  const cleanContactName = clampText(record.brandContactName, 120)
+  if (!cleanBrandName || !cleanContactName) {
     return jsonResponse(
       { ok: false, error: 'Please enter your name and brand / company name.' },
       400,
@@ -2694,16 +3478,26 @@ async function handleSponsorshipInquiriesApi(
   const inquiry: SponsorshipInquiryRecord = {
     ...record,
     id:
-      record.id ||
+      clampText(record.id, 120) ||
       `INQ-${nowMs.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-    brandEmail: normalizeName(record.brandEmail),
+    clubId: clampText(record.clubId, 120),
+    clubName: clampText(record.clubName, 160),
+    collegeName: clampText(record.collegeName, 200),
+    brandContactName: cleanContactName,
+    brandName: cleanBrandName,
+    brandEmail: validEmail,
+    brandWebsite: sanitizedWebsite,
+    brandPhone: cleanPhone,
+    industry: clampText(record.industry, 100),
+    collaborationFormat: clampText(record.collaborationFormat, 300),
+    budgetRange: clampText(record.budgetRange, 100),
+    proposalNote: cleanNote,
     createdAt: nowMs,
   }
 
   if (env.DB) {
     try {
       await ensureInquiriesTable(env.DB)
-      await ensureAuthTables(env.DB)
 
       await env.DB.prepare(
         'INSERT INTO sponsorship_inquiries (id, club_id, club_name, college_name, brand_contact_name, brand_name, brand_email, brand_website, brand_phone, industry, collaboration_format, budget_range, proposal_note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -2726,38 +3520,13 @@ async function handleSponsorshipInquiriesApi(
         )
         .run()
 
-      const emailsToSync = Array.from(
-        new Set([inquiry.brandEmail, sessionEmail].filter(Boolean)),
-      )
-      for (const brandEmailToUpsert of emailsToSync) {
-        const inferred = inferBrandDetails(brandEmailToUpsert, inquiry.brandName)
-        await env.DB.prepare(
-          'INSERT INTO auth_users (email, name, role, provider, company_name, role_title, brand_link, account_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = COALESCE(NULLIF(auth_users.name, \'\'), excluded.name), role = \'brand\', company_name = COALESCE(NULLIF(excluded.company_name, \'\'), auth_users.company_name), brand_link = COALESCE(NULLIF(excluded.brand_link, \'\'), auth_users.brand_link), updated_at = excluded.updated_at',
-        )
-          .bind(
-            brandEmailToUpsert,
-            inquiry.brandContactName,
-            'brand',
-            'google',
-            inquiry.brandName || inferred.companyName,
-            'Sponsor Inquiry Lead',
-            inquiry.brandWebsite || null,
-            inferred.accountType,
-            nowMs,
-            nowMs,
-          )
-          .run()
-      }
-
       return jsonResponse({ ok: true, persisted: true, inquiry }, 201)
     } catch (err) {
+      console.error('POST /api/inquiries D1 error:', err)
       return jsonResponse(
         {
           ok: false,
-          error:
-            err instanceof Error
-              ? `D1 inquiry save error: ${err.message}`
-              : 'Failed to save sponsorship inquiry to D1.',
+          error: 'Failed to save sponsorship inquiry to D1.',
         },
         500,
       )
@@ -2785,6 +3554,7 @@ async function handleSponsorshipInquiriesApi(
 }
 
 async function ensureMarketplaceTables(db: D1Database): Promise<void> {
+  if (marketplaceSchemaReady) return
   try {
     await db
       .prepare(
@@ -2804,6 +3574,7 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   } catch (err) {
     console.warn('club_pitches create check:', err)
   }
+  marketplaceSchemaReady = true
 }
 
 function parseCitiesString(raw: string): string[] {
@@ -2867,28 +3638,43 @@ async function handleBrandOffersApi(
   }
 
   if (request.method === 'POST') {
-    const body = (await request.json()) as {
-      ownerEmail?: string
-      email?: string
-      brandName?: string
-      category?: string
-      contributionType?: string
-      budgetRange?: string
-      targetCities?: string[]
-      contributionDetails?: string
-      deliverables?: string
+    const userSession = await verifyUserSessionFromRequest(request, env)
+    if (!userSession) {
+      return jsonResponse({ ok: false, error: 'Please sign in with Google first.' }, 401)
+    }
+    if (userSession.role !== 'brand') {
+      return jsonResponse({ ok: false, error: 'Only Brand Partner accounts can publish brand offers.' }, 403)
     }
 
-    const ownerEmail = normalizeName(body?.ownerEmail || body?.email || '')
-    const brandName = (body?.brandName ?? '').trim()
-    const category = (body?.category ?? '').trim()
-    const contributionType = (body?.contributionType ?? '').trim()
-    const budgetRange = (body?.budgetRange ?? '').trim()
-    const targetCities = Array.isArray(body?.targetCities)
-      ? body.targetCities.map((c) => String(c).trim()).filter(Boolean)
+    const allowed = await checkRateLimit(request, env.DB, 'brand_offers_write', 12, 10 * 60 * 1000)
+    if (!allowed) {
+      return jsonResponse(
+        { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' },
+        429,
+      )
+    }
+
+    let body: Record<string, unknown>
+    try {
+      body = (await request.json()) as Record<string, unknown>
+    } catch {
+      return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
+    }
+
+    if (hasHoneypotTriggered(body)) {
+      return jsonResponse({ ok: false, error: 'Invalid Brand Offer submission.' }, 400)
+    }
+
+    const ownerEmail = userSession.email
+    const brandName = clampText(body.brandName, 140)
+    const category = clampText(body.category, 100)
+    const contributionType = clampText(body.contributionType, 100)
+    const budgetRange = clampText(body.budgetRange, 100)
+    const targetCities = Array.isArray(body.targetCities)
+      ? body.targetCities.map((c) => clampText(c, 60)).filter(Boolean).slice(0, 12)
       : []
-    const contributionDetails = (body?.contributionDetails ?? '').trim()
-    const deliverables = (body?.deliverables ?? '').trim()
+    const contributionDetails = clampText(body.contributionDetails, 2000)
+    const deliverables = clampText(body.deliverables, 2000)
 
     if (
       !ownerEmail ||
@@ -3012,11 +3798,14 @@ async function handleMyBrandOffer(request: Request, env: Env): Promise<Response>
   if (request.method !== 'GET') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
-  const url = new URL(request.url)
-  const email = normalizeName(url.searchParams.get('email') || '')
-  if (!email) {
-    return jsonResponse({ persisted: true, offer: null })
+  const session = await verifyUserSessionFromRequest(request, env)
+  if (!session) {
+    return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
   }
+  if (session.role !== 'brand') {
+    return jsonResponse({ error: 'Only Brand Partner accounts can view their offer.' }, 403)
+  }
+  const email = session.email
 
   if (env.DB) {
     await ensureMarketplaceTables(env.DB)
@@ -3050,11 +3839,14 @@ async function handleMyPortfolios(request: Request, env: Env): Promise<Response>
   if (request.method !== 'GET') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
-  const url = new URL(request.url)
-  const email = normalizeName(url.searchParams.get('email') || '')
-  if (!email) {
-    return jsonResponse({ persisted: true, clubs: [] })
+  const session = await verifyUserSessionFromRequest(request, env)
+  if (!session) {
+    return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
   }
+  if (session.role !== 'club') {
+    return jsonResponse({ error: 'Only Club Lead accounts can access club portfolios.' }, 403)
+  }
+  const email = session.email
 
   if (env.DB) {
     try {
@@ -3065,14 +3857,12 @@ async function handleMyPortfolios(request: Request, env: Env): Promise<Response>
         clubs: mine.map(toUnlockedPortfolio),
       })
     } catch (err) {
+      console.error('GET /api/portfolios/mine D1 error:', err)
       return jsonResponse(
         {
           persisted: false,
           clubs: [],
-          error:
-            err instanceof Error
-              ? err.message
-              : 'Failed to load your submitted portfolios from D1.',
+          error: 'Failed to load your submitted portfolios from D1.',
         },
         500,
       )
@@ -3102,29 +3892,71 @@ async function handleBrandPitchesApi(
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
-  const body = (await request.json()) as {
-    brandOfferId?: string
-    brandName?: string
-    clubId?: string
-    clubName?: string
-    collegeName?: string
-    clubEmail?: string
-    message?: string
+  const session = await verifyUserSessionFromRequest(request, env)
+  if (!session) {
+    return jsonResponse({ ok: false, error: 'Please sign in with Google first.' }, 401)
+  }
+  if (session.role !== 'club') {
+    return jsonResponse({ ok: false, error: 'Only Club Lead accounts can submit brand pitches.' }, 403)
   }
 
-  const brandOfferId = (body?.brandOfferId ?? '').trim()
-  const brandName = (body?.brandName ?? '').trim()
-  const clubId = (body?.clubId ?? '').trim()
-  const clubName = (body?.clubName ?? '').trim()
-  const collegeName = (body?.collegeName ?? '').trim()
-  const clubEmail = normalizeName(body?.clubEmail ?? '')
-  const message = (body?.message ?? '').trim()
+  const allowed = await checkRateLimit(request, env.DB, 'brand_pitches_write', 12, 10 * 60 * 1000)
+  if (!allowed) {
+    return jsonResponse(
+      { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' },
+      429,
+    )
+  }
+
+  let body: Record<string, unknown>
+  try {
+    body = (await request.json()) as Record<string, unknown>
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
+  }
+
+  if (hasHoneypotTriggered(body)) {
+    return jsonResponse({ ok: false, error: 'Invalid pitch payload.' }, 400)
+  }
+
+  const brandOfferId = clampText(body.brandOfferId, 120)
+  const brandName = clampText(body.brandName, 140)
+  const clubId = clampText(body.clubId, 120)
+  let clubName = clampText(body.clubName, 160)
+  let collegeName = clampText(body.collegeName, 200)
+  const clubEmail = session.email
+  const message = clampText(body.message, 2500)
 
   if (!brandOfferId || !brandName || !clubId || !clubName || !clubEmail || !message) {
     return jsonResponse(
       { ok: false, error: 'Please select your club and enter a pitch message.' },
       400,
     )
+  }
+
+  if (env.DB) {
+    const allClubs = await readAllPortfoliosFromD1(env.DB)
+    const ownedClub = allClubs.find((item) => item.id === clubId)
+    if (!ownedClub || !canEmailEditClub(ownedClub, clubEmail)) {
+      return jsonResponse(
+        { ok: false, error: 'You can only pitch using a club registered under your account.' },
+        403,
+      )
+    }
+    clubName = ownedClub.clubName
+    collegeName = ownedClub.collegeName
+  } else if (env.PORTFOLIOS_KV) {
+    const stored =
+      ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioStored[] | null) ?? []
+    const ownedClub = stored.find((item) => item.id === clubId)
+    if (!ownedClub || !canEmailEditClub(ownedClub, clubEmail)) {
+      return jsonResponse(
+        { ok: false, error: 'You can only pitch using a club registered under your account.' },
+        403,
+      )
+    }
+    clubName = ownedClub.clubName
+    collegeName = ownedClub.collegeName
   }
 
   const createdAt = Date.now()

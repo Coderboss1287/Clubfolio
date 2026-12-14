@@ -495,7 +495,15 @@ export function PortalShell({
             )}
           >
             <p>Clubfolio — Independent campus partnership network.</p>
-            <p className="cf-mono-label text-[11px]">Early-stage demo preview</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/privacy" className="cf-link-underline">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="cf-link-underline">
+                Terms of Service
+              </Link>
+              <p className="cf-mono-label text-[11px]">Early-stage demo preview</p>
+            </div>
           </div>
         </div>
       </footer>

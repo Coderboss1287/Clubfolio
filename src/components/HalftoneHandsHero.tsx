@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { AudienceSide } from '../hooks/useAudience'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -806,9 +807,17 @@ export function HalftoneHandsHero({
       >
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1.5 text-center text-xs text-[#000000]/75 sm:flex-row">
           <p>Pick Brand or Club to list your club or post a campus sponsor offer.</p>
-          <p className="cf-mono-label text-[10px] text-[#000000]/70">
-            Where Brands Meet Campus
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-[#000000]/70">
+            <Link to="/privacy" className="hover:text-[#000000] hover:underline">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-[#000000] hover:underline">
+              Terms
+            </Link>
+            <span className="cf-mono-label text-[10px] text-[#000000]/70">
+              Where Brands Meet Campus
+            </span>
+          </div>
         </div>
       </motion.footer>
     </div>

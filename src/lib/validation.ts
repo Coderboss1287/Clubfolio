@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toSafeExternalUrl } from './url'
 import {
   AUDIENCE_RANGES,
   BRAND_INDUSTRIES,
@@ -23,10 +24,7 @@ export function isValidIndianPhone(raw: string): boolean {
 }
 
 export function normalizeUrl(raw: string): string {
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  if (/^https?:\/\//i.test(trimmed)) return trimmed
-  return `https://${trimmed}`
+  return toSafeExternalUrl(raw) ?? ''
 }
 
 export const associateClubSchema = z.object({

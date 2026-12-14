@@ -25,6 +25,7 @@ import {
 import { useAuthSession } from '../../hooks/useAuthSession'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { cn } from '../../lib/cn'
+import { toSafeExternalUrl } from '../../lib/url'
 import {
   CLUB_DOMAIN_TAGS,
   clubPortfolioSchema,
@@ -119,7 +120,8 @@ function formatDateRange(fromDate: string, toDate: string): string {
 export function ClubPortfolioBuilder() {
   const navigate = useNavigate()
   const { showToast } = useToast()
-  const { clubSession, signOutClub } = useAuthSession()
+  const { clubSession, signOutClub, deleteAccount } = useAuthSession()
+  const [deletingAccount, setDeletingAccount] = useState(false)
 
   const sessionEmail = (
     clubSession?.email ||
@@ -478,6 +480,34 @@ export function ClubPortfolioBuilder() {
               <span>Sign Out</span>
             </button>
 
+            <button
+              type="button"
+              disabled={deletingAccount}
+              onClick={async () => {
+                if (
+                  !window.confirm(
+                    'Permanently delete your Clubfolio account and all club portfolios you created?',
+                  )
+                ) {
+                  return
+                }
+                setDeletingAccount(true)
+                const res = await deleteAccount()
+                setDeletingAccount(false)
+                if (res.ok) {
+                  navigate('/', { replace: true })
+                } else {
+                  showToast({
+                    title: 'Delete failed',
+                    description: res.error || 'Could not delete account.',
+                  })
+                }
+              }}
+              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-[#FECACA] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEF2F2] disabled:opacity-60"
+            >
+              <span>{deletingAccount ? 'Deleting...' : 'Delete Account'}</span>
+            </button>
+
             <Link
               to="/club"
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
@@ -801,19 +831,23 @@ export function ClubPortfolioBuilder() {
                             selectedCopy.pastTrackRecord ||
                             'None listed'}
                         </p>
-                        {(selectedCopy.brochureUrl || selectedCopy.deckUrl) && (
-                          <a
-                            href={
-                              selectedCopy.brochureUrl || selectedCopy.deckUrl
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-1.5 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
-                          >
-                            <span>Open Brochure</span>
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </a>
-                        )}
+                        {(() => {
+                          const safeDeckUrl = toSafeExternalUrl(
+                            selectedCopy.brochureUrl || selectedCopy.deckUrl,
+                          )
+                          if (!safeDeckUrl) return null
+                          return (
+                            <a
+                              href={safeDeckUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1.5 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
+                            >
+                              <span>Open Brochure</span>
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          )
+                        })()}
                       </div>
                     </div>
 

@@ -1,14 +1,8 @@
 import { AlertCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useAuthSession } from '../hooks/useAuthSession'
+import { applyServerUserToStorage, fetchServerSession, useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
-import {
-  extractEmailDomain,
-  inferCompanyName,
-  isPersonalEmailDomain,
-} from '../lib/authValidation'
-import type { BrandAccountType } from '../types/auth'
 import { AuthPageShell } from './auth/AuthPageShell'
 
 function GoogleIcon() {
@@ -37,7 +31,7 @@ function GoogleIcon() {
 export function BrandLoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { brandSession, saveBrandSession } = useAuthSession()
+  const { brandSession } = useAuthSession()
 
   const campusRedirect = searchParams.get('campus')
   const targetBrandUrl = campusRedirect
@@ -45,12 +39,11 @@ export function BrandLoginPage() {
     : '/?role=brand'
 
   const oauthFlag = searchParams.get('oauth') === '1'
-  const oauthEmail = (searchParams.get('email') ?? '').trim().toLowerCase()
-  const oauthName = (searchParams.get('name') ?? '').trim()
   const oauthError = searchParams.get('error')
 
   const [dismissedOauthError, setDismissedOauthError] = useState(false)
-  const displayedError = !dismissedOauthError ? oauthError : null
+  const [verifyError, setVerifyError] = useState<string | null>(null)
+  const displayedError = verifyError || (!dismissedOauthError ? oauthError : null)
 
   useDocumentMeta({
     title: 'Brand Partner Login — Clubfolio',
@@ -66,35 +59,25 @@ export function BrandLoginPage() {
   }, [brandSession, navigate, targetBrandUrl])
 
   useEffect(() => {
-    if (!oauthFlag || !oauthEmail) return
-    const domain = extractEmailDomain(oauthEmail)
-    const isStandard = !domain || isPersonalEmailDomain(domain)
-    const accountType: BrandAccountType = isStandard ? 'standard' : 'corporate'
-    const resolvedName = oauthName || oauthEmail.split('@')[0] || 'Brand Partner'
-    const resolvedCompanyName = !isStandard
-      ? inferCompanyName(domain)
-      : resolvedName
-
-    saveBrandSession({
-      kind: 'brand',
-      role: 'brand',
-      name: resolvedName,
-      designation: '',
-      roleTitle: '',
-      email: oauthEmail,
-      companyName: resolvedCompanyName,
-      companyDomain: isStandard ? '' : domain,
-      accountType,
-      verified: true,
-      loggedInAt: new Date().toISOString(),
+    if (!oauthFlag) return
+    let active = true
+    void fetchServerSession().then((res) => {
+      if (!active) return
+      if (res.authenticated && res.user && res.user.role === 'brand') {
+        applyServerUserToStorage(res.user)
+        if (typeof window !== 'undefined' && import.meta.env.BASE_URL === '/') {
+          window.history.pushState({}, '', targetBrandUrl)
+          window.dispatchEvent(new PopStateEvent('popstate'))
+        }
+        navigate(targetBrandUrl, { replace: true })
+      } else {
+        setVerifyError('Google authentication session could not be verified. Please try again.')
+      }
     })
-
-    if (typeof window !== 'undefined' && import.meta.env.BASE_URL === '/') {
-      window.history.pushState({}, '', targetBrandUrl)
-      window.dispatchEvent(new PopStateEvent('popstate'))
+    return () => {
+      active = false
     }
-    navigate(targetBrandUrl, { replace: true })
-  }, [oauthFlag, oauthEmail, oauthName, targetBrandUrl, saveBrandSession, navigate])
+  }, [oauthFlag, targetBrandUrl, navigate])
 
   const startGoogleOAuth = () => {
     setDismissedOauthError(true)

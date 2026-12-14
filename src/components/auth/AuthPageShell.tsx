@@ -54,6 +54,18 @@ export function AuthPageShell({
         <div className="mt-7 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 sm:p-8">
           {children}
         </div>
+
+        <p className="mt-6 text-center font-sf-text text-xs text-[#64748B]">
+          By signing in, you agree to our{' '}
+          <Link to="/terms" className="font-medium text-[#000000] hover:underline">
+            Terms of Service
+          </Link>{' '}
+          and{' '}
+          <Link to="/privacy" className="font-medium text-[#000000] hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </main>
     </div>
   )
