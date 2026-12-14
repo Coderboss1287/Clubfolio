@@ -5,12 +5,14 @@ import {
   LogOut,
   MapPin,
   Plus,
+  Shield,
   X,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { COLLEGE_CITIES, COLLEGES, type CollegeCity } from '../data/colleges'
 import { useAuthSession } from '../hooks/useAuthSession'
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
 import { clubfolioService } from '../services/api'
@@ -19,6 +21,7 @@ import {
   type BrandOfferPublic,
 } from '../types/marketplace'
 import type { ClubPortfolioPrivate } from '../types/portfolio'
+import { AccountSettingsModal } from './AccountSettingsModal'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { useToast } from './ui/toastContext'
 
@@ -38,10 +41,13 @@ function PitchBrandModal({
   onClose: () => void
 }) {
   const { showToast } = useToast()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocusTrap(true, onClose, dialogRef)
   const [selectedClubId, setSelectedClubId] = useState(
     () => myClubs[0]?.id ?? '',
   )
   const [message, setMessage] = useState('')
+  const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -64,6 +70,10 @@ function PitchBrandModal({
       setErrorMsg('Write a short pitch message (at least 10 characters).')
       return
     }
+    if (!eligibilityConfirmed) {
+      setErrorMsg('Please confirm you are 18+ and an authorized club representative.')
+      return
+    }
 
     setSubmitting(true)
     const res = await clubfolioService.submitBrandPitch({
@@ -74,6 +84,7 @@ function PitchBrandModal({
       collegeName: resolvedCollege,
       clubEmail,
       message: message.trim(),
+      eligibilityConfirmed: true,
     })
     setSubmitting(false)
 
@@ -91,12 +102,19 @@ function PitchBrandModal({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pitch-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pitch-modal-title"
+        tabIndex={-1}
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000]"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
           <div>
             <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
@@ -172,7 +190,10 @@ function PitchBrandModal({
         ) : (
           <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
             {errorMsg && (
-              <p className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#DC2626]">
+              <p
+                role="alert"
+                className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]"
+              >
                 {errorMsg}
               </p>
             )}
@@ -220,6 +241,7 @@ function PitchBrandModal({
               <textarea
                 id="pitch-message"
                 rows={4}
+                aria-invalid={Boolean(errorMsg && message.trim().length < 10)}
                 value={message}
                 onChange={(e) => {
                   setMessage(e.target.value)
@@ -230,6 +252,52 @@ function PitchBrandModal({
                 required
               />
             </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
+              <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#0047FF]">
+                Offer Terms &amp; Fee Summary
+              </p>
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <span>Brand Contribution ({offer.contributionType})</span>
+                <span className="font-sf-rounded font-bold tabular-nums text-[#0F172A]">
+                  {offer.budgetRange}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span>Clubfolio Platform Fee</span>
+                <span className="font-sf-rounded font-bold tabular-nums text-[#15803D]">
+                  ₹0 (Direct Club–Brand Partnership)
+                </span>
+              </div>
+            </div>
+
+            <label
+              htmlFor="pitch-eligibility"
+              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-xs text-[#334155]"
+            >
+              <input
+                id="pitch-eligibility"
+                type="checkbox"
+                checked={eligibilityConfirmed}
+                aria-invalid={Boolean(errorMsg && !eligibilityConfirmed)}
+                onChange={(e) => {
+                  setEligibilityConfirmed(e.target.checked)
+                  setErrorMsg(null)
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+              />
+              <span>
+                I confirm I am at least <strong>18 years old</strong>, have
+                required college/committee authority, and reviewed the{' '}
+                <Link
+                  to="/sponsorship-policy"
+                  className="font-semibold text-[#0047FF] underline"
+                >
+                  Sponsorship Policy
+                </Link>
+                . <span className="text-[#DC2626]">*</span>
+              </span>
+            </label>
 
             <div className="flex items-center justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
               <button
@@ -258,7 +326,7 @@ function PitchBrandModal({
 export function ClubOffersPortal() {
   const navigate = useNavigate()
   const { clubSession, signOutClub, deleteAccount } = useAuthSession()
-  const [deletingAccount, setDeletingAccount] = useState(false)
+  const [accountModalOpen, setAccountModalOpen] = useState(false)
 
   const [offers, setOffers] = useState<BrandOfferPublic[]>([])
   const [hasLoadedOffers, setHasLoadedOffers] = useState(false)
@@ -341,24 +409,6 @@ export function ClubOffersPortal() {
     setPitchTargetOffer(offer)
   }
 
-  const handleDeleteAccount = async () => {
-    if (
-      !window.confirm(
-        'Permanently delete your Clubfolio account and any club portfolios or pitches you created?',
-      )
-    ) {
-      return
-    }
-    setDeletingAccount(true)
-    const res = await deleteAccount()
-    setDeletingAccount(false)
-    if (res.ok) {
-      navigate('/', { replace: true })
-    } else if (res.error) {
-      window.alert(res.error)
-    }
-  }
-
   if (!clubSession) {
     return <Navigate to="/club/login" replace />
   }
@@ -393,6 +443,15 @@ export function ClubOffersPortal() {
 
             <button
               type="button"
+              onClick={() => setAccountModalOpen(true)}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0047FF] hover:text-[#0047FF]"
+            >
+              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Account &amp; Privacy</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 signOutClub()
                 navigate('/club/login', { replace: true })
@@ -401,15 +460,6 @@ export function ClubOffersPortal() {
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign Out</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={deletingAccount}
-              onClick={() => void handleDeleteAccount()}
-              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-[#FECACA] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEF2F2] disabled:opacity-60"
-            >
-              <span>{deletingAccount ? 'Deleting...' : 'Delete Account'}</span>
             </button>
           </div>
         </div>
@@ -637,6 +687,43 @@ export function ClubOffersPortal() {
           }}
         />
       )}
+
+      <AccountSettingsModal
+        open={accountModalOpen}
+        userEmail={userEmail}
+        roleLabel="Club Lead"
+        onClose={() => setAccountModalOpen(false)}
+        onDeleteAccount={deleteAccount}
+        onDeleted={() => navigate('/', { replace: true })}
+      />
+
+      <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-6 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-[#475569] sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
+            <a
+              href="mailto:clubfolio01@gmail.com"
+              className="font-semibold text-[#0047FF] hover:underline"
+            >
+              clubfolio01@gmail.com
+            </a>
+          </p>
+          <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
+            <Link to="/privacy" className="font-medium text-[#0F172A] hover:underline">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="font-medium text-[#0F172A] hover:underline">
+              Terms of Service
+            </Link>
+            <Link
+              to="/sponsorship-policy"
+              className="font-medium text-[#0F172A] hover:underline"
+            >
+              Sponsorship Policy
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { ArrowRight, X } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 import { cn } from '../lib/cn'
 import { clubfolioService } from '../services/api'
 import type { BrandSession } from '../types/auth'
@@ -26,6 +27,8 @@ export function BrandOfferModal({
   onClose,
 }: BrandOfferModalProps) {
   const { showToast } = useToast()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocusTrap(true, onClose, dialogRef)
 
   const [brandName, setBrandName] = useState(
     () => existingOffer?.brandName || brandSession?.companyName || '',
@@ -50,6 +53,7 @@ export function BrandOfferModal({
   const [deliverables, setDeliverables] = useState(
     () => existingOffer?.deliverables || '',
   )
+  const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -89,6 +93,10 @@ export function BrandOfferModal({
       setErrorMsg('Describe the deliverables expected from the club.')
       return
     }
+    if (!eligibilityConfirmed) {
+      setErrorMsg('Please confirm you are 18+ and an authorized brand representative.')
+      return
+    }
 
     setSubmitting(true)
     const res = await clubfolioService.saveBrandOffer({
@@ -100,6 +108,7 @@ export function BrandOfferModal({
       targetCities,
       contributionDetails: contributionDetails.trim(),
       deliverables: deliverables.trim(),
+      eligibilityConfirmed: true,
     })
     setSubmitting(false)
 
@@ -121,12 +130,19 @@ export function BrandOfferModal({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="brand-offer-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="brand-offer-modal-title"
+        tabIndex={-1}
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000]"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-3.5">
           <div>
             <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
@@ -152,7 +168,10 @@ export function BrandOfferModal({
 
         <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3.5">
           {errorMsg && (
-            <p className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#DC2626]">
+            <p
+              role="alert"
+              className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]"
+            >
               {errorMsg}
             </p>
           )}
@@ -167,6 +186,7 @@ export function BrandOfferModal({
             <input
               id="bo-brand-name"
               type="text"
+              aria-invalid={Boolean(errorMsg && brandName.trim().length < 2)}
               value={brandName}
               onChange={(e) => {
                 setBrandName(e.target.value)
@@ -303,6 +323,7 @@ export function BrandOfferModal({
             <textarea
               id="bo-deliverables"
               rows={2}
+              aria-invalid={Boolean(errorMsg && deliverables.trim().length < 5)}
               value={deliverables}
               onChange={(e) => {
                 setDeliverables(e.target.value)
@@ -313,6 +334,46 @@ export function BrandOfferModal({
               required
             />
           </div>
+
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
+            <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#0047FF]">
+              Upfront Commitment &amp; Fee Disclosure
+            </p>
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <span>Committed Budget ({contributionType})</span>
+              <span className="font-sf-rounded font-bold tabular-nums text-[#0F172A]">
+                {budgetRange}
+              </span>
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <span>Clubfolio Platform Fee</span>
+              <span className="font-sf-rounded font-bold tabular-nums text-[#15803D]">
+                ₹0 (Direct Brand–Club Settlement)
+              </span>
+            </div>
+          </div>
+
+          <label
+            htmlFor="bo-eligibility"
+            className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-xs text-[#334155]"
+          >
+            <input
+              id="bo-eligibility"
+              type="checkbox"
+              checked={eligibilityConfirmed}
+              aria-invalid={Boolean(errorMsg && !eligibilityConfirmed)}
+              onChange={(e) => {
+                setEligibilityConfirmed(e.target.checked)
+                setErrorMsg(null)
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+            />
+            <span>
+              I confirm I am at least <strong>18 years old</strong> and an
+              authorized representative of this brand.{' '}
+              <span className="text-[#DC2626]">*</span>
+            </span>
+          </label>
 
           <div className="flex items-center justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
             <button

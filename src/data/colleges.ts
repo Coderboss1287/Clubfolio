@@ -44,7 +44,7 @@ export const COLLEGE_PALETTES: Record<
 > = {
   crimson: {
     gradientStyle:
-      'linear-gradient(180deg, #FF4B4B 0%, #FF4B4B 22%, #DC1E1E 22%, #DC1E1E 50%, #B81414 50%, #B81414 76%, #800909 76%, #800909 100%)',
+      'linear-gradient(180deg, #B91C1C 0%, #B91C1C 22%, #991B1B 22%, #991B1B 50%, #7F1D1D 50%, #7F1D1D 76%, #651414 76%, #651414 100%)',
     accentColor: '#FFE5E5',
     textTone: 'light',
   },
@@ -56,7 +56,7 @@ export const COLLEGE_PALETTES: Record<
   },
   emerald: {
     gradientStyle:
-      'linear-gradient(180deg, #7AC74F 0%, #7AC74F 22%, #48A842 22%, #48A842 50%, #2D8A3E 50%, #2D8A3E 76%, #1D682B 76%, #1D682B 100%)',
+      'linear-gradient(180deg, #15803D 0%, #15803D 22%, #166534 22%, #166534 50%, #14532D 50%, #14532D 76%, #0D3B1E 76%, #0D3B1E 100%)',
     accentColor: '#E9FCE4',
     textTone: 'light',
   },

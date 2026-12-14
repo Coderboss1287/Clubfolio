@@ -25,6 +25,7 @@ export interface ClubPortfolioInput {
   sponsorshipTiers: SponsorshipTier[]
   pastTrackRecord?: string
   deckUrl?: string
+  eligibilityConfirmed?: boolean
 }
 
 /**
@@ -89,4 +90,5 @@ export interface ClubPortfolioUpdateInput {
   sponsorshipTiers: SponsorshipTier[]
   pastTrackRecord?: string
   deckUrl?: string
+  eligibilityConfirmed?: boolean
 }

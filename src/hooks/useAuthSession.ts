@@ -368,6 +368,16 @@ export function useAuthSession() {
       }
       clearStoredBrandSession()
       clearStoredClubSession()
+      try {
+        window.localStorage.removeItem('clubfolio_cookie_consent')
+        window.localStorage.removeItem('clubfolio_comm_prefs')
+        window.localStorage.removeItem('clubfolio:club_portfolios')
+        window.localStorage.removeItem('clubfolio:brand_offers_local')
+        window.localStorage.removeItem('clubfolio:club_pitches_local')
+        window.sessionStorage.removeItem('clubfolio:session_private_vault')
+      } catch {
+        // Ignore storage cleanup error
+      }
       setBrandState(null)
       setClubState(null)
       return { ok: true }

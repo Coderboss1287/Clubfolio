@@ -10,7 +10,7 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { ClubfolioLogo } from './ClubfolioLogo'
 
-const BYPASS_PATHS = new Set(['/admin', '/privacy', '/terms'])
+const BYPASS_PATHS = new Set(['/admin', '/privacy', '/terms', '/sponsorship-policy'])
 
 function normalizePath(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith('/')) {
@@ -517,13 +517,27 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
 
       {/* Subtle Legal Footer */}
       <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-6 py-4 text-xs text-[#475569] sm:flex-row sm:px-8">
-        <span>ClubFolio — Campus Partnership Network</span>
-        <div className="flex items-center gap-4">
+        <span>
+          ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
+          <a
+            href="mailto:clubfolio01@gmail.com"
+            className="font-medium text-[#0047FF] hover:underline"
+          >
+            clubfolio01@gmail.com
+          </a>
+        </span>
+        <div className="flex flex-wrap items-center gap-4">
           <Link to="/privacy" className="hover:text-[#000000] hover:underline">
             Privacy Policy
           </Link>
           <Link to="/terms" className="hover:text-[#000000] hover:underline">
             Terms of Service
+          </Link>
+          <Link
+            to="/sponsorship-policy"
+            className="hover:text-[#000000] hover:underline"
+          >
+            Sponsorship Policy
           </Link>
         </div>
       </footer>

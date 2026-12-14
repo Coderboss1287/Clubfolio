@@ -963,6 +963,7 @@ export function AdminDirectoryPage() {
                   type={showAnswer ? 'text' : 'password'}
                   autoFocus
                   required
+                  aria-invalid={Boolean(challengeError)}
                   value={challengeAnswer}
                   onChange={(e) => {
                     setChallengeAnswer(e.target.value)
@@ -991,7 +992,7 @@ export function AdminDirectoryPage() {
                 role="alert"
                 className="mt-4 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
                 <span>{challengeError}</span>
               </div>
             )}
@@ -1045,7 +1046,7 @@ export function AdminDirectoryPage() {
                 role="alert"
                 className="mt-5 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
                 <span>
                   {isUnauthorizedError
                     ? 'Access Denied — Unauthorized Google account.'

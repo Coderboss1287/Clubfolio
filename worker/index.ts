@@ -1067,6 +1067,12 @@ async function handlePortfoliosApi(
     if (hasHoneypotTriggered(payload)) {
       return jsonResponse({ error: 'Invalid portfolio payload.' }, 400)
     }
+    if (payload.eligibilityConfirmed !== true) {
+      return jsonResponse(
+        { error: 'Please confirm that you are 18+ and an authorized club representative.' },
+        400,
+      )
+    }
 
     const cleanId = clampText(payload.id, 120)
     const cleanClubName = clampText(payload.clubName, 160)
@@ -1772,6 +1778,12 @@ export default {
       if (url.pathname === '/api/account') {
         return handleDeleteAccount(request, effectiveEnv)
       }
+      if (url.pathname === '/api/account/export') {
+        return handleExportAccountData(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/account/preferences') {
+        return handleAccountPreferences(request, effectiveEnv)
+      }
       if (
         url.pathname === '/api/auth/oauth/google' ||
         url.pathname === '/api/auth/oauth/google/start'
@@ -2016,7 +2028,7 @@ async function sendRegistrationAlertEmail(
         from: 'ClubFolio <onboarding@resend.dev>',
         to: ['clubfolio01@gmail.com'],
         subject: heading.slice(0, 200),
-        html: `<p><strong>${escapeHtml(heading)}</strong></p><p>${escapeHtml(summaryLine)}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p>`,
+        html: `<p><strong>${escapeHtml(heading)}</strong></p><p>${escapeHtml(summaryLine)}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p><hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" /><p style="color:#64748b;font-size:12px;">ClubFolio &middot; Navi Mumbai, Maharashtra, India &middot; Transactional partnership alert. Manage notification preferences in your portal settings or contact clubfolio01@gmail.com to unsubscribe from optional alerts.</p>`,
       }),
     })
   } catch {
@@ -2394,6 +2406,7 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
     ['role_title', 'TEXT'],
     ['brand_link', 'TEXT'],
     ['account_type', 'TEXT'],
+    ['marketing_opt_in', 'INTEGER NOT NULL DEFAULT 0'],
     ['created_at', 'INTEGER DEFAULT 0'],
     ['updated_at', 'INTEGER DEFAULT 0'],
   ]
@@ -2606,6 +2619,14 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
       await env.DB.prepare('DELETE FROM club_pitches WHERE LOWER(club_email) = ?')
         .bind(email)
         .run()
+      try {
+        await ensureInquiriesTable(env.DB)
+        await env.DB.prepare('DELETE FROM sponsorship_inquiries WHERE LOWER(brand_email) = ?')
+          .bind(email)
+          .run()
+      } catch {
+        // Ignore if table not present
+      }
       return jsonResponse({ ok: true, deleted: true }, 200, undefined, [clearCookie])
     } catch (err) {
       console.error('DELETE /api/account D1 error:', err)
@@ -2641,10 +2662,203 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
       CLUB_PITCHES_KV_KEY,
       JSON.stringify(pitches.filter((p) => normalizeName(p.clubEmail) !== email)),
     )
+    const inquiries =
+      ((await env.PORTFOLIOS_KV.get(INQUIRIES_KV_KEY, 'json')) as SponsorshipInquiryRecord[] | null) ??
+      []
+    await env.PORTFOLIOS_KV.put(
+      INQUIRIES_KV_KEY,
+      JSON.stringify(inquiries.filter((i) => normalizeName(i.brandEmail) !== email)),
+    )
     return jsonResponse({ ok: true, deleted: true }, 200, undefined, [clearCookie])
   }
 
   return jsonResponse({ error: 'Database not configured.' }, 500)
+}
+
+async function handleExportAccountData(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const session = await verifyUserSessionFromRequest(request, env)
+  if (!session) {
+    return jsonResponse({ error: 'Authentication required.' }, 401)
+  }
+  const email = session.email
+
+  let account: Record<string, unknown> = {
+    email,
+    name: session.name,
+    role: session.role,
+  }
+  let clubPortfolios: Array<Record<string, unknown>> = []
+  let brandOffers: Array<Record<string, unknown>> = []
+  let clubPitches: Array<Record<string, unknown>> = []
+  let sponsorshipInquiries: Array<Record<string, unknown>> = []
+
+  if (env.DB) {
+    try {
+      await ensureAuthTables(env.DB)
+      await ensureTable(env.DB)
+      await ensureMarketplaceTables(env.DB)
+      await ensureInquiriesTable(env.DB)
+
+      const { results: userRows } = await env.DB.prepare(
+        'SELECT email, name, role, provider, college_id, college_name, company_name, role_title, brand_link, account_type, marketing_opt_in, created_at FROM auth_users WHERE LOWER(email) = ? LIMIT 1',
+      )
+        .bind(email)
+        .all<Record<string, unknown>>()
+      if (userRows[0]) {
+        account = { ...account, ...userRows[0] }
+      }
+
+      const allClubs = await readAllPortfoliosFromD1(env.DB)
+      clubPortfolios = allClubs
+        .filter((item) => canEmailEditClub(item, email))
+        .map((item) => toUnlockedPortfolio(item) as unknown as Record<string, unknown>)
+
+      const { results: offerRows } = await env.DB.prepare(
+        'SELECT * FROM brand_offers WHERE LOWER(owner_email) = ?',
+      )
+        .bind(email)
+        .all<BrandOfferRow>()
+      brandOffers = offerRows.map(
+        (row) => rowToBrandOffer(row) as unknown as Record<string, unknown>,
+      )
+
+      const { results: pitchRows } = await env.DB.prepare(
+        'SELECT * FROM club_pitches WHERE LOWER(club_email) = ? ORDER BY created_at DESC',
+      )
+        .bind(email)
+        .all<ClubPitchRow>()
+      clubPitches = pitchRows.map((row) => ({
+        id: row.id,
+        brandOfferId: row.brand_offer_id,
+        brandName: row.brand_name,
+        clubId: row.club_id,
+        clubName: row.club_name,
+        collegeName: row.college_name,
+        clubEmail: row.club_email,
+        message: row.message,
+        createdAt: row.created_at,
+      }))
+
+      const { results: inqRows } = await env.DB.prepare(
+        'SELECT * FROM sponsorship_inquiries WHERE LOWER(brand_email) = ? ORDER BY created_at DESC',
+      )
+        .bind(email)
+        .all<Record<string, unknown>>()
+      sponsorshipInquiries = inqRows.map(
+        (row) => normalizeInquiryRow(row) as unknown as Record<string, unknown>,
+      )
+    } catch (err) {
+      console.error('GET /api/account/export D1 error:', err)
+      return jsonResponse({ error: 'Failed to export account data.' }, 500)
+    }
+  } else if (env.PORTFOLIOS_KV) {
+    const clubs =
+      ((await env.PORTFOLIOS_KV.get(KV_KEY, 'json')) as PortfolioStored[] | null) ?? []
+    clubPortfolios = clubs
+      .filter((c) => canEmailEditClub(c, email))
+      .map((c) => toUnlockedPortfolio(c) as unknown as Record<string, unknown>)
+    const offers =
+      ((await env.PORTFOLIOS_KV.get(BRAND_OFFERS_KV_KEY, 'json')) as BrandOfferStored[] | null) ??
+      []
+    brandOffers = offers
+      .filter((o) => normalizeName(o.ownerEmail) === email)
+      .map((o) => o as unknown as Record<string, unknown>)
+    const pitches =
+      ((await env.PORTFOLIOS_KV.get(CLUB_PITCHES_KV_KEY, 'json')) as ClubPitchStored[] | null) ??
+      []
+    clubPitches = pitches
+      .filter((p) => normalizeName(p.clubEmail) === email)
+      .map((p) => p as unknown as Record<string, unknown>)
+    const inquiries =
+      ((await env.PORTFOLIOS_KV.get(INQUIRIES_KV_KEY, 'json')) as SponsorshipInquiryRecord[] | null) ??
+      []
+    sponsorshipInquiries = inquiries
+      .filter((i) => normalizeName(i.brandEmail) === email)
+      .map((i) => i as unknown as Record<string, unknown>)
+  }
+
+  return jsonResponse(
+    {
+      exportedAt: new Date().toISOString(),
+      service: 'ClubFolio (clubfolio.in)',
+      account,
+      clubPortfolios,
+      brandOffers,
+      clubPitches,
+      sponsorshipInquiries,
+    },
+    200,
+    {
+      'Content-Disposition': 'attachment; filename="clubfolio-my-data.json"',
+    },
+  )
+}
+
+async function handleAccountPreferences(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'PUT') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+  const session = await verifyUserSessionFromRequest(request, env)
+  if (!session) {
+    return jsonResponse({ error: 'Authentication required.' }, 401)
+  }
+  const email = session.email
+
+  if (request.method === 'GET') {
+    if (env.DB) {
+      try {
+        await ensureAuthTables(env.DB)
+        const { results } = await env.DB.prepare(
+          'SELECT marketing_opt_in FROM auth_users WHERE LOWER(email) = ? LIMIT 1',
+        )
+          .bind(email)
+          .all<{ marketing_opt_in?: number | null }>()
+        const optIn = Boolean(results[0]?.marketing_opt_in)
+        return jsonResponse({ marketingOptIn: optIn, transactionalAlerts: true })
+      } catch (err) {
+        console.error('GET /api/account/preferences D1 error:', err)
+        return jsonResponse({ error: 'Failed to load preferences.' }, 500)
+      }
+    }
+    return jsonResponse({ marketingOptIn: false, transactionalAlerts: true })
+  }
+
+  let body: { marketingOptIn?: unknown }
+  try {
+    body = (await request.json()) as { marketingOptIn?: unknown }
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON request body.' }, 400)
+  }
+  const marketingOptIn = body.marketingOptIn === true
+  const now = Date.now()
+
+  if (env.DB) {
+    try {
+      await ensureAuthTables(env.DB)
+      await env.DB.prepare(
+        'INSERT INTO auth_users (email, name, role, provider, marketing_opt_in, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET marketing_opt_in = excluded.marketing_opt_in, updated_at = excluded.updated_at',
+      )
+        .bind(
+          email,
+          session.name,
+          session.role,
+          'google',
+          marketingOptIn ? 1 : 0,
+          now,
+          now,
+        )
+        .run()
+      return jsonResponse({ ok: true, marketingOptIn, transactionalAlerts: true })
+    } catch (err) {
+      console.error('PUT /api/account/preferences D1 error:', err)
+      return jsonResponse({ error: 'Failed to save preferences.' }, 500)
+    }
+  }
+
+  return jsonResponse({ ok: true, marketingOptIn, transactionalAlerts: true })
 }
 
 function redirectAfterOAuth(
@@ -3528,6 +3742,15 @@ async function handleSponsorshipInquiriesApi(
   if (hasHoneypotTriggered(body)) {
     return jsonResponse({ ok: false, error: 'Invalid inquiry submission.' }, 400)
   }
+  if (body.eligibilityConfirmed !== true) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'Please confirm that you are 18+ and an authorized brand representative.',
+      },
+      400,
+    )
+  }
 
   const rawWebsite = clampText(
     body.brandWebsite ?? body.brand_website ?? body.website ?? body.brandLink,
@@ -3764,6 +3987,15 @@ async function handleBrandOffersApi(
 
     if (hasHoneypotTriggered(body)) {
       return jsonResponse({ ok: false, error: 'Invalid Brand Offer submission.' }, 400)
+    }
+    if (body.eligibilityConfirmed !== true) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'Please confirm that you are 18+ and an authorized brand representative.',
+        },
+        400,
+      )
     }
 
     const ownerEmail = userSession.email
@@ -4018,6 +4250,15 @@ async function handleBrandPitchesApi(
 
   if (hasHoneypotTriggered(body)) {
     return jsonResponse({ ok: false, error: 'Invalid pitch payload.' }, 400)
+  }
+  if (body.eligibilityConfirmed !== true) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'Please confirm that you are 18+ and an authorized club representative.',
+      },
+      400,
+    )
   }
 
   const brandOfferId = clampText(body.brandOfferId, 120)

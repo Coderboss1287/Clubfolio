@@ -9,6 +9,8 @@ import {
 } from 'react-router-dom'
 import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
+import { ApiStatusBanner } from './components/ApiStatusBanner'
+import { CookieConsentBanner } from './components/CookieConsentBanner'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
 import { MaintenanceGate } from './components/MaintenanceGate'
@@ -198,6 +200,7 @@ function AppShell() {
   return (
     <LayoutGroup>
       <ToastProvider>
+        <ApiStatusBanner />
         <MaintenanceGate>
           {showIntro && (
             <IntroSplash
@@ -210,6 +213,7 @@ function AppShell() {
             landingElement={<LandingShowcaseGate introReady={!showIntro} />}
           />
         </MaintenanceGate>
+        <CookieConsentBanner />
       </ToastProvider>
     </LayoutGroup>
   )

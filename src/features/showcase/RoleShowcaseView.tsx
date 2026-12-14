@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, CheckCircle2, LogOut, Plus, X } from 'lucide-react'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { ArrowLeft, ArrowRight, CheckCircle2, LogOut, Plus, Shield, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { BrandOfferModal } from '../../components/BrandOfferModal'
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap'
 import { Logo } from '../../components/ui/Logo'
 import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
 import { useToast } from '../../components/ui/toastContext'
@@ -59,10 +61,11 @@ function SponsorConnectModal({
 }) {
   const { showToast } = useToast()
   const accountType = brandSession?.accountType ?? 'corporate'
-  const verificationTier =
-    accountType === 'standard'
-      ? 'Startup / Standard Email'
-      : 'Verified Corporate Domain'
+  const verificationTier = !brandSession?.verified
+    ? 'Unverified Guest Session'
+    : accountType === 'standard'
+      ? 'Google-Verified Standard Email'
+      : 'Google-Verified Corporate Domain'
 
   const [contactName, setContactName] = useState('')
   const [companyName, setCompanyName] = useState('')
@@ -75,6 +78,7 @@ function SponsorConnectModal({
   >([])
   const [budget, setBudget] = useState('')
   const [message, setMessage] = useState('')
+  const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -89,10 +93,14 @@ function SponsorConnectModal({
     setSelectedInterests([])
     setBudget('')
     setMessage('')
+    setEligibilityConfirmed(false)
     setErrorMsg(null)
     setSubmitted(false)
     onClose()
   }
+
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocusTrap(true, handleCloseModal, dialogRef)
 
   const toggleInterest = (item: CollaborationInterest) => {
     setSelectedInterests((prev) =>
@@ -124,6 +132,10 @@ function SponsorConnectModal({
       setErrorMsg('Enter a short sponsorship note (at least 12 characters).')
       return
     }
+    if (!eligibilityConfirmed) {
+      setErrorMsg('Please confirm you are 18+ and an authorized brand representative.')
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -131,6 +143,7 @@ function SponsorConnectModal({
       const res = await fetch('/api/inquiries', {
         method: 'POST',
         cache: 'no-store',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -142,13 +155,13 @@ function SponsorConnectModal({
           brandContactName: contactName.trim(),
           brandName: companyName.trim(),
           brandEmail: workEmail.trim(),
-          sessionEmail: brandSession?.email?.trim() || '',
           brandWebsite: cleanLink,
           brandPhone: phoneNumber.trim(),
           industry,
           collaborationFormat: selectedInterests.join(', '),
           budgetRange: budget.trim(),
           proposalNote: message.trim(),
+          eligibilityConfirmed: true,
         }),
       })
 
@@ -188,12 +201,19 @@ function SponsorConnectModal({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="sponsor-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleCloseModal()
+      }}
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000] sm:p-7">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sponsor-modal-title"
+        tabIndex={-1}
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000] sm:p-7"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
           <div>
             <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
@@ -252,18 +272,26 @@ function SponsorConnectModal({
         ) : (
           <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
             {errorMsg && (
-              <p className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#DC2626]">
+              <p
+                role="alert"
+                className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]"
+              >
                 {errorMsg}
               </p>
             )}
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                <label
+                  htmlFor="sc-name"
+                  className="mb-1 block text-xs font-medium text-[#334155]"
+                >
                   Your Name <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
+                  id="sc-name"
                   type="text"
+                  aria-invalid={Boolean(errorMsg && contactName.trim().length < 2)}
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
                   placeholder=""
@@ -272,11 +300,16 @@ function SponsorConnectModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                <label
+                  htmlFor="sc-company"
+                  className="mb-1 block text-xs font-medium text-[#334155]"
+                >
                   Brand / Company Name <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
+                  id="sc-company"
                   type="text"
+                  aria-invalid={Boolean(errorMsg && companyName.trim().length < 2)}
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder=""
@@ -285,11 +318,16 @@ function SponsorConnectModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                <label
+                  htmlFor="sc-email"
+                  className="mb-1 block text-xs font-medium text-[#334155]"
+                >
                   Email <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
+                  id="sc-email"
                   type="email"
+                  aria-invalid={Boolean(errorMsg && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(workEmail.trim()))}
                   value={workEmail}
                   onChange={(e) => setWorkEmail(e.target.value)}
                   placeholder=""
@@ -298,10 +336,14 @@ function SponsorConnectModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                <label
+                  htmlFor="sc-website"
+                  className="mb-1 block text-xs font-medium text-[#334155]"
+                >
                   Website / Social URL
                 </label>
                 <input
+                  id="sc-website"
                   type="text"
                   value={brandLink}
                   onChange={(e) => setBrandLink(e.target.value)}
@@ -310,11 +352,16 @@ function SponsorConnectModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                <label
+                  htmlFor="sc-phone"
+                  className="mb-1 block text-xs font-medium text-[#334155]"
+                >
                   Phone / WhatsApp <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
+                  id="sc-phone"
                   type="tel"
+                  aria-invalid={Boolean(errorMsg && phoneNumber.replace(/[\s()-]/g, '').length < 10)}
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder=""
@@ -323,10 +370,14 @@ function SponsorConnectModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#475569]">
+                <label
+                  htmlFor="sc-industry"
+                  className="mb-1 block text-xs font-medium text-[#334155]"
+                >
                   Industry
                 </label>
                 <select
+                  id="sc-industry"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
                   className={inputClass}
@@ -342,8 +393,8 @@ function SponsorConnectModal({
             </div>
 
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-[#475569]">
-                Collaboration Format
+              <span className="mb-1.5 block text-xs font-medium text-[#334155]">
+                Collaboration Format <span className="text-[#DC2626]">*</span>
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {COLLABORATION_INTERESTS.map((item) => {
@@ -352,12 +403,13 @@ function SponsorConnectModal({
                     <button
                       key={item}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => toggleInterest(item)}
                       className={cn(
                         'cursor-pointer rounded-full border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors',
                         selected
                           ? 'border-[#0047FF] bg-[#0047FF] text-white'
-                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0047FF]',
+                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#0047FF]',
                       )}
                     >
                       {item}
@@ -368,10 +420,14 @@ function SponsorConnectModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#475569]">
+              <label
+                htmlFor="sc-budget"
+                className="mb-1 block text-xs font-medium text-[#334155]"
+              >
                 Estimated Budget Range (optional)
               </label>
               <input
+                id="sc-budget"
                 type="text"
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
@@ -381,11 +437,16 @@ function SponsorConnectModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#475569]">
+              <label
+                htmlFor="sc-note"
+                className="mb-1 block text-xs font-medium text-[#334155]"
+              >
                 Sponsorship Proposal / Note <span className="text-[#DC2626]">*</span>
               </label>
               <textarea
+                id="sc-note"
                 rows={3}
+                aria-invalid={Boolean(errorMsg && message.trim().length < 12)}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder=""
@@ -393,6 +454,52 @@ function SponsorConnectModal({
                 required
               />
             </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
+              <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#0047FF]">
+                Fee &amp; Partnership Transparency
+              </p>
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <span>Proposed Budget</span>
+                <span className="font-sf-rounded font-bold tabular-nums text-[#0F172A]">
+                  {budget.trim() || 'To be discussed with club'}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span>Clubfolio Platform Fee</span>
+                <span className="font-sf-rounded font-bold tabular-nums text-[#15803D]">
+                  ₹0 (Direct Brand–Club Introduction)
+                </span>
+              </div>
+            </div>
+
+            <label
+              htmlFor="sc-eligibility"
+              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-xs text-[#334155]"
+            >
+              <input
+                id="sc-eligibility"
+                type="checkbox"
+                checked={eligibilityConfirmed}
+                aria-invalid={Boolean(errorMsg && !eligibilityConfirmed)}
+                onChange={(e) => {
+                  setEligibilityConfirmed(e.target.checked)
+                  setErrorMsg(null)
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+              />
+              <span>
+                I confirm I am at least <strong>18 years old</strong>, authorized to
+                submit inquiries for this brand, and agree to the{' '}
+                <Link
+                  to="/sponsorship-policy"
+                  className="font-semibold text-[#0047FF] underline"
+                >
+                  Sponsorship Policy
+                </Link>
+                . <span className="text-[#DC2626]">*</span>
+              </span>
+            </label>
 
             <div className="flex justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
               <button
@@ -431,7 +538,7 @@ export function RoleShowcaseView({
   const reduced = useReducedMotion()
   const { brandSession, clubSession, signOutBrand, signOutClub, deleteAccount } =
     useAuthSession()
-  const [deletingAccount, setDeletingAccount] = useState(false)
+  const [accountModalOpen, setAccountModalOpen] = useState(false)
 
   const isClub = role === 'club'
   const selectedCollege =
@@ -534,27 +641,13 @@ export function RoleShowcaseView({
     navigate('/brand/login')
   }
 
-  const handleDeleteAccount = async () => {
-    if (
-      !window.confirm(
-        'Permanently delete your Clubfolio account and any brand offers or club records you created?',
-      )
-    ) {
-      return
-    }
-    setDeletingAccount(true)
-    const res = await deleteAccount()
-    setDeletingAccount(false)
-    if (res.ok) {
-      navigate('/', { replace: true })
-    } else if (res.error) {
-      window.alert(res.error)
-    }
-  }
-
   const activeAccountLabel = isClub
     ? clubSession?.collegeName
     : brandSession?.companyName
+
+  const activeAccountEmail = isClub
+    ? clubSession?.email || clubSession?.studentEmail || ''
+    : brandSession?.email || ''
 
   return (
     <div
@@ -595,20 +688,20 @@ export function RoleShowcaseView({
               <>
                 <button
                   type="button"
+                  onClick={() => setAccountModalOpen(true)}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0047FF] hover:text-[#0047FF]"
+                >
+                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Account &amp; Privacy</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleSignOut}
                   className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Sign Out / Switch Account</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={deletingAccount}
-                  onClick={() => void handleDeleteAccount()}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] border border-[#FECACA] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEF2F2] disabled:opacity-60"
-                >
-                  <span>{deletingAccount ? 'Deleting...' : 'Delete Account'}</span>
                 </button>
               </>
             )}
@@ -864,6 +957,43 @@ export function RoleShowcaseView({
           onClose={() => setOfferModalOpen(false)}
         />
       )}
+
+      <AccountSettingsModal
+        open={accountModalOpen}
+        userEmail={activeAccountEmail}
+        roleLabel={isClub ? 'Club Lead' : 'Brand Partner'}
+        onClose={() => setAccountModalOpen(false)}
+        onDeleteAccount={deleteAccount}
+        onDeleted={() => navigate('/', { replace: true })}
+      />
+
+      <footer className="mt-auto border-t border-[#E2E8F0] bg-[#FFFFFF] px-5 py-6 sm:px-8">
+        <div className="mx-auto flex max-w-[min(1260px,90vw)] flex-col gap-3 text-xs text-[#475569] sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
+            <a
+              href="mailto:clubfolio01@gmail.com"
+              className="font-semibold text-[#0047FF] hover:underline"
+            >
+              clubfolio01@gmail.com
+            </a>
+          </p>
+          <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
+            <Link to="/privacy" className="font-medium text-[#0F172A] hover:underline">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="font-medium text-[#0F172A] hover:underline">
+              Terms of Service
+            </Link>
+            <Link
+              to="/sponsorship-policy"
+              className="font-medium text-[#0F172A] hover:underline"
+            >
+              Sponsorship Policy
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   )
 }

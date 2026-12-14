@@ -55,16 +55,32 @@ export function AuthPageShell({
           {children}
         </div>
 
-        <p className="mt-6 text-center font-sf-text text-xs text-[#64748B]">
-          By signing in, you agree to our{' '}
-          <Link to="/terms" className="font-medium text-[#000000] hover:underline">
+        <p className="mt-6 text-center font-sf-text text-xs text-[#475569]">
+          By signing in, you confirm you are 18+ and agree to our{' '}
+          <Link to="/terms" className="font-semibold text-[#000000] hover:underline">
             Terms of Service
-          </Link>{' '}
-          and{' '}
-          <Link to="/privacy" className="font-medium text-[#000000] hover:underline">
+          </Link>
+          ,{' '}
+          <Link to="/privacy" className="font-semibold text-[#000000] hover:underline">
             Privacy Policy
           </Link>
+          , and{' '}
+          <Link
+            to="/sponsorship-policy"
+            className="font-semibold text-[#000000] hover:underline"
+          >
+            Sponsorship Policy
+          </Link>
           .
+        </p>
+        <p className="mt-2 text-center font-sf-text text-[11px] text-[#475569]">
+          ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
+          <a
+            href="mailto:clubfolio01@gmail.com"
+            className="font-semibold text-[#0047FF] hover:underline"
+          >
+            clubfolio01@gmail.com
+          </a>
         </p>
       </main>
     </div>

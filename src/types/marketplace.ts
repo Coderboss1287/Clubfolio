@@ -53,6 +53,7 @@ export interface BrandOfferInput {
   targetCities: string[]
   contributionDetails: string
   deliverables: string
+  eligibilityConfirmed?: boolean
 }
 
 export interface ClubPitchInput {
@@ -63,6 +64,7 @@ export interface ClubPitchInput {
   collegeName: string
   clubEmail: string
   message: string
+  eligibilityConfirmed?: boolean
 }
 
 export interface ClubPitchRecord extends ClubPitchInput {

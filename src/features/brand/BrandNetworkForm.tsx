@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { FoldedDocument } from '../../components/illustrations/FoldedDocument'
 import { Button } from '../../components/ui/Button'
 import {
@@ -59,6 +59,8 @@ export function BrandNetworkForm({
   const reduced = useReducedMotion()
   const errorSummaryRef = useRef<HTMLDivElement>(null)
   const [submitCountFailed, setSubmitCountFailed] = useState(0)
+  const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false)
+  const [eligibilityError, setEligibilityError] = useState<string | null>(null)
   const [receipt, setReceipt] =
     useState<SubmissionReceipt<StoredBrandSubmission> | null>(null)
 
@@ -154,6 +156,13 @@ export function BrandNetworkForm({
   }
 
   const onValidSubmit = async (values: BrandNetworkFormValues) => {
+    if (!eligibilityConfirmed) {
+      setEligibilityError(
+        'Please confirm you are 18+ and an authorized representative of this brand.',
+      )
+      return
+    }
+    setEligibilityError(null)
     const accountType = brandSession?.accountType
     const verificationTier =
       accountType === 'standard'
@@ -170,7 +179,9 @@ export function BrandNetworkForm({
         brandLink: brandSession?.brandLink,
         accountType,
         verificationTier,
+        eligibilityConfirmed: true,
       })
+      setEligibilityConfirmed(false)
       setReceipt(result)
       showToast({
         title: 'Brand inquiry saved',
@@ -671,12 +682,51 @@ export function BrandNetworkForm({
 
                   <div
                     className={cn(
-                      'border-t pt-5',
+                      'border-t pt-5 space-y-4',
                       lightSurface
                         ? 'border-[#E2E8F0]'
                         : 'border-[rgba(246,244,239,0.12)]',
                     )}
                   >
+                    <label
+                      htmlFor="bnf-eligibility"
+                      className={cn(
+                        'flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-xs',
+                        lightSurface
+                          ? 'border-[#E2E8F0] bg-[#FFFFFF] text-[#334155]'
+                          : 'border-[rgba(246,244,239,0.2)] bg-[#101426] text-[#F6F4EF]',
+                      )}
+                    >
+                      <input
+                        id="bnf-eligibility"
+                        type="checkbox"
+                        checked={eligibilityConfirmed}
+                        aria-invalid={Boolean(eligibilityError)}
+                        onChange={(e) => {
+                          setEligibilityConfirmed(e.target.checked)
+                          if (e.target.checked) setEligibilityError(null)
+                        }}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+                      />
+                      <span>
+                        I confirm I am at least <strong>18 years old</strong>,
+                        authorized to submit inquiries for this brand, and agree
+                        to the{' '}
+                        <Link
+                          to="/sponsorship-policy"
+                          className="font-semibold underline"
+                        >
+                          Sponsorship Policy
+                        </Link>
+                        . <span className="text-[#DC2626]">*</span>
+                      </span>
+                    </label>
+                    {eligibilityError && (
+                      <p role="alert" className="text-xs font-medium text-[#DC2626]">
+                        {eligibilityError}
+                      </p>
+                    )}
+
                     <Button
                       type="submit"
                       variant="primary"
@@ -697,12 +747,12 @@ export function BrandNetworkForm({
 
                     <p
                       className={cn(
-                        'mt-3 text-xs leading-relaxed',
+                        'text-xs leading-relaxed',
                         lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
                       )}
                     >
-                      Submitting a sponsorship inquiry is free and initiates
-                      direct review.
+                      ₹0 platform fee · Submitting an inquiry is free and
+                      initiates direct club–brand review.
                     </p>
                   </div>
                 </form>

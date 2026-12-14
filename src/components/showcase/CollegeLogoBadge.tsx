@@ -53,7 +53,7 @@ export function CollegeLogoBadge({ college, className }: CollegeLogoBadgeProps) 
       ) : (
         <img
           src={src}
-          alt={college.name}
+          alt={`${college.name} official logo`}
           loading="lazy"
           decoding="async"
           onError={handleImageError}

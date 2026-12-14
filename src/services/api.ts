@@ -1,4 +1,5 @@
 import { COLLEGES, slugifyClubName } from '../data/colleges'
+import { reportApiFailure, reportApiSuccess } from '../lib/apiStatusEvents'
 import { safeGetLocalJson, safeSetLocalJson } from '../lib/storage'
 import type {
   AssociateClubFormValues,
@@ -80,6 +81,7 @@ export interface ClubfolioService {
       brandLink?: string
       accountType?: BrandAccountType
       verificationTier?: BrandVerificationTier
+      eligibilityConfirmed?: boolean
     },
   ): Promise<SubmissionReceipt<StoredBrandSubmission>>
   listClubApplications(): StoredClubSubmission[]
@@ -125,6 +127,29 @@ const memoryPrivateVault = new Map<string, ClubPortfolioPrivate>()
 function createSubmissionId(prefix: string): string {
   const random = Math.random().toString(36).slice(2, 7).toUpperCase()
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${random}`
+}
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = 10000,
+): Promise<Response> {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const res = await fetch(input, { ...init, signal: controller.signal })
+    if (res.status >= 500 && res.status !== 503) {
+      reportApiFailure('Clubfolio server temporarily unavailable. Please retry.')
+    } else if (res.ok) {
+      reportApiSuccess()
+    }
+    return res
+  } catch (err) {
+    reportApiFailure('Request timed out or network unavailable. Retry when connected.')
+    throw err
+  } finally {
+    window.clearTimeout(timer)
+  }
 }
 
 function normalizeClubName(name: string): string {
@@ -351,9 +376,10 @@ class HybridPortfolioAdapter implements ClubfolioService {
       brandLink?: string
       accountType?: BrandAccountType
       verificationTier?: BrandVerificationTier
+      eligibilityConfirmed?: boolean
     },
   ): Promise<SubmissionReceipt<StoredBrandSubmission>> {
-    const res = await fetch('/api/inquiries', {
+    const res = await fetchWithTimeout('/api/inquiries', {
       method: 'POST',
       cache: 'no-store',
       headers: {
@@ -373,6 +399,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
         collaborationFormat: values.collaborationInterests.join(', '),
         budgetRange: values.approximateBudget ?? '',
         proposalNote: values.marketingObjective,
+        eligibilityConfirmed: values.eligibilityConfirmed === true,
       }),
     })
 
@@ -526,7 +553,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     }
 
     try {
-      const res = await fetch('/api/portfolios', {
+      const res = await fetchWithTimeout('/api/portfolios', {
         method: 'POST',
         cache: 'no-store',
         credentials: 'include',
@@ -781,7 +808,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     >(BRAND_OFFERS_LOCAL_KEY, [])
 
     try {
-      const res = await fetch('/api/brand-offers', {
+      const res = await fetchWithTimeout('/api/brand-offers', {
         headers: { Accept: 'application/json' },
       })
       const contentType = res.headers.get('content-type') ?? ''
@@ -845,7 +872,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
   }> {
     const cleanEmail = normalizeEmail(input.ownerEmail)
     try {
-      const res = await fetch('/api/brand-offers', {
+      const res = await fetchWithTimeout('/api/brand-offers', {
         method: 'POST',
         credentials: 'include',
         headers: {

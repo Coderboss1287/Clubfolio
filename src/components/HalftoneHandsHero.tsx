@@ -805,19 +805,33 @@ export function HalftoneHandsHero({
           isConnecting && 'pointer-events-none',
         )}
       >
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1.5 text-center text-xs text-[#000000]/75 sm:flex-row">
-          <p>Pick Brand or Club to list your club or post a campus sponsor offer.</p>
-          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-[#000000]/70">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#334155] sm:flex-row">
+          <p>
+            Clubfolio · Navi Mumbai, Maharashtra, India ·{' '}
+            <a
+              href="mailto:clubfolio01@gmail.com"
+              className="font-semibold text-[#0047FF] hover:underline"
+            >
+              clubfolio01@gmail.com
+            </a>
+          </p>
+          <nav
+            aria-label="Footer policies"
+            className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-[#334155]"
+          >
             <Link to="/privacy" className="hover:text-[#000000] hover:underline">
-              Privacy
+              Privacy Policy
             </Link>
             <Link to="/terms" className="hover:text-[#000000] hover:underline">
-              Terms
+              Terms of Service
             </Link>
-            <span className="cf-mono-label text-[10px] text-[#000000]/70">
-              Where Brands Meet Campus
-            </span>
-          </div>
+            <Link
+              to="/sponsorship-policy"
+              className="hover:text-[#000000] hover:underline"
+            >
+              Sponsorship Policy
+            </Link>
+          </nav>
         </div>
       </motion.footer>
     </div>

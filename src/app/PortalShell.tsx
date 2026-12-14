@@ -449,10 +449,10 @@ export function PortalShell({
               <div className="space-y-2 text-sm">
                 <p>
                   <a
-                    href="mailto:hello@clubfolio.example"
+                    href="mailto:clubfolio01@gmail.com"
                     className="cf-link-underline py-0.5"
                   >
-                    hello@clubfolio.example
+                    clubfolio01@gmail.com
                   </a>
                   <span
                     className={cn(
@@ -460,7 +460,7 @@ export function PortalShell({
                       isLightShell ? 'text-[#475569]' : 'text-[#B5B3AC]',
                     )}
                   >
-                    Placeholder email — replace before launch
+                    ClubFolio · Navi Mumbai, Maharashtra, India
                   </span>
                 </p>
                 <div className="pt-2 flex flex-col items-start gap-1">
@@ -494,7 +494,7 @@ export function PortalShell({
                 : 'border-[rgba(246,244,239,0.1)] text-[#B5B3AC]',
             )}
           >
-            <p>Clubfolio — Independent campus partnership network.</p>
+            <p>Clubfolio — Campus Partnership Network · Navi Mumbai, Maharashtra, India.</p>
             <div className="flex flex-wrap items-center gap-4">
               <Link to="/privacy" className="cf-link-underline">
                 Privacy Policy
@@ -502,7 +502,9 @@ export function PortalShell({
               <Link to="/terms" className="cf-link-underline">
                 Terms of Service
               </Link>
-              <p className="cf-mono-label text-[11px]">Early-stage demo preview</p>
+              <Link to="/sponsorship-policy" className="cf-link-underline">
+                Sponsorship Policy
+              </Link>
             </div>
           </div>
         </div>

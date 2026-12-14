@@ -10,11 +10,13 @@ import {
   LogOut,
   Phone,
   Plus,
+  Shield,
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { ClubfolioLogo } from '../../components/ClubfolioLogo'
 import { useToast } from '../../components/ui/toastContext'
 import {
@@ -121,7 +123,8 @@ export function ClubPortfolioBuilder() {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const { clubSession, signOutClub, deleteAccount } = useAuthSession()
-  const [deletingAccount, setDeletingAccount] = useState(false)
+  const [accountModalOpen, setAccountModalOpen] = useState(false)
+  const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false)
 
   const sessionEmail = (
     clubSession?.email ||
@@ -324,6 +327,10 @@ export function ClubPortfolioBuilder() {
   const handleFormSubmit = async (values: ClubPortfolioFormValues) => {
     setDuplicateNotice(null)
     setSubmitError(null)
+    if (!editingPortfolioId && !eligibilityConfirmed) {
+      setSubmitError('Please confirm you are 18+ and an authorized club representative.')
+      return
+    }
     const collegeObj = COLLEGES.find((c) => c.id === values.collegeSlug)
     const collegeId = collegeObj?.id ?? values.collegeSlug
     const collegeName = collegeObj?.name ?? getCollegeName(values.collegeSlug)
@@ -354,6 +361,7 @@ export function ClubPortfolioBuilder() {
         sponsorshipTiers: values.sponsorshipTiers,
         pastTrackRecord: values.pastTrackRecord?.trim() || '',
         deckUrl: values.deckUrl ? normalizeUrl(values.deckUrl) : '',
+        eligibilityConfirmed: true,
       })
 
       if (!res.ok || !res.receipt) {
@@ -370,6 +378,7 @@ export function ClubPortfolioBuilder() {
       const saved = res.receipt.record
       setPublishedPreview(saved)
       setEditingPortfolioId(null)
+      setEligibilityConfirmed(false)
       portfolioForm.reset({
         ...EMPTY_PORTFOLIO_VALUES,
         collegeSlug: '',
@@ -399,6 +408,7 @@ export function ClubPortfolioBuilder() {
       eventEndDate: values.eventEndDate,
       pastTrackRecord: values.pastTrackRecord?.trim() || '',
       deckUrl: values.deckUrl ? normalizeUrl(values.deckUrl) : '',
+      eligibilityConfirmed: true,
     })
 
     if (!result.ok) {
@@ -425,6 +435,7 @@ export function ClubPortfolioBuilder() {
     if (result.receipt) {
       const saved = result.receipt.record
       setPublishedPreview(saved)
+      setEligibilityConfirmed(false)
       portfolioForm.reset({
         ...EMPTY_PORTFOLIO_VALUES,
         collegeSlug: '',
@@ -470,6 +481,15 @@ export function ClubPortfolioBuilder() {
 
             <button
               type="button"
+              onClick={() => setAccountModalOpen(true)}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0047FF] hover:text-[#0047FF]"
+            >
+              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Account &amp; Privacy</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 signOutClub()
                 navigate('/club/login', { replace: true })
@@ -478,34 +498,6 @@ export function ClubPortfolioBuilder() {
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign Out</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={deletingAccount}
-              onClick={async () => {
-                if (
-                  !window.confirm(
-                    'Permanently delete your Clubfolio account and all club portfolios you created?',
-                  )
-                ) {
-                  return
-                }
-                setDeletingAccount(true)
-                const res = await deleteAccount()
-                setDeletingAccount(false)
-                if (res.ok) {
-                  navigate('/', { replace: true })
-                } else {
-                  showToast({
-                    title: 'Delete failed',
-                    description: res.error || 'Could not delete account.',
-                  })
-                }
-              }}
-              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-lg border border-[#FECACA] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEF2F2] disabled:opacity-60"
-            >
-              <span>{deletingAccount ? 'Deleting...' : 'Delete Account'}</span>
             </button>
 
             <Link
@@ -1000,6 +992,7 @@ export function ClubPortfolioBuilder() {
                 </label>
                 <select
                   id="port-collegeSlug"
+                  aria-invalid={Boolean(portfolioForm.formState.errors.collegeSlug)}
                   {...portfolioForm.register('collegeSlug')}
                   className={inputClass}
                 >
@@ -1017,7 +1010,7 @@ export function ClubPortfolioBuilder() {
                   ))}
                 </select>
                 {portfolioForm.formState.errors.collegeSlug && (
-                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#DC2626]">
                     {portfolioForm.formState.errors.collegeSlug.message}
                   </p>
                 )}
@@ -1033,12 +1026,13 @@ export function ClubPortfolioBuilder() {
                 <input
                   id="port-clubName"
                   type="text"
+                  aria-invalid={Boolean(portfolioForm.formState.errors.clubName)}
                   placeholder=""
                   className={inputClass}
                   {...portfolioForm.register('clubName')}
                 />
                 {portfolioForm.formState.errors.clubName && (
-                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#DC2626]">
                     {portfolioForm.formState.errors.clubName.message}
                   </p>
                 )}
@@ -1455,18 +1449,61 @@ export function ClubPortfolioBuilder() {
                 <input
                   id="port-deckUrl"
                   type="url"
+                  aria-invalid={Boolean(portfolioForm.formState.errors.deckUrl)}
                   placeholder=""
                   className={inputClass}
                   {...portfolioForm.register('deckUrl')}
                 />
                 {portfolioForm.formState.errors.deckUrl && (
-                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#DC2626]">
                     {portfolioForm.formState.errors.deckUrl.message}
                   </p>
                 )}
               </div>
             </div>
           </div>
+
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs text-[#334155]">
+            <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#0047FF]">
+              Pricing &amp; Fee Transparency
+            </p>
+            <p className="mt-1">
+              Clubfolio charges <strong>₹0 platform fees</strong>. All ₹ tier
+              deliverables listed above represent direct commitments between your
+              student committee and sponsoring brands.
+            </p>
+          </div>
+
+          {!editingPortfolioId && (
+            <label
+              htmlFor="port-eligibilityConfirmed"
+              className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-xs text-[#334155]"
+            >
+              <input
+                id="port-eligibilityConfirmed"
+                type="checkbox"
+                checked={eligibilityConfirmed}
+                aria-invalid={Boolean(submitError && !eligibilityConfirmed)}
+                onChange={(e) => {
+                  setEligibilityConfirmed(e.target.checked)
+                  if (submitError) setSubmitError(null)
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+              />
+              <span>
+                I confirm I am at least <strong>18 years old</strong>, an
+                authorized student office-bearer for this club, have institutional
+                authority to seek sponsorships, and agree to the{' '}
+                <Link
+                  to="/sponsorship-policy"
+                  className="font-semibold text-[#0047FF] underline"
+                >
+                  Sponsorship Policy
+                </Link>
+                . <span className="text-[#DC2626]">*</span>
+              </span>
+            </label>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E8F0] pt-6">
             <p className="text-xs text-[#475569]">
@@ -1492,6 +1529,43 @@ export function ClubPortfolioBuilder() {
           </div>
         </form>
       </main>
+
+      <AccountSettingsModal
+        open={accountModalOpen}
+        userEmail={sessionEmail}
+        roleLabel="Club Lead"
+        onClose={() => setAccountModalOpen(false)}
+        onDeleteAccount={deleteAccount}
+        onDeleted={() => navigate('/', { replace: true })}
+      />
+
+      <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-6 sm:px-8">
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 text-xs text-[#475569] sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
+            <a
+              href="mailto:clubfolio01@gmail.com"
+              className="font-semibold text-[#0047FF] hover:underline"
+            >
+              clubfolio01@gmail.com
+            </a>
+          </p>
+          <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
+            <Link to="/privacy" className="font-medium text-[#0F172A] hover:underline">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="font-medium text-[#0F172A] hover:underline">
+              Terms of Service
+            </Link>
+            <Link
+              to="/sponsorship-policy"
+              className="font-medium text-[#0F172A] hover:underline"
+            >
+              Sponsorship Policy
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   )
 }
