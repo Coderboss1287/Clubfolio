@@ -1324,6 +1324,9 @@ export default {
     if (url.pathname === '/api/admin/directory') {
       return handleAdminDirectory(request, effectiveEnv)
     }
+    if (url.pathname.startsWith('/api/admin/directory/')) {
+      return handleAdminDirectoryDelete(request, effectiveEnv, url)
+    }
     if (url.pathname === '/api/admin/logout') {
       return handleAdminLogout(request)
     }
@@ -2323,6 +2326,113 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
     brandOffers,
     clubPitches,
   })
+}
+
+async function handleAdminDirectoryDelete(
+  request: Request,
+  env: Env,
+  url: URL,
+): Promise<Response> {
+  if (request.method !== 'DELETE') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+
+  const adminEmail = await verifyAdminSessionFromRequest(request, env)
+  if (!adminEmail || adminEmail.toLowerCase() !== 'clubfolio01@gmail.com') {
+    return jsonResponse({ error: 'Admin access denied' }, 403)
+  }
+
+  const rest = url.pathname.slice('/api/admin/directory/'.length)
+  const slashIndex = rest.indexOf('/')
+  if (slashIndex <= 0) {
+    return jsonResponse({ error: 'Collection and record ID are required.' }, 400)
+  }
+
+  const collection = rest.slice(0, slashIndex).trim().toLowerCase()
+  const rawId = rest.slice(slashIndex + 1)
+  let id = ''
+  try {
+    id = decodeURIComponent(rawId).trim()
+  } catch {
+    return jsonResponse({ error: 'Invalid record ID encoding.' }, 400)
+  }
+
+  if (!id) {
+    return jsonResponse({ error: 'Record ID cannot be empty.' }, 400)
+  }
+
+  const db = env.DB
+  if (!db) {
+    return jsonResponse(
+      { error: 'Cloudflare D1 database binding (DB) is not configured.' },
+      500,
+    )
+  }
+
+  try {
+    let changes = 0
+
+    if (collection === 'clubs') {
+      const res = await db.prepare('DELETE FROM club_portfolios WHERE id = ?').bind(id).run()
+      changes += Number(res.meta?.changes ?? 0)
+      try {
+        const legacyRes = await db.prepare('DELETE FROM portfolios WHERE id = ?').bind(id).run()
+        changes += Number(legacyRes.meta?.changes ?? 0)
+      } catch {
+        // Ignore if legacy portfolios table does not exist
+      }
+    } else if (collection === 'brands') {
+      if (id.toLowerCase() === 'clubfolio01@gmail.com') {
+        return jsonResponse({ error: 'Owner account cannot be deleted.' }, 403)
+      }
+      const res = await db
+        .prepare("DELETE FROM auth_users WHERE email = ? AND LOWER(email) != 'clubfolio01@gmail.com'")
+        .bind(id)
+        .run()
+      changes += Number(res.meta?.changes ?? 0)
+      if (changes === 0 && id !== id.toLowerCase()) {
+        const lowerRes = await db
+          .prepare("DELETE FROM auth_users WHERE email = ? AND LOWER(email) != 'clubfolio01@gmail.com'")
+          .bind(id.toLowerCase())
+          .run()
+        changes += Number(lowerRes.meta?.changes ?? 0)
+      }
+    } else if (collection === 'offers') {
+      const res = await db.prepare('DELETE FROM brand_offers WHERE id = ?').bind(id).run()
+      changes += Number(res.meta?.changes ?? 0)
+    } else if (collection === 'pitches') {
+      const res = await db.prepare('DELETE FROM club_pitches WHERE id = ?').bind(id).run()
+      changes += Number(res.meta?.changes ?? 0)
+    } else if (collection === 'inquiries') {
+      const res = await db.prepare('DELETE FROM sponsorship_inquiries WHERE id = ?').bind(id).run()
+      changes += Number(res.meta?.changes ?? 0)
+      for (const legacyTable of ['brand_inquiries', 'inquiries']) {
+        try {
+          const legacyRes = await db
+            .prepare(`DELETE FROM ${legacyTable} WHERE id = ?`)
+            .bind(id)
+            .run()
+          changes += Number(legacyRes.meta?.changes ?? 0)
+        } catch {
+          // Ignore if legacy inquiry table does not exist
+        }
+      }
+    } else {
+      return jsonResponse({ error: `Unsupported collection: ${collection}` }, 400)
+    }
+
+    return jsonResponse({ ok: true, collection, id, changes })
+  } catch (err) {
+    return jsonResponse(
+      {
+        error:
+          err instanceof Error
+            ? `Failed to delete ${collection} record: ${err.message}`
+            : `Failed to delete ${collection} record.`,
+      },
+      500,
+    )
+  }
 }
 
 interface BrandOfferRow {

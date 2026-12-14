@@ -6,6 +6,7 @@ import {
   LogOut,
   RefreshCw,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -169,6 +170,33 @@ function formatDateValue(value: string | number): string {
   })
 }
 
+function AdminDeleteButton({
+  isDeleting,
+  disabled,
+  compact = false,
+  onClick,
+}: {
+  isDeleting: boolean
+  disabled: boolean
+  compact?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        'inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FFFFFF] font-sf-rounded text-xs font-bold text-[#DC2626] transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-50',
+        compact ? 'min-h-[32px] px-2.5 py-1' : 'min-h-[34px] gap-1.5 px-3 py-1.5',
+      )}
+    >
+      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+      <span>{isDeleting ? 'Deleting...' : 'Delete'}</span>
+    </button>
+  )
+}
+
 export function AdminDirectoryPage() {
   const [searchParams] = useSearchParams()
   const deniedFlag = searchParams.get('denied') === '1'
@@ -182,6 +210,8 @@ export function AdminDirectoryPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('clubs')
   const [searchQuery, setSearchQuery] = useState('')
   const [cityFilter, setCityFilter] = useState<'all' | CollegeCity>('all')
+  const [deletingKey, setDeletingKey] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useDocumentMeta({
     title: 'Admin Directory | Clubfolio',
@@ -405,6 +435,104 @@ export function AdminDirectoryPage() {
     }
     setDirectory(null)
     setStatus('unauthorized')
+  }
+
+  const handleDeleteRecord = async (
+    collection: AdminTab,
+    id: string,
+    label: string,
+  ) => {
+    if (!id || deletingKey) return
+    const confirmed = window.confirm(
+      `Delete "${label}" permanently from D1? This cannot be undone.`,
+    )
+    if (!confirmed) return
+
+    const key = `${collection}:${id}`
+    setDeletingKey(key)
+    setDeleteError(null)
+
+    try {
+      const res = await fetch(
+        `/api/admin/directory/${collection}/${encodeURIComponent(id)}`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+        },
+      )
+
+      if (res.status === 401 || res.status === 403) {
+        let message = 'Admin session expired or unauthorized.'
+        try {
+          const payload = (await res.json()) as { error?: string }
+          if (payload?.error) message = payload.error
+        } catch {
+          // Keep default error
+        }
+        setDeleteError(message)
+        return
+      }
+
+      const contentType = res.headers.get('content-type') ?? ''
+      if (!res.ok) {
+        let message = `Delete failed (HTTP ${res.status}).`
+        if (contentType.includes('application/json')) {
+          try {
+            const payload = (await res.json()) as { error?: string }
+            if (payload?.error) message = payload.error
+          } catch {
+            // Keep default HTTP message
+          }
+        }
+        setDeleteError(message)
+        return
+      }
+
+      setDirectory((prev) => {
+        if (!prev) return prev
+        if (collection === 'clubs') {
+          return { ...prev, clubs: prev.clubs.filter((item) => item.id !== id) }
+        }
+        if (collection === 'brands') {
+          return {
+            ...prev,
+            brands: prev.brands.filter(
+              (item) => item.email.toLowerCase() !== id.toLowerCase(),
+            ),
+          }
+        }
+        if (collection === 'offers') {
+          return {
+            ...prev,
+            brandOffers: prev.brandOffers.filter((item) => item.id !== id),
+          }
+        }
+        if (collection === 'pitches') {
+          return {
+            ...prev,
+            clubPitches: prev.clubPitches.filter((item) => item.id !== id),
+          }
+        }
+        return {
+          ...prev,
+          inquiries: prev.inquiries.filter((item) => item.id !== id),
+        }
+      })
+
+      const refreshed = await fetchDirectory()
+      if (refreshed.nextStatus === 'ready' && refreshed.nextData) {
+        setDirectory(refreshed.nextData)
+      }
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error
+          ? `Network error deleting record: ${err.message}`
+          : 'Network error deleting record.',
+      )
+    } finally {
+      setDeletingKey(null)
+    }
   }
 
   const exportClubsCsv = () => {
@@ -861,6 +989,25 @@ export function AdminDirectoryPage() {
           </div>
         </section>
 
+        {deleteError && (
+          <div
+            role="alert"
+            className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
+              <span>{deleteError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDeleteError(null)}
+              className="cursor-pointer font-sf-rounded text-xs font-bold underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Tabs & Search Controls */}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <div
@@ -995,11 +1142,20 @@ export function AdminDirectoryPage() {
                       </h2>
                     </div>
 
-                    <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
-                      <p>ID: {club.id}</p>
-                      {club.createdAt && (
-                        <p className="mt-0.5">{formatDateValue(club.createdAt)}</p>
-                      )}
+                    <div className="flex items-start gap-3">
+                      <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                        <p>ID: {club.id}</p>
+                        {club.createdAt && (
+                          <p className="mt-0.5">{formatDateValue(club.createdAt)}</p>
+                        )}
+                      </div>
+                      <AdminDeleteButton
+                        isDeleting={deletingKey === `clubs:${club.id}`}
+                        disabled={deletingKey !== null}
+                        onClick={() =>
+                          void handleDeleteRecord('clubs', club.id, club.clubName)
+                        }
+                      />
                     </div>
                   </div>
 
@@ -1114,6 +1270,7 @@ export function AdminDirectoryPage() {
                       <th className="px-4 py-3">Account Type</th>
                       <th className="px-4 py-3">Role / Link</th>
                       <th className="px-4 py-3">Signed Up</th>
+                      <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]">
@@ -1149,6 +1306,23 @@ export function AdminDirectoryPage() {
                         <td className="px-4 py-3 font-sf-rounded text-xs tabular-nums text-[#475569]">
                           {formatDateValue(brand.createdAt)}
                         </td>
+                        <td className="px-4 py-3 text-right">
+                          <AdminDeleteButton
+                            compact
+                            isDeleting={deletingKey === `brands:${brand.email}`}
+                            disabled={
+                              deletingKey !== null ||
+                              brand.email.toLowerCase() === 'clubfolio01@gmail.com'
+                            }
+                            onClick={() =>
+                              void handleDeleteRecord(
+                                'brands',
+                                brand.email,
+                                brand.companyName || brand.email,
+                              )
+                            }
+                          />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1181,11 +1355,20 @@ export function AdminDirectoryPage() {
                       </h2>
                     </div>
 
-                    <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
-                      <p className="font-bold text-[#000000]">
-                        {offer.budgetRange}
-                      </p>
-                      <p className="mt-0.5">{offer.ownerEmail}</p>
+                    <div className="flex items-start gap-3">
+                      <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                        <p className="font-bold text-[#000000]">
+                          {offer.budgetRange}
+                        </p>
+                        <p className="mt-0.5">{offer.ownerEmail}</p>
+                      </div>
+                      <AdminDeleteButton
+                        isDeleting={deletingKey === `offers:${offer.id}`}
+                        disabled={deletingKey !== null}
+                        onClick={() =>
+                          void handleDeleteRecord('offers', offer.id, offer.brandName)
+                        }
+                      />
                     </div>
                   </div>
 
@@ -1244,9 +1427,22 @@ export function AdminDirectoryPage() {
                       </h2>
                     </div>
 
-                    <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
-                      <p>{pitch.leadEmail}</p>
-                      <p className="mt-0.5">{formatDateValue(pitch.createdAt)}</p>
+                    <div className="flex items-start gap-3">
+                      <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                        <p>{pitch.leadEmail}</p>
+                        <p className="mt-0.5">{formatDateValue(pitch.createdAt)}</p>
+                      </div>
+                      <AdminDeleteButton
+                        isDeleting={deletingKey === `pitches:${pitch.id}`}
+                        disabled={deletingKey !== null}
+                        onClick={() =>
+                          void handleDeleteRecord(
+                            'pitches',
+                            pitch.id,
+                            `${pitch.clubName} → ${pitch.brandName}`,
+                          )
+                        }
+                      />
                     </div>
                   </div>
 
@@ -1298,14 +1494,29 @@ export function AdminDirectoryPage() {
                       </h2>
                     </div>
 
-                    <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
-                      {inq.budgetRange && (
-                        <p className="font-bold text-[#000000]">
-                          {inq.budgetRange}
-                        </p>
-                      )}
-                      {inq.createdAt && (
-                        <p className="mt-0.5">{formatDateValue(inq.createdAt)}</p>
+                    <div className="flex items-start gap-3">
+                      <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                        {inq.budgetRange && (
+                          <p className="font-bold text-[#000000]">
+                            {inq.budgetRange}
+                          </p>
+                        )}
+                        {inq.createdAt && (
+                          <p className="mt-0.5">{formatDateValue(inq.createdAt)}</p>
+                        )}
+                      </div>
+                      {inq.id && (
+                        <AdminDeleteButton
+                          isDeleting={deletingKey === `inquiries:${inq.id}`}
+                          disabled={deletingKey !== null}
+                          onClick={() =>
+                            void handleDeleteRecord(
+                              'inquiries',
+                              inq.id,
+                              `${inq.brandName || 'Brand'} → ${inq.clubName || 'Club'}`,
+                            )
+                          }
+                        />
                       )}
                     </div>
                   </div>
