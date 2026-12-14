@@ -14,7 +14,10 @@ export const CONTRIBUTION_TYPES = [
   'Goodies, Vouchers & Merch',
   'Cash + Goodies Hybrid',
   'Workshops & Internships',
+  'Stall',
 ] as const
+
+export type BrandContributionType = (typeof CONTRIBUTION_TYPES)[number]
 
 export const BUDGET_RANGES = [
   'Under ₹10,000',
@@ -36,7 +39,7 @@ export interface BrandOfferPublic {
   id: string
   brandName: string
   category: string
-  contributionType: string
+  contributionType: BrandContributionType | string
   budgetRange: string
   targetCities: string[]
   contributionDetails: string
@@ -48,7 +51,7 @@ export interface BrandOfferInput {
   ownerEmail: string
   brandName: string
   category: string
-  contributionType: string
+  contributionType: BrandContributionType | string
   budgetRange: string
   targetCities: string[]
   contributionDetails: string

@@ -3903,6 +3903,14 @@ async function handleBrandOffersApi(
       )
     }
 
+    const ALLOWED_CONTRIBUTION_TYPES = new Set<string>([
+      'Cash Sponsorship',
+      'Goodies, Vouchers & Merch',
+      'Cash + Goodies Hybrid',
+      'Workshops & Internships',
+      'Stall',
+    ])
+
     const ownerEmail = userSession.email
     const brandName = clampText(body.brandName, 140)
     const category = clampText(body.category, 100)
@@ -3926,6 +3934,13 @@ async function handleBrandOffersApi(
     ) {
       return jsonResponse(
         { ok: false, error: 'Please complete all required Brand Offer fields.' },
+        400,
+      )
+    }
+
+    if (!ALLOWED_CONTRIBUTION_TYPES.has(contributionType)) {
+      return jsonResponse(
+        { ok: false, error: 'Please select a valid Brand Offer contribution type.' },
         400,
       )
     }
