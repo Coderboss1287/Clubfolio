@@ -10,6 +10,7 @@ export interface CuratedBrandOffer {
   id: string
   brandName: string
   logoUrl: string
+  websiteUrl?: string
   category: BrandCategory
   contributionType: BrandContributionType
   targetCities: CollegeCity[]
@@ -48,6 +49,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     id: 'brand-curioventors',
     brandName: 'CurioVentors',
     logoUrl: '/brands/curioventors.svg',
+    websiteUrl: 'https://curioventors.netlify.app',
     category: 'EdTech & Learning',
     contributionType: 'Workshops & Internships',
     targetCities: ['Navi Mumbai', 'Mumbai'],

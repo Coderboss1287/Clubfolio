@@ -116,6 +116,7 @@ export function ClubOffersPortal() {
       deliverables: partner.deliverablesExpected,
       updatedAt: 0,
       logoUrl: partner.logoUrl,
+      websiteUrl: partner.websiteUrl,
       isCurated: true,
     }))
   }, [])
@@ -352,7 +353,19 @@ export function ClubOffersPortal() {
                       />
                       <div className="min-w-0">
                         <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
-                          {offer.brandName}
+                          {offer.websiteUrl &&
+                          offer.websiteUrl.startsWith('https://') ? (
+                            <a
+                              href={offer.websiteUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="transition-colors hover:text-[#1D4ED8] hover:underline underline-offset-4"
+                            >
+                              {offer.brandName}
+                            </a>
+                          ) : (
+                            offer.brandName
+                          )}
                         </h2>
                       </div>
                     </div>

@@ -49,6 +49,7 @@ export interface BrandOfferPublic {
   deliverables: string
   updatedAt: number
   logoUrl?: string
+  websiteUrl?: string
   areaLabel?: string
   isCurated?: boolean
 }
