@@ -6,10 +6,6 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
 import { ClubfolioLogo } from './ClubfolioLogo'
-import {
-  easeOutQuinticCurve,
-  renderOffscreenHandshakeGrayscale,
-} from './halftone/drawAnatomicalHandshake'
 
 export interface HalftoneHandsHeroProps {
   onSelectRole: (role: AudienceSide, campusId?: string) => void
@@ -19,13 +15,34 @@ export interface HalftoneHandsHeroProps {
 
 type ArmHitZone = 'left' | 'center' | 'right' | null
 
-const GRID_STEP = 2.5
+interface HalftoneDot {
+  x: number
+  y: number
+  r: number
+  seamDist: number
+}
+
+interface SampledImageCache {
+  cssW: number
+  cssH: number
+  centerX: number
+  bandTop: number
+  bandBottom: number
+  lumaBuffer: Uint8Array
+  leftDots: HalftoneDot[]
+  rightDots: HalftoneDot[]
+}
+
+const GRID_STEP = 2.6
 const ROW_STEP = GRID_STEP * 0.88
 const MAX_DOT_RADIUS = 1.15
+const WHITE_CUTOFF = 235
+const OPEN_HALF_OFFSET_PX = 36
+const SEAM_FEATHER_PX = 22
 
-const CLASP_IN_DURATION_MS = 680
-const UNCLASP_DURATION_MS = 540
-const DIP_DURATION_MS = 480
+const CLASP_IN_DURATION_MS = 640
+const UNCLASP_DURATION_MS = 520
+const DIP_DURATION_MS = 540
 const ARM_NAV_CONNECT_MS = 380
 
 function clamp(v: number, min: number, max: number): number {
@@ -39,6 +56,141 @@ function lerp(a: number, b: number, t: number): number {
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1)
   return t * t * (3 - 2 * t)
+}
+
+/**
+ * Exact solver for CSS `cubic-bezier(0.22, 1, 0.36, 1)`.
+ */
+function easeOutQuinticCurve(t: number): number {
+  const x = clamp(t, 0, 1)
+  const p1x = 0.22
+  const p1y = 1.0
+  const p2x = 0.36
+  const p2y = 1.0
+
+  const sampleX = (u: number) => {
+    const inv = 1 - u
+    return 3 * inv * inv * u * p1x + 3 * inv * u * u * p2x + u * u * u
+  }
+  const sampleDX = (u: number) => {
+    const inv = 1 - u
+    return (
+      3 * inv * inv * p1x +
+      6 * inv * u * (p2x - p1x) +
+      3 * u * u * (1 - p2x)
+    )
+  }
+  const sampleY = (u: number) => {
+    const inv = 1 - u
+    return 3 * inv * inv * u * p1y + 3 * inv * u * u * p2y + u * u * u
+  }
+
+  let u = x
+  for (let i = 0; i < 6; i += 1) {
+    const err = sampleX(u) - x
+    const slope = sampleDX(u)
+    if (Math.abs(slope) < 1e-5) break
+    u = clamp(u - err / slope, 0, 1)
+  }
+  return sampleY(u)
+}
+
+function sampleHandshakeImageToHalftoneDots(
+  img: HTMLImageElement,
+  offCanvas: HTMLCanvasElement,
+  offCtx: CanvasRenderingContext2D,
+  cssW: number,
+  cssH: number,
+): SampledImageCache {
+  if (offCanvas.width !== cssW || offCanvas.height !== cssH) {
+    offCanvas.width = cssW
+    offCanvas.height = cssH
+  }
+
+  // Clear to pure opaque white so transparent/outside regions exceed WHITE_CUTOFF cleanly
+  offCtx.fillStyle = '#FFFFFF'
+  offCtx.fillRect(0, 0, cssW, cssH)
+
+  const imgAspect =
+    img.naturalWidth > 0 && img.naturalHeight > 0
+      ? img.naturalHeight / img.naturalWidth
+      : 756 / 1344
+
+  // Span full width (bleeding off x=0 and x=cssW) while fitting vertically inside y ≈ 44vh..72vh band
+  const drawW = cssW
+  const drawH = Math.min(cssW * imgAspect, cssH * 0.78)
+  const centerYTarget = cssH * 0.585
+  const drawY = Math.round(centerYTarget - drawH * 0.54)
+
+  offCtx.drawImage(img, 0, drawY, drawW, drawH)
+
+  const bandTop = Math.max(0, Math.floor(drawY))
+  const bandBottom = Math.min(cssH, Math.ceil(drawY + drawH))
+  const bandHeight = Math.max(1, bandBottom - bandTop)
+
+  const imgPixels = offCtx.getImageData(0, bandTop, cssW, bandHeight).data
+  const lumaBuffer = new Uint8Array(cssW * bandHeight)
+
+  // First pass: contrast-normalized luminance buffer for pixel-accurate hit testing & dot sizing
+  for (let i = 0; i < cssW * bandHeight; i += 1) {
+    const pIdx = i * 4
+    const alpha = imgPixels[pIdx + 3]
+    if (alpha < 16) {
+      lumaBuffer[i] = 255
+      continue
+    }
+    const rawLuma =
+      0.299 * imgPixels[pIdx] +
+      0.587 * imgPixels[pIdx + 1] +
+      0.114 * imgPixels[pIdx + 2]
+    // Subtle studio levels curve: lift near-white backdrop > 235 cleanly while deepening midtones/shadows
+    const normalized = clamp((rawLuma - 10) * (255 / 236), 0, 255)
+    lumaBuffer[i] = Math.round(normalized)
+  }
+
+  const centerX = cssW * 0.5
+  const leftDots: HalftoneDot[] = []
+  const rightDots: HalftoneDot[] = []
+
+  const firstGridY = Math.max(
+    GRID_STEP * 0.5,
+    Math.floor(bandTop / ROW_STEP) * ROW_STEP + GRID_STEP * 0.5,
+  )
+  let rowIndex = Math.round(firstGridY / ROW_STEP)
+
+  for (let cssY = firstGridY; cssY < bandBottom; cssY += ROW_STEP) {
+    const py = clamp(Math.round(cssY) - bandTop, 0, bandHeight - 1)
+    const stagger = (rowIndex % 2) * (GRID_STEP * 0.5)
+
+    for (let cssX = stagger; cssX < cssW; cssX += GRID_STEP) {
+      const px = clamp(Math.round(cssX), 0, cssW - 1)
+      const luma = lumaBuffer[py * cssW + px]
+      if (luma > WHITE_CUTOFF) continue
+
+      const darkness = clamp((WHITE_CUTOFF - luma) / 215, 0, 1)
+      const r = Math.pow(darkness, 0.88) * MAX_DOT_RADIUS
+      if (r < 0.14) continue
+
+      const seamDist = Math.abs(cssX - centerX)
+      if (cssX < centerX) {
+        leftDots.push({ x: cssX, y: cssY, r, seamDist })
+      } else {
+        rightDots.push({ x: cssX, y: cssY, r, seamDist })
+      }
+    }
+    rowIndex += 1
+  }
+
+  return {
+    cssW,
+    cssH,
+    centerX,
+    bandTop,
+    bandBottom,
+    lumaBuffer,
+    leftDots,
+    rightDots,
+  }
 }
 
 export function HalftoneHandsHero({
@@ -62,14 +214,17 @@ export function HalftoneHandsHero({
   const introReadyRef = useRef(introReady)
   const introReadyAtRef = useRef<number>(introReady ? -1 : 0)
 
-  // Pixel-accurate offscreen alpha mask from latest rendered frame for exact cursor hit-testing
-  const alphaHitBufferRef = useRef<{
-    w: number
-    h: number
-    bandTop: number
-    bandHeight: number
-    data: Uint8ClampedArray | null
-  }>({ w: 0, h: 0, bandTop: 0, bandHeight: 0, data: null })
+  const liveSampleRef = useRef<{
+    cache: SampledImageCache | null
+    offsetXLeft: number
+    offsetXRight: number
+    offsetY: number
+  }>({
+    cache: null,
+    offsetXLeft: -OPEN_HALF_OFFSET_PX,
+    offsetXRight: OPEN_HALF_OFFSET_PX,
+    offsetY: 0,
+  })
 
   const claspAnimRef = useRef({
     from: 0,
@@ -132,14 +287,16 @@ export function HalftoneHandsHero({
     }
   }, [introReady, reduced])
 
-  const beginClaspTransition = (nextLock: boolean) => {
+  const beginClaspTransition = (nextLock: boolean, durationOverride?: number) => {
     const now = performance.now()
     const anim = claspAnimRef.current
+    const dur =
+      durationOverride ?? (nextLock ? CLASP_IN_DURATION_MS : UNCLASP_DURATION_MS)
     anim.from = anim.current
     anim.target = nextLock ? 1 : 0
     anim.startTime = now
-    anim.duration = nextLock ? CLASP_IN_DURATION_MS : UNCLASP_DURATION_MS
-    anim.dipStartTime = nextLock ? now + CLASP_IN_DURATION_MS * 0.72 : 0
+    anim.duration = dur
+    anim.dipStartTime = nextLock ? now + dur * 0.72 : 0
   }
 
   const toggleHandshake = () => {
@@ -164,8 +321,7 @@ export function HalftoneHandsHero({
     if (!isHandshakingRef.current) {
       isHandshakingRef.current = true
       setIsHandshaking(true)
-      beginClaspTransition(true)
-      claspAnimRef.current.duration = ARM_NAV_CONNECT_MS
+      beginClaspTransition(true, ARM_NAV_CONNECT_MS)
     }
 
     connectRef.current = {
@@ -178,21 +334,31 @@ export function HalftoneHandsHero({
   }
 
   const sampleArmZoneAtPoint = (clientX: number, clientY: number): ArmHitZone => {
-    const hit = alphaHitBufferRef.current
-    if (!hit.data || hit.w <= 0 || hit.bandHeight <= 0) return null
-    const px = Math.round(clientX)
-    const py = Math.round(clientY)
-    if (px < 0 || px >= hit.w) return null
-    if (py < hit.bandTop || py >= hit.bandTop + hit.bandHeight) return null
+    const { cache, offsetXLeft, offsetXRight, offsetY } = liveSampleRef.current
+    if (!cache) return null
 
-    const localY = py - hit.bandTop
-    const idx = (localY * hit.w + px) * 4
-    const alphaByte = hit.data[idx + 3] ?? 0
-    if (alphaByte < 16) return null
+    const centerX = cache.centerX
+    const localY = Math.round(clientY - offsetY)
+    if (localY < cache.bandTop || localY >= cache.bandBottom) return null
 
-    const centerX = hit.w * 0.5
-    if (Math.abs(px - centerX) <= 95) return 'center'
-    return px < centerX - 95 ? 'left' : 'right'
+    const rowOffset = (localY - cache.bandTop) * cache.cssW
+
+    // Test both rendered halves at their live shifted horizontal offsets
+    const checkHalf = (srcXFloat: number, isLeftHalf: boolean): boolean => {
+      const srcX = Math.round(srcXFloat)
+      if (srcX < 0 || srcX >= cache.cssW) return false
+      if (isLeftHalf && srcX >= centerX) return false
+      if (!isLeftHalf && srcX < centerX) return false
+      const luma = cache.lumaBuffer[rowOffset + srcX] ?? 255
+      return luma <= WHITE_CUTOFF
+    }
+
+    const hitLeft = checkHalf(clientX - offsetXLeft, true)
+    const hitRight = checkHalf(clientX - offsetXRight, false)
+    if (!hitLeft && !hitRight) return null
+
+    if (Math.abs(clientX - centerX) <= 90) return 'center'
+    return clientX < centerX - 90 ? 'left' : 'right'
   }
 
   useEffect(() => {
@@ -207,12 +373,23 @@ export function HalftoneHandsHero({
     })
     if (!offscreenCtx) return
 
+    let loadedImg: HTMLImageElement | null = null
+    let cached: SampledImageCache | null = null
     let animId = 0
-    let hoverLeftVal = 0
-    let hoverRightVal = 0
-    let hoverCenterVal = 0
     let disposed = false
     const startTime = performance.now()
+
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.src = `${import.meta.env.BASE_URL}handshake.png`
+    img.onload = () => {
+      if (disposed) return
+      loadedImg = img
+      cached = null
+      if (reduced) {
+        window.requestAnimationFrame(renderFrame)
+      }
+    }
 
     const renderFrame = (now: number) => {
       if (disposed) return
@@ -228,24 +405,32 @@ export function HalftoneHandsHero({
         displayCanvas.height = targetH
       }
 
-      if (offscreenCanvas.width !== cssW || offscreenCanvas.height !== cssH) {
-        offscreenCanvas.width = cssW
-        offscreenCanvas.height = cssH
+      if (
+        loadedImg &&
+        (!cached || cached.cssW !== cssW || cached.cssH !== cssH)
+      ) {
+        cached = sampleHandshakeImageToHalftoneDots(
+          loadedImg,
+          offscreenCanvas,
+          offscreenCtx,
+          cssW,
+          cssH,
+        )
       }
 
       const readyAt = introReadyAtRef.current
-      if (!introReadyRef.current || readyAt === 0) {
+      if (!introReadyRef.current || readyAt === 0 || !cached) {
         ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
         ctx2d.clearRect(0, 0, cssW, cssH)
-        alphaHitBufferRef.current.data = null
+        liveSampleRef.current.cache = null
         if (!reduced) {
           animId = window.requestAnimationFrame(renderFrame)
         }
         return
       }
 
-      const HANDS_DELAY_MS = reduced ? 0 : 780
-      const HANDS_SWEEP_MS = reduced ? 0 : 780
+      const HANDS_DELAY_MS = reduced ? 0 : 760
+      const HANDS_SWEEP_MS = reduced ? 0 : 760
       let sweepProgress = 1
       let handsRevealAlpha = 1
       if (readyAt > 0 && !reduced) {
@@ -267,14 +452,14 @@ export function HalftoneHandsHero({
       if (handsRevealAlpha <= 0.01) {
         ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
         ctx2d.clearRect(0, 0, cssW, cssH)
-        alphaHitBufferRef.current.data = null
+        liveSampleRef.current.cache = null
         if (!reduced) {
           animId = window.requestAnimationFrame(renderFrame)
         }
         return
       }
 
-      // Advance clasp transition via cubic-bezier(0.22, 1, 0.36, 1)
+      // Advance two-half handshake clasp via cubic-bezier(0.22, 1, 0.36, 1)
       const anim = claspAnimRef.current
       if (reduced) {
         anim.current = anim.target
@@ -284,17 +469,26 @@ export function HalftoneHandsHero({
         anim.current = lerp(anim.from, anim.target, eased)
       }
 
-      // Natural single vertical handshake pump once locked
+      // Natural single vertical handshake dip (+6px down / -3px gentle rebound settle)
       let dipOffsetY = 0
-      if (!reduced && anim.target === 1 && anim.dipStartTime > 0 && now >= anim.dipStartTime) {
+      if (
+        !reduced &&
+        anim.target === 1 &&
+        anim.dipStartTime > 0 &&
+        now >= anim.dipStartTime
+      ) {
         const dipElapsed = now - anim.dipStartTime
         if (dipElapsed < DIP_DURATION_MS) {
-          const dipPhase = dipElapsed / DIP_DURATION_MS
-          dipOffsetY = Math.sin(dipPhase * Math.PI) * 8.0
+          const p = dipElapsed / DIP_DURATION_MS
+          if (p < 0.55) {
+            dipOffsetY = Math.sin((p / 0.55) * Math.PI) * 6
+          } else {
+            dipOffsetY = -Math.sin(((p - 0.55) / 0.45) * Math.PI) * 3
+          }
         }
       }
 
-      // Commit portal transition 380ms after clicking left/right arm or top buttons
+      // Commit portal transition 380ms after clicking left/right arm or top role buttons
       const activeConnect = connectRef.current
       if (
         activeConnect.active &&
@@ -309,123 +503,65 @@ export function HalftoneHandsHero({
         )
       }
 
+      const claspT = anim.current
+      const openFactor = 1 - claspT
+      const sweepShift = (1 - sweepProgress) * (cssW * 0.25)
+
+      const breathPhase = reduced ? 0 : (now - startTime) * 0.001
+      const idleBreathX = reduced ? 0 : Math.sin(breathPhase * 1.15) * 2.5 * openFactor
+      const idleBreathY = reduced ? 0 : Math.sin(breathPhase * 0.9 + 0.5) * 2 * openFactor
+
       const zone = armHoverZoneRef.current
-      hoverLeftVal += ((zone === 'left' ? 1 : 0) - hoverLeftVal) * 0.14
-      hoverRightVal += ((zone === 'right' ? 1 : 0) - hoverRightVal) * 0.14
-      hoverCenterVal += ((zone === 'center' ? 1 : 0) - hoverCenterVal) * 0.14
-      const floatPhase = reduced ? 0 : (now - startTime) * 0.001
+      const hoverShift = zone === 'center' ? 5 * openFactor : 0
 
-      // 1. Paint chiaroscuro grayscale arms onto offscreen buffer (zero strokes)
-      const { claspCenterX, claspCenterY, scale, bandTop, bandBottom } =
-        renderOffscreenHandshakeGrayscale(offscreenCtx, {
-          cssW,
-          cssH,
-          claspT: anim.current,
-          dipOffsetY,
-          hoverLeft: hoverLeftVal,
-          hoverRight: hoverRightVal,
-          hoverCenter: hoverCenterVal,
-          floatPhase,
-          sweepProgress,
-          reduced,
-        })
+      const offsetXLeft =
+        -OPEN_HALF_OFFSET_PX * openFactor - sweepShift + hoverShift + idleBreathX
+      const offsetXRight =
+        OPEN_HALF_OFFSET_PX * openFactor + sweepShift - hoverShift - idleBreathX
+      const offsetY = dipOffsetY + idleBreathY
 
-      const bandHeight = Math.max(1, bandBottom - bandTop)
-      const imageData = offscreenCtx.getImageData(0, bandTop, cssW, bandHeight).data
-      alphaHitBufferRef.current = {
-        w: cssW,
-        h: cssH,
-        bandTop,
-        bandHeight,
-        data: imageData,
+      liveSampleRef.current = {
+        cache: cached,
+        offsetXLeft,
+        offsetXRight,
+        offsetY,
       }
 
       ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx2d.clearRect(0, 0, cssW, cssH)
 
-      const focalRadius = 38 * scale
-      const lockAccentStrength = smoothstep(0.68, 1, anim.current)
-      const fadeOpacity = activeConnect.active ? 0.94 : handsRevealAlpha
+      const baseOpacity = activeConnect.active ? 0.96 : handsRevealAlpha
+      const leftAlpha =
+        zone === 'right' ? baseOpacity * 0.78 : baseOpacity
+      const rightAlpha =
+        zone === 'left' ? baseOpacity * 0.78 : baseOpacity
 
-      const blackDots: Array<[number, number, number]> = []
-      const blueDots: Array<[number, number, number]> = []
-
-      const firstGridY = Math.max(
-        GRID_STEP * 0.5,
-        Math.floor(bandTop / ROW_STEP) * ROW_STEP + GRID_STEP * 0.5,
-      )
-      let rowIndex = Math.round(firstGridY / ROW_STEP)
-
-      // 2. Sample chiaroscuro grayscale onto tight 2.5px staggered photographic halftone matrix
-      for (let cssY = firstGridY; cssY < bandBottom; cssY += ROW_STEP) {
-        const py = clamp(Math.round(cssY) - bandTop, 0, bandHeight - 1)
-        const stagger = (rowIndex % 2) * (GRID_STEP * 0.5)
-
-        for (let cssX = stagger; cssX < cssW; cssX += GRID_STEP) {
-          const px = clamp(Math.round(cssX), 0, cssW - 1)
-          const idx = (py * cssW + px) * 4
-          const alphaByte = imageData[idx + 3]
-          if (alphaByte < 14) continue
-
-          const r = imageData[idx]
-          const g = imageData[idx + 1]
-          const b = imageData[idx + 2]
-          const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-          const coverage = alphaByte / 255
-
-          // Scale dot radius smoothly from 0px (bright highlights/paper) to 1.15px (deep contours)
-          const darkness = clamp((0.94 - luminance) / 0.86, 0, 1)
-          const dotRadius =
-            Math.pow(darkness, 0.92) * MAX_DOT_RADIUS * coverage * fadeOpacity
-
-          if (dotRadius < 0.14) continue
-
-          if (lockAccentStrength > 0.05) {
-            const distFromClasp = Math.hypot(
-              cssX - claspCenterX,
-              cssY - claspCenterY,
-            )
-            if (
-              distFromClasp < focalRadius &&
-              luminance > 0.25 &&
-              luminance < 0.72 &&
-              (px + py) % 4 === 0
-            ) {
-              blueDots.push([
-                cssX,
-                cssY,
-                dotRadius * (0.9 + 0.15 * lockAccentStrength),
-              ])
-              continue
-            }
-          }
-
-          blackDots.push([cssX, cssY, dotRadius])
-        }
-        rowIndex += 1
-      }
-
-      if (blackDots.length > 0) {
-        ctx2d.fillStyle = '#0A0A0A'
+      const renderHalf = (
+        dots: HalftoneDot[],
+        dx: number,
+        dy: number,
+        alpha: number,
+      ) => {
+        ctx2d.fillStyle = `rgba(10, 10, 10, ${alpha.toFixed(3)})`
         ctx2d.beginPath()
-        for (let i = 0; i < blackDots.length; i += 1) {
-          const [dx, dy, rad] = blackDots[i]
-          ctx2d.moveTo(dx + rad, dy)
-          ctx2d.arc(dx, dy, rad, 0, Math.PI * 2)
+        for (let i = 0; i < dots.length; i += 1) {
+          const dot = dots[i]
+          // Soft inner feather near horizontal split in Open-Reach; 100% solid seamless seam when Clasped
+          const seamFeather = smoothstep(0, SEAM_FEATHER_PX, dot.seamDist)
+          const seamScale = lerp(seamFeather, 1, claspT)
+          const rad = dot.r * seamScale
+          if (rad < 0.12) continue
+          const rx = dot.x + dx
+          if (rx < -2 || rx > cssW + 2) continue
+          const ry = dot.y + dy
+          ctx2d.moveTo(rx + rad, ry)
+          ctx2d.arc(rx, ry, rad, 0, Math.PI * 2)
         }
         ctx2d.fill()
       }
 
-      if (blueDots.length > 0) {
-        ctx2d.fillStyle = `rgba(29, 78, 216, ${(0.88 * lockAccentStrength).toFixed(3)})`
-        ctx2d.beginPath()
-        for (let i = 0; i < blueDots.length; i += 1) {
-          const [dx, dy, rad] = blueDots[i]
-          ctx2d.moveTo(dx + rad, dy)
-          ctx2d.arc(dx, dy, rad, 0, Math.PI * 2)
-        }
-        ctx2d.fill()
-      }
+      renderHalf(cached.leftDots, offsetXLeft, offsetY, leftAlpha)
+      renderHalf(cached.rightDots, offsetXRight, offsetY, rightAlpha)
 
       if (!reduced) {
         animId = window.requestAnimationFrame(renderFrame)
@@ -438,6 +574,7 @@ export function HalftoneHandsHero({
     animId = window.requestAnimationFrame(renderFrame)
 
     const onResize = () => {
+      cached = null
       if (reduced) {
         window.requestAnimationFrame(renderFrame)
       }
@@ -499,14 +636,14 @@ export function HalftoneHandsHero({
         armHoverZone !== null && !isConnecting && 'cursor-pointer',
       )}
     >
-      {/* Full-Viewport Monochrome Photographic Halftone Arms Layer */}
+      {/* Full-Viewport Photographic Halftone Hands Layer */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
       />
 
-      {/* Keyboard-accessible clasp toggle aligned over center clasp */}
+      {/* Keyboard-accessible clasp toggle centered over hands */}
       <button
         type="button"
         disabled={isConnecting || !introReady}
@@ -517,12 +654,12 @@ export function HalftoneHandsHero({
             ? 'Release clasped handshake back to open reach'
             : 'Clasp hands into a handshake'
         }
-        className="sr-only focus:not-sr-only focus:fixed focus:left-1/2 focus:top-[69%] focus:z-20 focus:-translate-x-1/2 focus:-translate-y-1/2 focus:rounded-lg focus:bg-[#FFFFFF] focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-[#000000] focus:outline-2 focus:outline-[#0047FF]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-1/2 focus:top-[60%] focus:z-20 focus:-translate-x-1/2 focus:-translate-y-1/2 focus:rounded-lg focus:bg-[#FFFFFF] focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-[#000000] focus:outline-2 focus:outline-[#0047FF]"
       >
         {isHandshaking ? 'Release Handshake' : 'Clasp Handshake'}
       </button>
 
-      {/* Upper UI Layer Above Shoulder Entry Line (y < 44vh) */}
+      {/* Upper UI Layer Above Arms (relative z-10) */}
       <main className="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col items-center justify-start pt-5 sm:pt-7 md:pt-8">
         {/* Step 1: Animated ClubFolio Logo at Top-Center */}
         <motion.div
@@ -555,7 +692,7 @@ export function HalftoneHandsHero({
           )}
         </motion.div>
 
-        {/* Step 2: Role Prompt + Large Prominent Buttons Directly Above Respective Left/Right Arms */}
+        {/* Step 2: Role Prompt + Large Prominent Buttons Directly Above Respective Arms */}
         <motion.div
           initial={
             reduced || !startedWithIntro
@@ -603,9 +740,7 @@ export function HalftoneHandsHero({
               onBlur={() => setHoveredRole(null)}
               whileHover={reduced || isConnecting ? undefined : { y: -3 }}
               whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
-              animate={
-                isBrandHighlighted && !reduced ? { y: -3 } : { y: 0 }
-              }
+              animate={isBrandHighlighted && !reduced ? { y: -3 } : { y: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
                 'group inline-flex min-h-[54px] min-w-[155px] flex-1 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-[#000000] px-7 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 sm:min-h-[62px] sm:min-w-[210px] sm:flex-none sm:px-11 sm:py-4 sm:text-xl disabled:cursor-default',
@@ -638,9 +773,7 @@ export function HalftoneHandsHero({
               onBlur={() => setHoveredRole(null)}
               whileHover={reduced || isConnecting ? undefined : { y: -3 }}
               whileTap={reduced || isConnecting ? undefined : { scale: 0.98 }}
-              animate={
-                isClubHighlighted && !reduced ? { y: -3 } : { y: 0 }
-              }
+              animate={isClubHighlighted && !reduced ? { y: -3 } : { y: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
                 'group inline-flex min-h-[54px] min-w-[155px] flex-1 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-[#0047FF] px-7 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 sm:min-h-[62px] sm:min-w-[210px] sm:flex-none sm:px-11 sm:py-4 sm:text-xl disabled:cursor-default',
