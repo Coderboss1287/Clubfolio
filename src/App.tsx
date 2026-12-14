@@ -13,7 +13,6 @@ import { ApiStatusBanner } from './components/ApiStatusBanner'
 import { CookieConsentBanner } from './components/CookieConsentBanner'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
-import { MaintenanceGate } from './components/MaintenanceGate'
 import { ToastProvider } from './components/ui/Toast'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
@@ -201,18 +200,16 @@ function AppShell() {
     <LayoutGroup>
       <ToastProvider>
         <ApiStatusBanner />
-        <MaintenanceGate>
-          {showIntro && (
-            <IntroSplash
-              instantHandover={isHomeLanding}
-              onComplete={() => setShowIntro(false)}
-            />
-          )}
-          <ScrollManager />
-          <AppRoutes
-            landingElement={<LandingShowcaseGate introReady={!showIntro} />}
+        {showIntro && (
+          <IntroSplash
+            instantHandover={isHomeLanding}
+            onComplete={() => setShowIntro(false)}
           />
-        </MaintenanceGate>
+        )}
+        <ScrollManager />
+        <AppRoutes
+          landingElement={<LandingShowcaseGate introReady={!showIntro} />}
+        />
         <CookieConsentBanner />
       </ToastProvider>
     </LayoutGroup>

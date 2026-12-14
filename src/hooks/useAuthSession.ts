@@ -168,7 +168,7 @@ export function clearStoredClubSession() {
 export interface ServerAuthUser {
   email: string
   name: string
-  role: 'brand' | 'club' | 'maintenance'
+  role: 'brand' | 'club'
   provider?: string
   collegeId?: string
   collegeName?: string
@@ -181,10 +181,9 @@ export interface ServerAuthUser {
 export async function fetchServerSession(): Promise<{
   known: boolean
   authenticated: boolean
-  maintenanceAuthorized: boolean
   email?: string
   name?: string
-  role?: 'brand' | 'club' | 'maintenance'
+  role?: 'brand' | 'club'
   user: ServerAuthUser | null
 }> {
   try {
@@ -198,22 +197,19 @@ export async function fetchServerSession(): Promise<{
       return {
         known: false,
         authenticated: false,
-        maintenanceAuthorized: false,
         user: null,
       }
     }
     const data = (await res.json()) as {
       authenticated?: boolean
-      maintenanceAuthorized?: boolean
       email?: string
       name?: string
-      role?: 'brand' | 'club' | 'maintenance'
+      role?: 'brand' | 'club'
       user?: ServerAuthUser | null
     }
     return {
       known: true,
       authenticated: Boolean(data.authenticated && data.user),
-      maintenanceAuthorized: Boolean(data.maintenanceAuthorized),
       email: data.email ?? data.user?.email,
       name: data.name ?? data.user?.name,
       role: data.role ?? data.user?.role,
@@ -223,7 +219,6 @@ export async function fetchServerSession(): Promise<{
     return {
       known: false,
       authenticated: false,
-      maintenanceAuthorized: false,
       user: null,
     }
   }
