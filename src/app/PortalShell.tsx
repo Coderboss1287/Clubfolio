@@ -136,12 +136,12 @@ export function PortalShell({
   return (
     <div
       className={cn(
-        'min-h-screen flex flex-col',
+        'min-h-[100svh] flex flex-col',
         lightHeader
-          ? 'bg-[#FFFFFF] text-[#0F172A]'
+          ? 'bg-[#FFFFFF] text-[#0A0A0A]'
           : isClub
-            ? 'bg-[#F6F4EF] text-[#101426]'
-            : 'bg-[#101426] text-[#F6F4EF]',
+            ? 'bg-[#FAFAFA] text-[#0A0A0A]'
+            : 'bg-[#0A0A0A] text-[#FAFAFA]',
       )}
     >
       <a href="#main-content" className="cf-skip-link">
@@ -153,17 +153,17 @@ export function PortalShell({
         className={cn(
           'sticky top-0 z-40 border-b',
           lightHeader
-            ? 'border-[#E2E8F0] bg-[#FFFFFF]'
+            ? 'border-[#E5E5E5] bg-[#FFFFFF]'
             : isClub
-              ? 'border-[rgba(16,20,38,0.1)] bg-[#F6F4EF]'
-              : 'border-[rgba(246,244,239,0.1)] bg-[#101426]',
+              ? 'border-[#E5E5E5] bg-[#FAFAFA]'
+              : 'border-[rgba(255,255,255,0.12)] bg-[#0A0A0A]',
         )}
       >
         <div className="cf-container flex h-16 items-center justify-between gap-4 sm:h-[72px]">
           <Link
             to={isClub ? '/club' : '/brand'}
             aria-label={`Clubfolio ${isClub ? 'Club' : 'Brand'} Portal home`}
-            className="inline-flex min-h-[44px] items-center rounded-[6px]"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-[6px]"
           >
             <Logo variant={isLightShell ? 'light' : 'dark'} size="sm" decorative />
           </Link>
@@ -183,14 +183,14 @@ export function PortalShell({
                   data-active={active ? 'true' : 'false'}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'cf-link-underline py-1.5 text-[12.5px] font-medium tracking-[-0.005em] transition-colors whitespace-nowrap xl:text-[13.5px]',
+                    'cf-link-underline py-1.5 text-xs font-medium tracking-[-0.005em] transition-colors whitespace-nowrap xl:text-sm',
                     isLightShell
                       ? active
-                        ? 'text-[#101426]'
-                        : 'text-[#4A4E62] hover:text-[#101426]'
+                        ? 'text-[#0A0A0A]'
+                        : 'text-[#525252] hover:text-[#0A0A0A]'
                       : active
-                        ? 'text-[#F6F4EF]'
-                        : 'text-[#B5B3AC] hover:text-[#F6F4EF]',
+                        ? 'text-[#FAFAFA]'
+                        : 'text-[#A3A3A3] hover:text-[#FAFAFA]',
                   )}
                 >
                   {item.label}
@@ -214,10 +214,10 @@ export function PortalShell({
                   }
                 }}
                 className={cn(
-                  'hidden md:inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border px-3 py-2 font-sf-rounded text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                  'hidden md:inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[8px] border px-3 py-2 font-sf-rounded text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
                   isLightShell
-                    ? 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#000000] hover:text-[#000000]'
-                    : 'border-[rgba(246,244,239,0.2)] text-[#B5B3AC] hover:text-[#F6F4EF]',
+                    ? 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]'
+                    : 'border-[rgba(255,255,255,0.2)] text-[#A3A3A3] hover:text-[#FAFAFA]',
                 )}
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -284,10 +284,10 @@ export function PortalShell({
               exit={reduced ? { opacity: 0 } : { x: '100%' }}
               transition={{ duration: reduced ? 0.15 : 0.28, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'fixed inset-y-0 right-0 flex w-full max-w-sm flex-col justify-between border-l p-6',
+                'isolate fixed inset-y-0 right-0 flex w-full max-w-sm flex-col justify-between border-l p-6',
                 isLightShell
-                  ? 'border-[#E2E8F0] bg-[#FFFFFF] text-[#0F172A]'
-                  : 'border-[rgba(246,244,239,0.14)] bg-[#101426] text-[#F6F4EF]',
+                  ? 'border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A]'
+                  : 'border-[rgba(255,255,255,0.14)] bg-[#0A0A0A] text-[#FAFAFA]',
               )}
             >
               <div>
@@ -303,8 +303,8 @@ export function PortalShell({
                     className={cn(
                       'inline-flex h-11 w-11 items-center justify-center rounded-[8px] border cursor-pointer',
                       isLightShell
-                        ? 'border-[#E2E8F0] hover:bg-[#F8FAFC]'
-                        : 'border-[rgba(246,244,239,0.18)] hover:bg-[#202231]',
+                        ? 'border-[#E5E5E5] hover:bg-[#FAFAFA]'
+                        : 'border-[rgba(255,255,255,0.18)] hover:bg-[#171717]',
                     )}
                   >
                     <X className="h-5 w-5" aria-hidden="true" />
@@ -323,18 +323,18 @@ export function PortalShell({
                         to={item.to}
                         onClick={() => handleNavClick(item)}
                         className={cn(
-                          'flex min-h-[48px] items-center justify-between py-3 text-base font-medium',
+                          'flex min-h-[48px] items-center justify-between -mx-3 px-3 py-1.5 rounded-lg text-base font-medium',
                           active
                             ? isLightShell
-                              ? 'text-[#0F172A]'
-                              : 'text-[#F6F4EF]'
+                              ? 'bg-[#FAFAFA] text-[#0A0A0A]'
+                              : 'bg-[#171717] text-[#FAFAFA]'
                             : isLightShell
-                              ? 'text-[#475569]'
-                              : 'text-[#B5B3AC]',
+                              ? 'text-[#525252]'
+                              : 'text-[#A3A3A3]',
                         )}
                       >
                         <span>{item.label}</span>
-                        <span className="cf-mono-label text-[11px] opacity-65">
+                        <span className="cf-mono-label text-xs opacity-65">
                           0{idx + 1}
                         </span>
                       </Link>
@@ -348,21 +348,21 @@ export function PortalShell({
                   type="button"
                   onClick={handleSwitchPortal}
                   className={cn(
-                    'flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] border px-4 py-2.5 text-sm font-medium cursor-pointer',
+                    'flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[8px] border px-4 py-2.5 text-sm font-medium cursor-pointer',
                     isLightShell
-                      ? 'border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC]'
-                      : 'border-[rgba(246,244,239,0.22)] text-[#F6F4EF] hover:bg-[#202231]',
+                      ? 'border-[#E5E5E5] text-[#0A0A0A] hover:bg-[#FAFAFA]'
+                      : 'border-[rgba(255,255,255,0.22)] text-[#FAFAFA] hover:bg-[#171717]',
                   )}
                 >
-                  <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{isClub ? 'Switch to Brand view' : 'Switch to Club view'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleChangeSelection}
                   className={cn(
-                    'flex min-h-[44px] w-full items-center justify-center rounded-[8px] text-xs font-mono uppercase tracking-[0.12em] cursor-pointer',
-                    isLightShell ? 'text-[#475569] hover:text-[#0F172A]' : 'text-[#B5B3AC] hover:text-[#F6F4EF]',
+                    'flex min-h-[44px] w-full shrink-0 items-center justify-center whitespace-nowrap rounded-[8px] text-xs font-mono uppercase tracking-[0.12em] cursor-pointer',
+                    isLightShell ? 'text-[#525252] hover:text-[#0A0A0A]' : 'text-[#A3A3A3] hover:text-[#FAFAFA]',
                   )}
                 >
                   Change selection
@@ -383,8 +383,8 @@ export function PortalShell({
         className={cn(
           'border-t',
           isLightShell
-            ? 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A]'
-            : 'border-[rgba(246,244,239,0.12)] bg-[#101426] text-[#F6F4EF]',
+            ? 'border-[#E5E5E5] bg-[#FAFAFA] text-[#0A0A0A]'
+            : 'border-[rgba(255,255,255,0.12)] bg-[#0A0A0A] text-[#FAFAFA]',
         )}
       >
         <div className="cf-container py-12 md:py-16">
@@ -394,7 +394,7 @@ export function PortalShell({
               <p
                 className={cn(
                   'cf-mono-label',
-                  isLightShell ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                  isLightShell ? 'text-[#525252]' : 'text-[#A3A3A3]',
                 )}
               >
                 Where Brands Meet Campus.
@@ -402,7 +402,7 @@ export function PortalShell({
               <p
                 className={cn(
                   'max-w-md text-sm leading-relaxed',
-                  isLightShell ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                  isLightShell ? 'text-[#525252]' : 'text-[#A3A3A3]',
                 )}
               >
                 Clubfolio is an early-stage network. Brands shown are illustrative
@@ -414,7 +414,7 @@ export function PortalShell({
               <p
                 className={cn(
                   'cf-mono-label',
-                  isLightShell ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                  isLightShell ? 'text-[#525252]' : 'text-[#A3A3A3]',
                 )}
               >
                 {isClub ? 'Club Portal' : 'Brand Portal'}
@@ -427,7 +427,7 @@ export function PortalShell({
                       onClick={() => handleNavClick(item)}
                       className={cn(
                         'cf-link-underline py-1 text-sm',
-                        isLightShell ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        isLightShell ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                       )}
                     >
                       {item.label}
@@ -441,7 +441,7 @@ export function PortalShell({
               <p
                 className={cn(
                   'cf-mono-label',
-                  isLightShell ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                  isLightShell ? 'text-[#525252]' : 'text-[#A3A3A3]',
                 )}
               >
                 Contact &amp; Switching
@@ -457,7 +457,7 @@ export function PortalShell({
                   <span
                     className={cn(
                       'block text-xs mt-0.5',
-                      isLightShell ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                      isLightShell ? 'text-[#525252]' : 'text-[#A3A3A3]',
                     )}
                   >
                     ClubFolio · Navi Mumbai, Maharashtra, India
@@ -476,7 +476,7 @@ export function PortalShell({
                     onClick={handleChangeSelection}
                     className={cn(
                       'cf-link-underline min-h-[44px] py-2 text-sm cursor-pointer',
-                      isLightShell ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                      isLightShell ? 'text-[#525252]' : 'text-[#A3A3A3]',
                     )}
                   >
                     Change selection
@@ -490,8 +490,8 @@ export function PortalShell({
             className={cn(
               'mt-10 flex flex-col gap-2 border-t pt-6 text-xs sm:flex-row sm:items-center sm:justify-between',
               isLightShell
-                ? 'border-[#E2E8F0] text-[#475569]'
-                : 'border-[rgba(246,244,239,0.1)] text-[#B5B3AC]',
+                ? 'border-[#E5E5E5] text-[#525252]'
+                : 'border-[rgba(255,255,255,0.1)] text-[#A3A3A3]',
             )}
           >
             <p>Clubfolio — Campus Partnership Network · Navi Mumbai, Maharashtra, India.</p>

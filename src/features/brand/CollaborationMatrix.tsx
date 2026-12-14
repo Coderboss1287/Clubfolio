@@ -37,7 +37,7 @@ export function CollaborationMatrix({
             description="Pick any event format to see how stalls, workshops, and title sponsorships work."
             portal="brand"
           />
-          <span className="self-start rounded-[4px] border border-[rgba(246,244,239,0.2)] px-2.5 py-1 cf-mono-label text-[11px] text-[#B5B3AC] sm:self-end shrink-0">
+          <span className="self-start rounded-[4px] border border-[rgba(255,255,255,0.2)] px-2.5 py-1 cf-mono-label text-xs text-[#A3A3A3] sm:self-end shrink-0">
             Example formats
           </span>
         </div>
@@ -65,7 +65,7 @@ export function CollaborationMatrix({
                     {item.number}
                   </span>
                   <div>
-                    <span className="font-sf-display text-2xl font-bold tracking-[-0.015em] text-[#F6F4EF] sm:text-3xl">
+                    <span className="font-sf-display text-2xl font-bold tracking-[-0.015em] text-[#FAFAFA] sm:text-4xl">
                       {item.title}
                     </span>
                     <span className="mt-1 block text-sm text-[#B5B3AC] sm:mt-0 sm:ml-4 sm:inline">
@@ -102,7 +102,7 @@ export function CollaborationMatrix({
                   >
                     <div className="mb-6 grid grid-cols-1 gap-6 rounded-[10px] border border-[rgba(246,244,239,0.12)] bg-[#202231] p-5 sm:p-6 md:grid-cols-3">
                       <div>
-                        <p className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                        <p className="cf-mono-label text-xs text-[#A3A3A3]">
                           What a brand could do
                         </p>
                         <p className="mt-2 text-sm leading-relaxed text-[#F6F4EF]">
@@ -110,7 +110,7 @@ export function CollaborationMatrix({
                         </p>
                       </div>
                       <div>
-                        <p className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                        <p className="cf-mono-label text-xs text-[#A3A3A3]">
                           Typical format
                         </p>
                         <p className="mt-2 text-sm leading-relaxed text-[#F6F4EF]">
@@ -118,7 +118,7 @@ export function CollaborationMatrix({
                         </p>
                       </div>
                       <div>
-                        <p className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                        <p className="cf-mono-label text-xs text-[#A3A3A3]">
                           Best suited audience
                         </p>
                         <p className="mt-2 text-sm leading-relaxed text-[#F6F4EF]">

@@ -113,7 +113,7 @@ export function BrandDirectoryView() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search by name, category, or event idea"
-                  className="min-h-[44px] w-full rounded-[8px] border border-[rgba(16,20,38,0.18)] bg-[#F6F4EF] pl-10 pr-10 py-2.5 text-[15px] text-[#101426] placeholder:text-[#4A4E62]/65 hover:border-[rgba(16,20,38,0.34)]"
+                  className="min-h-[44px] w-full rounded-[8px] border border-[rgba(10,10,10,0.18)] bg-[#FAFAFA] pl-10 pr-10 py-2.5 text-sm text-[#0A0A0A] placeholder:text-[#525252] hover:border-[rgba(10,10,10,0.34)]"
                 />
                 {searchInput && (
                   <button
@@ -201,7 +201,7 @@ export function BrandDirectoryView() {
           ) : (
             <div className="rounded-[12px] border border-[rgba(16,20,38,0.14)] bg-[#ECE8DF]/55 px-6 py-14 text-center">
               <p className="cf-mono-label text-[#4A4E62]">Empty Result</p>
-              <h3 className="mt-2 font-sf-display text-3xl font-bold tracking-[-0.02em] text-[#101426]">
+              <h3 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                 No brands match that search
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#4A4E62]">

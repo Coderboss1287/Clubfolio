@@ -239,29 +239,29 @@ export function BrandNetworkForm({
               className={cn(
                 'mt-8 rounded-[12px] border p-6',
                 lightSurface
-                  ? 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A]'
-                  : 'border-[rgba(246,244,239,0.14)] bg-[#202231]',
+                  ? 'border-[#E5E5E5] bg-[#FAFAFA] text-[#0A0A0A]'
+                  : 'border-[rgba(255,255,255,0.14)] bg-[#171717]',
               )}
             >
               <div className="flex items-start justify-between gap-4">
                 <p
                   className={cn(
                     'cf-mono-label',
-                    lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                    lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                   )}
                 >
                   What helps us match
                 </p>
                 <FoldedDocument
                   size={48}
-                  accentColor={lightSurface ? '#0047FF' : '#F2B84B'}
-                  strokeColor={lightSurface ? '#0F172A' : '#F6F4EF'}
+                  accentColor={lightSurface ? '#1D4ED8' : '#F2B84B'}
+                  strokeColor={lightSurface ? '#0A0A0A' : '#FAFAFA'}
                 />
               </div>
               <ul
                 className={cn(
                   'mt-4 space-y-2.5 text-sm leading-relaxed',
-                  lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                  lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                 )}
               >
                 <li>1. Clear campaign goal (sampling, demos, workshops, or event presence).</li>
@@ -272,8 +272,8 @@ export function BrandNetworkForm({
                 className={cn(
                   'mt-5 border-t pt-4 text-xs leading-relaxed',
                   lightSurface
-                    ? 'border-[#E2E8F0] text-[#475569]'
-                    : 'border-[rgba(246,244,239,0.1)] text-[#B5B3AC]',
+                    ? 'border-[#E5E5E5] text-[#525252]'
+                    : 'border-[rgba(255,255,255,0.1)] text-[#A3A3A3]',
                 )}
               >
                 Submitting a sponsorship inquiry is free and initiates direct
@@ -289,8 +289,8 @@ export function BrandNetworkForm({
               className={cn(
                 'rounded-[12px] border p-6 sm:p-8',
                 lightSurface
-                  ? 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A]'
-                  : 'border-[rgba(246,244,239,0.14)] bg-[#202231]',
+                  ? 'border-[#E5E5E5] bg-[#FAFAFA] text-[#0A0A0A]'
+                  : 'border-[rgba(255,255,255,0.14)] bg-[#171717]',
               )}
             >
               {receipt ? (
@@ -300,8 +300,8 @@ export function BrandNetworkForm({
                       className={cn(
                         'flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border',
                         lightSurface
-                          ? 'border-[#0047FF] bg-[#EDF2FF]'
-                          : 'border-[rgba(246,244,239,0.18)] bg-[#101426]',
+                          ? 'border-[#1D4ED8] bg-[#EFF6FF]'
+                          : 'border-[rgba(255,255,255,0.18)] bg-[#0A0A0A]',
                       )}
                     >
                       <svg
@@ -313,7 +313,7 @@ export function BrandNetworkForm({
                       >
                         <motion.path
                           d="M5 12.5L9.5 17L19 7.5"
-                          stroke={lightSurface ? '#0047FF' : '#F2B84B'}
+                          stroke={lightSurface ? '#1D4ED8' : '#F2B84B'}
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -331,15 +331,15 @@ export function BrandNetworkForm({
                       <p
                         className={cn(
                           'cf-mono-label',
-                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                          lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                         )}
                       >
                         Reference {receipt.record.id}
                       </p>
                       <h3
                         className={cn(
-                          'font-sf-display text-3xl font-bold tracking-[-0.015em]',
-                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                          'font-sf-display text-2xl font-bold tracking-[-0.015em]',
+                          lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                         )}
                       >
                         {receipt.record.targetClubName
@@ -353,14 +353,14 @@ export function BrandNetworkForm({
                     className={cn(
                       'rounded-[8px] border p-4',
                       lightSurface
-                        ? 'border-[#0047FF] bg-[#FFFFFF]'
-                        : 'border-[rgba(242,184,75,0.45)] bg-[#101426]',
+                        ? 'border-[#1D4ED8] bg-[#FFFFFF]'
+                        : 'border-[rgba(242,184,75,0.45)] bg-[#0A0A0A]',
                     )}
                   >
                     <p
                       className={cn(
                         'text-sm font-medium',
-                        lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                        lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                       )}
                     >
                       {receipt.notice}
@@ -371,15 +371,15 @@ export function BrandNetworkForm({
                     className={cn(
                       'grid grid-cols-1 gap-x-6 gap-y-3 border-t border-b py-5 text-sm sm:grid-cols-2',
                       lightSurface
-                        ? 'border-[#E2E8F0]'
-                        : 'border-[rgba(246,244,239,0.12)]',
+                        ? 'border-[#E5E5E5]'
+                        : 'border-[rgba(255,255,255,0.12)]',
                     )}
                   >
                     <div>
                       <dt
                         className={cn(
-                          'cf-mono-label text-[10px]',
-                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                          'cf-mono-label text-xs',
+                          lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                         )}
                       >
                         Company &amp; Industry
@@ -387,7 +387,7 @@ export function BrandNetworkForm({
                       <dd
                         className={cn(
                           'mt-1 font-medium',
-                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                          lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                         )}
                       >
                         {receipt.record.companyName} ({receipt.record.industry})
@@ -396,8 +396,8 @@ export function BrandNetworkForm({
                     <div>
                       <dt
                         className={cn(
-                          'cf-mono-label text-[10px]',
-                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                          'cf-mono-label text-xs',
+                          lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                         )}
                       >
                         Contact Person
@@ -405,7 +405,7 @@ export function BrandNetworkForm({
                       <dd
                         className={cn(
                           'mt-1',
-                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                          lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                         )}
                       >
                         {receipt.record.contactPerson}
@@ -414,16 +414,16 @@ export function BrandNetworkForm({
                     <div>
                       <dt
                         className={cn(
-                          'cf-mono-label text-[10px]',
-                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                          'cf-mono-label text-xs',
+                          lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                         )}
                       >
                         Work Email &amp; Phone
                       </dt>
                       <dd
                         className={cn(
-                          'mt-1 tabular-nums',
-                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                          'cf-tabular-code cf-wrap-anywhere mt-1',
+                          lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                         )}
                       >
                         {receipt.record.workEmail} · {receipt.record.phoneNumber}
@@ -432,8 +432,8 @@ export function BrandNetworkForm({
                     <div>
                       <dt
                         className={cn(
-                          'cf-mono-label text-[10px]',
-                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                          'cf-mono-label text-xs',
+                          lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                         )}
                       >
                         Interests
@@ -441,7 +441,7 @@ export function BrandNetworkForm({
                       <dd
                         className={cn(
                           'mt-1',
-                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                          lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                         )}
                       >
                         {receipt.record.collaborationInterests.join(', ')}
@@ -450,8 +450,8 @@ export function BrandNetworkForm({
                     <div className="sm:col-span-2">
                       <dt
                         className={cn(
-                          'cf-mono-label text-[10px]',
-                          lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                          'cf-mono-label text-xs',
+                          lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                         )}
                       >
                         Preferred Audience
@@ -459,7 +459,7 @@ export function BrandNetworkForm({
                       <dd
                         className={cn(
                           'mt-1',
-                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                          lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                         )}
                       >
                         {receipt.record.preferredAudience}
@@ -471,7 +471,7 @@ export function BrandNetworkForm({
                     <p
                       className={cn(
                         'cf-mono-label',
-                        lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                       )}
                     >
                       What happens next
@@ -479,7 +479,7 @@ export function BrandNetworkForm({
                     <ol
                       className={cn(
                         'mt-3 space-y-2.5 text-sm leading-relaxed',
-                        lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                       )}
                     >
                       <li>
@@ -521,14 +521,14 @@ export function BrandNetworkForm({
                       className={cn(
                         'rounded-[8px] border px-4 py-3 text-xs',
                         lightSurface
-                          ? 'border-[#0047FF] bg-[#FFFFFF] text-[#0F172A]'
-                          : 'border-[rgba(242,184,75,0.45)] bg-[#101426] text-[#F6F4EF]',
+                          ? 'border-[#1D4ED8] bg-[#FFFFFF] text-[#0A0A0A]'
+                          : 'border-[rgba(242,184,75,0.45)] bg-[#0A0A0A] text-[#FAFAFA]',
                       )}
                     >
                       <span
                         className={cn(
-                          'cf-mono-label text-[10px]',
-                          lightSurface ? 'text-[#0047FF]' : 'text-[#F2B84B]',
+                          'cf-mono-label text-xs',
+                          lightSurface ? 'text-[#1D4ED8]' : 'text-[#F2B84B]',
                         )}
                       >
                         Pre-selected Target:{' '}
@@ -551,14 +551,14 @@ export function BrandNetworkForm({
                       className={cn(
                         'rounded-[8px] border p-4 text-sm',
                         lightSurface
-                          ? 'border-[#DC2626] bg-[#FEF2F2] text-[#0F172A]'
-                          : 'border-[#FF8E7E] bg-[#101426] text-[#F6F4EF]',
+                          ? 'border-[#991B1B] bg-[#FEF2F2] text-[#0A0A0A]'
+                          : 'border-[#FCA5A5] bg-[#0A0A0A] text-[#FAFAFA]',
                       )}
                     >
                       <p
                         className={cn(
                           'font-medium',
-                          lightSurface ? 'text-[#DC2626]' : 'text-[#FF8E7E]',
+                          lightSurface ? 'text-[#991B1B]' : 'text-[#FCA5A5]',
                         )}
                       >
                         Please review {errorEntries.length}{' '}
@@ -568,7 +568,7 @@ export function BrandNetworkForm({
                       <ul
                         className={cn(
                           'mt-2 list-disc space-y-1 pl-5 text-xs',
-                          lightSurface ? 'text-[#0F172A]' : 'text-[#F6F4EF]',
+                          lightSurface ? 'text-[#0A0A0A]' : 'text-[#FAFAFA]',
                         )}
                       >
                         {errorEntries.map(([fieldKey, err]) => (
@@ -684,8 +684,8 @@ export function BrandNetworkForm({
                     className={cn(
                       'border-t pt-5 space-y-4',
                       lightSurface
-                        ? 'border-[#E2E8F0]'
-                        : 'border-[rgba(246,244,239,0.12)]',
+                        ? 'border-[#E5E5E5]'
+                        : 'border-[rgba(255,255,255,0.12)]',
                     )}
                   >
                     <label
@@ -693,8 +693,8 @@ export function BrandNetworkForm({
                       className={cn(
                         'flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-xs',
                         lightSurface
-                          ? 'border-[#E2E8F0] bg-[#FFFFFF] text-[#334155]'
-                          : 'border-[rgba(246,244,239,0.2)] bg-[#101426] text-[#F6F4EF]',
+                          ? 'border-[#E5E5E5] bg-[#FFFFFF] text-[#404040]'
+                          : 'border-[rgba(255,255,255,0.2)] bg-[#0A0A0A] text-[#FAFAFA]',
                       )}
                     >
                       <input
@@ -706,23 +706,23 @@ export function BrandNetworkForm({
                           setEligibilityConfirmed(e.target.checked)
                           if (e.target.checked) setEligibilityError(null)
                         }}
-                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#1D4ED8]"
                       />
                       <span>
-                        I confirm I am at least <strong>18 years old</strong>,
-                        authorized to submit inquiries for this brand, and agree
-                        to the{' '}
+                        Action required before submission: I confirm I am at
+                        least <strong>18 years old</strong>, authorized to
+                        submit inquiries for this brand, and agree to the{' '}
                         <Link
                           to="/sponsorship-policy"
                           className="font-semibold underline"
                         >
                           Sponsorship Policy
                         </Link>
-                        . <span className="text-[#DC2626]">*</span>
+                        . <span className="text-[#991B1B]">*</span>
                       </span>
                     </label>
                     {eligibilityError && (
-                      <p role="alert" className="text-xs font-medium text-[#DC2626]">
+                      <p role="alert" className="text-xs font-medium text-[#991B1B]">
                         {eligibilityError}
                       </p>
                     )}
@@ -736,7 +736,7 @@ export function BrandNetworkForm({
                       withArrow
                       className={
                         lightSurface
-                          ? 'bg-[#0047FF] text-white hover:bg-[#0039CC]'
+                          ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF]'
                           : undefined
                       }
                     >
@@ -748,7 +748,7 @@ export function BrandNetworkForm({
                     <p
                       className={cn(
                         'text-xs leading-relaxed',
-                        lightSurface ? 'text-[#475569]' : 'text-[#B5B3AC]',
+                        lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
                       )}
                     >
                       ₹0 platform fee · Submitting an inquiry is free and

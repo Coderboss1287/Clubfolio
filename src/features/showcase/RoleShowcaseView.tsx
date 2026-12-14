@@ -197,7 +197,7 @@ function SponsorConnectModal({
   }
 
   const inputClass =
-    'w-full min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#000000] placeholder:text-[#94A3B8] focus-visible:outline-2 focus-visible:outline-[#0047FF]'
+    'w-full min-h-[42px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#0A0A0A] placeholder:text-[#737373]'
 
   return (
     <div
@@ -212,25 +212,25 @@ function SponsorConnectModal({
         aria-modal="true"
         aria-labelledby="sponsor-modal-title"
         tabIndex={-1}
-        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000] sm:p-7"
+        className="isolate max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-6 text-[#0A0A0A] sm:p-7"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
-          <div>
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4">
+          <div className="min-w-0">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               {collegeName}
               {club.domainTag ? ` · ${club.domainTag}` : ''}
             </p>
             <h2
               id="sponsor-modal-title"
-              className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000]"
+              className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]"
             >
               Connect with {club.clubName}
             </h2>
             <span
               className={cn(
-                'mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider',
+                'mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 font-sf-rounded text-xs font-bold uppercase tracking-wider',
                 accountType === 'standard'
-                  ? 'border-[#0047FF]/25 bg-[#EDF2FF] text-[#0047FF]'
+                  ? 'border-[#1D4ED8]/25 bg-[#EFF6FF] text-[#1D4ED8]'
                   : 'border-[#16A34A]/30 bg-[#F0FDF4] text-[#15803D]',
               )}
             >
@@ -242,7 +242,7 @@ function SponsorConnectModal({
             type="button"
             onClick={handleCloseModal}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:border-[#000000] hover:text-[#000000]"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -253,10 +253,10 @@ function SponsorConnectModal({
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F0FDF4] text-[#15803D]">
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </span>
-            <h3 className="mt-4 font-sf-display text-xl font-bold text-[#000000]">
+            <h3 className="mt-4 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               Inquiry Sent to {club.clubName}
             </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#475569]">
+            <p className="cf-wrap-anywhere mx-auto mt-2 max-w-md text-sm text-[#525252]">
               Your {verificationTier.toLowerCase()} profile ({companyName}
               {brandLink ? ` · ${brandLink}` : ''}) has been shared with{' '}
               {club.clubName} ({collegeName}).
@@ -264,7 +264,7 @@ function SponsorConnectModal({
             <button
               type="button"
               onClick={handleCloseModal}
-              className="mt-6 inline-flex min-h-[42px] cursor-pointer items-center rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-sm font-bold text-white hover:bg-[#0039CC]"
+              className="mt-6 inline-flex min-h-[42px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF]"
             >
               Done
             </button>
@@ -274,7 +274,7 @@ function SponsorConnectModal({
             {errorMsg && (
               <p
                 role="alert"
-                className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]"
+                className="cf-wrap-anywhere rounded-lg border border-[#991B1B] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]"
               >
                 {errorMsg}
               </p>
@@ -284,9 +284,9 @@ function SponsorConnectModal({
               <div>
                 <label
                   htmlFor="sc-name"
-                  className="mb-1 block text-xs font-medium text-[#334155]"
+                  className="mb-1 block text-xs font-medium text-[#404040]"
                 >
-                  Your Name <span className="text-[#DC2626]">*</span>
+                  Your Name <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="sc-name"
@@ -302,9 +302,9 @@ function SponsorConnectModal({
               <div>
                 <label
                   htmlFor="sc-company"
-                  className="mb-1 block text-xs font-medium text-[#334155]"
+                  className="mb-1 block text-xs font-medium text-[#404040]"
                 >
-                  Brand / Company Name <span className="text-[#DC2626]">*</span>
+                  Brand / Company Name <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="sc-company"
@@ -320,9 +320,9 @@ function SponsorConnectModal({
               <div>
                 <label
                   htmlFor="sc-email"
-                  className="mb-1 block text-xs font-medium text-[#334155]"
+                  className="mb-1 block text-xs font-medium text-[#404040]"
                 >
-                  Email <span className="text-[#DC2626]">*</span>
+                  Email <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="sc-email"
@@ -338,7 +338,7 @@ function SponsorConnectModal({
               <div>
                 <label
                   htmlFor="sc-website"
-                  className="mb-1 block text-xs font-medium text-[#334155]"
+                  className="mb-1 block text-xs font-medium text-[#404040]"
                 >
                   Website / Social URL
                 </label>
@@ -354,9 +354,9 @@ function SponsorConnectModal({
               <div>
                 <label
                   htmlFor="sc-phone"
-                  className="mb-1 block text-xs font-medium text-[#334155]"
+                  className="mb-1 block text-xs font-medium text-[#404040]"
                 >
-                  Phone / WhatsApp <span className="text-[#DC2626]">*</span>
+                  Phone / WhatsApp <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="sc-phone"
@@ -372,7 +372,7 @@ function SponsorConnectModal({
               <div>
                 <label
                   htmlFor="sc-industry"
-                  className="mb-1 block text-xs font-medium text-[#334155]"
+                  className="mb-1 block text-xs font-medium text-[#404040]"
                 >
                   Industry
                 </label>
@@ -393,8 +393,8 @@ function SponsorConnectModal({
             </div>
 
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-[#334155]">
-                Collaboration Format <span className="text-[#DC2626]">*</span>
+              <span className="mb-1.5 block text-xs font-medium text-[#404040]">
+                Collaboration Format <span className="text-[#991B1B]">*</span>
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {COLLABORATION_INTERESTS.map((item) => {
@@ -406,10 +406,10 @@ function SponsorConnectModal({
                       aria-pressed={selected}
                       onClick={() => toggleInterest(item)}
                       className={cn(
-                        'cursor-pointer rounded-full border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors',
+                        'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors',
                         selected
-                          ? 'border-[#0047FF] bg-[#0047FF] text-white'
-                          : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#0047FF]',
+                          ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                          : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#404040] hover:border-[#1D4ED8]',
                       )}
                     >
                       {item}
@@ -422,7 +422,7 @@ function SponsorConnectModal({
             <div>
               <label
                 htmlFor="sc-budget"
-                className="mb-1 block text-xs font-medium text-[#334155]"
+                className="mb-1 block text-xs font-medium text-[#404040]"
               >
                 Estimated Budget Range (optional)
               </label>
@@ -439,9 +439,9 @@ function SponsorConnectModal({
             <div>
               <label
                 htmlFor="sc-note"
-                className="mb-1 block text-xs font-medium text-[#334155]"
+                className="mb-1 block text-xs font-medium text-[#404040]"
               >
-                Sponsorship Proposal / Note <span className="text-[#DC2626]">*</span>
+                Sponsorship Proposal / Note <span className="text-[#991B1B]">*</span>
               </label>
               <textarea
                 id="sc-note"
@@ -455,19 +455,19 @@ function SponsorConnectModal({
               />
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
-              <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#0047FF]">
+            <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs text-[#404040]">
+              <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                 Fee &amp; Partnership Transparency
               </p>
               <div className="mt-1.5 flex items-center justify-between gap-2">
                 <span>Proposed Budget</span>
-                <span className="font-sf-rounded font-bold tabular-nums text-[#0F172A]">
+                <span className="cf-tabular-code font-sf-rounded font-bold text-[#0A0A0A]">
                   {budget.trim() || 'To be discussed with club'}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
                 <span>Clubfolio Platform Fee</span>
-                <span className="font-sf-rounded font-bold tabular-nums text-[#15803D]">
+                <span className="cf-tabular-code font-sf-rounded font-bold text-[#15803D]">
                   ₹0 (Direct Brand–Club Introduction)
                 </span>
               </div>
@@ -475,7 +475,7 @@ function SponsorConnectModal({
 
             <label
               htmlFor="sc-eligibility"
-              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-xs text-[#334155]"
+              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] p-3 text-xs text-[#404040]"
             >
               <input
                 id="sc-eligibility"
@@ -486,38 +486,39 @@ function SponsorConnectModal({
                   setEligibilityConfirmed(e.target.checked)
                   setErrorMsg(null)
                 }}
-                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#1D4ED8]"
               />
               <span>
-                I confirm I am at least <strong>18 years old</strong>, authorized to
-                submit inquiries for this brand, and agree to the{' '}
+                Action required before submission: I confirm I am at least{' '}
+                <strong>18 years old</strong>, authorized to submit inquiries
+                for this brand, and agree to the{' '}
                 <Link
                   to="/sponsorship-policy"
-                  className="font-semibold text-[#0047FF] underline"
+                  className="font-semibold text-[#1D4ED8] underline"
                 >
                   Sponsorship Policy
                 </Link>
-                . <span className="text-[#DC2626]">*</span>
+                . <span className="text-[#991B1B]">*</span>
               </span>
             </label>
 
-            <div className="flex justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
+            <div className="flex justify-end gap-2.5 border-t border-[#E5E5E5] pt-4">
               <button
                 type="button"
                 onClick={handleCloseModal}
-                className="min-h-[42px] cursor-pointer rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#475569] hover:text-[#000000]"
+                className="min-h-[42px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-sm font-bold text-white hover:bg-[#0039CC] disabled:opacity-60"
+                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF] disabled:opacity-60"
               >
                 <span>
                   {submitting ? 'Sending...' : 'Submit Sponsorship Inquiry'}
                 </span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
             </div>
           </form>
@@ -652,34 +653,29 @@ export function RoleShowcaseView({
   return (
     <div
       className={cn(
-        'flex min-h-[100dvh] flex-col transition-colors duration-300',
+        'flex min-h-[100svh] flex-col transition-colors duration-300',
         isClub
-          ? 'bg-[#F6F4EF] text-[#101426]'
-          : 'bg-[#FAF9F6] text-[#111111]',
+          ? 'bg-[#FAFAFA] text-[#0A0A0A]'
+          : 'bg-[#FFFFFF] text-[#0A0A0A]',
       )}
     >
       {/* Top Header with Logo, Session Sign Out & Context-Aware Back Button */}
       <header
-        className={cn(
-          'fixed inset-x-0 top-0 z-40 border-b px-4 py-3 sm:px-8',
-          isClub
-            ? 'border-[rgba(16,20,38,0.1)] bg-[#F6F4EF]/95'
-            : 'border-[rgba(17,17,17,0.09)] bg-[#FAF9F6]/95 backdrop-blur-sm',
-        )}
+        className="fixed inset-x-0 top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF] py-3"
       >
-        <div className="mx-auto flex max-w-[min(1260px,90vw)] items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <button
             type="button"
             onClick={onBackToSelect}
             aria-label="Back to ClubFolio home"
-            className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px]"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-lg"
           >
             <Logo variant="light" size="sm" decorative />
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {activeAccountLabel && (
-              <span className="hidden rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1 font-sf-rounded text-[11px] font-semibold text-[#0F172A] md:inline-flex">
+              <span className="hidden max-w-[200px] truncate rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1 font-sf-rounded text-xs font-semibold text-[#0A0A0A] md:inline-flex">
                 {activeAccountLabel}
               </span>
             )}
@@ -689,18 +685,18 @@ export function RoleShowcaseView({
                 <button
                   type="button"
                   onClick={() => setAccountModalOpen(true)}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0047FF] hover:text-[#0047FF]"
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
                 >
-                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Account &amp; Privacy</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
                 >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Sign Out / Switch Account</span>
                 </button>
               </>
@@ -709,9 +705,9 @@ export function RoleShowcaseView({
             {isClub ? (
               <Link
                 to={clubSession ? '/club/portfolio' : '/club/login'}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] bg-[#0047FF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#0039CC] sm:px-4"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:px-4"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Manage Club Portfolio</span>
               </Link>
             ) : (
@@ -719,9 +715,9 @@ export function RoleShowcaseView({
                 <button
                   type="button"
                   onClick={() => setOfferModalOpen(true)}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#0047FF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#0039CC] sm:px-4"
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:px-4"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{myBrandOffer ? 'Edit Brand Offer' : 'Post Brand Offer'}</span>
                 </button>
               )
@@ -730,14 +726,9 @@ export function RoleShowcaseView({
             <button
               type="button"
               onClick={handleBackClick}
-              className={cn(
-                'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[8px] border px-3.5 py-2 font-sf-rounded text-xs font-semibold transition-colors sm:px-4',
-                isClub
-                  ? 'border-[rgba(16,20,38,0.16)] text-[#101426] hover:bg-[#ECE8DF]'
-                  : 'border-[#111111]/25 bg-[#FAF9F6] text-[#111111] hover:border-[#111111] hover:bg-[#111111] hover:text-[#FAF9F6]',
-              )}
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{backButtonLabel}</span>
             </button>
           </div>
@@ -749,7 +740,7 @@ export function RoleShowcaseView({
         className={cn(
           'flex w-full flex-1 flex-col',
           !isCollegeSelect &&
-            'mx-auto max-w-[min(1280px,92vw)] justify-start px-4 pt-24 pb-12 sm:px-6 md:pt-28',
+            'mx-auto max-w-6xl justify-start px-4 pt-24 pb-12 sm:px-6 md:pt-28',
         )}
       >
         <AnimatePresence mode="wait">
@@ -763,7 +754,7 @@ export function RoleShowcaseView({
                 duration: reduced ? 0.14 : 0.25,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="w-full"
+              className="isolate w-full"
             >
               <PartnerCollegesScrollShowcase
                 colleges={COLLEGES}
@@ -782,11 +773,11 @@ export function RoleShowcaseView({
                 duration: reduced ? 0.14 : 0.25,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="flex w-full flex-col items-center"
+              className="isolate flex w-full flex-col items-center"
             >
               {/* Page Header */}
               <div className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
-                <p className="cf-mono-label text-[11px] text-[#4A4E62]">
+                <p className="cf-mono-label text-xs text-[#525252]">
                   {isClub
                     ? 'For College Clubs & Organisers'
                     : selectedCollege
@@ -794,21 +785,11 @@ export function RoleShowcaseView({
                       : 'For Brands & Marketing Teams'}
                 </p>
 
-                <h1
-                  className={cn(
-                    'mt-3 font-sf-display text-4xl font-bold leading-tight tracking-[-0.03em] sm:text-5xl md:text-6xl',
-                    isClub ? 'text-[#101426]' : 'text-[#111111]',
-                  )}
-                >
+                <h1 className="mt-3 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
                   {isClub ? 'Partner Brands' : 'Registered Clubs'}
                 </h1>
 
-                <p
-                  className={cn(
-                    'mt-3 text-base leading-relaxed sm:text-lg',
-                    isClub ? 'text-[#4A4E62]' : 'text-[#111111]/75',
-                  )}
-                >
+                <p className="mt-3 text-sm leading-relaxed text-[#525252] sm:text-base">
                   {isClub
                     ? 'Brands funding college fests, hackathons, and campus stalls'
                     : `Student clubs at ${selectedCollege?.name ?? ''}${selectedCollege?.location ? ` (${selectedCollege.location})` : ''} open for event funding`}
@@ -831,15 +812,15 @@ export function RoleShowcaseView({
                   className="px-0"
                 />
               ) : selectedCollege && campusPortfolios.length === 0 ? (
-                <div className="mt-2 w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-center sm:p-10">
-                  <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                <div className="mt-2 w-full max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center sm:p-10">
+                  <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                     {selectedCollege.name} · {selectedCollege.location}
                   </p>
-                  <h2 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-3xl">
+                  <h2 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                     No student clubs from {selectedCollege.name} have joined
                     yet.
                   </h2>
-                  <p className="mx-auto mt-3 max-w-xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
+                  <p className="mx-auto mt-3 max-w-xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
                     Clubs and committees are added directly by student leads.
                     Once a club from {selectedCollege.name} registers, it will
                     appear here.
@@ -847,7 +828,7 @@ export function RoleShowcaseView({
                 </div>
               ) : (
                 /* Rule 2: Show ONLY Registered Club Name, Domain Tag & College Name (hide full internal portfolios) */
-                <div className="grid w-full max-w-5xl grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid w-full max-w-6xl grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                   {campusPortfolios.map((club, index) => {
                     const palette =
                       COLLEGE_PALETTES[
@@ -860,7 +841,7 @@ export function RoleShowcaseView({
                         key={club.id}
                         style={{ background: palette.gradientStyle }}
                         className={cn(
-                          'flex min-h-[250px] flex-col justify-between rounded-2xl border p-6 select-none',
+                          'isolate flex min-h-[250px] min-w-0 flex-col justify-between rounded-2xl border p-6 select-none',
                           isDarkText
                             ? 'border-[#141414]/15 text-[#141414]'
                             : 'border-white/20 text-[#FFFFFF]',
@@ -869,7 +850,7 @@ export function RoleShowcaseView({
                         <div className="flex items-start justify-between gap-2">
                           <span
                             className={cn(
-                              'font-sf-rounded text-xs font-bold tabular-nums tracking-wider',
+                              'cf-tabular-code font-sf-rounded text-xs font-bold tracking-wider',
                               isDarkText ? 'text-[#141414]/85' : 'text-white/90',
                             )}
                           >
@@ -877,7 +858,7 @@ export function RoleShowcaseView({
                           </span>
                           <span
                             className={cn(
-                              'rounded-full border px-3 py-1 font-sf-rounded text-[10px] font-bold uppercase tracking-[0.08em]',
+                              'shrink-0 rounded-full border px-3 py-1 font-sf-rounded text-xs font-bold uppercase tracking-[0.08em]',
                               isDarkText
                                 ? 'border-[#141414]/20 bg-white/85 text-[#141414]'
                                 : 'border-white/30 bg-black/20 text-[#FFFFFF]',
@@ -887,10 +868,10 @@ export function RoleShowcaseView({
                           </span>
                         </div>
 
-                        <div className="my-4">
+                        <div className="my-4 min-w-0">
                           <p
                             className={cn(
-                              'font-sf-rounded text-[11px] font-semibold uppercase tracking-[0.08em]',
+                              'font-sf-rounded text-xs font-semibold uppercase tracking-[0.08em]',
                               isDarkText ? 'text-[#141414]/80' : 'text-white/85',
                             )}
                           >
@@ -898,7 +879,7 @@ export function RoleShowcaseView({
                           </p>
                           <h2
                             className={cn(
-                              'mt-1.5 font-sf-display text-2xl font-bold leading-snug tracking-[-0.02em]',
+                              'cf-wrap-anywhere mt-1.5 font-sf-display text-2xl font-bold leading-snug tracking-[-0.02em]',
                               isDarkText ? 'text-[#141414]' : 'text-[#FFFFFF]',
                             )}
                           >
@@ -916,14 +897,14 @@ export function RoleShowcaseView({
                             type="button"
                             onClick={() => setSponsorTargetClub(club)}
                             className={cn(
-                              'inline-flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-2.5 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
+                              'inline-flex w-full shrink-0 cursor-pointer items-center justify-between whitespace-nowrap rounded-xl px-4 py-2.5 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                               isDarkText
-                                ? 'bg-[#141414] text-[#FFFFFF] hover:bg-[#000000]'
-                                : 'bg-[#FFFFFF] text-[#000000] hover:bg-[#F8FAFC]',
+                                ? 'bg-[#171717] text-[#FFFFFF] hover:bg-[#0A0A0A]'
+                                : 'bg-[#FFFFFF] text-[#0A0A0A] hover:bg-[#FAFAFA]',
                             )}
                           >
                             <span>Connect / Apply to Sponsor</span>
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                           </button>
                         </div>
                       </article>
@@ -967,27 +948,27 @@ export function RoleShowcaseView({
         onDeleted={() => navigate('/', { replace: true })}
       />
 
-      <footer className="mt-auto border-t border-[#E2E8F0] bg-[#FFFFFF] px-5 py-6 sm:px-8">
-        <div className="mx-auto flex max-w-[min(1260px,90vw)] flex-col gap-3 text-xs text-[#475569] sm:flex-row sm:items-center sm:justify-between">
-          <p>
+      <footer className="mt-auto border-t border-[#E5E5E5] bg-[#FFFFFF] px-4 py-6 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
+          <p className="cf-wrap-anywhere min-w-0">
             ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a
               href="mailto:clubfolio01@gmail.com"
-              className="font-semibold text-[#0047FF] hover:underline"
+              className="font-semibold text-[#1D4ED8] hover:underline"
             >
               clubfolio01@gmail.com
             </a>
           </p>
           <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
-            <Link to="/privacy" className="font-medium text-[#0F172A] hover:underline">
+            <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>
-            <Link to="/terms" className="font-medium text-[#0F172A] hover:underline">
+            <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Terms of Service
             </Link>
             <Link
               to="/sponsorship-policy"
-              className="font-medium text-[#0F172A] hover:underline"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
             >
               Sponsorship Policy
             </Link>

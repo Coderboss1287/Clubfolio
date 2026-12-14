@@ -113,16 +113,16 @@ function PitchBrandModal({
         aria-modal="true"
         aria-labelledby="pitch-modal-title"
         tabIndex={-1}
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000]"
+        className="isolate max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-6 text-[#0A0A0A]"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
-          <div>
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4">
+          <div className="min-w-0">
+            <p className="cf-tabular-code font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               {offer.category} · {offer.budgetRange}
             </p>
             <h2
               id="pitch-modal-title"
-              className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]"
+              className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]"
             >
               Pitch to {offer.brandName}
             </h2>
@@ -131,7 +131,7 @@ function PitchBrandModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:border-[#000000] hover:text-[#000000]"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -139,14 +139,14 @@ function PitchBrandModal({
 
         {myClubs.length === 0 ? (
           <div className="py-6 text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#EFF6FF] text-[#0047FF]">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1D4ED8]">
               <AlertCircle className="h-5 w-5" aria-hidden="true" />
             </span>
-            <p className="mt-4 font-sf-display text-lg font-bold text-[#000000]">
+            <p className="mt-4 font-sf-display text-base font-bold text-[#0A0A0A]">
               Complete your Club Portfolio first before pitching to partner
               brands.
             </p>
-            <p className="mt-2 text-xs text-[#475569]">
+            <p className="mt-2 text-xs text-[#525252]">
               Register your club details and upcoming event portfolio so brands
               can review your reach.
             </p>
@@ -154,15 +154,15 @@ function PitchBrandModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[42px] cursor-pointer rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#475569] hover:text-[#000000]"
+                className="min-h-[42px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A]"
               >
                 Cancel
               </button>
               <Link
                 to="/club/portfolio"
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] hover:bg-[#0039CC]"
+                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF]"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Add Club Portfolio</span>
               </Link>
             </div>
@@ -172,17 +172,17 @@ function PitchBrandModal({
             <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F0FDF4] text-[#15803D]">
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </span>
-            <h3 className="mt-4 font-sf-display text-lg font-bold text-[#000000]">
+            <h3 className="mt-4 font-sf-display text-base font-bold text-[#0A0A0A]">
               Pitch Submitted
             </h3>
-            <p className="mt-2 text-xs text-[#475569]">
+            <p className="mt-2 text-xs text-[#525252]">
               Your pitch from {selectedClub?.clubName} ({resolvedCollege}) has
               been sent for {offer.brandName}.
             </p>
             <button
               type="button"
               onClick={onClose}
-              className="mt-5 inline-flex min-h-[42px] cursor-pointer items-center rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] hover:bg-[#0039CC]"
+              className="mt-5 inline-flex min-h-[42px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF]"
             >
               Done
             </button>
@@ -192,35 +192,35 @@ function PitchBrandModal({
             {errorMsg && (
               <p
                 role="alert"
-                className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]"
+                className="cf-wrap-anywhere rounded-lg border border-[#991B1B] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]"
               >
                 {errorMsg}
               </p>
             )}
 
             {myClubs.length === 1 && selectedClub ? (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-                <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
+              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3.5">
+                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                   Pitching As
                 </p>
-                <p className="mt-1 font-sf-display text-base font-bold text-[#000000]">
+                <p className="mt-1 font-sf-display text-base font-bold text-[#0A0A0A]">
                   {selectedClub.clubName}
                 </p>
-                <p className="text-xs text-[#475569]">{resolvedCollege}</p>
+                <p className="text-xs text-[#525252]">{resolvedCollege}</p>
               </div>
             ) : (
               <div>
                 <label
                   htmlFor="pitch-club-select"
-                  className="mb-1 block text-xs font-semibold text-[#000000]"
+                  className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
                 >
-                  Select Your Club <span className="text-[#DC2626]">*</span>
+                  Select Your Club <span className="text-[#991B1B]">*</span>
                 </label>
                 <select
                   id="pitch-club-select"
                   value={selectedClubId}
                   onChange={(e) => setSelectedClubId(e.target.value)}
-                  className="w-full min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#000000] focus:border-[#0047FF] focus:outline-none"
+                  className="w-full min-h-[42px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8]"
                 >
                   {myClubs.map((club) => (
                     <option key={club.id} value={club.id}>
@@ -234,9 +234,9 @@ function PitchBrandModal({
             <div>
               <label
                 htmlFor="pitch-message"
-                className="mb-1 block text-xs font-semibold text-[#000000]"
+                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
               >
-                Pitch Message <span className="text-[#DC2626]">*</span>
+                Pitch Message <span className="text-[#991B1B]">*</span>
               </label>
               <textarea
                 id="pitch-message"
@@ -248,24 +248,24 @@ function PitchBrandModal({
                   setErrorMsg(null)
                 }}
                 placeholder=""
-                className="w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#000000] focus:border-[#0047FF] focus:outline-none"
+                className="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8]"
                 required
               />
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
-              <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#0047FF]">
+            <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs text-[#404040]">
+              <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                 Offer Terms &amp; Fee Summary
               </p>
               <div className="mt-1.5 flex items-center justify-between gap-2">
                 <span>Brand Contribution ({offer.contributionType})</span>
-                <span className="font-sf-rounded font-bold tabular-nums text-[#0F172A]">
+                <span className="cf-tabular-code font-sf-rounded font-bold text-[#0A0A0A]">
                   {offer.budgetRange}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
                 <span>Clubfolio Platform Fee</span>
-                <span className="font-sf-rounded font-bold tabular-nums text-[#15803D]">
+                <span className="cf-tabular-code font-sf-rounded font-bold text-[#15803D]">
                   ₹0 (Direct Club–Brand Partnership)
                 </span>
               </div>
@@ -273,7 +273,7 @@ function PitchBrandModal({
 
             <label
               htmlFor="pitch-eligibility"
-              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-xs text-[#334155]"
+              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] p-3 text-xs text-[#404040]"
             >
               <input
                 id="pitch-eligibility"
@@ -284,36 +284,37 @@ function PitchBrandModal({
                   setEligibilityConfirmed(e.target.checked)
                   setErrorMsg(null)
                 }}
-                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#1D4ED8]"
               />
               <span>
-                I confirm I am at least <strong>18 years old</strong>, have
-                required college/committee authority, and reviewed the{' '}
+                Action required before submission: I confirm I am at least{' '}
+                <strong>18 years old</strong>, have required college/committee
+                authority, and reviewed the{' '}
                 <Link
                   to="/sponsorship-policy"
-                  className="font-semibold text-[#0047FF] underline"
+                  className="font-semibold text-[#1D4ED8] underline"
                 >
                   Sponsorship Policy
                 </Link>
-                . <span className="text-[#DC2626]">*</span>
+                . <span className="text-[#991B1B]">*</span>
               </span>
             </label>
 
-            <div className="flex items-center justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
+            <div className="flex items-center justify-end gap-2.5 border-t border-[#E5E5E5] pt-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[40px] cursor-pointer rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#475569] hover:text-[#000000]"
+                className="min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:opacity-60"
+                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
               >
                 <span>{submitting ? 'Sending Pitch...' : 'Send Club Pitch'}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             </div>
           </form>
@@ -414,20 +415,20 @@ export function ClubOffersPortal() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
+    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/"
             aria-label="Clubfolio Home"
-            className="inline-flex min-h-[44px] items-center rounded-lg"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
           >
             <ClubfolioLogo className="h-11 w-auto" decorative />
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#0047FF]">
-              <span className="max-w-[210px] truncate sm:max-w-none">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="inline-flex max-w-full items-center rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
+              <span className="max-w-[210px] truncate sm:max-w-xs">
                 {userName}
                 {userEmail ? ` · ${userEmail}` : ''}
               </span>
@@ -435,18 +436,18 @@ export function ClubOffersPortal() {
 
             <Link
               to="/club/portfolio"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#0047FF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Add / Manage Club Portfolio</span>
             </Link>
 
             <button
               type="button"
               onClick={() => setAccountModalOpen(true)}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0047FF] hover:text-[#0047FF]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
             >
-              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+              <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Account &amp; Privacy</span>
             </button>
 
@@ -456,24 +457,24 @@ export function ClubOffersPortal() {
                 signOutClub()
                 navigate('/club/login', { replace: true })
               }}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-12">
-        <div className="border-b border-[#E2E8F0] pb-6">
-          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#0047FF]">
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="border-b border-[#E5E5E5] pb-6">
+          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
             For College Clubs &amp; Committees
           </p>
-          <h1 className="mt-2 font-sf-display text-3xl font-bold tracking-[-0.03em] text-[#000000] sm:text-4xl">
+          <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
             Partner Brand Offers
           </h1>
-          <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
+          <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
             Compare brand cash budgets and goodies offers, then pitch your club
             for event funding.
           </p>
@@ -492,10 +493,10 @@ export function ClubOffersPortal() {
               aria-selected={cityFilter === 'all'}
               onClick={() => setCityFilter('all')}
               className={cn(
-                'cursor-pointer rounded-full border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
+                'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border font-sf-rounded text-xs font-semibold transition-colors',
                 cityFilter === 'all'
-                  ? 'border-[#0047FF] bg-[#0047FF] text-[#FFFFFF]'
-                  : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#0047FF] hover:text-[#000000]',
+                  ? 'border-[#1D4ED8] bg-[#1D4ED8] px-3.5 py-1.5 text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
               )}
             >
               All
@@ -510,10 +511,10 @@ export function ClubOffersPortal() {
                   aria-selected={active}
                   onClick={() => setCityFilter(city)}
                   className={cn(
-                    'cursor-pointer rounded-full border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
+                    'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
                     active
-                      ? 'border-[#0047FF] bg-[#0047FF] text-[#FFFFFF]'
-                      : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#0047FF] hover:text-[#000000]',
+                      ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                      : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
                   )}
                 >
                   {city}
@@ -533,10 +534,10 @@ export function ClubOffersPortal() {
               aria-selected={categoryFilter === 'all'}
               onClick={() => setCategoryFilter('all')}
               className={cn(
-                'cursor-pointer rounded-full border px-3 py-1 font-sf-rounded text-[11px] font-semibold transition-colors',
+                'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors',
                 categoryFilter === 'all'
-                  ? 'border-[#0F172A] bg-[#0F172A] text-[#FFFFFF]'
-                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0F172A] hover:text-[#000000]',
+                  ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
+                  : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
               )}
             >
               All Categories
@@ -551,10 +552,10 @@ export function ClubOffersPortal() {
                   aria-selected={active}
                   onClick={() => setCategoryFilter(category)}
                   className={cn(
-                    'cursor-pointer rounded-full border px-3 py-1 font-sf-rounded text-[11px] font-semibold transition-colors',
+                    'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors',
                     active
-                      ? 'border-[#0F172A] bg-[#0F172A] text-[#FFFFFF]'
-                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0F172A] hover:text-[#000000]',
+                      ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
+                      : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
                   )}
                 >
                   {category}
@@ -567,28 +568,28 @@ export function ClubOffersPortal() {
         {/* Brand Offers Grid or Clean Empty State */}
         <section className="mt-8">
           {!hasLoadedOffers ? (
-            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
               Loading active brand sponsorship offers...
             </div>
           ) : offers.length === 0 ? (
-            <div className="mx-auto max-w-2xl rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center sm:p-10">
-              <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000]">
+            <div className="mx-auto max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center sm:p-10">
+              <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                 No partner brand offers are live yet.
               </h2>
-              <p className="mx-auto mt-2.5 max-w-lg font-sf-text text-sm leading-relaxed text-[#475569]">
+              <p className="mx-auto mt-2.5 max-w-lg font-sf-text text-sm leading-relaxed text-[#525252]">
                 List your club portfolio now so visiting brands can fund and
                 sponsor your upcoming campus events.
               </p>
               <Link
                 to="/club/portfolio"
-                className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+                className="mt-6 inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
               >
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Add / Manage Club Portfolio</span>
               </Link>
             </div>
           ) : filteredOffers.length === 0 ? (
-            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
               No brand offers match the selected city or category filter.
             </div>
           ) : (
@@ -596,77 +597,77 @@ export function ClubOffersPortal() {
               {filteredOffers.map((offer, idx) => (
                 <article
                   key={offer.id}
-                  className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6"
+                  className="isolate flex min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-6"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-sf-rounded text-xs font-bold tabular-nums text-[#475569]">
+                      <span className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#525252]">
                         # {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#0047FF]">
+                      <span className="shrink-0 rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                         {offer.category}
                       </span>
                     </div>
 
-                    <h2 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000]">
+                    <h2 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                       {offer.brandName}
                     </h2>
 
-                    <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                      <div>
-                        <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3">
+                      <div className="min-w-0">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           Contribution
                         </p>
-                        <p className="mt-0.5 font-sf-text text-xs font-semibold text-[#000000]">
+                        <p className="mt-0.5 font-sf-text text-xs font-semibold text-[#0A0A0A]">
                           {offer.contributionType}
                         </p>
                       </div>
-                      <div>
-                        <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+                      <div className="min-w-0">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           Est. Budget
                         </p>
-                        <p className="mt-0.5 font-sf-rounded text-xs font-bold tabular-nums text-[#0047FF]">
+                        <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
                           {offer.budgetRange}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center gap-1.5 text-xs text-[#475569]">
+                    <div className="mt-3 flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#525252]">
                       <MapPin
-                        className="h-3.5 w-3.5 shrink-0 text-[#0047FF]"
+                        className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]"
                         aria-hidden="true"
                       />
-                      <span>{offer.targetCities.join(', ')}</span>
+                      <span className="cf-wrap-anywhere">{offer.targetCities.join(', ')}</span>
                     </div>
 
-                    <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-3.5">
+                    <div className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-3.5">
                       <div>
-                        <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           What We Contribute
                         </p>
-                        <p className="mt-1 font-sf-text text-xs leading-relaxed text-[#000000]">
+                        <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#0A0A0A]">
                           {offer.contributionDetails}
                         </p>
                       </div>
                       <div>
-                        <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           Deliverables Expected from Club
                         </p>
-                        <p className="mt-1 font-sf-text text-xs leading-relaxed text-[#475569]">
+                        <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#525252]">
                           {offer.deliverables}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-5 border-t border-[#E2E8F0] pt-4">
+                  <div className="mt-5 border-t border-[#E5E5E5] pt-4">
                     <button
                       type="button"
                       onClick={() => void handleOpenPitch(offer)}
-                      className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-between rounded-lg bg-[#0047FF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+                      className="inline-flex min-h-[42px] w-full shrink-0 cursor-pointer items-center justify-between whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
                     >
                       <span>Pitch Our Club</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                     </button>
                   </div>
                 </article>
@@ -697,27 +698,27 @@ export function ClubOffersPortal() {
         onDeleted={() => navigate('/', { replace: true })}
       />
 
-      <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-6 sm:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-[#475569] sm:flex-row sm:items-center sm:justify-between">
-          <p>
+      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-6 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
+          <p className="cf-wrap-anywhere min-w-0">
             ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a
               href="mailto:clubfolio01@gmail.com"
-              className="font-semibold text-[#0047FF] hover:underline"
+              className="font-semibold text-[#1D4ED8] hover:underline"
             >
               clubfolio01@gmail.com
             </a>
           </p>
           <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
-            <Link to="/privacy" className="font-medium text-[#0F172A] hover:underline">
+            <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>
-            <Link to="/terms" className="font-medium text-[#0F172A] hover:underline">
+            <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Terms of Service
             </Link>
             <Link
               to="/sponsorship-policy"
-              className="font-medium text-[#0F172A] hover:underline"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
             >
               Sponsorship Policy
             </Link>

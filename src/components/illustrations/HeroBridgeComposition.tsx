@@ -25,7 +25,7 @@ export function HeroBridgeComposition() {
               aria-hidden="true"
             />
           </div>
-          <p className="mt-3 font-sf-display text-[24px] font-bold leading-tight tracking-[-0.015em] text-[#101426]">
+          <p className="mt-3 font-sf-display text-2xl font-bold leading-tight tracking-[-0.015em] text-[#0A0A0A]">
             Annual Campus Summit
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-[#4A4E62]">
@@ -35,18 +35,18 @@ export function HeroBridgeComposition() {
 
           <div className="mt-4 grid grid-cols-2 gap-4 border-t border-dashed border-[rgba(16,20,38,0.15)] pt-3">
             <div>
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-[#4A4E62]">
+              <span className="block font-mono text-xs uppercase tracking-wider text-[#525252]">
                 Format
               </span>
-              <span className="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-[#101426]">
+              <span className="mt-0.5 block font-mono text-xs uppercase tracking-wider text-[#0A0A0A]">
                 Workshops &amp; Booths
               </span>
             </div>
             <div>
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-[#4A4E62]">
+              <span className="block font-mono text-xs uppercase tracking-wider text-[#525252]">
                 Match Focus
               </span>
-              <span className="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-[#101426]">
+              <span className="mt-0.5 block font-mono text-xs uppercase tracking-wider text-[#0A0A0A]">
                 Category Alignment
               </span>
             </div>
@@ -94,7 +94,7 @@ export function HeroBridgeComposition() {
                 <p className="truncate text-xs font-medium text-[#101426]">
                   {tile.label}
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[#4A4E62]">
+                <p className="mt-0.5 font-mono text-xs uppercase tracking-wider text-[#525252]">
                   {tile.format}
                 </p>
               </div>

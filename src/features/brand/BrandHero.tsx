@@ -91,7 +91,7 @@ export function BrandHero({ onSelectFormat }: BrandHeroProps) {
                         <span className="font-mono text-xs text-[#B5B3AC] group-hover:text-[#F2B84B] transition-colors">
                           {format.number}
                         </span>
-                        <span className="truncate font-sf-display text-xl font-bold tracking-[-0.015em] text-[#F6F4EF]">
+                        <span className="truncate font-sf-display text-base font-bold tracking-[-0.015em] text-[#FAFAFA]">
                           {format.title}
                         </span>
                       </div>

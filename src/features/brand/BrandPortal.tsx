@@ -130,7 +130,7 @@ export function BrandPortal() {
             className="hidden lg:block lg:border-r lg:border-[rgba(246,244,239,0.1)] lg:pr-6 lg:pt-14"
           >
             <div className="sticky top-28 space-y-6">
-              <p className="cf-mono-label text-[10px] text-[#B5B3AC]">
+              <p className="cf-mono-label text-xs text-[#A3A3A3]">
                 Section Index
               </p>
               <nav aria-label="On this page">
@@ -152,7 +152,7 @@ export function BrandPortal() {
                         >
                           <span
                             className={cn(
-                              'font-mono text-[11px]',
+                              'font-mono text-xs',
                               isActive ? 'text-[#F2B84B]' : 'text-[#B5B3AC]/70',
                             )}
                           >

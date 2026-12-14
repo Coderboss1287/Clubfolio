@@ -1,6 +1,5 @@
 import {
   motion,
-  useMotionTemplate,
   useMotionValueEvent,
   useScroll,
   useSpring,
@@ -168,7 +167,7 @@ function CollegeShowcaseCard({
       whileTap={{ scale: 0.99 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'group relative flex h-full min-h-[205px] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border p-4 text-left select-none focus-visible:outline-2 focus-visible:outline-[#0047FF] focus-visible:outline-offset-2 sm:p-6 md:min-h-[315px] lg:min-h-[355px]',
+        'group isolate relative flex h-full min-h-[205px] w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border p-4 text-left select-none sm:p-6 md:min-h-[315px] lg:min-h-[355px]',
         isDarkText
           ? 'border-[#141414]/15 text-[#141414]'
           : 'border-white/20 text-[#FFFFFF]',
@@ -180,7 +179,7 @@ function CollegeShowcaseCard({
           <CollegeLogoBadge college={college} />
           <span
             className={cn(
-              'whitespace-nowrap font-sf-rounded text-xs font-bold tabular-nums tracking-wider',
+              'cf-tabular-code whitespace-nowrap font-sf-rounded text-xs font-bold tracking-wider',
               isDarkText ? 'text-[#141414]/85' : 'text-white/90',
             )}
           >
@@ -190,7 +189,7 @@ function CollegeShowcaseCard({
 
         <span
           className={cn(
-            'rounded-full border px-3 py-1 font-sf-rounded text-[10px] font-bold uppercase leading-snug tracking-[0.08em] tabular-nums',
+            'cf-tabular-code shrink-0 rounded-full border px-3 py-1 font-sf-rounded text-xs font-bold uppercase leading-snug tracking-[0.08em]',
             isDarkText
               ? 'border-[#141414]/20 bg-white/85 text-[#141414]'
               : 'border-white/30 bg-black/20 text-[#FFFFFF]',
@@ -201,11 +200,11 @@ function CollegeShowcaseCard({
       </div>
 
       {/* Middle Row: Location, Category, Bold College Name, Description */}
-      <div className="my-2.5 sm:my-3">
+      <div className="my-2.5 min-w-0 sm:my-3">
         <div className="mb-1.5 flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold uppercase tracking-[0.08em]',
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sf-rounded text-xs font-semibold uppercase tracking-[0.08em]',
               isDarkText
                 ? 'border-[#141414]/20 bg-white/80 text-[#141414]'
                 : 'border-white/30 bg-black/20 text-[#FFFFFF]',
@@ -216,7 +215,7 @@ function CollegeShowcaseCard({
           </span>
           <span
             className={cn(
-              'font-sf-rounded text-[10px] uppercase tracking-[0.08em] sm:text-[11px]',
+              'font-sf-rounded text-xs uppercase tracking-[0.08em]',
               isDarkText
                 ? 'font-bold text-[#141414]/85'
                 : 'font-semibold text-white/90',
@@ -228,7 +227,7 @@ function CollegeShowcaseCard({
 
         <h2
           className={cn(
-            'font-sf-display text-xl font-bold leading-tight tracking-[-0.025em] sm:text-2xl lg:text-[28px]',
+            'cf-wrap-anywhere font-sf-display text-2xl font-bold leading-tight tracking-[-0.025em]',
             isDarkText ? 'text-[#141414]' : 'text-[#FFFFFF]',
           )}
         >
@@ -254,7 +253,7 @@ function CollegeShowcaseCard({
       >
         <span
           className={cn(
-            'font-sf-rounded text-xs font-bold tracking-wide sm:text-sm',
+            'whitespace-nowrap font-sf-rounded text-xs font-bold tracking-wide sm:text-sm',
             isDarkText ? 'text-[#141414]' : 'text-[#FFFFFF]',
           )}
         >
@@ -262,7 +261,7 @@ function CollegeShowcaseCard({
         </span>
         <span
           className={cn(
-            'flex h-8 w-8 items-center justify-center rounded-full border transition-transform duration-200 group-hover:translate-x-1',
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-transform duration-200 group-hover:translate-x-1',
             isDarkText
               ? 'border-[#141414]/25 bg-white/85 text-[#141414]'
               : 'border-white/35 bg-black/20 text-[#FFFFFF]',
@@ -303,8 +302,6 @@ function StagePairLayer({
   const z = useTransform(progress, kf.scaleInput, kf.zOutput)
   const y = useTransform(progress, kf.scaleInput, kf.yOutput)
   const opacity = useTransform(progress, kf.opacityInput, kf.opacityOutput)
-  const blurPx = useTransform(progress, kf.blurInput, kf.blurOutput)
-  const filter = useMotionTemplate`blur(${blurPx}px)`
   const leftRotateY = useTransform(progress, kf.scaleInput, kf.tiltLeftOutput)
   const rightRotateY = useTransform(progress, kf.scaleInput, kf.tiltRightOutput)
 
@@ -317,12 +314,11 @@ function StagePairLayer({
         z,
         y,
         opacity,
-        filter,
         transformStyle: 'preserve-3d',
         visibility: isNearActive ? 'visible' : 'hidden',
       }}
       className={cn(
-        'absolute inset-0 flex items-center justify-center',
+        'isolate absolute inset-0 flex items-center justify-center',
         isActive ? 'pointer-events-auto z-20' : 'pointer-events-none z-10',
       )}
     >
@@ -411,16 +407,16 @@ function CityScrollStagesDeck({
       style={{ height: `${Math.max(150, totalStages * 105)}vh` }}
       className="relative w-full"
     >
-      <div className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden pt-20 pb-4 sm:pt-24 sm:pb-6">
+      <div className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden pt-20 pb-4 sm:pt-24 sm:pb-6">
         {/* Top Context Title + City Filter Pills */}
-        <div className="mx-auto w-full max-w-4xl px-4 text-center">
-          <p className="cf-mono-label text-[11px] font-semibold tracking-[0.16em] text-[#0047FF]">
+        <div className="mx-auto w-full max-w-6xl px-4 text-center sm:px-6">
+          <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
             FOR BRANDS &amp; MARKETING TEAMS
           </p>
-          <h1 className="mt-1.5 font-sf-display text-3xl font-bold leading-tight tracking-[-0.03em] text-[#0F172A] sm:text-5xl">
+          <h1 className="mt-1.5 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
             Partner Colleges
           </h1>
-          <p className="mt-1.5 text-sm text-[#475569] sm:text-base">
+          <p className="mt-1.5 text-sm text-[#525252] sm:text-base">
             Pick a college to see registered student clubs and sponsor their next fest.
           </p>
 
@@ -436,10 +432,10 @@ function CityScrollStagesDeck({
               aria-selected={selectedCity === 'all'}
               onClick={() => onChangeCity('all')}
               className={cn(
-                'cursor-pointer rounded-full border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold tabular-nums transition-colors duration-150',
+                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
                 selectedCity === 'all'
-                  ? 'border-[#0047FF] bg-[#0047FF] text-[#FFFFFF]'
-                  : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#0047FF] hover:text-[#0F172A]',
+                  ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
               )}
             >
               All Cities ({totalCount})
@@ -456,10 +452,10 @@ function CityScrollStagesDeck({
                     aria-selected={active}
                     onClick={() => onChangeCity(city)}
                     className={cn(
-                      'cursor-pointer rounded-full border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold tabular-nums transition-colors duration-150',
+                      'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
                       active
-                        ? 'border-[#0047FF] bg-[#0047FF] text-[#FFFFFF]'
-                        : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#0047FF] hover:text-[#0F172A]',
+                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
                     )}
                   >
                     {city} ({cityCounts[city]})
@@ -493,7 +489,7 @@ function CityScrollStagesDeck({
 
         {/* Bottom Progress Indicator + Scroll Prompt */}
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-          <div className="flex max-w-full items-center gap-2.5 rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5">
+          <div className="flex max-w-full items-center gap-2.5 rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5">
             <div className="flex max-w-[62vw] items-center gap-1 overflow-x-auto sm:max-w-[46vw] md:max-w-none">
               {stages.map((pair, idx) => {
                 const isCurrent = activeStage === idx
@@ -504,10 +500,10 @@ function CityScrollStagesDeck({
                     onClick={() => jumpToStage(idx)}
                     aria-label={`Jump to campuses ${pair.label}`}
                     className={cn(
-                      'shrink-0 cursor-pointer rounded-full px-2 py-1 font-sf-rounded text-[11px] font-bold tabular-nums transition-all duration-200',
+                      'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2 py-1 font-sf-rounded text-xs font-bold transition-all duration-200',
                       isCurrent
-                        ? 'bg-[#0047FF] text-[#FFFFFF]'
-                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]',
+                        ? 'bg-[#1D4ED8] text-[#FFFFFF]'
+                        : 'text-[#525252] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]',
                     )}
                   >
                     {pair.label}
@@ -515,8 +511,8 @@ function CityScrollStagesDeck({
                 )
               })}
             </div>
-            <span className="h-3.5 w-px shrink-0 bg-[#E2E8F0]" aria-hidden="true" />
-            <span className="shrink-0 whitespace-nowrap font-sf-rounded text-[11px] font-semibold text-[#475569] tabular-nums">
+            <span className="h-3.5 w-px shrink-0 bg-[#E5E5E5]" aria-hidden="true" />
+            <span className="cf-tabular-code shrink-0 whitespace-nowrap font-sf-rounded text-xs font-semibold text-[#525252]">
               Stage {String(activeStage + 1).padStart(2, '0')} /{' '}
               {String(totalStages).padStart(2, '0')}
             </span>
@@ -524,7 +520,7 @@ function CityScrollStagesDeck({
 
           <div
             className={cn(
-              'flex items-center gap-1.5 font-sf-rounded text-xs font-medium text-[#475569] transition-opacity duration-300',
+              'flex items-center gap-1.5 font-sf-rounded text-xs font-medium text-[#525252] transition-opacity duration-300',
               activeStage === 0 && totalStages > 1
                 ? 'opacity-100'
                 : 'pointer-events-none opacity-0',
@@ -532,7 +528,7 @@ function CityScrollStagesDeck({
           >
             <span>Scroll to explore more campuses</span>
             <ArrowDown
-              className="h-3.5 w-3.5 animate-bounce text-[#0047FF]"
+              className="h-3.5 w-3.5 animate-bounce text-[#1D4ED8]"
               aria-hidden="true"
             />
           </div>

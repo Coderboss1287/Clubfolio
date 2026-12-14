@@ -36,7 +36,7 @@ export function ClubAbout() {
 
           <div className="lg:col-span-7">
             <Reveal delay={0.08}>
-              <blockquote className="font-sf-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#101426] sm:text-4xl">
+              <blockquote className="editorial-quote font-sf-display text-2xl font-bold leading-[1.2] tracking-[-0.02em] text-[#0A0A0A] sm:text-4xl">
                 &ldquo;Student teams run high-footfall college fests every
                 semester, while brands look for honest campus reach—without a
                 direct sponsorship hub.&rdquo;

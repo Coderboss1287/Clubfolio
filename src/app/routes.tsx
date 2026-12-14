@@ -19,7 +19,7 @@ const BrandPortal = lazy(() =>
 )
 
 function BrandFallback() {
-  return <div className="min-h-screen bg-[#101426]" aria-busy="true" />
+  return <div className="min-h-[100svh] bg-[#0A0A0A]" aria-busy="true" />
 }
 
 export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {

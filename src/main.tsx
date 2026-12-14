@@ -49,21 +49,21 @@ class AppErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#FFFFFF] px-5 py-10 text-[#000000]">
-          <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-center">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#DC2626]">
+        <div className="flex min-h-[100svh] items-center justify-center bg-[#FFFFFF] px-4 py-10 text-[#0A0A0A] sm:px-6">
+          <div className="isolate w-full max-w-md rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#991B1B]">
               Application Recovery
             </p>
-            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000]">
+            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
               Something went wrong
             </h1>
-            <p className="mt-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-left font-sf-text text-xs text-[#475569] break-words">
+            <p className="cf-wrap-anywhere mt-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3 text-left font-sf-text text-xs text-[#525252]">
               {this.state.errorMessage || 'Unknown rendering error.'}
             </p>
             <button
               type="button"
               onClick={this.handleResetAndReload}
-              className="mt-5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#0047FF] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+              className="mt-5 inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
             >
               Reset Session &amp; Reload
             </button>

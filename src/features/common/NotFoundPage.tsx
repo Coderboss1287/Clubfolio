@@ -10,7 +10,7 @@ export function NotFoundPage() {
   })
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#101426] text-[#F6F4EF]">
+    <div className="flex min-h-[100svh] flex-col justify-between bg-[#0A0A0A] text-[#FAFAFA]">
       <header className="border-b border-[rgba(246,244,239,0.1)]">
         <div className="cf-container flex h-[72px] items-center justify-between">
           <LinkButton to="/" variant="ghost" portal="brand" className="px-0">

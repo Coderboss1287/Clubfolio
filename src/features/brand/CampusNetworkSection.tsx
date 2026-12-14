@@ -29,7 +29,7 @@ export function CampusNetworkSection() {
             />
 
             <div className="mt-6 rounded-[10px] border border-[rgba(246,244,239,0.16)] bg-[#202231] p-5">
-              <p className="cf-mono-label text-[11px] text-[#F2B84B]">
+              <p className="cf-mono-label text-xs text-[#F2B84B]">
                 Illustrative Scope Notice
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[#F6F4EF]">
@@ -57,11 +57,11 @@ export function CampusNetworkSection() {
                       <span className="font-mono text-xs text-[#B5B3AC]">
                         {community.index}
                       </span>
-                      <h3 className="font-sf-display text-2xl font-bold tracking-[-0.015em] text-[#F6F4EF] sm:text-[26px]">
+                      <h3 className="font-sf-display text-2xl font-bold tracking-[-0.015em] text-[#FAFAFA]">
                         {community.name}
                       </h3>
                     </div>
-                    <span className="cf-mono-label text-[10px] text-[#B5B3AC]">
+                    <span className="cf-mono-label text-xs text-[#A3A3A3]">
                       Example Community Type
                     </span>
                   </div>

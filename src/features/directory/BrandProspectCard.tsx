@@ -25,16 +25,16 @@ export function BrandProspectCard({
       <div>
         <div className="flex items-start justify-between gap-3">
           <MonogramTile monogram={brand.monogram} surface="paper" size="md" />
-          <span className="rounded-[4px] border border-[rgba(16,20,38,0.18)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.11em] text-[#4A4E62]">
+          <span className="rounded-[4px] border border-[rgba(10,10,10,0.18)] px-2 py-0.5 font-mono text-xs uppercase tracking-[0.11em] text-[#525252]">
             Potential Brand Prospect
           </span>
         </div>
 
         <div className="mt-5">
-          <p className="cf-mono-label text-[11px] text-[#4A4E62]">
+          <p className="cf-mono-label text-xs text-[#525252]">
             {brand.category}
           </p>
-          <h3 className="mt-1 font-sf-display text-[26px] font-bold leading-tight tracking-[-0.015em] text-[#101426]">
+          <h3 className="mt-1 font-sf-display text-2xl font-bold leading-tight tracking-[-0.015em] text-[#0A0A0A]">
             {brand.name}
           </h3>
           <p className="mt-2 text-sm leading-relaxed text-[#4A4E62]">
@@ -43,7 +43,7 @@ export function BrandProspectCard({
         </div>
 
         <div className="mt-5 border-t border-[rgba(16,20,38,0.1)] pt-4">
-          <p className="cf-mono-label text-[10px] text-[#4A4E62]">
+          <p className="cf-mono-label text-xs text-[#525252]">
             Potential campus collaboration idea
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-[#101426]">

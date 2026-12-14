@@ -29,7 +29,7 @@ export function WhyCampusSection() {
           {WHY_CAMPUS_PILLARS.map((pillar, index) => (
             <Reveal key={pillar.number} delay={index * 0.06}>
               <div className="flex h-full flex-col justify-between py-8 lg:px-8 lg:py-10 first:lg:pl-0 last:lg:pr-0">
-                <span className="font-mono text-3xl text-[#B5B3AC]">
+                <span className="cf-tabular-code font-mono text-2xl text-[#A3A3A3]">
                   {pillar.number}
                 </span>
 
@@ -37,7 +37,7 @@ export function WhyCampusSection() {
                   <h3 className="cf-display-sub text-[#F6F4EF]">
                     {pillar.title}
                   </h3>
-                  <p className="text-[15px] leading-relaxed text-[#B5B3AC]">
+                  <p className="text-base leading-relaxed text-[#A3A3A3]">
                     {pillar.description}
                   </p>
                 </div>

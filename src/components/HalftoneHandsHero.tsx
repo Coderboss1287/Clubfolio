@@ -467,13 +467,21 @@ export function HalftoneHandsHero({
     ) => {
       const img = new Image()
       img.crossOrigin = 'anonymous'
+      img.decoding = 'async'
       img.src = `${import.meta.env.BASE_URL}${fileName}`
       img.onload = () => {
-        if (disposed) return
-        assign(img)
-        cached = null
-        if (reduced) {
-          window.requestAnimationFrame(renderFrame)
+        const finalize = () => {
+          if (disposed) return
+          assign(img)
+          cached = null
+          if (reduced) {
+            window.requestAnimationFrame(renderFrame)
+          }
+        }
+        if (typeof img.decode === 'function') {
+          void img.decode().then(finalize, finalize)
+        } else {
+          finalize()
         }
       }
     }
@@ -733,7 +741,7 @@ export function HalftoneHandsHero({
       onPointerLeave={() => setArmHoverZone(null)}
       onClick={handleStageClick}
       className={cn(
-        'relative flex h-dvh max-h-dvh flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#000000]',
+        'relative flex h-[100svh] min-h-[100svh] max-h-[100svh] flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#0A0A0A]',
         armHoverZone !== null && !isConnecting && 'cursor-pointer',
       )}
     >
@@ -741,7 +749,7 @@ export function HalftoneHandsHero({
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
+        className="pointer-events-none fixed inset-0 z-0 h-[100svh] w-screen"
       />
 
       {/* Keyboard-accessible clasp toggle centered over hands */}
@@ -766,7 +774,7 @@ export function HalftoneHandsHero({
         <motion.div
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto flex w-full max-w-4xl shrink-0 justify-center px-5 text-center sm:px-8"
+          className="mx-auto flex w-full max-w-6xl shrink-0 justify-center px-4 text-center sm:px-6"
         >
           {introReady ? (
             <motion.div
@@ -810,11 +818,11 @@ export function HalftoneHandsHero({
             ease: [0.22, 1, 0.36, 1],
           }}
           className={cn(
-            'pointer-events-auto mx-auto mt-5 w-full max-w-4xl shrink-0 px-5 sm:mt-7 sm:px-8 md:mt-8',
+            'pointer-events-auto isolate mx-auto mt-5 w-full max-w-6xl shrink-0 px-4 sm:mt-7 sm:px-6 md:mt-8',
             (!introReady || isConnecting) && 'pointer-events-none',
           )}
         >
-          <p className="mb-3 text-center font-sf-text text-sm font-semibold tracking-[-0.01em] text-[#000000] sm:mb-3.5 sm:text-base md:text-lg">
+          <p className="mb-3 text-center font-sf-text text-sm font-semibold tracking-[-0.01em] text-[#0A0A0A] sm:mb-3.5 sm:text-base">
             Are you entering as a Brand or a Club?
           </p>
 
@@ -836,16 +844,16 @@ export function HalftoneHandsHero({
               animate={isBrandHighlighted && !reduced ? { y: -3 } : { y: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'group inline-flex min-h-[54px] min-w-[155px] flex-1 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-[#000000] px-7 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 sm:min-h-[62px] sm:min-w-[210px] sm:flex-none sm:px-11 sm:py-4 sm:text-xl disabled:cursor-default',
+                'group inline-flex min-h-[54px] min-w-[155px] flex-1 shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-2xl border-2 border-[#0A0A0A] px-7 py-3.5 font-sf-rounded text-base font-bold transition-all duration-200 sm:min-h-[60px] sm:min-w-[205px] sm:flex-none sm:px-10 sm:py-4 disabled:cursor-default',
                 isBrandHighlighted
-                  ? 'bg-[#171717] text-[#FFFFFF] shadow-[0_12px_28px_rgba(0,0,0,0.18)] ring-2 ring-[#0047FF]/35'
-                  : 'bg-[#000000] text-[#FFFFFF] hover:bg-[#171717] hover:shadow-[0_10px_24px_rgba(0,0,0,0.14)]',
+                  ? 'bg-[#171717] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(10,10,10,0.22)] ring-2 ring-[#1D4ED8]/35'
+                  : 'bg-[#0A0A0A] text-[#FFFFFF] hover:bg-[#171717] hover:shadow-[0_10px_24px_-6px_rgba(10,10,10,0.18)]',
               )}
             >
               <span>Brand</span>
               <ArrowRight
                 className={cn(
-                  'h-5 w-5 transition-transform duration-200 sm:h-6 sm:w-6',
+                  'h-5 w-5 shrink-0 transition-transform duration-200',
                   isBrandHighlighted && 'translate-x-1.5',
                 )}
                 aria-hidden="true"
@@ -869,16 +877,16 @@ export function HalftoneHandsHero({
               animate={isClubHighlighted && !reduced ? { y: -3 } : { y: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'group inline-flex min-h-[54px] min-w-[155px] flex-1 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-[#0047FF] px-7 py-3.5 font-sf-rounded text-lg font-bold transition-all duration-200 sm:min-h-[62px] sm:min-w-[210px] sm:flex-none sm:px-11 sm:py-4 sm:text-xl disabled:cursor-default',
+                'group inline-flex min-h-[54px] min-w-[155px] flex-1 shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-2xl border-2 border-[#1D4ED8] px-7 py-3.5 font-sf-rounded text-base font-bold transition-all duration-200 sm:min-h-[60px] sm:min-w-[205px] sm:flex-none sm:px-10 sm:py-4 disabled:cursor-default',
                 isClubHighlighted
-                  ? 'bg-[#0039CC] text-[#FFFFFF] shadow-[0_12px_28px_rgba(0,71,255,0.32)] ring-2 ring-[#0047FF]/30'
-                  : 'bg-[#0047FF] text-[#FFFFFF] hover:bg-[#0039CC] hover:shadow-[0_10px_24px_rgba(0,71,255,0.24)]',
+                  ? 'bg-[#1E40AF] text-[#FFFFFF] shadow-[0_12px_28px_-6px_rgba(29,78,216,0.38)] ring-2 ring-[#1D4ED8]/30'
+                  : 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF]',
               )}
             >
               <span>Club</span>
               <ArrowRight
                 className={cn(
-                  'h-5 w-5 transition-transform duration-200 sm:h-6 sm:w-6',
+                  'h-5 w-5 shrink-0 transition-transform duration-200',
                   isClubHighlighted && 'translate-x-1.5',
                 )}
                 aria-hidden="true"
@@ -891,33 +899,33 @@ export function HalftoneHandsHero({
       {/* Quiet Editorial Footer */}
       <footer
         className={cn(
-          'relative z-10 shrink-0 border-t border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 sm:px-8',
+          'relative z-10 shrink-0 border-t border-[#E5E5E5] bg-[#FFFFFF] px-4 py-3 sm:px-6',
           isConnecting && 'pointer-events-none',
         )}
       >
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#334155] sm:flex-row">
-          <p>
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#525252] sm:flex-row">
+          <p className="cf-wrap-anywhere min-w-0">
             Clubfolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a
               href="mailto:clubfolio01@gmail.com"
-              className="font-semibold text-[#0047FF] hover:underline"
+              className="font-semibold text-[#1D4ED8] hover:underline"
             >
               clubfolio01@gmail.com
             </a>
           </p>
           <nav
             aria-label="Footer policies"
-            className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-[#334155]"
+            className="flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-[#525252]"
           >
-            <Link to="/privacy" className="hover:text-[#000000] hover:underline">
+            <Link to="/privacy" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>
-            <Link to="/terms" className="hover:text-[#000000] hover:underline">
+            <Link to="/terms" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
               Terms of Service
             </Link>
             <Link
               to="/sponsorship-policy"
-              className="hover:text-[#000000] hover:underline"
+              className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline"
             >
               Sponsorship Policy
             </Link>

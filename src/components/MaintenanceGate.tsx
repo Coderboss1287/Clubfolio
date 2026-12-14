@@ -106,13 +106,13 @@ function Skiper39CrowdCanvas({ reduced }: { reduced: boolean }) {
 
       const bodyColor = w.accent
         ? w.lane === 2
-          ? '#0047FF'
-          : 'rgba(0, 71, 255, 0.72)'
+          ? '#1D4ED8'
+          : 'rgba(29, 78, 216, 0.72)'
         : w.lane === 0
-          ? '#CBD5E1'
+          ? '#D4D4D4'
           : w.lane === 1
-            ? '#64748B'
-            : '#0F172A'
+            ? '#737373'
+            : '#0A0A0A'
 
       ctx.save()
       ctx.translate(cx, footY - bob)
@@ -121,7 +121,7 @@ function Skiper39CrowdCanvas({ reduced }: { reduced: boolean }) {
       }
 
       // Soft ground shadow
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.08)'
+      ctx.fillStyle = 'rgba(10, 10, 10, 0.08)'
       ctx.beginPath()
       ctx.ellipse(0, bob, 13 * s, 3 * s, 0, 0, Math.PI * 2)
       ctx.fill()
@@ -181,7 +181,7 @@ function Skiper39CrowdCanvas({ reduced }: { reduced: boolean }) {
       const horizonY = Math.max(height * 0.85, height - 108)
 
       // Subtle editorial horizon rule
-      ctx.strokeStyle = '#E2E8F0'
+      ctx.strokeStyle = '#E5E5E5'
       ctx.lineWidth = 1
       ctx.beginPath()
       ctx.moveTo(0, horizonY - 34)
@@ -382,13 +382,13 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
   if (authState.status === 'loading') {
     return (
       <div
-        className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#FFFFFF] px-6 text-[#000000]"
+        className="flex min-h-[100svh] flex-col items-center justify-center bg-[#FFFFFF] px-4 text-[#0A0A0A] sm:px-6"
         aria-busy="true"
       >
         <div className="flex flex-col items-center gap-4">
           <ClubfolioLogo className="h-12 w-auto" decorative />
-          <div className="flex items-center gap-2 font-sf-rounded text-xs font-semibold uppercase tracking-[0.16em] text-[#64748B]">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#0047FF]" />
+          <div className="flex items-center gap-2 font-sf-rounded text-xs font-semibold uppercase tracking-[0.16em] text-[#525252]">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#1D4ED8]" />
             <span>Checking access...</span>
           </div>
         </div>
@@ -423,31 +423,31 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#000000]">
+    <div className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#0A0A0A]">
       <Skiper39CrowdCanvas reduced={reduced} />
 
       {/* Top Editorial Header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 sm:px-8">
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <ClubfolioLogo className="h-10 w-auto sm:h-11" />
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#FFFFFF]/90 px-3.5 py-1.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.12em] text-[#0047FF]">
-          <span className="h-2 w-2 rounded-full bg-[#0047FF]" />
+        <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-bold uppercase tracking-[0.12em] text-[#1D4ED8]">
+          <span className="h-2 w-2 rounded-full bg-[#1D4ED8]" />
           <span>Private Preview</span>
         </span>
       </header>
 
       {/* Center Maintenance Card */}
-      <main className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-5 pb-28 sm:px-6 sm:pb-32">
-        <div className="w-full rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF]/95 p-7 shadow-sm backdrop-blur-[2px] sm:p-9">
-          <div className="inline-flex items-center gap-2 rounded-lg border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#0047FF]">
+      <main className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 pb-28 sm:px-6 sm:pb-32">
+        <div className="isolate w-full rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 shadow-sm sm:p-9">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
             <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Scheduled Maintenance</span>
           </div>
 
-          <h1 className="mt-4 font-sf-display text-3xl font-bold tracking-[-0.03em] text-[#000000] sm:text-4xl">
+          <h1 className="mt-4 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
             ClubFolio is currently under maintenance.
           </h1>
 
-          <p className="mt-3 font-sf-text text-sm leading-relaxed text-[#475569] sm:text-base">
+          <p className="mt-3 font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
             We are preparing our campus sponsorship network for launch. Public
             access is temporarily paused — approved team members can sign in below
             for early access.
@@ -456,13 +456,13 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
           {oauthError && (
             <div
               role="alert"
-              className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
+              className="mt-5 flex min-w-0 items-start gap-2.5 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
             >
               <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#991B1B]"
                 aria-hidden="true"
               />
-              <span>{oauthError}</span>
+              <span className="cf-wrap-anywhere min-w-0">{oauthError}</span>
             </div>
           )}
 
@@ -470,15 +470,15 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
             <div className="mt-6 space-y-4">
               <div
                 role="alert"
-                className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4"
+                className="min-w-0 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] p-4"
               >
                 {authState.email && (
-                  <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#991B1B]">
+                  <p className="cf-wrap-anywhere font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#991B1B]">
                     Signed in as {authState.email}
                   </p>
                 )}
                 <p className="mt-1 font-sf-text text-sm font-medium text-[#991B1B]">
-                  This account does not have early access during maintenance.
+                  Access restricted: this account does not have early access during maintenance.
                 </p>
               </div>
 
@@ -486,9 +486,9 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
                 type="button"
                 disabled={signingOut}
                 onClick={() => void handleSignOut()}
-                className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#000000] bg-[#000000] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#171717] disabled:opacity-60"
+                className="inline-flex min-h-[46px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#0A0A0A] bg-[#0A0A0A] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#171717] disabled:opacity-60"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {signingOut ? 'Signing out...' : 'Sign Out / Switch Account'}
                 </span>
@@ -499,14 +499,14 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={handleEarlyAccessSignIn}
-                className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#0047FF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+                className="inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-[#1D4ED8] bg-[#1D4ED8] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FFFFFF]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFFFFF]">
                   <GoogleIcon />
                 </span>
                 <span>Team / Early Access Sign In</span>
               </button>
-              <p className="text-center font-sf-text text-xs text-[#64748B]">
+              <p className="text-center font-sf-text text-xs font-medium text-[#525252]">
                 Move your cursor across the screen to interact with the crowd while we
                 prepare launch.
               </p>
@@ -516,26 +516,26 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
       </main>
 
       {/* Subtle Legal Footer */}
-      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-6 py-4 text-xs text-[#475569] sm:flex-row sm:px-8">
+      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-[#525252] sm:flex-row sm:px-6">
         <span>
           ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
           <a
             href="mailto:clubfolio01@gmail.com"
-            className="font-medium text-[#0047FF] hover:underline"
+            className="font-medium text-[#1D4ED8] hover:underline"
           >
             clubfolio01@gmail.com
           </a>
         </span>
         <div className="flex flex-wrap items-center gap-4">
-          <Link to="/privacy" className="hover:text-[#000000] hover:underline">
+          <Link to="/privacy" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
             Privacy Policy
           </Link>
-          <Link to="/terms" className="hover:text-[#000000] hover:underline">
+          <Link to="/terms" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
             Terms of Service
           </Link>
           <Link
             to="/sponsorship-policy"
-            className="hover:text-[#000000] hover:underline"
+            className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline"
           >
             Sponsorship Policy
           </Link>

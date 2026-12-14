@@ -35,7 +35,7 @@ export function BrandAbout() {
 
         <div className="lg:col-span-7">
           <Reveal delay={0.08}>
-            <blockquote className="font-sf-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#F6F4EF] sm:text-4xl">
+            <blockquote className="editorial-quote font-sf-display text-2xl font-bold leading-[1.2] tracking-[-0.02em] text-[#FAFAFA] sm:text-4xl">
               &ldquo;Sponsor the exact college clubs and fests your buyers run—not
               bloated pitch decks from third-party brokers.&rdquo;
             </blockquote>

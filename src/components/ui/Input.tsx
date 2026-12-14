@@ -72,7 +72,7 @@ function FieldChrome({
 
 function getControlClasses(portal: PortalTone, hasError: boolean): string {
   const base =
-    'w-full min-h-[44px] rounded-[8px] border px-3.5 py-2.5 text-[15px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#7565F5] focus-visible:outline-offset-2'
+    'w-full min-h-[44px] rounded-[8px] border px-3.5 py-2.5 text-sm transition-colors duration-150'
 
   if (portal === 'club') {
     return cn(

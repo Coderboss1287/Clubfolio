@@ -103,7 +103,7 @@ function MonsterLogo() {
           strokeLinecap="round"
         />
       </svg>
-      <span className="font-sans text-[11px] font-black uppercase tracking-wider text-[#111111]">
+      <span className="font-sans text-xs font-black uppercase tracking-wider text-[#0A0A0A]">
         Monster
       </span>
     </span>
@@ -202,7 +202,7 @@ function CollegeCrest({
           {monogram}
         </text>
       </svg>
-      <span className="font-sans text-[11px] font-bold tracking-tight text-[#111111]">
+      <span className="font-sans text-xs font-bold tracking-tight text-[#0A0A0A]">
         {label}
       </span>
     </span>

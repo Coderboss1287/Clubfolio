@@ -16,6 +16,7 @@ import { COLLEGE_CITIES, COLLEGES, type CollegeCity } from '../data/colleges'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
 import { toSafeExternalUrl } from '../lib/url'
+import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
 import { ClubfolioLogo } from './ClubfolioLogo'
 
 interface AdminTier {
@@ -190,11 +191,11 @@ function AdminDeleteButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FFFFFF] font-sf-rounded text-xs font-bold text-[#DC2626] transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-[#991B1B]/35 bg-[#FFFFFF] font-sf-rounded text-xs font-bold text-[#991B1B] transition-colors hover:border-[#991B1B] hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-50',
         compact ? 'min-h-[32px] px-2.5 py-1' : 'min-h-[34px] gap-1.5 px-3 py-1.5',
       )}
     >
-      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+      <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{isDeleting ? 'Deleting...' : 'Delete'}</span>
     </button>
   )
@@ -821,16 +822,16 @@ export function AdminDirectoryPage() {
 
   if (status === 'loading') {
     return (
-      <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-            <Link to="/" aria-label="Clubfolio Home" className="inline-flex items-center">
+      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+            <Link to="/" aria-label="Clubfolio Home" className="inline-flex shrink-0 items-center">
               <ClubfolioLogo className="h-11 w-auto" decorative />
             </Link>
           </div>
         </header>
-        <main className="mx-auto flex max-w-md flex-col items-center justify-center px-5 py-20 text-center">
-          <p className="font-sf-rounded text-sm font-semibold text-[#475569]">
+        <main className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-20 text-center sm:px-6">
+          <p className="font-sf-rounded text-sm font-semibold text-[#525252]">
             Verifying owner session...
           </p>
         </main>
@@ -840,13 +841,13 @@ export function AdminDirectoryPage() {
 
   if (status === 'error') {
     return (
-      <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <Link
               to="/"
               aria-label="Clubfolio Home"
-              className="inline-flex min-h-[44px] items-center rounded-lg"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
             >
               <ClubfolioLogo className="h-11 w-auto" decorative />
             </Link>
@@ -854,45 +855,45 @@ export function AdminDirectoryPage() {
               <button
                 type="button"
                 onClick={() => void loadDirectory()}
-                className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#0047FF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
               >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Refresh</span>
               </button>
               <Link
                 to="/"
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Home</span>
               </Link>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto max-w-lg px-5 py-14 sm:py-20">
+        <main className="mx-auto max-w-lg px-4 py-14 sm:px-6 sm:py-20">
           <div
             role="alert"
-            className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-6 sm:p-8"
+            className="isolate rounded-2xl border border-[#991B1B]/40 bg-[#FEF2F2] p-6 sm:p-8"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 items-start gap-3">
               <AlertCircle
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]"
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#991B1B]"
                 aria-hidden="true"
               />
-              <div>
-                <h1 className="font-sf-display text-lg font-bold text-[#991B1B]">
+              <div className="min-w-0">
+                <h1 className="font-sf-display text-base font-bold text-[#991B1B]">
                   Failed to Load Admin Directory
                 </h1>
-                <p className="mt-1.5 font-sf-text text-sm text-[#991B1B]">
+                <p className="cf-wrap-anywhere mt-1.5 font-sf-text text-sm text-[#991B1B]">
                   {fetchError || 'Unexpected error communicating with the Cloudflare Worker API.'}
                 </p>
                 <button
                   type="button"
                   onClick={() => void loadDirectory()}
-                  className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#0047FF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+                  className="mt-4 inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Try Again</span>
                 </button>
               </div>
@@ -905,13 +906,13 @@ export function AdminDirectoryPage() {
 
   if (pendingToken && !adminToken && status === 'challenge') {
     return (
-      <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <Link
               to="/"
               aria-label="Clubfolio Home"
-              className="inline-flex min-h-[44px] items-center rounded-lg"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
             >
               <ClubfolioLogo className="h-11 w-auto" decorative />
             </Link>
@@ -919,41 +920,41 @@ export function AdminDirectoryPage() {
               <button
                 type="button"
                 onClick={handleAdminSignOut}
-                className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
+                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Sign Out</span>
               </button>
               <Link
                 to="/"
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Back to Home</span>
               </Link>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto max-w-md px-5 py-14 sm:py-20">
+        <main className="mx-auto max-w-md px-4 py-14 sm:px-6 sm:py-20">
           <form
             onSubmit={(e) => void handleVerifyChallenge(e)}
-            className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 sm:p-8"
+            className="isolate rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 sm:p-8"
           >
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#0047FF]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
               Step 2 of 2 · Verification
             </p>
-            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000] sm:text-3xl">
+            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
               Co-Founder Security Check
             </h1>
-            <p className="mt-2 font-sf-text text-sm leading-relaxed text-[#475569]">
-              Verified as <span className="font-semibold text-[#000000]">{OWNER_ADMIN_EMAIL}</span>. Answer the security check to continue.
+            <p className="cf-wrap-anywhere mt-2 font-sf-text text-sm leading-relaxed text-[#525252]">
+              Verified as <span className="font-semibold text-[#0A0A0A]">{OWNER_ADMIN_EMAIL}</span>. Answer the security check to continue.
             </p>
 
             <div className="mt-6">
               <label
                 htmlFor="admin-security-answer"
-                className="block font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0F172A]"
+                className="block font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0A0A0A]"
               >
                 When was company formed?
               </label>
@@ -970,13 +971,13 @@ export function AdminDirectoryPage() {
                     if (challengeError) setChallengeError(null)
                   }}
                   placeholder=""
-                  className="min-h-[46px] w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] py-2.5 pl-3.5 pr-11 font-sf-text text-sm text-[#000000] focus:border-[#0047FF] focus:outline-none"
+                  className="min-h-[46px] w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] py-2.5 pl-3.5 pr-11 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowAnswer((prev) => !prev)}
                   aria-label={showAnswer ? 'Hide answer' : 'Show answer'}
-                  className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-[#64748B] hover:text-[#000000]"
+                  className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-[#737373] hover:text-[#0A0A0A]"
                 >
                   {showAnswer ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -990,17 +991,17 @@ export function AdminDirectoryPage() {
             {challengeError && (
               <div
                 role="alert"
-                className="mt-4 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
+                className="mt-4 flex min-w-0 items-start gap-2 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
-                <span>{challengeError}</span>
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#991B1B]" aria-hidden="true" />
+                <span className="cf-wrap-anywhere min-w-0">{challengeError}</span>
               </div>
             )}
 
             <button
               type="submit"
               disabled={verifyingChallenge || !challengeAnswer.trim()}
-              className="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#0047FF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-6 inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {verifyingChallenge ? 'Verifying...' : 'Verify & Enter Admin'}
             </button>
@@ -1012,42 +1013,42 @@ export function AdminDirectoryPage() {
 
   if (status === 'unauthorized' || !directory) {
     return (
-      <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <Link
               to="/"
               aria-label="Clubfolio Home"
-              className="inline-flex min-h-[44px] items-center rounded-lg"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
             >
               <ClubfolioLogo className="h-11 w-auto" decorative />
             </Link>
             <Link
               to="/"
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Back to Home</span>
             </Link>
           </div>
         </header>
 
-        <main className="mx-auto max-w-md px-5 py-14 sm:py-20">
-          <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-center sm:p-8">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#0047FF]">
+        <main className="mx-auto max-w-md px-4 py-14 sm:px-6 sm:py-20">
+          <div className="isolate rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center sm:p-8">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
               Private Owner Console
             </p>
-            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000] sm:text-3xl">
+            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
               Admin Sign-In
             </h1>
 
             {(isUnauthorizedError || oauthError || fetchError) && (
               <div
                 role="alert"
-                className="mt-5 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
+                className="mt-5 flex min-w-0 items-start gap-2 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
-                <span>
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#991B1B]" aria-hidden="true" />
+                <span className="cf-wrap-anywhere min-w-0">
                   {isUnauthorizedError
                     ? 'Access Denied — Unauthorized Google account.'
                     : oauthError || fetchError}
@@ -1058,7 +1059,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={handleAdminSignIn}
-              className="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              className="mt-6 inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
               <GoogleIcon />
               <span>Sign in with Google</span>
@@ -1070,59 +1071,59 @@ export function AdminDirectoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
+    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/"
             aria-label="Clubfolio Home"
-            className="inline-flex min-h-[44px] items-center rounded-lg"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
           >
             <ClubfolioLogo className="h-11 w-auto" decorative />
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#0047FF]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Signed in as {directory.adminEmail}</span>
+              <span className="truncate">Signed in as {directory.adminEmail}</span>
             </span>
 
             <button
               type="button"
               onClick={() => void loadDirectory()}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Refresh</span>
             </button>
 
             <button
               type="button"
               onClick={handleAdminSignOut}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
 
             <Link
               to="/"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Home</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] pb-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-6">
           <div>
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#0047FF]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
               Private Owner Console
             </p>
-            <h1 className="mt-1.5 font-sf-display text-3xl font-bold tracking-[-0.03em] text-[#000000] sm:text-4xl">
+            <h1 className="mt-1.5 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
               Admin Directory
             </h1>
           </div>
@@ -1131,27 +1132,27 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={exportClubsCsv}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#0047FF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export Clubs CSV</span>
             </button>
 
             <button
               type="button"
               onClick={exportBrandsCsv}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export Brands CSV</span>
             </button>
 
             <button
               type="button"
               onClick={exportInquiriesCsv}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export Inquiries CSV</span>
             </button>
 
@@ -1159,9 +1160,9 @@ export function AdminDirectoryPage() {
               <button
                 type="button"
                 onClick={exportOffersCsv}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
               >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Export Brand Offers CSV</span>
               </button>
             )}
@@ -1170,9 +1171,9 @@ export function AdminDirectoryPage() {
               <button
                 type="button"
                 onClick={exportPitchesCsv}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
               >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Export Pitches CSV</span>
               </button>
             )}
@@ -1181,35 +1182,35 @@ export function AdminDirectoryPage() {
 
         {/* Summary Counters */}
         <section className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
               Registered Clubs
             </p>
-            <p className="mt-1 font-sf-display text-3xl font-bold tabular-nums text-[#000000]">
+            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               {enrichedClubs.length}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
               Brand Partners
             </p>
-            <p className="mt-1 font-sf-display text-3xl font-bold tabular-nums text-[#000000]">
+            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               {directory.brands.length}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
               Active Campuses
             </p>
-            <p className="mt-1 font-sf-display text-3xl font-bold tabular-nums text-[#000000]">
+            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               {activeCampusCount}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
               Saved Inquiries
             </p>
-            <p className="mt-1 font-sf-display text-3xl font-bold tabular-nums text-[#000000]">
+            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               {directory.inquiries.length}
             </p>
           </div>
@@ -1218,16 +1219,16 @@ export function AdminDirectoryPage() {
         {deleteError && (
           <div
             role="alert"
-            className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
+            className="mt-5 flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
           >
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
-              <span>{deleteError}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#991B1B]" aria-hidden="true" />
+              <span className="cf-wrap-anywhere min-w-0">{deleteError}</span>
             </div>
             <button
               type="button"
               onClick={() => setDeleteError(null)}
-              className="cursor-pointer font-sf-rounded text-xs font-bold underline"
+              className="shrink-0 cursor-pointer whitespace-nowrap font-sf-rounded text-xs font-bold underline"
             >
               Dismiss
             </button>
@@ -1239,7 +1240,7 @@ export function AdminDirectoryPage() {
           <div
             role="tablist"
             aria-label="Admin directory sections"
-            className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1"
+            className="inline-flex max-w-full flex-wrap rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-1"
           >
             <button
               type="button"
@@ -1247,10 +1248,10 @@ export function AdminDirectoryPage() {
               aria-selected={activeTab === 'clubs'}
               onClick={() => setActiveTab('clubs')}
               className={cn(
-                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'clubs'
-                  ? 'bg-[#0047FF] text-[#FFFFFF]'
-                  : 'text-[#475569] hover:text-[#000000]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Clubs ({filteredClubs.length})
@@ -1261,10 +1262,10 @@ export function AdminDirectoryPage() {
               aria-selected={activeTab === 'brands'}
               onClick={() => setActiveTab('brands')}
               className={cn(
-                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'brands'
-                  ? 'bg-[#0047FF] text-[#FFFFFF]'
-                  : 'text-[#475569] hover:text-[#000000]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Brands ({filteredBrands.length})
@@ -1275,10 +1276,10 @@ export function AdminDirectoryPage() {
               aria-selected={activeTab === 'offers'}
               onClick={() => setActiveTab('offers')}
               className={cn(
-                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'offers'
-                  ? 'bg-[#0047FF] text-[#FFFFFF]'
-                  : 'text-[#475569] hover:text-[#000000]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Brand Offers ({filteredOffers.length})
@@ -1289,10 +1290,10 @@ export function AdminDirectoryPage() {
               aria-selected={activeTab === 'pitches'}
               onClick={() => setActiveTab('pitches')}
               className={cn(
-                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'pitches'
-                  ? 'bg-[#0047FF] text-[#FFFFFF]'
-                  : 'text-[#475569] hover:text-[#000000]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Club Pitches ({filteredPitches.length})
@@ -1303,10 +1304,10 @@ export function AdminDirectoryPage() {
               aria-selected={activeTab === 'inquiries'}
               onClick={() => setActiveTab('inquiries')}
               className={cn(
-                'cursor-pointer rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold tabular-nums transition-colors sm:text-sm',
+                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'inquiries'
-                  ? 'bg-[#0047FF] text-[#FFFFFF]'
-                  : 'text-[#475569] hover:text-[#000000]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Inquiries ({filteredInquiries.length})
@@ -1321,7 +1322,7 @@ export function AdminDirectoryPage() {
                 onChange={(e) =>
                   setCityFilter(e.target.value as 'all' | CollegeCity)
                 }
-                className="min-h-[40px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-text text-xs font-semibold text-[#000000]"
+                className="min-h-[40px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-xs font-semibold text-[#0A0A0A]"
               >
                 <option value="all">All Cities</option>
                 {COLLEGE_CITIES.map((city) => (
@@ -1338,7 +1339,7 @@ export function AdminDirectoryPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder=""
-              className="min-h-[40px] w-64 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#000000] focus:border-[#0047FF] focus:outline-none"
+              className="min-h-[40px] w-full max-w-xs rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8] sm:w-64"
             />
           </div>
         </div>
@@ -1347,29 +1348,29 @@ export function AdminDirectoryPage() {
         {activeTab === 'clubs' && (
           <section className="mt-6 space-y-4">
             {filteredClubs.length === 0 ? (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
                 No registered clubs match the current filter.
               </div>
             ) : (
               filteredClubs.map((club) => (
                 <article
                   key={club.id}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-                    <div>
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                         {club.collegeName}
                         {club.city ? ` · ${club.city}` : ''}
                         {club.domainTag ? ` · ${club.domainTag}` : ''}
                       </p>
-                      <h2 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                      <h2 className="cf-wrap-anywhere mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                         {club.clubName}
                       </h2>
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252]">
                         <p>ID: {club.id}</p>
                         {club.createdAt && (
                           <p className="mt-0.5">{formatDateValue(club.createdAt)}</p>
@@ -1386,52 +1387,52 @@ export function AdminDirectoryPage() {
                   </div>
 
                   <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Club Head
                       </p>
-                      <p className="mt-1 font-semibold text-[#000000]">
+                      <p className="mt-1 font-semibold text-[#0A0A0A]">
                         {club.headName || '—'}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#475569] break-all">
+                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                         {club.headEmail || '—'}
                       </p>
-                      <p className="mt-0.5 font-sf-rounded text-xs font-bold tabular-nums text-[#000000]">
+                      <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#0A0A0A]">
                         {club.headPhone || '—'}
                       </p>
                     </div>
 
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Flagship Event
                       </p>
-                      <p className="mt-1 font-semibold text-[#000000]">
+                      <p className="cf-wrap-anywhere mt-1 font-semibold text-[#0A0A0A]">
                         {club.eventTitle || '—'}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#475569]">
+                      <p className="cf-tabular-code mt-0.5 text-xs text-[#525252]">
                         {club.eventDates || '—'}
                       </p>
                     </div>
 
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Footfall &amp; Audience
                       </p>
-                      <p className="mt-1 font-sf-rounded font-bold tabular-nums text-[#000000]">
+                      <p className="cf-tabular-code mt-1 font-sf-rounded font-bold text-[#0A0A0A]">
                         {club.expectedFootfall.toLocaleString('en-IN')} Students
                       </p>
                       {club.targetAudience && (
-                        <p className="mt-0.5 text-xs text-[#475569]">
+                        <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                           {club.targetAudience}
                         </p>
                       )}
                     </div>
 
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Past Sponsors &amp; Deck
                       </p>
-                      <p className="mt-1 text-xs text-[#000000]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs text-[#0A0A0A]">
                         {club.pastSponsors || 'None listed'}
                       </p>
                       {(() => {
@@ -1442,10 +1443,13 @@ export function AdminDirectoryPage() {
                             href={safeBrochureUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-1.5 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
+                            title={safeBrochureUrl}
+                            className="mt-1.5 inline-flex max-w-full items-center gap-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline"
                           >
-                            <span>Open Brochure</span>
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            <span className="truncate">
+                              Brochure: {formatMiddleTruncate(safeBrochureUrl, 28)}
+                            </span>
+                            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                           </a>
                         )
                       })()}
@@ -1453,22 +1457,22 @@ export function AdminDirectoryPage() {
                   </div>
 
                   {club.sponsorshipTiers.length > 0 && (
-                    <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-[#E2E8F0] pt-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-[#E5E5E5] pt-4 sm:grid-cols-2 lg:grid-cols-3">
                       {club.sponsorshipTiers.map((tier, idx) => (
                         <div
                           key={`${club.id}-tier-${idx}`}
-                          className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3"
+                          className="min-w-0 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3"
                         >
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="font-sf-display text-xs font-bold text-[#000000]">
+                            <span className="font-sf-display text-xs font-bold text-[#0A0A0A]">
                               {tier.tierName || 'Tier'}
                             </span>
-                            <span className="font-sf-rounded text-xs font-bold tabular-nums text-[#0047FF]">
+                            <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
                               ₹{Number(tier.amountInr ?? 0).toLocaleString('en-IN')}
                             </span>
                           </div>
                           {tier.deliverables && (
-                            <p className="mt-1 text-xs text-[#475569]">
+                            <p className="cf-wrap-anywhere mt-1 text-xs text-[#525252]">
                               {tier.deliverables}
                             </p>
                           )}
@@ -1486,14 +1490,14 @@ export function AdminDirectoryPage() {
         {activeTab === 'brands' && (
           <section className="mt-6">
             {filteredBrands.length === 0 ? (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
                 No registered brand partners match the current filter.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[#FFFFFF]">
+              <div className="isolate overflow-x-auto rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#475569]">
+                    <tr className="border-b border-[#E5E5E5] bg-[#FAFAFA] font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                       <th className="px-4 py-3">Company / Brand</th>
                       <th className="px-4 py-3">Contact Name</th>
                       <th className="px-4 py-3">Email</th>
@@ -1503,24 +1507,24 @@ export function AdminDirectoryPage() {
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E5E5E5]">
                     {filteredBrands.map((brand) => (
-                      <tr key={brand.email} className="hover:bg-[#F8FAFC]">
-                        <td className="px-4 py-3 font-sf-display font-bold text-[#000000]">
+                      <tr key={brand.email} className="hover:bg-[#FAFAFA]">
+                        <td className="px-4 py-3 font-sf-display font-bold text-[#0A0A0A]">
                           {brand.companyName || brand.name || '—'}
                         </td>
-                        <td className="px-4 py-3 text-[#000000]">
+                        <td className="px-4 py-3 text-[#0A0A0A]">
                           {brand.name || '—'}
                         </td>
-                        <td className="px-4 py-3 text-xs text-[#475569]">
+                        <td className="cf-wrap-anywhere px-4 py-3 text-xs text-[#525252]">
                           {brand.email}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase text-[#0047FF]">
+                          <span className="inline-flex rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-xs font-bold uppercase text-[#1D4ED8]">
                             {brand.accountType || 'standard'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-xs text-[#475569]">
+                        <td className="px-4 py-3 text-xs text-[#525252]">
                           <span>{brand.roleTitle || '—'}</span>
                           {(() => {
                             const safeBrandLink = toSafeExternalUrl(brand.brandLink)
@@ -1530,14 +1534,14 @@ export function AdminDirectoryPage() {
                                 href={safeBrandLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="ml-2 font-semibold text-[#0047FF] hover:underline"
+                                className="ml-2 font-semibold text-[#1D4ED8] hover:underline"
                               >
                                 Link
                               </a>
                             )
                           })()}
                         </td>
-                        <td className="px-4 py-3 font-sf-rounded text-xs tabular-nums text-[#475569]">
+                        <td className="cf-tabular-code px-4 py-3 font-sf-rounded text-xs text-[#525252]">
                           {formatDateValue(brand.createdAt)}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -1570,31 +1574,31 @@ export function AdminDirectoryPage() {
         {activeTab === 'offers' && (
           <section className="mt-6 space-y-4">
             {filteredOffers.length === 0 ? (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
                 No brand sponsorship offers match the current filter.
               </div>
             ) : (
               filteredOffers.map((offer) => (
                 <article
                   key={offer.id}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-                    <div>
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                         {offer.brandCategory} · {offer.contributionType}
                       </p>
-                      <h2 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                         {offer.brandName}
                       </h2>
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
-                        <p className="font-bold text-[#000000]">
+                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252]">
+                        <p className="font-bold text-[#0A0A0A]">
                           {offer.budgetRange}
                         </p>
-                        <p className="mt-0.5">{offer.ownerEmail}</p>
+                        <p className="cf-wrap-anywhere mt-0.5">{offer.ownerEmail}</p>
                       </div>
                       <AdminDeleteButton
                         isDeleting={deletingKey === `offers:${offer.id}`}
@@ -1607,27 +1611,27 @@ export function AdminDirectoryPage() {
                   </div>
 
                   <div className="mt-4 grid grid-cols-1 gap-4 text-sm md:grid-cols-3">
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Target Cities
                       </p>
-                      <p className="mt-1 font-semibold text-[#000000]">
+                      <p className="cf-wrap-anywhere mt-1 font-semibold text-[#0A0A0A]">
                         {(offer.targetCities ?? []).join(', ') || '—'}
                       </p>
                     </div>
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         What Brand Contributes
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {offer.offerSummary}
                       </p>
                     </div>
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Deliverables Expected
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {offer.deliverablesRequired}
                       </p>
                     </div>
@@ -1642,28 +1646,28 @@ export function AdminDirectoryPage() {
         {activeTab === 'pitches' && (
           <section className="mt-6 space-y-4">
             {filteredPitches.length === 0 ? (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
                 No club sponsorship pitches have been submitted yet.
               </div>
             ) : (
               filteredPitches.map((pitch) => (
                 <article
                   key={pitch.id}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-                    <div>
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                         {pitch.collegeName} → {pitch.brandName}
                       </p>
-                      <h2 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                         {pitch.clubName}
                       </h2>
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
-                        <p>{pitch.leadEmail}</p>
+                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252]">
+                        <p className="cf-wrap-anywhere">{pitch.leadEmail}</p>
                         <p className="mt-0.5">{formatDateValue(pitch.createdAt)}</p>
                       </div>
                       <AdminDeleteButton
@@ -1681,19 +1685,19 @@ export function AdminDirectoryPage() {
                   </div>
 
                   <div className="mt-4 grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Pitch Summary
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {pitch.pitchMessage}
                       </p>
                     </div>
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Proposed Deliverables
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {pitch.proposedDeliverables}
                       </p>
                     </div>
@@ -1708,30 +1712,30 @@ export function AdminDirectoryPage() {
         {activeTab === 'inquiries' && (
           <section className="mt-6 space-y-4">
             {filteredInquiries.length === 0 ? (
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-sm text-[#475569]">
+              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
                 No sponsorship inquiries are stored in D1 yet.
               </div>
             ) : (
               filteredInquiries.map((inq, idx) => (
                 <article
                   key={inq.id || `inquiry-${idx}`}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 sm:p-6"
+                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-                    <div>
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0047FF]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                         {inq.clubName || 'Target Club'}
                         {inq.collegeName ? ` · ${inq.collegeName}` : ''}
                       </p>
-                      <h2 className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]">
+                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                         {inq.brandName || 'Brand Partner'}
                       </h2>
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="text-right font-sf-rounded text-xs text-[#475569] tabular-nums">
+                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252]">
                         {inq.budgetRange && (
-                          <p className="font-bold text-[#000000]">
+                          <p className="font-bold text-[#0A0A0A]">
                             {inq.budgetRange}
                           </p>
                         )}
@@ -1756,38 +1760,38 @@ export function AdminDirectoryPage() {
                   </div>
 
                   <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Contact Person
                       </p>
-                      <p className="mt-1 font-semibold text-[#000000]">
+                      <p className="mt-1 font-semibold text-[#0A0A0A]">
                         {inq.brandContactName || '—'}
                       </p>
-                      <p className="mt-0.5 break-all text-xs text-[#475569]">
+                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                         {inq.brandEmail || '—'}
                       </p>
-                      <p className="mt-0.5 font-sf-rounded text-xs font-bold tabular-nums text-[#000000]">
+                      <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#0A0A0A]">
                         {inq.brandPhone || '—'}
                       </p>
                     </div>
 
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Industry &amp; Format
                       </p>
-                      <p className="mt-1 font-semibold text-[#000000]">
+                      <p className="mt-1 font-semibold text-[#0A0A0A]">
                         {inq.industry || '—'}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#475569]">
+                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                         {inq.collaborationFormat || '—'}
                       </p>
                     </div>
 
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Target Campus &amp; Website
                       </p>
-                      <p className="mt-1 text-xs font-medium text-[#000000]">
+                      <p className="mt-1 text-xs font-medium text-[#0A0A0A]">
                         {inq.collegeName || '—'}
                       </p>
                       {(() => {
@@ -1798,20 +1802,23 @@ export function AdminDirectoryPage() {
                             href={safeInquiryWebsite}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-1 inline-flex items-center gap-1 font-sf-rounded text-xs font-bold text-[#0047FF] hover:underline"
+                            title={safeInquiryWebsite}
+                            className="mt-1 inline-flex max-w-full items-center gap-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline"
                           >
-                            <span>{inq.brandWebsite}</span>
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            <span className="truncate">
+                              {formatMiddleTruncate(inq.brandWebsite || safeInquiryWebsite, 28)}
+                            </span>
+                            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                           </a>
                         )
                       })()}
                     </div>
 
-                    <div>
-                      <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                    <div className="min-w-0">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Proposal Note
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#0F172A]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {inq.proposalNote || '—'}
                       </p>
                     </div>

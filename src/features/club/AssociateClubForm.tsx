@@ -176,7 +176,7 @@ export function AssociateClubForm() {
                         <p className="cf-mono-label text-[#4A4E62]">
                           Reference {receipt.record.id}
                         </p>
-                        <h3 className="font-sf-display text-3xl font-bold tracking-[-0.015em] text-[#101426]">
+                        <h3 className="font-sf-display text-2xl font-bold tracking-[-0.015em] text-[#0A0A0A]">
                           Application saved on this device
                         </h3>
                       </div>
@@ -190,7 +190,7 @@ export function AssociateClubForm() {
 
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-b border-[rgba(16,20,38,0.1)] py-5 text-sm sm:grid-cols-2">
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
+                        <dt className="cf-mono-label text-xs text-[#525252]">
                           College
                         </dt>
                         <dd className="mt-1 font-medium text-[#101426]">
@@ -198,7 +198,7 @@ export function AssociateClubForm() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
+                        <dt className="cf-mono-label text-xs text-[#525252]">
                           Club &amp; Category
                         </dt>
                         <dd className="mt-1 font-medium text-[#101426]">
@@ -206,7 +206,7 @@ export function AssociateClubForm() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
+                        <dt className="cf-mono-label text-xs text-[#525252]">
                           Contact Person
                         </dt>
                         <dd className="mt-1 text-[#101426]">
@@ -214,7 +214,7 @@ export function AssociateClubForm() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
+                        <dt className="cf-mono-label text-xs text-[#525252]">
                           Official Email
                         </dt>
                         <dd className="mt-1 text-[#101426]">
@@ -222,7 +222,7 @@ export function AssociateClubForm() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
+                        <dt className="cf-mono-label text-xs text-[#525252]">
                           Phone &amp; Audience
                         </dt>
                         <dd className="mt-1 text-[#101426]">
@@ -231,7 +231,7 @@ export function AssociateClubForm() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="cf-mono-label text-[10px] text-[#4A4E62]">
+                        <dt className="cf-mono-label text-xs text-[#525252]">
                           Link
                         </dt>
                         <dd className="mt-1 break-all text-[#101426]">
@@ -281,7 +281,7 @@ export function AssociateClubForm() {
                   >
                     {preselectedBrand && (
                       <div className="rounded-[8px] border border-[rgba(16,20,38,0.18)] bg-[#ECE8DF] px-4 py-3 text-xs text-[#101426]">
-                        <span className="cf-mono-label text-[10px] text-[#E8553D]">
+                        <span className="cf-mono-label text-xs text-[#991B1B]">
                           Selected Brand:{' '}
                         </span>
                         <span className="font-medium">

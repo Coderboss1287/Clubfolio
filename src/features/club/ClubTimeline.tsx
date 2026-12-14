@@ -58,7 +58,7 @@ export function ClubTimeline() {
                     />
                   </div>
 
-                  <h3 className="mt-5 font-sf-display text-[24px] font-bold leading-snug tracking-[-0.015em] text-[#101426]">
+                  <h3 className="mt-5 font-sf-display text-2xl font-bold leading-snug tracking-[-0.015em] text-[#0A0A0A]">
                     {step.title}
                   </h3>
                   <p className="mt-2.5 text-sm leading-relaxed text-[#4A4E62]">

@@ -50,7 +50,7 @@ export function ClubHelpList() {
             <Reveal key={pillar.number} delay={index * 0.06}>
               <div className="grid grid-cols-1 items-center gap-6 border-b border-[rgba(16,20,38,0.14)] py-8 md:grid-cols-12 md:gap-8 md:py-10">
                 <div className="md:col-span-2">
-                  <span className="font-mono text-3xl tracking-tight text-[#4A4E62] sm:text-4xl">
+                  <span className="cf-tabular-code font-mono text-2xl tracking-tight text-[#525252] sm:text-4xl">
                     {pillar.number}
                   </span>
                 </div>

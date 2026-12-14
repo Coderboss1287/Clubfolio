@@ -92,17 +92,17 @@ export function ClubLoginPage() {
       {displayedError && (
         <div
           role="alert"
-          className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
+          className="mb-5 flex min-w-0 items-start gap-2.5 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
-          <span>{displayedError}</span>
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#991B1B]" aria-hidden="true" />
+          <span className="cf-wrap-anywhere min-w-0">{displayedError}</span>
         </div>
       )}
 
       <button
         type="button"
         onClick={handleGoogleLogin}
-        className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+        className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
       >
         <GoogleIcon />
         <span>Continue with Google</span>

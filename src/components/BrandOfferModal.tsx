@@ -126,7 +126,7 @@ export function BrandOfferModal({
   }
 
   const inputClass =
-    'w-full min-h-[40px] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#000000] focus:border-[#0047FF] focus:outline-none'
+    'w-full min-h-[40px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8]'
 
   return (
     <div
@@ -141,16 +141,16 @@ export function BrandOfferModal({
         aria-modal="true"
         aria-labelledby="brand-offer-modal-title"
         tabIndex={-1}
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-[#000000]"
+        className="isolate max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-6 text-[#0A0A0A]"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-3.5">
-          <div>
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#0047FF]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-3.5">
+          <div className="min-w-0">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               Brand Sponsorship Offer
             </p>
             <h2
               id="brand-offer-modal-title"
-              className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#000000]"
+              className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]"
             >
               {existingOffer ? 'Edit Active Brand Offer' : 'Post Brand Offer'}
             </h2>
@@ -160,7 +160,7 @@ export function BrandOfferModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:border-[#000000] hover:text-[#000000]"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -170,7 +170,7 @@ export function BrandOfferModal({
           {errorMsg && (
             <p
               role="alert"
-              className="rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]"
+              className="cf-wrap-anywhere rounded-lg border border-[#991B1B] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]"
             >
               {errorMsg}
             </p>
@@ -179,9 +179,9 @@ export function BrandOfferModal({
           <div>
             <label
               htmlFor="bo-brand-name"
-              className="mb-1 block text-xs font-semibold text-[#000000]"
+              className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
             >
-              Brand / Company Name <span className="text-[#DC2626]">*</span>
+              Brand / Company Name <span className="text-[#991B1B]">*</span>
             </label>
             <input
               id="bo-brand-name"
@@ -202,9 +202,9 @@ export function BrandOfferModal({
             <div>
               <label
                 htmlFor="bo-category"
-                className="mb-1 block text-xs font-semibold text-[#000000]"
+                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
               >
-                Brand Category <span className="text-[#DC2626]">*</span>
+                Brand Category <span className="text-[#991B1B]">*</span>
               </label>
               <select
                 id="bo-category"
@@ -223,9 +223,9 @@ export function BrandOfferModal({
             <div>
               <label
                 htmlFor="bo-contribution-type"
-                className="mb-1 block text-xs font-semibold text-[#000000]"
+                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
               >
-                Contribution Type <span className="text-[#DC2626]">*</span>
+                Contribution Type <span className="text-[#991B1B]">*</span>
               </label>
               <select
                 id="bo-contribution-type"
@@ -245,10 +245,10 @@ export function BrandOfferModal({
           <div>
             <label
               htmlFor="bo-budget"
-              className="mb-1 block text-xs font-semibold text-[#000000]"
+              className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
             >
               Estimated Contribution / Budget{' '}
-              <span className="text-[#DC2626]">*</span>
+              <span className="text-[#991B1B]">*</span>
             </label>
             <select
               id="bo-budget"
@@ -265,8 +265,8 @@ export function BrandOfferModal({
           </div>
 
           <div>
-            <p className="mb-1.5 block text-xs font-semibold text-[#000000]">
-              Target Cities <span className="text-[#DC2626]">*</span>
+            <p className="mb-1.5 block text-xs font-semibold text-[#0A0A0A]">
+              Target Cities <span className="text-[#991B1B]">*</span>
             </p>
             <div className="flex flex-wrap gap-2">
               {TARGET_CITY_OPTIONS.map((city) => {
@@ -277,10 +277,10 @@ export function BrandOfferModal({
                     type="button"
                     onClick={() => toggleCity(city)}
                     className={cn(
-                      'cursor-pointer rounded-full border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
+                      'shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
                       active
-                        ? 'border-[#0047FF] bg-[#0047FF] text-[#FFFFFF]'
-                        : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#475569] hover:border-[#0047FF] hover:text-[#000000]',
+                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
                     )}
                   >
                     {city}
@@ -293,10 +293,10 @@ export function BrandOfferModal({
           <div>
             <label
               htmlFor="bo-contribution-details"
-              className="mb-1 block text-xs font-semibold text-[#000000]"
+              className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
             >
               What We Contribute &amp; Perks{' '}
-              <span className="text-[#DC2626]">*</span>
+              <span className="text-[#991B1B]">*</span>
             </label>
             <textarea
               id="bo-contribution-details"
@@ -315,10 +315,10 @@ export function BrandOfferModal({
           <div>
             <label
               htmlFor="bo-deliverables"
-              className="mb-1 block text-xs font-semibold text-[#000000]"
+              className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
             >
               Deliverables Expected from Club{' '}
-              <span className="text-[#DC2626]">*</span>
+              <span className="text-[#991B1B]">*</span>
             </label>
             <textarea
               id="bo-deliverables"
@@ -335,19 +335,19 @@ export function BrandOfferModal({
             />
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155]">
-            <p className="font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#0047FF]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs text-[#404040]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               Upfront Commitment &amp; Fee Disclosure
             </p>
             <div className="mt-1.5 flex items-center justify-between gap-2">
               <span>Committed Budget ({contributionType})</span>
-              <span className="font-sf-rounded font-bold tabular-nums text-[#0F172A]">
+              <span className="cf-tabular-code font-sf-rounded font-bold text-[#0A0A0A]">
                 {budgetRange}
               </span>
             </div>
             <div className="mt-1 flex items-center justify-between gap-2">
               <span>Clubfolio Platform Fee</span>
-              <span className="font-sf-rounded font-bold tabular-nums text-[#15803D]">
+              <span className="cf-tabular-code font-sf-rounded font-bold text-[#15803D]">
                 ₹0 (Direct Brand–Club Settlement)
               </span>
             </div>
@@ -355,7 +355,7 @@ export function BrandOfferModal({
 
           <label
             htmlFor="bo-eligibility"
-            className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-3 text-xs text-[#334155]"
+            className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] p-3 text-xs text-[#404040]"
           >
             <input
               id="bo-eligibility"
@@ -366,27 +366,27 @@ export function BrandOfferModal({
                 setEligibilityConfirmed(e.target.checked)
                 setErrorMsg(null)
               }}
-              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#0047FF]"
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#1D4ED8]"
             />
             <span>
-              I confirm I am at least <strong>18 years old</strong> and an
-              authorized representative of this brand.{' '}
-              <span className="text-[#DC2626]">*</span>
+              Action required before submission: I confirm I am at least{' '}
+              <strong>18 years old</strong> and an authorized representative of this
+              brand. <span className="text-[#991B1B]">*</span>
             </span>
           </label>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#E2E8F0] pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-[#E5E5E5] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] cursor-pointer rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#475569] hover:text-[#000000]"
+              className="min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg bg-[#0047FF] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:opacity-60"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
             >
               <span>
                 {submitting
@@ -395,7 +395,7 @@ export function BrandOfferModal({
                     ? 'Save Offer Changes'
                     : 'Publish Brand Offer'}
               </span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
           </div>
         </form>

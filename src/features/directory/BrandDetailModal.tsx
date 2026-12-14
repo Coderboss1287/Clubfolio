@@ -29,22 +29,22 @@ export function BrandDetailModal({
           <div className="flex flex-wrap items-center gap-4 pr-10">
             <MonogramTile monogram={brand.monogram} surface="paper" size="lg" />
             <div>
-              <span className="inline-block rounded-[4px] border border-[rgba(16,20,38,0.18)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.11em] text-[#4A4E62]">
+              <span className="inline-block rounded-[4px] border border-[rgba(10,10,10,0.18)] px-2 py-0.5 font-mono text-xs uppercase tracking-[0.11em] text-[#525252]">
                 Potential Brand Prospect
               </span>
-              <p className="cf-mono-label mt-2 text-[11px] text-[#4A4E62]">
+              <p className="cf-mono-label mt-2 text-xs text-[#525252]">
                 {brand.category}
               </p>
               <h3
                 id={titleId}
-                className="font-sf-display text-3xl font-bold leading-tight tracking-[-0.02em] text-[#101426] sm:text-4xl"
+                className="font-sf-display text-2xl font-bold leading-tight tracking-[-0.02em] text-[#0A0A0A] sm:text-4xl"
               >
                 {brand.name}
               </h3>
             </div>
           </div>
 
-          <p className="mt-5 text-[15px] leading-relaxed text-[#4A4E62]">
+          <p className="mt-5 text-base leading-relaxed text-[#525252]">
             {brand.shortDescription}
           </p>
 

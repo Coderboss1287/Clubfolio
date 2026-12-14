@@ -13,69 +13,71 @@ function LegalShell({
   children: React.ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-      <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+      <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Link
             to="/"
             aria-label="Clubfolio Home"
-            className="inline-flex min-h-[44px] items-center rounded-lg"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
           >
             <ClubfolioLogo className="h-11 w-auto" decorative />
           </Link>
 
           <Link
             to="/"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Back to Home</span>
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
-        <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#0047FF]">
-          {kicker}
-        </p>
-        <h1 className="mt-2 font-sf-display text-3xl font-bold tracking-[-0.03em] text-[#000000] sm:text-4xl">
-          {title}
-        </h1>
-        <p className="mt-2 font-sf-text text-xs text-[#64748B]">
-          Last updated: December 2026
-        </p>
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+        <div className="max-w-3xl">
+          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
+            {kicker}
+          </p>
+          <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
+            {title}
+          </h1>
+          <p className="mt-2 font-sf-text text-xs font-medium text-[#525252]">
+            Last updated: December 2026
+          </p>
 
-        <div className="mt-8 space-y-6 font-sf-text text-sm leading-relaxed text-[#334155]">
-          {children}
+          <div className="mt-8 space-y-6 font-sf-text text-sm leading-relaxed text-[#404040]">
+            {children}
+          </div>
         </div>
       </main>
 
-      <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-7 sm:px-8">
-        <div className="mx-auto flex max-w-4xl flex-col gap-4 text-xs text-[#475569] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-7 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-semibold text-[#0F172A]">
+            <p className="font-semibold text-[#0A0A0A]">
               Clubfolio — Navi Mumbai, Maharashtra, India
             </p>
             <p className="mt-0.5">
               Support &amp; Grievance Contact:{' '}
               <a
                 href="mailto:clubfolio01@gmail.com"
-                className="font-semibold text-[#0047FF] hover:underline"
+                className="font-semibold text-[#1D4ED8] hover:underline"
               >
                 clubfolio01@gmail.com
               </a>
             </p>
           </div>
           <nav aria-label="Legal policies" className="flex flex-wrap items-center gap-4">
-            <Link to="/privacy" className="font-medium text-[#0F172A] hover:underline">
+            <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>
-            <Link to="/terms" className="font-medium text-[#0F172A] hover:underline">
+            <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Terms of Service
             </Link>
             <Link
               to="/sponsorship-policy"
-              className="font-medium text-[#0F172A] hover:underline"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
             >
               Sponsorship &amp; Cancellation Policy
             </Link>
@@ -97,7 +99,7 @@ export function PrivacyPolicyPage() {
   return (
     <LegalShell kicker="Legal · DPDP Aligned" title="Privacy Policy">
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           1. Information We Collect (Data Minimization)
         </h2>
         <p>
@@ -113,7 +115,7 @@ export function PrivacyPolicyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           2. Cookies, Access Controls &amp; Public Visibility
         </h2>
         <p>
@@ -128,7 +130,7 @@ export function PrivacyPolicyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           3. Your Rights: Export, Preferences &amp; Deletion
         </h2>
         <p>
@@ -142,7 +144,7 @@ export function PrivacyPolicyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           4. Grievance Officer &amp; Contact Disclosure
         </h2>
         <p>
@@ -150,7 +152,7 @@ export function PrivacyPolicyPage() {
           For data access, correction, or privacy grievances, contact{' '}
           <a
             href="mailto:clubfolio01@gmail.com"
-            className="font-semibold text-[#0047FF] hover:underline"
+            className="font-semibold text-[#1D4ED8] hover:underline"
           >
             clubfolio01@gmail.com
           </a>
@@ -172,7 +174,7 @@ export function TermsOfServicePage() {
   return (
     <LegalShell kicker="Legal" title="Terms of Service">
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           1. Eligibility &amp; Institutional Authority (18+)
         </h2>
         <p>
@@ -185,7 +187,7 @@ export function TermsOfServicePage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           2. Club &amp; Brand Obligations
         </h2>
         <p>
@@ -198,7 +200,7 @@ export function TermsOfServicePage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           3. Platform Role &amp; Liability (₹0 Platform Fee)
         </h2>
         <p>
@@ -224,7 +226,7 @@ export function SponsorshipPolicyPage() {
   return (
     <LegalShell kicker="Legal" title="Sponsorship &amp; Cancellation Policy">
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           1. Upfront Pricing &amp; ₹0 Platform Fee
         </h2>
         <p>
@@ -237,7 +239,7 @@ export function SponsorshipPolicyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           2. Deliverable Timelines &amp; Institutional Approvals
         </h2>
         <p>
@@ -249,7 +251,7 @@ export function SponsorshipPolicyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           3. Campaign Cancellations &amp; Refunds
         </h2>
         <p>
@@ -261,7 +263,7 @@ export function SponsorshipPolicyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sf-display text-lg font-bold text-[#000000]">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
           4. Dispute Reporting &amp; Contact
         </h2>
         <p>
@@ -270,7 +272,7 @@ export function SponsorshipPolicyPage() {
           to{' '}
           <a
             href="mailto:clubfolio01@gmail.com"
-            className="font-semibold text-[#0047FF] hover:underline"
+            className="font-semibold text-[#1D4ED8] hover:underline"
           >
             clubfolio01@gmail.com
           </a>{' '}

@@ -42,7 +42,7 @@ function HeroTransitionLayer({
       }}
       className={
         isPresent
-          ? 'relative min-h-[100dvh]'
+          ? 'relative min-h-[100svh]'
           : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#FFFFFF]'
       }
     >
@@ -79,8 +79,8 @@ function ShowcaseTransitionLayer({
       }}
       className={
         isPresent
-          ? 'relative min-h-[100dvh]'
-          : 'pointer-events-none fixed inset-0 z-30 overflow-hidden bg-[#FAF9F6]'
+          ? 'relative min-h-[100svh]'
+          : 'pointer-events-none fixed inset-0 z-30 overflow-hidden bg-[#FAFAFA]'
       }
     >
       <RoleShowcaseView
@@ -165,7 +165,7 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
   }
 
   return (
-    <div className="relative min-h-[100dvh] overflow-x-clip">
+    <div className="relative min-h-[100svh] overflow-x-clip">
       <AnimatePresence initial={false}>
         {!activeRole ? (
           <HeroTransitionLayer

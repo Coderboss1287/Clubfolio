@@ -357,7 +357,7 @@ const HoverExpand_001 = ({
                           <div className="min-w-0 text-left">
                             <p
                               className={cn(
-                                "truncate font-sf-display text-xl font-bold tracking-[-0.015em]",
+                                "truncate font-sf-display text-base font-bold tracking-[-0.015em]",
                                 isPanelDarkText ? "text-[#141414]" : "text-[#FFFFFF]",
                               )}
                             >
@@ -380,7 +380,7 @@ const HoverExpand_001 = ({
                       {!isMobile && image.title && (
                         <span
                           className={cn(
-                            "font-mono text-[11px] font-semibold uppercase tracking-[0.16em]",
+                            "font-mono text-xs font-semibold uppercase tracking-[0.16em]",
                             isPanelDarkText
                               ? "text-[#141414]"
                               : "text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]",
@@ -396,7 +396,7 @@ const HoverExpand_001 = ({
 
                       <span
                         className={cn(
-                          "font-sf-rounded text-[11px] font-bold tabular-nums tracking-wider",
+                          "cf-tabular-code font-sf-rounded text-xs font-bold tracking-wider",
                           isPanelDarkText ? "text-[#141414]/85" : "text-white/95",
                         )}
                       >
@@ -441,7 +441,7 @@ const HoverExpand_001 = ({
                         {image.tierOrReach && (
                           <span
                             className={cn(
-                              "rounded-full border px-3 py-1 text-right font-sf-rounded text-[10px] font-bold uppercase leading-snug tracking-[0.08em] tabular-nums",
+                              "cf-tabular-code rounded-full border px-3 py-1 text-right font-sf-rounded text-xs font-bold uppercase leading-snug tracking-[0.08em]",
                               isPanelDarkText
                                 ? "border-[#141414]/20 bg-white/85 text-[#141414] shadow-[0_1px_3px_rgba(17,17,17,0.06)]"
                                 : "border-white/30 bg-black/20 text-[#FFFFFF]",
@@ -457,7 +457,7 @@ const HoverExpand_001 = ({
                           {image.location && (
                             <span
                               className={cn(
-                                "mb-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold uppercase tracking-[0.08em]",
+                                "mb-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-sf-rounded text-xs font-semibold uppercase tracking-[0.08em]",
                                 isPanelDarkText
                                   ? "border-[#141414]/20 bg-white/80 text-[#141414]"
                                   : "border-white/30 bg-black/20 text-[#FFFFFF]",
@@ -470,7 +470,7 @@ const HoverExpand_001 = ({
                           {image.subtitle && (
                             <p
                               className={cn(
-                                "font-sf-rounded text-[11px] uppercase tracking-[0.08em]",
+                                "font-sf-rounded text-xs uppercase tracking-[0.08em]",
                                 isPanelDarkText
                                   ? "font-bold text-[#141414]/85"
                                   : "font-semibold text-white/90",
@@ -481,8 +481,8 @@ const HoverExpand_001 = ({
                           )}
                           <h3
                             className={cn(
-                              "mt-1 font-sf-display text-2xl font-bold leading-tight tracking-[-0.015em] sm:text-3xl",
-                              expandedLayout && "lg:text-[34px]",
+                              "mt-1 font-sf-display text-2xl font-bold leading-tight tracking-[-0.015em]",
+                              expandedLayout && "lg:text-4xl",
                               isPanelDarkText ? "text-[#141414]" : "text-[#FFFFFF]",
                             )}
                           >
