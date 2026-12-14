@@ -31,7 +31,6 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
   OAUTH_STATE_SECRET?: string
-  ADMIN_EMAIL?: string
 }
 
 function resolveDbBinding(env: Env): D1Database | undefined {
@@ -1327,10 +1326,13 @@ export default {
     if (url.pathname.startsWith('/api/admin/directory/')) {
       return handleAdminDirectoryDelete(request, effectiveEnv, url)
     }
-    if (url.pathname === '/api/admin/logout') {
-      return handleAdminLogout(request)
+    if (url.pathname.startsWith('/api/admin/')) {
+      return jsonResponse({ error: 'Not found' }, 404)
     }
-    if (url.pathname === '/api/auth/oauth/google') {
+    if (
+      url.pathname === '/api/auth/oauth/google' ||
+      url.pathname === '/api/auth/oauth/google/start'
+    ) {
       return handleGoogleOAuthStart(request, effectiveEnv)
     }
     if (url.pathname === '/api/auth/oauth/google/callback') {
@@ -1415,8 +1417,7 @@ interface OAuthStatePayload {
 }
 
 const AUTH_USERS_KV_KEY = 'clubfolio_auth_users_v2'
-const ADMIN_COOKIE_NAME = 'cf_admin_session'
-const ADMIN_SESSION_MAX_AGE_SEC = 604800
+const ADMIN_SESSION_MAX_AGE_SEC = 30 * 60
 
 const PERSONAL_EMAIL_DOMAINS = new Set<string>([
   'gmail.com',
@@ -1442,11 +1443,10 @@ const PERSONAL_EMAIL_DOMAINS = new Set<string>([
   'mail.com',
 ])
 
-function getAllowedAdmins(env: Env): string[] {
-  return (env.ADMIN_EMAIL || 'clubfolio01@gmail.com')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean)
+const OWNER_ADMIN_EMAIL = 'clubfolio01@gmail.com'
+
+function isAuthorizedAdminEmail(email: string): boolean {
+  return email.trim().toLowerCase() === OWNER_ADMIN_EMAIL
 }
 
 function inferBrandDetails(email: string, fallbackName: string): {
@@ -1585,9 +1585,14 @@ async function getAdminCookieKey(env: Env): Promise<CryptoKey> {
   )
 }
 
-async function signAdminSessionToken(env: Env, email: string): Promise<string> {
+async function signAdminSessionToken(
+  env: Env,
+  email: string,
+  name: string,
+): Promise<string> {
   const payload = {
     email: email.trim().toLowerCase(),
+    name: name.trim() || email.trim(),
     exp: Date.now() + ADMIN_SESSION_MAX_AGE_SEC * 1000,
   }
   const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
@@ -1598,23 +1603,13 @@ async function signAdminSessionToken(env: Env, email: string): Promise<string> {
   return `${encoded}.${base64UrlEncode(sig)}`
 }
 
-function parseCookieValue(cookieHeader: string | null, name: string): string | null {
-  if (!cookieHeader) return null
-  const prefix = `${name}=`
-  for (const part of cookieHeader.split(';')) {
-    const trimmed = part.trim()
-    if (trimmed.startsWith(prefix)) {
-      return trimmed.slice(prefix.length)
-    }
-  }
-  return null
-}
-
 async function verifyAdminSessionFromRequest(
   request: Request,
   env: Env,
-): Promise<string | null> {
-  const token = parseCookieValue(request.headers.get('Cookie'), ADMIN_COOKIE_NAME)
+): Promise<{ email: string; name: string } | null> {
+  const authHeader = request.headers.get('Authorization') || ''
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim())
+  const token = match ? match[1].trim() : ''
   if (!token) return null
   const parts = token.split('.')
   if (parts.length !== 2) return null
@@ -1629,20 +1624,25 @@ async function verifyAdminSessionFromRequest(
     )
     if (!ok) return null
     const decoded = new TextDecoder().decode(base64UrlDecode(encoded))
-    const parsed = JSON.parse(decoded) as { email?: string; exp?: number }
+    const parsed = JSON.parse(decoded) as {
+      email?: string
+      name?: string
+      exp?: number
+    }
     const email = (parsed.email ?? '').trim().toLowerCase()
     if (!email || !parsed.exp || Date.now() > Number(parsed.exp)) {
       return null
     }
-    const allowedAdmins = getAllowedAdmins(env)
-    return allowedAdmins.includes(email) ? email : null
+    if (!isAuthorizedAdminEmail(email)) {
+      return null
+    }
+    return {
+      email: OWNER_ADMIN_EMAIL,
+      name: (parsed.name ?? '').trim() || OWNER_ADMIN_EMAIL,
+    }
   } catch {
     return null
   }
-}
-
-function buildAdminSetCookieHeader(token: string): string {
-  return `${ADMIN_COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${ADMIN_SESSION_MAX_AGE_SEC}`
 }
 
 async function getOAuthStateKey(env: Env): Promise<CryptoKey> {
@@ -1862,29 +1862,14 @@ function redirectAfterOAuth(
   provider: OAuthProvider,
   user: AuthUserRecord,
   campus?: string,
-  setCookieHeader?: string,
-  adminAllowed?: boolean,
 ): Response {
-  if (role === 'admin') {
-    const target = new URL('/admin', origin)
-    if (!adminAllowed) {
-      target.searchParams.set('denied', '1')
-    }
-    return buildRedirectResponse(target.toString(), setCookieHeader)
-  }
-
-  return buildLoginRedirect(
-    origin,
-    role,
-    {
-      oauth: '1',
-      provider,
-      email: user.email,
-      name: user.name,
-      campus,
-    },
-    setCookieHeader,
-  )
+  return buildLoginRedirect(origin, role, {
+    oauth: '1',
+    provider,
+    email: user.email,
+    name: user.name,
+    campus,
+  })
 }
 
 async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Response> {
@@ -1915,6 +1900,9 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
   authUrl.searchParams.set('response_type', 'code')
   authUrl.searchParams.set('scope', 'openid email profile')
   authUrl.searchParams.set('prompt', 'select_account')
+  if (role === 'admin') {
+    authUrl.searchParams.set('max_age', '0')
+  }
   authUrl.searchParams.set('state', state)
 
   return Response.redirect(authUrl.toString(), 302)
@@ -1994,15 +1982,27 @@ async function handleGoogleOAuthCallback(
     }
 
     const normalizedEmail = profile.email.trim().toLowerCase()
-    const allowedAdmins = getAllowedAdmins(env)
-    const isAllowedAdmin = allowedAdmins.includes(normalizedEmail)
-    const setCookieHeader = isAllowedAdmin
-      ? buildAdminSetCookieHeader(await signAdminSessionToken(env, normalizedEmail))
-      : undefined
+    const displayName = (profile.name || normalizedEmail.split('@')[0] || 'User').trim()
+
+    if (role === 'admin') {
+      if (!isAuthorizedAdminEmail(normalizedEmail)) {
+        const deniedUrl = new URL('/admin', url.origin)
+        deniedUrl.searchParams.set('error', 'unauthorized')
+        return buildRedirectResponse(deniedUrl.toString())
+      }
+      const adminToken = await signAdminSessionToken(
+        env,
+        OWNER_ADMIN_EMAIL,
+        displayName,
+      )
+      const adminUrl = new URL('/admin', url.origin)
+      adminUrl.hash = `admin_token=${encodeURIComponent(adminToken)}`
+      return buildRedirectResponse(adminUrl.toString())
+    }
 
     const { user, isNewBrand } = await upsertOAuthUser(env, {
       email: normalizedEmail,
-      name: profile.name || normalizedEmail.split('@')[0] || 'User',
+      name: displayName,
       role,
       provider: 'google',
     })
@@ -2015,15 +2015,7 @@ async function handleGoogleOAuthCallback(
       })
     }
 
-    return redirectAfterOAuth(
-      url.origin,
-      role,
-      'google',
-      user,
-      campus,
-      setCookieHeader,
-      isAllowedAdmin,
-    )
+    return redirectAfterOAuth(url.origin, role, 'google', user, campus)
   } catch {
     return buildLoginRedirect(url.origin, role, {
       error: 'Unexpected error during Google authentication. Please try again.',
@@ -2032,29 +2024,16 @@ async function handleGoogleOAuthCallback(
   }
 }
 
-async function handleAdminLogout(request: Request): Promise<Response> {
-  if (request.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405)
-  }
-  return new Response(JSON.stringify({ ok: true }), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Set-Cookie': `${ADMIN_COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
-      'Cache-Control': 'no-store',
-    },
-  })
-}
-
 async function handleAdminDirectory(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'GET') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
-  const adminEmail = await verifyAdminSessionFromRequest(request, env)
-  if (!adminEmail) {
+  const adminSession = await verifyAdminSessionFromRequest(request, env)
+  if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
     return jsonResponse({ error: 'Admin access denied' }, 403)
   }
+  const adminEmail = OWNER_ADMIN_EMAIL
 
   const clubs: Array<Record<string, unknown>> = []
   const brands: Array<Record<string, unknown>> = []
@@ -2337,8 +2316,8 @@ async function handleAdminDirectoryDelete(
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
-  const adminEmail = await verifyAdminSessionFromRequest(request, env)
-  if (!adminEmail || adminEmail.toLowerCase() !== 'clubfolio01@gmail.com') {
+  const adminSession = await verifyAdminSessionFromRequest(request, env)
+  if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
     return jsonResponse({ error: 'Admin access denied' }, 403)
   }
 
@@ -2382,7 +2361,7 @@ async function handleAdminDirectoryDelete(
         // Ignore if legacy portfolios table does not exist
       }
     } else if (collection === 'brands') {
-      if (id.toLowerCase() === 'clubfolio01@gmail.com') {
+      if (isAuthorizedAdminEmail(id)) {
         return jsonResponse({ error: 'Owner account cannot be deleted.' }, 403)
       }
       const res = await db

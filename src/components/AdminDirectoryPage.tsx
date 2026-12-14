@@ -197,14 +197,30 @@ function AdminDeleteButton({
   )
 }
 
+const OWNER_ADMIN_EMAIL = 'clubfolio01@gmail.com'
+
+function extractAdminTokenFromHash(): string | null {
+  if (typeof window === 'undefined') return null
+  const rawHash = window.location.hash.replace(/^#/, '')
+  if (!rawHash) return null
+  const params = new URLSearchParams(rawHash)
+  const token = (params.get('admin_token') ?? '').trim()
+  return token || null
+}
+
 export function AdminDirectoryPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const deniedFlag = searchParams.get('denied') === '1'
   const oauthError = searchParams.get('error')
+  const isUnauthorizedError = deniedFlag || oauthError === 'unauthorized'
 
+  // Strict memory-only session: reload, new tab, or revisit always requires fresh login.
+  const [adminToken, setAdminToken] = useState<string | null>(
+    extractAdminTokenFromHash,
+  )
   const [status, setStatus] = useState<
     'loading' | 'unauthorized' | 'error' | 'ready'
-  >('loading')
+  >(() => (extractAdminTokenFromHash() ? 'loading' : 'unauthorized'))
   const [directory, setDirectory] = useState<AdminDirectoryResponse | null>(null)
   const [fetchError, setFetchError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<AdminTab>('clubs')
@@ -213,6 +229,12 @@ export function AdminDirectoryPage() {
   const [deletingKey, setDeletingKey] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
+  useEffect(() => {
+    if (window.location.hash) {
+      window.history.replaceState(null, '', '/admin')
+    }
+  }, [])
+
   useDocumentMeta({
     title: 'Admin Directory | Clubfolio',
     description:
@@ -220,17 +242,24 @@ export function AdminDirectoryPage() {
     themeColor: '#FFFFFF',
   })
 
-  const fetchDirectory = useCallback(async (): Promise<{
+  const fetchDirectory = useCallback(async (tokenOverride?: string | null): Promise<{
     nextStatus: 'unauthorized' | 'error' | 'ready'
     nextData: AdminDirectoryResponse | null
     nextError: string | null
   }> => {
+    const activeToken = tokenOverride ?? adminToken
+    if (!activeToken) {
+      return { nextStatus: 'unauthorized', nextData: null, nextError: null }
+    }
+
     try {
       const res = await fetch('/api/admin/directory', {
         method: 'GET',
-        credentials: 'include',
         cache: 'no-store',
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${activeToken}`,
+        },
       })
       if (res.status === 403 || res.status === 401) {
         return { nextStatus: 'unauthorized', nextData: null, nextError: null }
@@ -253,10 +282,18 @@ export function AdminDirectoryPage() {
         }
       }
       const data = (await res.json()) as AdminDirectoryResponse
+      const resolvedAdminEmail = (data.adminEmail ?? '').trim().toLowerCase()
+      if (resolvedAdminEmail !== OWNER_ADMIN_EMAIL) {
+        return {
+          nextStatus: 'unauthorized',
+          nextData: null,
+          nextError: 'Access Denied — Only clubfolio01@gmail.com is authorized',
+        }
+      }
       return {
         nextStatus: 'ready',
         nextData: {
-          adminEmail: data.adminEmail || 'clubfolio01@gmail.com',
+          adminEmail: OWNER_ADMIN_EMAIL,
           clubs: Array.isArray(data.clubs) ? data.clubs : [],
           brands: Array.isArray(data.brands) ? data.brands : [],
           brandOffers: Array.isArray(data.brandOffers) ? data.brandOffers : [],
@@ -275,21 +312,33 @@ export function AdminDirectoryPage() {
             : 'Network error reaching admin directory.',
       }
     }
-  }, [])
+  }, [adminToken])
 
   const loadDirectory = useCallback(async () => {
+    if (!adminToken) {
+      setDirectory(null)
+      setStatus('unauthorized')
+      return
+    }
     setStatus('loading')
     setFetchError(null)
-    const outcome = await fetchDirectory()
+    const outcome = await fetchDirectory(adminToken)
+    if (outcome.nextStatus === 'unauthorized') {
+      setAdminToken(null)
+    }
     setDirectory(outcome.nextData)
     setFetchError(outcome.nextError)
     setStatus(outcome.nextStatus)
-  }, [fetchDirectory])
+  }, [adminToken, fetchDirectory])
 
   useEffect(() => {
+    if (!adminToken) return
     let active = true
-    void fetchDirectory().then((outcome) => {
+    void fetchDirectory(adminToken).then((outcome) => {
       if (!active) return
+      if (outcome.nextStatus === 'unauthorized') {
+        setAdminToken(null)
+      }
       setDirectory(outcome.nextData)
       setFetchError(outcome.nextError)
       setStatus(outcome.nextStatus)
@@ -297,7 +346,7 @@ export function AdminDirectoryPage() {
     return () => {
       active = false
     }
-  }, [fetchDirectory])
+  }, [adminToken, fetchDirectory])
 
   const enrichedClubs = useMemo(() => {
     const raw = directory?.clubs ?? []
@@ -421,20 +470,18 @@ export function AdminDirectoryPage() {
   )
 
   const handleAdminSignIn = () => {
-    window.location.assign('/api/auth/oauth/google?role=admin')
+    window.location.assign('/api/auth/oauth/google/start?role=admin')
   }
 
-  const handleAdminSignOut = async () => {
-    try {
-      await fetch('/api/admin/logout', {
-        method: 'POST',
-        credentials: 'include',
-      })
-    } catch {
-      // Ignore logout network error
-    }
+  const handleAdminSignOut = () => {
+    setAdminToken(null)
     setDirectory(null)
+    setFetchError(null)
+    setDeleteError(null)
     setStatus('unauthorized')
+    if (searchParams.toString()) {
+      setSearchParams({}, { replace: true })
+    }
   }
 
   const handleDeleteRecord = async (
@@ -442,7 +489,7 @@ export function AdminDirectoryPage() {
     id: string,
     label: string,
   ) => {
-    if (!id || deletingKey) return
+    if (!id || deletingKey || !adminToken) return
     const confirmed = window.confirm(
       `Delete "${label}" permanently from D1? This cannot be undone.`,
     )
@@ -457,20 +504,25 @@ export function AdminDirectoryPage() {
         `/api/admin/directory/${collection}/${encodeURIComponent(id)}`,
         {
           method: 'DELETE',
-          credentials: 'include',
-          headers: { Accept: 'application/json' },
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
         },
       )
 
       if (res.status === 401 || res.status === 403) {
-        let message = 'Admin session expired or unauthorized.'
+        let message = 'Admin session expired. Please sign in again.'
         try {
           const payload = (await res.json()) as { error?: string }
           if (payload?.error) message = payload.error
         } catch {
           // Keep default error
         }
-        setDeleteError(message)
+        setAdminToken(null)
+        setDirectory(null)
+        setStatus('unauthorized')
+        setFetchError(message)
         return
       }
 
@@ -805,25 +857,24 @@ export function AdminDirectoryPage() {
         <main className="mx-auto max-w-md px-5 py-14 sm:py-20">
           <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-center sm:p-8">
             <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#0047FF]">
-              Private Admin Console
+              Private Owner Console
             </p>
             <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000] sm:text-3xl">
-              Owner Access Only
+              Admin Sign-In
             </h1>
             <p className="mt-2.5 font-sf-text text-sm leading-relaxed text-[#475569]">
-              Sign in with clubfolio01@gmail.com to view registered clubs and
-              brands.
+              Every visit requires fresh verification with clubfolio01@gmail.com.
             </p>
 
-            {(deniedFlag || oauthError || fetchError) && (
+            {(isUnauthorizedError || oauthError || fetchError) && (
               <div
                 role="alert"
                 className="mt-5 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
                 <span>
-                  {deniedFlag
-                    ? 'Admin access denied. Please sign in with clubfolio01@gmail.com.'
+                  {isUnauthorizedError
+                    ? 'Access Denied — Only clubfolio01@gmail.com is authorized'
                     : oauthError || fetchError}
                 </span>
               </div>
@@ -835,7 +886,7 @@ export function AdminDirectoryPage() {
               className="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
             >
               <GoogleIcon />
-              <span>Sign In with Owner Google Account</span>
+              <span>Sign in with Google (clubfolio01@gmail.com)</span>
             </button>
           </div>
         </main>
@@ -858,7 +909,7 @@ export function AdminDirectoryPage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#0047FF]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{directory.adminEmail}</span>
+              <span>Signed in as {directory.adminEmail}</span>
             </span>
 
             <button
@@ -872,7 +923,7 @@ export function AdminDirectoryPage() {
 
             <button
               type="button"
-              onClick={() => void handleAdminSignOut()}
+              onClick={handleAdminSignOut}
               className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1312,7 +1363,7 @@ export function AdminDirectoryPage() {
                             isDeleting={deletingKey === `brands:${brand.email}`}
                             disabled={
                               deletingKey !== null ||
-                              brand.email.toLowerCase() === 'clubfolio01@gmail.com'
+                              brand.email.toLowerCase() === OWNER_ADMIN_EMAIL
                             }
                             onClick={() =>
                               void handleDeleteRecord(
