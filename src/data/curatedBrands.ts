@@ -13,7 +13,7 @@ export interface CuratedBrandOffer {
   category: BrandCategory
   contributionType: BrandContributionType
   targetCities: CollegeCity[]
-  areaLabel: string
+  areaLabel?: string
   contributionSummary: string
   deliverablesExpected: string
 }
@@ -31,5 +31,17 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
       'Campus Food Stall / Pop-Up, Shakes, Burgers, Fried Chicken & Event Vouchers',
     deliverablesExpected:
       'Dedicated high-footfall stall space at college fest/event and student outreach visibility',
+  },
+  {
+    id: 'brand-town-of-momos',
+    brandName: 'TOWN OF MOMOS',
+    logoUrl: '/brands/town-of-momos.svg',
+    category: 'Food & Beverage',
+    contributionType: 'Stall',
+    targetCities: ['Navi Mumbai'],
+    contributionSummary:
+      'Campus Food Stall / Pop-Up, Steamed & Fried Momos, Corndogs, Loaded Fries & Beverages',
+    deliverablesExpected:
+      'High-footfall campus fest stall space, power/counter setup, and student social shoutouts',
   },
 ]

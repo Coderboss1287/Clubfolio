@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="TOWN OF MOMOS">
+  <defs>
+    <clipPath id="tom-square">
+      <rect x="0" y="0" width="240" height="240" />
+    </clipPath>
+    <clipPath id="tom-white-inner">
+      <circle cx="120" cy="122" r="71" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#tom-square)">
+    <!-- Rustic dark-brown wood-tone background -->
+    <rect x="0" y="0" width="240" height="240" fill="#4A2E1B" />
+    <g stroke="#3B2313" stroke-width="1.5" opacity="0.8">
+      <line x1="8" y1="0" x2="8" y2="240" />
+      <line x1="19" y1="0" x2="19" y2="240" />
+      <line x1="33" y1="0" x2="33" y2="240" />
+      <line x1="48" y1="0" x2="48" y2="240" />
+      <line x1="192" y1="0" x2="192" y2="240" />
+      <line x1="207" y1="0" x2="207" y2="240" />
+      <line x1="221" y1="0" x2="221" y2="240" />
+      <line x1="232" y1="0" x2="232" y2="240" />
+    </g>
+    <g stroke="#5A3A24" stroke-width="1" opacity="0.45">
+      <line x1="14" y1="0" x2="14" y2="240" />
+      <line x1="26" y1="0" x2="26" y2="240" />
+      <line x1="214" y1="0" x2="214" y2="240" />
+      <line x1="227" y1="0" x2="227" y2="240" />
+    </g>
+
+    <!-- Four corner 5-point cream stars -->
+    <g fill="#EFE4CE">
+      <polygon points="15,6 17.6,12.2 24.3,12.7 19.2,17.1 20.8,23.6 15,20.1 9.2,23.6 10.8,17.1 5.7,12.7 12.4,12.2" />
+      <polygon points="225,6 227.6,12.2 234.3,12.7 229.2,17.1 230.8,23.6 225,20.1 219.2,23.6 220.8,17.1 215.7,12.7 222.4,12.2" />
+      <polygon points="15,216 17.6,222.2 24.3,222.7 19.2,227.1 20.8,233.6 15,230.1 9.2,233.6 10.8,227.1 5.7,222.7 12.4,222.2" />
+      <polygon points="225,216 227.6,222.2 234.3,222.7 229.2,227.1 230.8,233.6 225,230.1 219.2,233.6 220.8,227.1 215.7,222.7 222.4,222.2" />
+    </g>
+
+    <!-- Centered parchment-cream circle framed by dark-brown ring -->
+    <circle cx="120" cy="120" r="126" fill="#EFE4CE" />
+    <circle cx="120" cy="120" r="117" fill="none" stroke="#4A2E1B" stroke-width="3.5" />
+
+    <!-- Outer dark-brown framing halo for cutlery + circular badge -->
+    <circle cx="120" cy="122" r="88.5" fill="#FFFFFF" stroke="#3A2416" stroke-width="4" />
+
+    <!-- Olive-green curved spoon arcing counter-clockwise along bottom-left to bottom-right bowl -->
+    <path
+      d="M 35 110
+         A 85 85 0 0 0 156 198
+         C 178 214, 214 202, 224 176
+         C 231 157, 214 140, 189 144
+         C 172 147, 160 157, 152 170
+         A 71 71 0 0 1 49 112 Z"
+      fill="#556B2F"
+      stroke="#3A2416"
+      stroke-width="3.2"
+      stroke-linejoin="round"
+    />
+    <!-- Spoon outer white keyline gap & inner highlight -->
+    <path
+      d="M 164 191 C 180 198, 203 191, 211 174"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-width="2.4"
+      stroke-linecap="round"
+    />
+
+    <!-- Deep-red curved fork arcing clockwise from top-left head along top-right perimeter -->
+    <g>
+      <!-- Outer cream/white backing outline around fork head so tines pop cleanly -->
+      <path
+        d="M 33 111
+           L 11 85
+           C 8 81, 9 76, 14 72
+           L 52 44
+           C 57 40, 63 40, 69 44
+           A 88 88 0 0 1 200 144
+           L 185 144
+           A 71 71 0 0 0 84 62
+           C 81 74, 76 83, 66 90
+           L 33 111 Z"
+        fill="#FFFFFF"
+        stroke="#3A2416"
+        stroke-width="3.2"
+        stroke-linejoin="round"
+      />
+      <!-- Deep-red fork fill -->
+      <path
+        d="M 34 106
+           L 16 84
+           C 13.5 81, 14.5 77.5, 18 75
+           L 53 49
+           C 57 46, 62 46, 67 49
+           A 84 84 0 0 1 196 144
+           L 186 144
+           A 73 73 0 0 0 81 59
+           C 78 71, 73 80, 64 87
+           L 34 106 Z"
+        fill="#8B1E1A"
+      />
+      <!-- Fork tine cutouts (white slots) -->
+      <g stroke="#FFFFFF" stroke-width="3" stroke-linecap="round">
+        <line x1="19" y1="81" x2="50" y2="57" />
+        <line x1="25" y1="89" x2="56" y2="65" />
+        <line x1="31" y1="97" x2="62" y2="73" />
+      </g>
+      <!-- Small crescent highlight near fork neck -->
+      <path
+        d="M 69 55 Q 72 60 69 65"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-width="2.2"
+        stroke-linecap="round"
+      />
+    </g>
+
+    <!-- Clean white circular center -->
+    <circle cx="120" cy="122" r="71" fill="#FFFFFF" />
+
+    <!-- Center artwork clipped neatly inside white circle -->
+    <g clip-path="url(#tom-white-inner)">
+      <!-- Steamed momo dumpling line-art icon -->
+      <g fill="none" stroke="#8B1E1A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path
+          d="M 113 62
+             C 110 66, 94 74, 93 88
+             C 92 98, 102 103, 118 103
+             C 134 103, 144 97, 143 87
+             C 142 74, 126 66, 122 61
+             C 120 59, 117 63, 115 60
+             Z"
+        />
+        <!-- Dumpling pleats -->
+        <path d="M 112 68 C 105 74, 101 82, 103 88 C 104 90, 107 87, 109 81 C 111 75, 113 70, 112 68 Z" />
+        <path d="M 118 68 C 116 75, 115 84, 117 90 C 119 92, 121 88, 121 81 C 121 74, 120 69, 118 68 Z" />
+        <path d="M 124 68 C 127 74, 130 82, 129 88 C 128 90, 125 86, 124 80 C 123 74, 123 70, 124 68 Z" />
+      </g>
+
+      <!-- Crimson cityscape skyline silhouette -->
+      <g fill="#8B1E1A">
+        <path
+          d="M 62 125
+             L 62 116 L 65 116 L 65 112 L 68 112 L 68 117 L 71 117 L 71 113 L 75 113 L 75 118
+             L 78 118 L 78 111 L 82 111 L 82 115 L 86 115 L 86 109 L 89 109 L 89 104 L 91 104
+             L 91 101 L 92.5 101 L 92.5 106 L 96 106 L 96 114 L 99 114 L 99 107 L 104 107
+             L 104 115 L 108 115 L 108 110 L 113 110 L 113 114 L 117 114 L 117 109 L 123 109
+             L 123 113 L 128 113 L 128 116 L 133 116 L 133 111 L 138 111 L 138 106 L 143 106
+             L 143 110 L 146 110 L 146 102 L 148 102 L 148 99 L 149.5 99 L 149.5 105 L 153 105
+             L 153 113 L 157 113 L 157 109 L 161 109 L 161 116 L 165 116 L 165 112 L 169 112
+             L 169 117 L 173 117 L 173 114 L 178 114 L 178 125 Z"
+        />
+        <rect x="61" y="124.2" width="118" height="1.6" />
+      </g>
+
+      <!-- Stacked serif brand typography -->
+      <text
+        x="120"
+        y="143"
+        text-anchor="middle"
+        font-family="Georgia, 'Times New Roman', serif"
+        font-weight="700"
+        font-size="18.5"
+        letter-spacing="1.1"
+        fill="#8B1E1A"
+      >TOWN OF</text>
+
+      <text
+        x="120"
+        y="168"
+        text-anchor="middle"
+        font-family="Georgia, 'Times New Roman', serif"
+        font-weight="700"
+        font-size="29.5"
+        letter-spacing="1"
+        fill="#556B2F"
+      >MOMOS</text>
+
+      <text
+        x="110"
+        y="181"
+        text-anchor="middle"
+        font-family="Georgia, 'Times New Roman', serif"
+        font-style="italic"
+        font-size="8.8"
+        fill="#3A2416"
+      >The Momo Series..</text>
+    </g>
+  </g>
+</svg>
