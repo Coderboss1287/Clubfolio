@@ -22,7 +22,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
     id: 'brand-sip-eat-up',
     brandName: 'SIP EAT UP',
-    logoUrl: '/brands/sip-eat-up.png',
+    logoUrl: '/brands/sip-eat-up.svg',
     category: 'Food & Beverage',
     contributionType: 'Stall',
     targetCities: ['Navi Mumbai'],
