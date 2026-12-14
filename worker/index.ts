@@ -4181,8 +4181,19 @@ async function handleBrandPitchesApi(
     )
   }
 
+  const CURATED_BRAND_PARTNERS: Record<string, { brandName: string }> = {
+    'brand-sip-eat-up': { brandName: 'SIP EAT UP' },
+  }
+
   const brandOfferId = clampText(body.brandOfferId, 120)
-  const brandName = clampText(body.brandName, 140)
+  const curatedMatch = CURATED_BRAND_PARTNERS[brandOfferId]
+  if (brandOfferId.startsWith('brand-') && !curatedMatch) {
+    return jsonResponse(
+      { ok: false, error: 'Selected curated brand partner was not found.' },
+      400,
+    )
+  }
+  const brandName = curatedMatch ? curatedMatch.brandName : clampText(body.brandName, 140)
   const clubId = clampText(body.clubId, 120)
   let clubName = clampText(body.clubName, 160)
   let collegeName = clampText(body.collegeName, 200)

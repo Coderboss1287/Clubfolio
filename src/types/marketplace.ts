@@ -9,6 +9,8 @@ export const BRAND_CATEGORIES = [
   'Other',
 ] as const
 
+export type BrandCategory = (typeof BRAND_CATEGORIES)[number]
+
 export const CONTRIBUTION_TYPES = [
   'Cash Sponsorship',
   'Goodies, Vouchers & Merch',
@@ -45,6 +47,9 @@ export interface BrandOfferPublic {
   contributionDetails: string
   deliverables: string
   updatedAt: number
+  logoUrl?: string
+  areaLabel?: string
+  isCurated?: boolean
 }
 
 export interface BrandOfferInput {
