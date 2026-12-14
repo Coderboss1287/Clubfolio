@@ -1320,6 +1320,9 @@ export default {
     const effectiveEnv: Env =
       resolvedDb && !env.DB ? { ...env, DB: resolvedDb } : env
     const url = new URL(request.url)
+    if (url.pathname === '/api/admin/verify-challenge') {
+      return handleAdminVerifyChallenge(request, effectiveEnv)
+    }
     if (url.pathname === '/api/admin/directory') {
       return handleAdminDirectory(request, effectiveEnv)
     }
@@ -1417,7 +1420,9 @@ interface OAuthStatePayload {
 }
 
 const AUTH_USERS_KV_KEY = 'clubfolio_auth_users_v2'
+const PENDING_CHALLENGE_MAX_AGE_SEC = 5 * 60
 const ADMIN_SESSION_MAX_AGE_SEC = 30 * 60
+type AdminTokenStage = 'pending_challenge' | 'verified'
 
 const PERSONAL_EMAIL_DOMAINS = new Set<string>([
   'gmail.com',
@@ -1589,11 +1594,17 @@ async function signAdminSessionToken(
   env: Env,
   email: string,
   name: string,
+  stage: AdminTokenStage,
 ): Promise<string> {
+  const ttlMs =
+    stage === 'pending_challenge'
+      ? PENDING_CHALLENGE_MAX_AGE_SEC * 1000
+      : ADMIN_SESSION_MAX_AGE_SEC * 1000
   const payload = {
     email: email.trim().toLowerCase(),
     name: name.trim() || email.trim(),
-    exp: Date.now() + ADMIN_SESSION_MAX_AGE_SEC * 1000,
+    stage,
+    exp: Date.now() + ttlMs,
   }
   const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
   const key = await getAdminCookieKey(env)
@@ -1606,7 +1617,8 @@ async function signAdminSessionToken(
 async function verifyAdminSessionFromRequest(
   request: Request,
   env: Env,
-): Promise<{ email: string; name: string } | null> {
+  expectedStage: AdminTokenStage = 'verified',
+): Promise<{ email: string; name: string; stage: AdminTokenStage } | null> {
   const authHeader = request.headers.get('Authorization') || ''
   const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim())
   const token = match ? match[1].trim() : ''
@@ -1627,6 +1639,7 @@ async function verifyAdminSessionFromRequest(
     const parsed = JSON.parse(decoded) as {
       email?: string
       name?: string
+      stage?: string
       exp?: number
     }
     const email = (parsed.email ?? '').trim().toLowerCase()
@@ -1636,9 +1649,13 @@ async function verifyAdminSessionFromRequest(
     if (!isAuthorizedAdminEmail(email)) {
       return null
     }
+    if (parsed.stage !== expectedStage) {
+      return null
+    }
     return {
       email: OWNER_ADMIN_EMAIL,
       name: (parsed.name ?? '').trim() || OWNER_ADMIN_EMAIL,
+      stage: parsed.stage,
     }
   } catch {
     return null
@@ -1990,13 +2007,14 @@ async function handleGoogleOAuthCallback(
         deniedUrl.searchParams.set('error', 'unauthorized')
         return buildRedirectResponse(deniedUrl.toString())
       }
-      const adminToken = await signAdminSessionToken(
+      const pendingToken = await signAdminSessionToken(
         env,
         OWNER_ADMIN_EMAIL,
         displayName,
+        'pending_challenge',
       )
       const adminUrl = new URL('/admin', url.origin)
-      adminUrl.hash = `admin_token=${encodeURIComponent(adminToken)}`
+      adminUrl.hash = `pending_token=${encodeURIComponent(pendingToken)}`
       return buildRedirectResponse(adminUrl.toString())
     }
 
@@ -2024,12 +2042,58 @@ async function handleGoogleOAuthCallback(
   }
 }
 
+async function handleAdminVerifyChallenge(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+
+  const pendingSession = await verifyAdminSessionFromRequest(
+    request,
+    env,
+    'pending_challenge',
+  )
+  if (!pendingSession || !isAuthorizedAdminEmail(pendingSession.email)) {
+    return jsonResponse(
+      { error: 'Verification session expired. Please sign in with Google again.' },
+      401,
+    )
+  }
+
+  let body: { answer?: unknown } | null = null
+  try {
+    body = (await request.json()) as { answer?: unknown }
+  } catch {
+    return jsonResponse({ error: 'Incorrect answer.' }, 401)
+  }
+
+  const normalizedAnswer = String(body?.answer || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+
+  if (normalizedAnswer !== '9th december' && normalizedAnswer !== '9 december') {
+    return jsonResponse({ error: 'Incorrect answer.' }, 401)
+  }
+
+  const adminToken = await signAdminSessionToken(
+    env,
+    OWNER_ADMIN_EMAIL,
+    pendingSession.name,
+    'verified',
+  )
+
+  return jsonResponse({ adminToken })
+}
+
 async function handleAdminDirectory(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'GET') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
-  const adminSession = await verifyAdminSessionFromRequest(request, env)
+  const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
   if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
     return jsonResponse({ error: 'Admin access denied' }, 403)
   }
@@ -2316,7 +2380,7 @@ async function handleAdminDirectoryDelete(
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
 
-  const adminSession = await verifyAdminSessionFromRequest(request, env)
+  const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
   if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
     return jsonResponse({ error: 'Admin access denied' }, 403)
   }

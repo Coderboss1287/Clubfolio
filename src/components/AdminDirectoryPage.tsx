@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   LogOut,
   RefreshCw,
   ShieldCheck,
@@ -199,12 +201,12 @@ function AdminDeleteButton({
 
 const OWNER_ADMIN_EMAIL = 'clubfolio01@gmail.com'
 
-function extractAdminTokenFromHash(): string | null {
+function extractPendingTokenFromHash(): string | null {
   if (typeof window === 'undefined') return null
   const rawHash = window.location.hash.replace(/^#/, '')
   if (!rawHash) return null
   const params = new URLSearchParams(rawHash)
-  const token = (params.get('admin_token') ?? '').trim()
+  const token = (params.get('pending_token') ?? '').trim()
   return token || null
 }
 
@@ -214,13 +216,18 @@ export function AdminDirectoryPage() {
   const oauthError = searchParams.get('error')
   const isUnauthorizedError = deniedFlag || oauthError === 'unauthorized'
 
-  // Strict memory-only session: reload, new tab, or revisit always requires fresh login.
-  const [adminToken, setAdminToken] = useState<string | null>(
-    extractAdminTokenFromHash,
+  // Strict memory-only tokens: reload, new tab, or revisit always restarts at Stage 1.
+  const [pendingToken, setPendingToken] = useState<string | null>(
+    extractPendingTokenFromHash,
   )
+  const [adminToken, setAdminToken] = useState<string | null>(null)
+  const [challengeAnswer, setChallengeAnswer] = useState('')
+  const [showAnswer, setShowAnswer] = useState(false)
+  const [verifyingChallenge, setVerifyingChallenge] = useState(false)
+  const [challengeError, setChallengeError] = useState<string | null>(null)
   const [status, setStatus] = useState<
-    'loading' | 'unauthorized' | 'error' | 'ready'
-  >(() => (extractAdminTokenFromHash() ? 'loading' : 'unauthorized'))
+    'loading' | 'unauthorized' | 'challenge' | 'error' | 'ready'
+  >(() => (extractPendingTokenFromHash() ? 'challenge' : 'unauthorized'))
   const [directory, setDirectory] = useState<AdminDirectoryResponse | null>(null)
   const [fetchError, setFetchError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<AdminTab>('clubs')
@@ -317,7 +324,7 @@ export function AdminDirectoryPage() {
   const loadDirectory = useCallback(async () => {
     if (!adminToken) {
       setDirectory(null)
-      setStatus('unauthorized')
+      setStatus(pendingToken ? 'challenge' : 'unauthorized')
       return
     }
     setStatus('loading')
@@ -325,11 +332,12 @@ export function AdminDirectoryPage() {
     const outcome = await fetchDirectory(adminToken)
     if (outcome.nextStatus === 'unauthorized') {
       setAdminToken(null)
+      setPendingToken(null)
     }
     setDirectory(outcome.nextData)
     setFetchError(outcome.nextError)
     setStatus(outcome.nextStatus)
-  }, [adminToken, fetchDirectory])
+  }, [adminToken, fetchDirectory, pendingToken])
 
   useEffect(() => {
     if (!adminToken) return
@@ -338,6 +346,7 @@ export function AdminDirectoryPage() {
       if (!active) return
       if (outcome.nextStatus === 'unauthorized') {
         setAdminToken(null)
+        setPendingToken(null)
       }
       setDirectory(outcome.nextData)
       setFetchError(outcome.nextError)
@@ -474,13 +483,73 @@ export function AdminDirectoryPage() {
   }
 
   const handleAdminSignOut = () => {
+    setPendingToken(null)
     setAdminToken(null)
+    setChallengeAnswer('')
+    setChallengeError(null)
+    setShowAnswer(false)
     setDirectory(null)
     setFetchError(null)
     setDeleteError(null)
     setStatus('unauthorized')
     if (searchParams.toString()) {
       setSearchParams({}, { replace: true })
+    }
+  }
+
+  const handleVerifyChallenge = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!pendingToken || verifyingChallenge) return
+
+    setVerifyingChallenge(true)
+    setChallengeError(null)
+
+    try {
+      const res = await fetch('/api/admin/verify-challenge', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${pendingToken}`,
+        },
+        body: JSON.stringify({ answer: challengeAnswer }),
+      })
+
+      const contentType = res.headers.get('content-type') ?? ''
+      const payload = contentType.includes('application/json')
+        ? ((await res.json()) as { adminToken?: string; error?: string })
+        : {}
+
+      if (!res.ok || !payload.adminToken) {
+        const message = payload.error || 'Incorrect answer.'
+        if (
+          res.status === 401 &&
+          message.toLowerCase().includes('session expired')
+        ) {
+          setPendingToken(null)
+          setAdminToken(null)
+          setChallengeAnswer('')
+          setStatus('unauthorized')
+          setFetchError(message)
+          return
+        }
+        setChallengeError(message)
+        return
+      }
+
+      setAdminToken(payload.adminToken)
+      setPendingToken(null)
+      setChallengeAnswer('')
+      setShowAnswer(false)
+      setStatus('loading')
+    } catch (err) {
+      setChallengeError(
+        err instanceof Error
+          ? `Network error verifying security check: ${err.message}`
+          : 'Network error verifying security check.',
+      )
+    } finally {
+      setVerifyingChallenge(false)
     }
   }
 
@@ -520,6 +589,7 @@ export function AdminDirectoryPage() {
           // Keep default error
         }
         setAdminToken(null)
+        setPendingToken(null)
         setDirectory(null)
         setStatus('unauthorized')
         setFetchError(message)
@@ -832,6 +902,112 @@ export function AdminDirectoryPage() {
     )
   }
 
+  if (pendingToken && !adminToken && status === 'challenge') {
+    return (
+      <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
+        <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+            <Link
+              to="/"
+              aria-label="Clubfolio Home"
+              className="inline-flex min-h-[44px] items-center rounded-lg"
+            >
+              <ClubfolioLogo className="h-11 w-auto" decorative />
+            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleAdminSignOut}
+                className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#475569] transition-colors hover:border-[#000000] hover:text-[#000000]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
+              <Link
+                to="/"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Back to Home</span>
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-md px-5 py-14 sm:py-20">
+          <form
+            onSubmit={(e) => void handleVerifyChallenge(e)}
+            className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 sm:p-8"
+          >
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#0047FF]">
+              Step 2 of 2 · Verification
+            </p>
+            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#000000] sm:text-3xl">
+              Co-Founder Security Check
+            </h1>
+            <p className="mt-2 font-sf-text text-sm leading-relaxed text-[#475569]">
+              Verified as <span className="font-semibold text-[#000000]">{OWNER_ADMIN_EMAIL}</span>. Answer the security check to continue.
+            </p>
+
+            <div className="mt-6">
+              <label
+                htmlFor="admin-security-answer"
+                className="block font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0F172A]"
+              >
+                When was company formed?
+              </label>
+              <div className="relative mt-2">
+                <input
+                  id="admin-security-answer"
+                  type={showAnswer ? 'text' : 'password'}
+                  autoFocus
+                  required
+                  value={challengeAnswer}
+                  onChange={(e) => {
+                    setChallengeAnswer(e.target.value)
+                    if (challengeError) setChallengeError(null)
+                  }}
+                  placeholder=""
+                  className="min-h-[46px] w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] py-2.5 pl-3.5 pr-11 font-sf-text text-sm text-[#000000] focus:border-[#0047FF] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAnswer((prev) => !prev)}
+                  aria-label={showAnswer ? 'Hide answer' : 'Show answer'}
+                  className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-[#64748B] hover:text-[#000000]"
+                >
+                  {showAnswer ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {challengeError && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                <span>{challengeError}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={verifyingChallenge || !challengeAnswer.trim()}
+              className="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#0047FF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] transition-colors hover:bg-[#0039CC] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {verifyingChallenge ? 'Verifying...' : 'Verify & Enter Admin'}
+            </button>
+          </form>
+        </main>
+      </div>
+    )
+  }
+
   if (status === 'unauthorized' || !directory) {
     return (
       <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
@@ -886,7 +1062,7 @@ export function AdminDirectoryPage() {
               className="mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#000000] transition-colors hover:border-[#000000] hover:bg-[#F8FAFC]"
             >
               <GoogleIcon />
-              <span>Sign in with Google (clubfolio01@gmail.com)</span>
+              <span>Sign in with Google</span>
             </button>
           </div>
         </main>
