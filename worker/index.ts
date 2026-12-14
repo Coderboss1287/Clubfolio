@@ -32,6 +32,7 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string
   OAUTH_STATE_SECRET?: string
   SESSION_SECRET?: string
+  MAINTENANCE_ALLOWLIST?: string
 }
 
 function resolveDbBinding(env: Env): D1Database | undefined {
@@ -1780,6 +1781,29 @@ export default {
       if (url.pathname === '/api/auth/oauth/google/callback') {
         return handleGoogleOAuthCallback(request, effectiveEnv, ctx)
       }
+
+      const isMaintenanceDataRoute =
+        url.pathname === '/api/inquiries' ||
+        url.pathname.startsWith('/api/inquiries/') ||
+        url.pathname === '/api/sponsorship-inquiries' ||
+        url.pathname.startsWith('/api/sponsorship-inquiries/') ||
+        url.pathname === '/api/brand-offers' ||
+        url.pathname.startsWith('/api/brand-offers/') ||
+        url.pathname === '/api/brand-pitches' ||
+        url.pathname.startsWith('/api/brand-pitches/') ||
+        url.pathname === '/api/portfolios' ||
+        url.pathname.startsWith('/api/portfolios/')
+
+      if (isMaintenanceDataRoute) {
+        const allowed = await isMaintenanceRequestAuthorized(request, effectiveEnv)
+        if (!allowed) {
+          return jsonResponse(
+            { error: 'Site is currently under maintenance.' },
+            503,
+          )
+        }
+      }
+
       if (
         url.pathname === '/api/inquiries' ||
         url.pathname === '/api/sponsorship-inquiries'
@@ -1860,7 +1884,7 @@ interface AuthUserRecord {
   created_at: number
 }
 
-type OAuthRole = 'brand' | 'club' | 'admin'
+type OAuthRole = 'brand' | 'club' | 'admin' | 'maintenance'
 type OAuthProvider = 'google'
 
 interface OAuthStatePayload {
@@ -1901,6 +1925,43 @@ const PERSONAL_EMAIL_DOMAINS = new Set<string>([
 ])
 
 const OWNER_ADMIN_EMAIL = 'clubfolio01@gmail.com'
+
+const DEFAULT_MAINTENANCE_ALLOWLIST = [
+  'clubfolio01@gmail.com',
+  'dhruvsawangikar1287@gmail.com',
+  'dhruvsawangikar1234@gmail.com',
+  'dumbshub@gmail.com',
+  'shivammotewar@gmail.com',
+] as const
+
+function getMaintenanceAllowlist(env: Env): Set<string> {
+  const configured = (env.MAINTENANCE_ALLOWLIST || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+  return new Set(configured.length > 0 ? configured : DEFAULT_MAINTENANCE_ALLOWLIST)
+}
+
+function isMaintenanceAuthorizedEmail(email: string, env: Env): boolean {
+  const clean = email.trim().toLowerCase()
+  if (!clean) return false
+  return getMaintenanceAllowlist(env).has(clean)
+}
+
+async function isMaintenanceRequestAuthorized(
+  request: Request,
+  env: Env,
+): Promise<boolean> {
+  const userSession = await verifyUserSessionFromRequest(request, env)
+  if (userSession && isMaintenanceAuthorizedEmail(userSession.email, env)) {
+    return true
+  }
+  const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
+  if (adminSession && isAuthorizedAdminEmail(adminSession.email)) {
+    return true
+  }
+  return false
+}
 
 function isAuthorizedAdminEmail(email: string): boolean {
   return email.trim().toLowerCase() === OWNER_ADMIN_EMAIL
@@ -1998,7 +2059,8 @@ function base64UrlDecode(str: string): Uint8Array<ArrayBuffer> {
 function normalizeRoleParam(value: string | null): OAuthRole {
   if (value === 'club') return 'club'
   if (value === 'admin') return 'admin'
-  return 'brand'
+  if (value === 'brand') return 'brand'
+  return 'maintenance'
 }
 
 function buildRedirectResponse(
@@ -2023,7 +2085,8 @@ function buildLoginRedirect(
   params: Record<string, string | undefined | null>,
   setCookies?: string | string[],
 ): Response {
-  const pathname = role === 'admin' ? '/admin' : `/${role}/login`
+  const pathname =
+    role === 'admin' ? '/admin' : role === 'maintenance' ? '/' : `/${role}/login`
   const target = new URL(pathname, origin)
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') {
@@ -2070,7 +2133,7 @@ async function getUserSessionKey(env: Env): Promise<CryptoKey> {
 interface VerifiedUserSession {
   email: string
   name: string
-  role: 'brand' | 'club'
+  role: 'brand' | 'club' | 'maintenance'
 }
 
 async function signUserSessionToken(
@@ -2121,7 +2184,11 @@ async function verifyUserSessionFromRequest(
     if (!email || !parsed.exp || Date.now() > Number(parsed.exp)) {
       return null
     }
-    if (parsed.role !== 'brand' && parsed.role !== 'club') {
+    if (
+      parsed.role !== 'brand' &&
+      parsed.role !== 'club' &&
+      parsed.role !== 'maintenance'
+    ) {
       return null
     }
     return {
@@ -2268,7 +2335,9 @@ async function verifyOAuthState(
         ? 'club'
         : parsed.role === 'admin'
           ? 'admin'
-          : 'brand'
+          : parsed.role === 'brand'
+            ? 'brand'
+            : 'maintenance'
     return {
       role: resolvedRole,
       provider: parsed.provider,
@@ -2442,7 +2511,11 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
 
   const session = await verifyUserSessionFromRequest(request, env)
   if (!session) {
-    return jsonResponse({ authenticated: false, user: null })
+    return jsonResponse({
+      authenticated: false,
+      maintenanceAuthorized: false,
+      user: null,
+    })
   }
 
   let profile: AuthUserRecord | null = null
@@ -2465,11 +2538,18 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
     profile = users.find((u) => normalizeName(u.email) === session.email) ?? null
   }
 
+  const displayName = profile?.name || session.name
+  const maintenanceAuthorized = isMaintenanceAuthorizedEmail(session.email, env)
+
   return jsonResponse({
     authenticated: true,
+    email: session.email,
+    name: displayName,
+    role: session.role,
+    maintenanceAuthorized,
     user: {
       email: session.email,
-      name: profile?.name || session.name,
+      name: displayName,
       role: session.role,
       provider: 'google',
       collegeId: profile?.college_id ?? undefined,
@@ -2569,11 +2649,14 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
 
 function redirectAfterOAuth(
   origin: string,
-  role: 'brand' | 'club',
+  role: 'brand' | 'club' | 'maintenance',
   provider: OAuthProvider,
   campus: string | undefined,
   cookies: string[],
 ): Response {
+  if (role === 'maintenance') {
+    return buildRedirectResponse(new URL('/', origin).toString(), cookies)
+  }
   return buildLoginRedirect(
     origin,
     role,
@@ -2748,6 +2831,24 @@ async function handleGoogleOAuthCallback(
       const adminUrl = new URL('/admin', url.origin)
       adminUrl.hash = `pending_token=${encodeURIComponent(pendingToken)}`
       return buildRedirectResponse(adminUrl.toString(), [clearStateCookie])
+    }
+
+    if (role === 'maintenance') {
+      const sessionToken = await signUserSessionToken(env, {
+        email: normalizedEmail,
+        name: displayName,
+        role: 'maintenance',
+      })
+      const sessionCookie = buildCookieString(
+        USER_SESSION_COOKIE,
+        sessionToken,
+        USER_SESSION_MAX_AGE_SEC,
+        url.origin,
+      )
+      return redirectAfterOAuth(url.origin, 'maintenance', 'google', campus, [
+        clearStateCookie,
+        sessionCookie,
+      ])
     }
 
     const { user, isNewBrand } = await upsertOAuthUser(env, {

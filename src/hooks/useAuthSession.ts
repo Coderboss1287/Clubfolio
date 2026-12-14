@@ -168,7 +168,7 @@ export function clearStoredClubSession() {
 export interface ServerAuthUser {
   email: string
   name: string
-  role: 'brand' | 'club'
+  role: 'brand' | 'club' | 'maintenance'
   provider?: string
   collegeId?: string
   collegeName?: string
@@ -181,6 +181,10 @@ export interface ServerAuthUser {
 export async function fetchServerSession(): Promise<{
   known: boolean
   authenticated: boolean
+  maintenanceAuthorized: boolean
+  email?: string
+  name?: string
+  role?: 'brand' | 'club' | 'maintenance'
   user: ServerAuthUser | null
 }> {
   try {
@@ -191,19 +195,37 @@ export async function fetchServerSession(): Promise<{
     })
     const contentType = res.headers.get('content-type') ?? ''
     if (!res.ok || !contentType.includes('application/json')) {
-      return { known: false, authenticated: false, user: null }
+      return {
+        known: false,
+        authenticated: false,
+        maintenanceAuthorized: false,
+        user: null,
+      }
     }
     const data = (await res.json()) as {
       authenticated?: boolean
+      maintenanceAuthorized?: boolean
+      email?: string
+      name?: string
+      role?: 'brand' | 'club' | 'maintenance'
       user?: ServerAuthUser | null
     }
     return {
       known: true,
       authenticated: Boolean(data.authenticated && data.user),
+      maintenanceAuthorized: Boolean(data.maintenanceAuthorized),
+      email: data.email ?? data.user?.email,
+      name: data.name ?? data.user?.name,
+      role: data.role ?? data.user?.role,
       user: data.user ?? null,
     }
   } catch {
-    return { known: false, authenticated: false, user: null }
+    return {
+      known: false,
+      authenticated: false,
+      maintenanceAuthorized: false,
+      user: null,
+    }
   }
 }
 
@@ -238,19 +260,23 @@ export function applyServerUserToStorage(user: ServerAuthUser): {
     return { brandSession: saved, clubSession: null }
   }
 
-  const savedClub = setStoredClubSession({
-    kind: 'club',
-    role: 'club',
-    name: user.name || user.email.split('@')[0] || 'Club Lead',
-    email: user.email,
-    studentName: user.name || user.email.split('@')[0] || 'Club Lead',
-    studentEmail: user.email,
-    collegeId: user.collegeId ?? undefined,
-    collegeName: user.collegeName ?? undefined,
-    verified: true,
-    loggedInAt: new Date().toISOString(),
-  })
-  return { brandSession: null, clubSession: savedClub }
+  if (user.role === 'club') {
+    const savedClub = setStoredClubSession({
+      kind: 'club',
+      role: 'club',
+      name: user.name || user.email.split('@')[0] || 'Club Lead',
+      email: user.email,
+      studentName: user.name || user.email.split('@')[0] || 'Club Lead',
+      studentEmail: user.email,
+      collegeId: user.collegeId ?? undefined,
+      collegeName: user.collegeName ?? undefined,
+      verified: true,
+      loggedInAt: new Date().toISOString(),
+    })
+    return { brandSession: null, clubSession: savedClub }
+  }
+
+  return { brandSession: null, clubSession: null }
 }
 
 export function useAuthSession() {

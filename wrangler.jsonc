@@ -6,6 +6,9 @@
 		{ "pattern": "clubfolio.in", "custom_domain": true },
 		{ "pattern": "www.clubfolio.in", "custom_domain": true }
 	],
+	"vars": {
+		"MAINTENANCE_ALLOWLIST": "clubfolio01@gmail.com,dhruvsawangikar1287@gmail.com,dhruvsawangikar1234@gmail.com,dumbshub@gmail.com,shivammotewar@gmail.com"
+	},
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",

@@ -11,6 +11,7 @@ import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
+import { MaintenanceGate } from './components/MaintenanceGate'
 import { ToastProvider } from './components/ui/Toast'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
@@ -197,16 +198,18 @@ function AppShell() {
   return (
     <LayoutGroup>
       <ToastProvider>
-        {showIntro && (
-          <IntroSplash
-            instantHandover={isHomeLanding}
-            onComplete={() => setShowIntro(false)}
+        <MaintenanceGate>
+          {showIntro && (
+            <IntroSplash
+              instantHandover={isHomeLanding}
+              onComplete={() => setShowIntro(false)}
+            />
+          )}
+          <ScrollManager />
+          <AppRoutes
+            landingElement={<LandingShowcaseGate introReady={!showIntro} />}
           />
-        )}
-        <ScrollManager />
-        <AppRoutes
-          landingElement={<LandingShowcaseGate introReady={!showIntro} />}
-        />
+        </MaintenanceGate>
       </ToastProvider>
     </LayoutGroup>
   )
