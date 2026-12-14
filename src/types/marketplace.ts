@@ -17,6 +17,7 @@ export const CONTRIBUTION_TYPES = [
   'Cash + Goodies Hybrid',
   'Workshops & Internships',
   'Stall',
+  'Food Truck',
 ] as const
 
 export type BrandContributionType = (typeof CONTRIBUTION_TYPES)[number]

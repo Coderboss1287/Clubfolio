@@ -37,11 +37,11 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     brandName: 'TOWN OF MOMOS',
     logoUrl: '/brands/town-of-momos.svg',
     category: 'Food & Beverage',
-    contributionType: 'Stall',
+    contributionType: 'Food Truck',
     targetCities: ['Navi Mumbai'],
     contributionSummary:
-      'Campus Food Stall / Pop-Up, Steamed & Fried Momos, Corndogs, Loaded Fries & Beverages',
+      'Campus Food Truck Pop-Up, Steamed & Fried Momos, Corndogs, Loaded Fries & Beverages',
     deliverablesExpected:
-      'High-footfall campus fest stall space, power/counter setup, and student social shoutouts',
+      'Dedicated campus fest food-truck parking spot, power hookup, and student social shoutouts',
   },
 ]

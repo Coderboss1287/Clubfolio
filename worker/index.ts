@@ -3909,6 +3909,7 @@ async function handleBrandOffersApi(
       'Cash + Goodies Hybrid',
       'Workshops & Internships',
       'Stall',
+      'Food Truck',
     ])
 
     const ownerEmail = userSession.email
