@@ -1,13 +1,6 @@
-import {
-  motion,
-  useMotionValueEvent,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from 'framer-motion'
-import { ArrowDown, ArrowRight, MapPin } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { CollegeLogoBadge } from '../../components/showcase/CollegeLogoBadge'
 import {
   COLLEGE_CITIES,
@@ -17,7 +10,6 @@ import {
   type CollegeItem,
   type CollegeStreamOption,
 } from '../../data/colleges'
-import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
 import { clubfolioService } from '../../services/api'
 
@@ -33,125 +25,16 @@ interface StagePairSpec {
   items: CollegeItem[]
 }
 
-interface StageKeyframes {
-  scaleInput: number[]
-  scaleOutput: number[]
-  rotateXOutput: number[]
-  zOutput: number[]
-  yOutput: number[]
-  opacityInput: number[]
-  opacityOutput: number[]
-  blurInput: number[]
-  blurOutput: number[]
-  tiltLeftOutput: number[]
-  tiltRightOutput: number[]
-}
-
-function buildStageKeyframes(
-  stageIndex: number,
-  totalStages: number,
-  reduced: boolean,
-): StageKeyframes {
-  if (totalStages <= 1) {
-    return {
-      scaleInput: [0, 1],
-      scaleOutput: [1, 1],
-      rotateXOutput: [0, 0],
-      zOutput: [0, 0],
-      yOutput: [0, 0],
-      opacityInput: [0, 1],
-      opacityOutput: [1, 1],
-      blurInput: [0, 1],
-      blurOutput: [0, 0],
-      tiltLeftOutput: [0, 0],
-      tiltRightOutput: [0, 0],
-    }
-  }
-
-  const step = 1 / (totalStages - 1)
-  const center = stageIndex * step
-  const dwell = step * 0.16
-  const lead = step * 0.82
-
-  if (stageIndex === 0) {
-    const exitStart = dwell
-    const exitEnd = lead
-    const fadeMid = dwell + (exitEnd - exitStart) * 0.72
-    return {
-      scaleInput: [0, exitStart, exitEnd],
-      scaleOutput: [1, 1, 0.86],
-      rotateXOutput: reduced ? [0, 0, 0] : [0, 0, 14],
-      zOutput: reduced ? [0, 0, 0] : [0, 0, -120],
-      yOutput: reduced ? [0, 0, 0] : [0, 0, -90],
-      opacityInput: [0, exitStart, fadeMid, Math.min(1, exitEnd + step * 0.03)],
-      opacityOutput: [1, 1, 0.3, 0],
-      blurInput: [0, exitStart, exitEnd],
-      blurOutput: reduced ? [0, 0, 0] : [0, 0, 6],
-      tiltLeftOutput: [0, 0, 0],
-      tiltRightOutput: [0, 0, 0],
-    }
-  }
-
-  if (stageIndex === totalStages - 1) {
-    const enterStart = Math.max(0, 1 - lead)
-    const enterSettle = Math.max(enterStart + 0.001, 1 - dwell)
-    const fadeMid = enterStart + (enterSettle - enterStart) * 0.65
-    return {
-      scaleInput: [enterStart, enterSettle, 1],
-      scaleOutput: [0.9, 1, 1],
-      rotateXOutput: reduced ? [0, 0, 0] : [-6, 0, 0],
-      zOutput: reduced ? [0, 0, 0] : [-60, 0, 0],
-      yOutput: reduced ? [0, 0, 0] : [120, 0, 0],
-      opacityInput: [Math.max(0, enterStart - step * 0.03), fadeMid, enterSettle, 1],
-      opacityOutput: [0, 0.9, 1, 1],
-      blurInput: [enterStart, fadeMid + step * 0.05, 1],
-      blurOutput: reduced ? [0, 0, 0] : [5, 0, 0],
-      tiltLeftOutput: reduced ? [0, 0, 0] : [-8, 0, 0],
-      tiltRightOutput: reduced ? [0, 0, 0] : [8, 0, 0],
-    }
-  }
-
-  const enterStart = Math.max(0, center - lead)
-  const enterSettle = center - dwell
-  const exitStart = center + dwell
-  const exitEnd = Math.min(1, center + lead)
-  const enterMid = enterStart + (enterSettle - enterStart) * 0.65
-  const exitMid = exitStart + (exitEnd - exitStart) * 0.72
-
-  return {
-    scaleInput: [enterStart, enterSettle, exitStart, exitEnd],
-    scaleOutput: [0.9, 1, 1, 0.86],
-    rotateXOutput: reduced ? [0, 0, 0, 0] : [-6, 0, 0, 14],
-    zOutput: reduced ? [0, 0, 0, 0] : [-60, 0, 0, -120],
-    yOutput: reduced ? [0, 0, 0, 0] : [120, 0, 0, -90],
-    opacityInput: [
-      Math.max(0, enterStart - step * 0.02),
-      enterMid,
-      enterSettle,
-      exitStart,
-      exitMid,
-      Math.min(1, exitEnd + step * 0.02),
-    ],
-    opacityOutput: [0, 0.9, 1, 1, 0.3, 0],
-    blurInput: [enterStart, enterMid + step * 0.04, exitStart, exitEnd],
-    blurOutput: reduced ? [0, 0, 0, 0] : [5, 0, 0, 6],
-    tiltLeftOutput: reduced ? [0, 0, 0, 0] : [-8, 0, 0, 0],
-    tiltRightOutput: reduced ? [0, 0, 0, 0] : [8, 0, 0, 0],
-  }
-}
-
 function CollegeShowcaseCard({
   college,
   displayNumber,
   registeredClubCount,
   onSelect,
-  rotateY = 0,
 }: {
   college: CollegeItem
   displayNumber: string
   registeredClubCount: number
   onSelect: (collegeId: string) => void
-  rotateY?: MotionValue<number> | number
 }) {
   const isDarkText = college.textTone === 'dark'
   const clubBadgeLabel =
@@ -165,12 +48,12 @@ function CollegeShowcaseCard({
     <motion.button
       type="button"
       onClick={() => onSelect(college.id)}
-      style={{ rotateY, background: college.gradientStyle }}
+      style={{ background: college.gradientStyle }}
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.99 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'group isolate relative flex h-full min-h-[205px] w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border p-4 text-left select-none sm:p-6 md:min-h-[315px] lg:min-h-[355px]',
+        'group isolate relative flex h-full min-h-[210px] w-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border p-4 text-left select-none sm:p-6 lg:min-h-[340px]',
         isDarkText
           ? 'border-[#141414]/15 text-[#141414]'
           : 'border-white/20 text-[#FFFFFF]',
@@ -230,7 +113,7 @@ function CollegeShowcaseCard({
 
         <h2
           className={cn(
-            'break-words font-sf-display text-lg font-bold leading-tight tracking-[-0.025em] min-[375px]:text-xl xl:text-2xl',
+            'break-words font-sf-display text-lg font-bold leading-tight tracking-[-0.025em] min-[375px]:text-xl lg:text-2xl',
             isDarkText ? 'text-[#141414]' : 'text-[#FFFFFF]',
           )}
         >
@@ -277,310 +160,6 @@ function CollegeShowcaseCard({
   )
 }
 
-function StagePairLayer({
-  stageIndex,
-  totalStages,
-  pair,
-  clubCountsByCollege,
-  progress,
-  isActive,
-  isNearActive,
-  reduced,
-  onSelectCollege,
-}: {
-  stageIndex: number
-  totalStages: number
-  pair: StagePairSpec
-  clubCountsByCollege: Record<string, number>
-  progress: MotionValue<number>
-  isActive: boolean
-  isNearActive: boolean
-  reduced: boolean
-  onSelectCollege: (collegeId: string) => void
-}) {
-  const kf = buildStageKeyframes(stageIndex, totalStages, reduced)
-
-  const scale = useTransform(progress, kf.scaleInput, kf.scaleOutput)
-  const rotateX = useTransform(progress, kf.scaleInput, kf.rotateXOutput)
-  const z = useTransform(progress, kf.scaleInput, kf.zOutput)
-  const y = useTransform(progress, kf.scaleInput, kf.yOutput)
-  const opacity = useTransform(progress, kf.opacityInput, kf.opacityOutput)
-  const leftRotateY = useTransform(progress, kf.scaleInput, kf.tiltLeftOutput)
-  const rightRotateY = useTransform(progress, kf.scaleInput, kf.tiltRightOutput)
-
-  return (
-    <motion.div
-      aria-hidden={!isActive}
-      style={{
-        scale: reduced ? 1 : scale,
-        rotateX,
-        z,
-        y,
-        opacity,
-        transformStyle: 'preserve-3d',
-        visibility: isNearActive ? 'visible' : 'hidden',
-      }}
-      className={cn(
-        'isolate absolute inset-0 flex items-center justify-center',
-        isActive ? 'pointer-events-auto z-20' : 'pointer-events-none z-10',
-      )}
-    >
-      <div className="grid w-full max-w-6xl grid-cols-1 gap-4 md:grid-cols-2 md:gap-8">
-        {pair.items.map((college, cardIdx) => {
-          const itemIndex = stageIndex * 2 + cardIdx + 1
-          const displayNumber = `# ${String(itemIndex).padStart(2, '0')}`
-          return (
-            <CollegeShowcaseCard
-              key={college.id}
-              college={college}
-              displayNumber={displayNumber}
-              registeredClubCount={clubCountsByCollege[college.id] ?? 0}
-              onSelect={onSelectCollege}
-              rotateY={cardIdx === 0 ? leftRotateY : rightRotateY}
-            />
-          )
-        })}
-      </div>
-    </motion.div>
-  )
-}
-
-function CityScrollStagesDeck({
-  stages,
-  clubCountsByCollege,
-  selectedCity,
-  onChangeCity,
-  selectedStream,
-  onChangeStream,
-  cityCounts,
-  totalCount,
-  reduced,
-  onSelectCollege,
-}: {
-  stages: StagePairSpec[]
-  clubCountsByCollege: Record<string, number>
-  selectedCity: CityFilterValue
-  onChangeCity: (city: CityFilterValue) => void
-  selectedStream: CollegeStreamOption
-  onChangeStream: (stream: CollegeStreamOption) => void
-  cityCounts: Record<CollegeCity, number>
-  totalCount: number
-  reduced: boolean
-  onSelectCollege: (collegeId: string) => void
-}) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [activeStage, setActiveStage] = useState(0)
-  const totalStages = stages.length
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end end'],
-  })
-
-  const springProgress = useSpring(scrollYProgress, {
-    stiffness: 150,
-    damping: 26,
-    mass: 0.4,
-  })
-  const progress = reduced ? scrollYProgress : springProgress
-
-  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    const nextStage =
-      totalStages <= 1
-        ? 0
-        : Math.min(
-            totalStages - 1,
-            Math.max(0, Math.round(latest * (totalStages - 1))),
-          )
-    setActiveStage((prev) => (prev === nextStage ? prev : nextStage))
-  })
-
-  const jumpToStage = (stageIdx: number) => {
-    const el = containerRef.current
-    if (!el) return
-    const maxTravel = el.offsetHeight - window.innerHeight
-    const targetProgress = totalStages <= 1 ? 0 : stageIdx / (totalStages - 1)
-    const targetTop = el.offsetTop + maxTravel * targetProgress
-    window.scrollTo({
-      top: targetTop,
-      behavior: reduced ? 'auto' : 'smooth',
-    })
-  }
-
-  return (
-    <section
-      ref={containerRef}
-      aria-label="Partner Colleges 3D Scroll Showcase"
-      style={{ height: `${Math.max(150, totalStages * 105)}vh` }}
-      className="relative w-full"
-    >
-      <div className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden pt-20 pb-4 sm:pt-24 sm:pb-6">
-        {/* Top Context Title + City & Stream Filter Pills (Wide Desktop >= 1280px) */}
-        <div className="mx-auto w-full max-w-7xl px-6 text-center lg:px-8">
-          <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
-            FOR BRANDS &amp; MARKETING TEAMS
-          </p>
-          <h1 className="mt-1.5 font-sf-display text-3xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] xl:text-4xl">
-            Partner Colleges
-          </h1>
-          <p className="mt-1.5 text-sm text-[#525252] sm:text-base">
-            Pick a college to see registered student clubs and sponsor their next fest.
-          </p>
-
-          {/* City Filter Tabs (Desktop) */}
-          <div
-            role="tablist"
-            aria-label="Filter campuses by city"
-            className="mt-3 hidden flex-wrap items-center justify-center gap-2 lg:flex"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedCity === 'all'}
-              onClick={() => onChangeCity('all')}
-              className={cn(
-                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                selectedCity === 'all'
-                  ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                  : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
-              )}
-            >
-              All Cities ({totalCount})
-            </button>
-
-            {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map(
-              (city) => {
-                const active = selectedCity === city
-                return (
-                  <button
-                    key={city}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => onChangeCity(city)}
-                    className={cn(
-                      'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                      active
-                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
-                    )}
-                  >
-                    {city} ({cityCounts[city]})
-                  </button>
-                )
-              },
-            )}
-          </div>
-
-          {/* Stream / Category Filter Tabs (Desktop, unified with mobile dropdown) */}
-          <div
-            role="tablist"
-            aria-label="Filter campuses by stream"
-            className="mt-2 hidden flex-wrap items-center justify-center gap-1.5 md:flex"
-          >
-            {COLLEGE_STREAMS.map((stream) => {
-              const active = selectedStream === stream
-              return (
-                <button
-                  key={stream}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => onChangeStream(stream)}
-                  className={cn(
-                    'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                    active
-                      ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
-                      : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
-                  )}
-                >
-                  {stream}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Center 3D Perspective Pair Stage */}
-        <div
-          className="relative mx-auto min-h-0 w-full max-w-7xl flex-1 px-6 lg:px-8"
-          style={{ perspective: 1200 }}
-        >
-          {stages.length === 0 ? (
-            <div className="flex h-full items-center justify-center">
-              <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
-                No partner campuses match the selected city and stream.
-              </div>
-            </div>
-          ) : (
-            stages.map((pair, idx) => (
-              <StagePairLayer
-                key={pair.label}
-                stageIndex={idx}
-                totalStages={totalStages}
-                pair={pair}
-                clubCountsByCollege={clubCountsByCollege}
-                progress={progress}
-                isActive={activeStage === idx}
-                isNearActive={Math.abs(activeStage - idx) <= 2}
-                reduced={reduced}
-                onSelectCollege={onSelectCollege}
-              />
-            ))
-          )}
-        </div>
-
-        {/* Bottom Progress Indicator + Scroll Prompt (Wide Desktop >= 1280px) */}
-        <div className="mx-auto hidden w-full max-w-7xl flex-col items-center justify-between gap-2 px-6 sm:flex-row lg:px-8 xl:flex">
-          <div className="flex max-w-full items-center gap-2.5 rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5">
-            <div className="flex max-w-[62vw] items-center gap-1 overflow-x-auto sm:max-w-[46vw] md:max-w-none">
-              {stages.map((pair, idx) => {
-                const isCurrent = activeStage === idx
-                return (
-                  <button
-                    key={pair.label}
-                    type="button"
-                    onClick={() => jumpToStage(idx)}
-                    aria-label={`Jump to campuses ${pair.label}`}
-                    className={cn(
-                      'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2 py-1 font-sf-rounded text-xs font-bold transition-all duration-200',
-                      isCurrent
-                        ? 'bg-[#1D4ED8] text-[#FFFFFF]'
-                        : 'text-[#525252] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]',
-                    )}
-                  >
-                    {pair.label}
-                  </button>
-                )
-              })}
-            </div>
-            <span className="h-3.5 w-px shrink-0 bg-[#E5E5E5]" aria-hidden="true" />
-            <span className="cf-tabular-code shrink-0 whitespace-nowrap font-sf-rounded text-xs font-semibold text-[#525252]">
-              Stage {String(activeStage + 1).padStart(2, '0')} /{' '}
-              {String(totalStages).padStart(2, '0')}
-            </span>
-          </div>
-
-          <div
-            className={cn(
-              'flex items-center gap-1.5 font-sf-rounded text-xs font-medium text-[#525252] transition-opacity duration-300',
-              activeStage === 0 && totalStages > 1
-                ? 'opacity-100'
-                : 'pointer-events-none opacity-0',
-            )}
-          >
-            <span>Scroll to explore more campuses</span>
-            <ArrowDown
-              className="h-3.5 w-3.5 animate-bounce text-[#1D4ED8]"
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
 function clubMatchesCollege(
   club: { collegeId?: string; collegeSlug: string; collegeName?: string },
   college: CollegeItem,
@@ -601,10 +180,10 @@ export function PartnerCollegesScrollShowcase({
   colleges,
   onSelectCollege,
 }: PartnerCollegesScrollShowcaseProps) {
-  const reduced = useReducedMotion()
   const [selectedCity, setSelectedCity] = useState<CityFilterValue>('all')
   const [selectedStream, setSelectedStream] =
     useState<CollegeStreamOption>('All Streams')
+  const [activeStage, setActiveStage] = useState(0)
   const [clubCountsByCollege, setClubCountsByCollege] = useState<
     Record<string, number>
   >(() => {
@@ -673,182 +252,242 @@ export function PartnerCollegesScrollShowcase({
     return grouped
   }, [filteredColleges])
 
+  const totalStages = stages.length
+  const safeStage =
+    totalStages === 0 ? 0 : Math.min(activeStage, totalStages - 1)
+  const currentPair = stages[safeStage]
+
   const handleChangeCity = (city: CityFilterValue) => {
     setSelectedCity(city)
-    window.scrollTo({
-      top: 0,
-      behavior: reduced ? 'auto' : 'smooth',
-    })
+    setActiveStage(0)
   }
 
   const handleChangeStream = (stream: CollegeStreamOption) => {
     setSelectedStream(stream)
-    window.scrollTo({
-      top: 0,
-      behavior: reduced ? 'auto' : 'smooth',
-    })
+    setActiveStage(0)
   }
 
   return (
-    <>
-      {/* Mobile S/M/L (1-col), Tablet (2-col), & Laptop 1024px (spacious 2-col) Showcase (< 1280px) */}
-      <section
-        aria-label="Partner Colleges"
-        className="mx-auto w-full max-w-6xl px-3 pt-24 pb-10 min-[375px]:px-4 md:px-6 lg:px-8 xl:hidden"
-      >
-        <div className="text-center">
-          <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
-            FOR BRANDS &amp; MARKETING TEAMS
-          </p>
-          <h1 className="mt-1.5 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
-            Partner Colleges
-          </h1>
-          <p className="mt-1.5 text-sm text-[#525252] md:text-base">
-            Pick a college to see registered student clubs and sponsor their next fest.
-          </p>
-        </div>
-
-        {/* Mobile S stacks 1-col; Mobile M/L & Tablet render 2-col <select> dropdowns */}
-        <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:hidden">
-          <select
-            aria-label="Filter campuses by city"
-            value={selectedCity}
-            onChange={(e) =>
-              setSelectedCity(e.target.value as CityFilterValue)
-            }
-            className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
-          >
-            <option value="all">All Cities ({colleges.length})</option>
-            {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map((city) => (
-              <option key={city} value={city}>
-                {city} ({cityCounts[city]})
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter campuses by stream"
-            value={selectedStream}
-            onChange={(e) =>
-              setSelectedStream(e.target.value as CollegeStreamOption)
-            }
-            className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
-          >
-            {COLLEGE_STREAMS.map((stream) => (
-              <option key={stream} value={stream}>
-                {stream}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Laptop (1024px - 1279px): Horizontal Filter Pills unified with COLLEGE_STREAMS */}
-        <div className="mt-4 hidden flex-col items-center gap-2 lg:flex">
-          <div
-            role="tablist"
-            aria-label="Filter campuses by city"
-            className="flex flex-wrap items-center justify-center gap-2"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedCity === 'all'}
-              onClick={() => handleChangeCity('all')}
-              className={cn(
-                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                selectedCity === 'all'
-                  ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                  : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
-              )}
-            >
-              All Cities ({colleges.length})
-            </button>
-
-            {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map((city) => {
-              const active = selectedCity === city
-              return (
-                <button
-                  key={city}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => handleChangeCity(city)}
-                  className={cn(
-                    'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                    active
-                      ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                      : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
-                  )}
-                >
-                  {city} ({cityCounts[city]})
-                </button>
-              )
-            })}
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Filter campuses by stream"
-            className="flex flex-wrap items-center justify-center gap-2"
-          >
-            {COLLEGE_STREAMS.map((stream) => {
-              const active = selectedStream === stream
-              return (
-                <button
-                  key={stream}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => handleChangeStream(stream)}
-                  className={cn(
-                    'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                    active
-                      ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
-                      : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
-                  )}
-                >
-                  {stream}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-5 lg:gap-6">
-          {filteredColleges.length === 0 ? (
-            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-6 text-center text-sm text-[#525252] md:col-span-2">
-              No partner campuses match the selected city and stream.
-            </div>
-          ) : (
-            filteredColleges.map((college, idx) => (
-              <CollegeShowcaseCard
-                key={college.id}
-                college={college}
-                displayNumber={`# ${String(idx + 1).padStart(2, '0')}`}
-                registeredClubCount={clubCountsByCollege[college.id] ?? 0}
-                onSelect={onSelectCollege}
-              />
-            ))
-          )}
-        </div>
-      </section>
-
-      {/* Wide Desktop / Laptop L 3D Scroll Stages Deck (>= 1280px) */}
-      <div className="hidden xl:block">
-        <CityScrollStagesDeck
-          key={`${selectedCity}-${selectedStream}`}
-          stages={stages}
-          clubCountsByCollege={clubCountsByCollege}
-          selectedCity={selectedCity}
-          onChangeCity={handleChangeCity}
-          selectedStream={selectedStream}
-          onChangeStream={handleChangeStream}
-          cityCounts={cityCounts}
-          totalCount={colleges.length}
-          reduced={reduced}
-          onSelectCollege={onSelectCollege}
-        />
+    <section
+      aria-label="Partner Colleges"
+      className="mx-auto w-full max-w-6xl px-3 pt-24 pb-12 min-[375px]:px-4 md:px-6 lg:px-8 xl:max-w-7xl"
+    >
+      {/* Page Heading */}
+      <div className="text-center">
+        <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
+          FOR BRANDS &amp; MARKETING TEAMS
+        </p>
+        <h1 className="mt-1.5 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
+          Partner Colleges
+        </h1>
+        <p className="mt-1.5 text-sm text-[#525252] md:text-base">
+          Pick a college to see registered student clubs and sponsor their next fest.
+        </p>
       </div>
-    </>
+
+      {/* Mobile & Tablet Filter Dropdowns (< 1024px) */}
+      <div className="mt-5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:hidden">
+        <select
+          aria-label="Filter campuses by city"
+          value={selectedCity}
+          onChange={(e) => handleChangeCity(e.target.value as CityFilterValue)}
+          className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
+        >
+          <option value="all">All Cities ({colleges.length})</option>
+          {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map((city) => (
+            <option key={city} value={city}>
+              {city} ({cityCounts[city]})
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter campuses by stream"
+          value={selectedStream}
+          onChange={(e) =>
+            handleChangeStream(e.target.value as CollegeStreamOption)
+          }
+          className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
+        >
+          {COLLEGE_STREAMS.map((stream) => (
+            <option key={stream} value={stream}>
+              {stream}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Laptop & Desktop Horizontal Filter Pills (>= 1024px) */}
+      <div className="mt-5 hidden flex-col items-center gap-2.5 lg:flex">
+        <div
+          role="tablist"
+          aria-label="Filter campuses by city"
+          className="flex flex-wrap items-center justify-center gap-2"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedCity === 'all'}
+            onClick={() => handleChangeCity('all')}
+            className={cn(
+              'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+              selectedCity === 'all'
+                ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
+            )}
+          >
+            All Cities ({colleges.length})
+          </button>
+
+          {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map((city) => {
+            const active = selectedCity === city
+            return (
+              <button
+                key={city}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleChangeCity(city)}
+                className={cn(
+                  'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+                  active
+                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                    : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
+                )}
+              >
+                {city} ({cityCounts[city]})
+              </button>
+            )
+          })}
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Filter campuses by stream"
+          className="flex flex-wrap items-center justify-center gap-2"
+        >
+          {COLLEGE_STREAMS.map((stream) => {
+            const active = selectedStream === stream
+            return (
+              <button
+                key={stream}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleChangeStream(stream)}
+                className={cn(
+                  'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+                  active
+                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
+                    : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
+                )}
+              >
+                {stream}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Mobile & Tablet Card Grid (< 1024px) */}
+      <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-5 lg:hidden">
+        {filteredColleges.length === 0 ? (
+          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-6 text-center text-sm text-[#525252] md:col-span-2">
+            No partner campuses match the selected city and stream.
+          </div>
+        ) : (
+          filteredColleges.map((college, idx) => (
+            <CollegeShowcaseCard
+              key={college.id}
+              college={college}
+              displayNumber={`# ${String(idx + 1).padStart(2, '0')}`}
+              registeredClubCount={clubCountsByCollege[college.id] ?? 0}
+              onSelect={onSelectCollege}
+            />
+          ))
+        )}
+      </div>
+
+      {/* Laptop & Desktop Normal-Flow Stage Showcase (>= 1024px, zero blank vertical spacer) */}
+      <div className="hidden py-6 lg:block">
+        {!currentPair ? (
+          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
+            No partner campuses match the selected city and stream.
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-6">
+              {currentPair.items.map((college, cardIdx) => {
+                const itemIndex = safeStage * 2 + cardIdx + 1
+                const displayNumber = `# ${String(itemIndex).padStart(2, '0')}`
+                return (
+                  <CollegeShowcaseCard
+                    key={college.id}
+                    college={college}
+                    displayNumber={displayNumber}
+                    registeredClubCount={clubCountsByCollege[college.id] ?? 0}
+                    onSelect={onSelectCollege}
+                  />
+                )
+              })}
+            </div>
+
+            {totalStages > 1 && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E5E5] pt-4">
+                <button
+                  type="button"
+                  disabled={safeStage === 0}
+                  onClick={() => setActiveStage((prev) => Math.max(0, prev - 1))}
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Previous</span>
+                </button>
+
+                <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5">
+                  {stages.map((pair, idx) => {
+                    const isCurrent = safeStage === idx
+                    return (
+                      <button
+                        key={pair.label}
+                        type="button"
+                        onClick={() => setActiveStage(idx)}
+                        aria-label={`Show campuses ${pair.label}`}
+                        aria-current={isCurrent ? 'page' : undefined}
+                        className={cn(
+                          'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1 font-sf-rounded text-xs font-bold transition-colors',
+                          isCurrent
+                            ? 'bg-[#1D4ED8] text-[#FFFFFF]'
+                            : 'text-[#525252] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]',
+                        )}
+                      >
+                        {pair.label}
+                      </button>
+                    )
+                  })}
+                  <span className="h-3.5 w-px shrink-0 bg-[#E5E5E5]" aria-hidden="true" />
+                  <span className="cf-tabular-code shrink-0 whitespace-nowrap font-sf-rounded text-xs font-semibold text-[#525252]">
+                    Stage {String(safeStage + 1).padStart(2, '0')} /{' '}
+                    {String(totalStages).padStart(2, '0')}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={safeStage >= totalStages - 1}
+                  onClick={() =>
+                    setActiveStage((prev) => Math.min(totalStages - 1, prev + 1))
+                  }
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <span>Next</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
   )
 }

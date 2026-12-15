@@ -495,7 +495,7 @@ export function ClubPortfolioBuilder() {
   )
 
   return (
-    <div className="min-h-[100svh] overflow-x-hidden bg-[#FFFFFF] text-[#0A0A0A]">
+    <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
       {/* Standalone Pure White Top Header with Blinking ClubfolioLogo, Google Account, Sign Out & Back */}
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 min-[375px]:px-4 md:px-6 lg:px-8 xl:max-w-7xl">

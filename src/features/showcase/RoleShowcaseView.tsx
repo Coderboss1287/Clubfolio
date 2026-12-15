@@ -741,7 +741,7 @@ export function RoleShowcaseView({
   return (
     <div
       className={cn(
-        'flex min-h-[100svh] flex-col overflow-x-hidden transition-colors duration-300',
+        'flex min-h-[100svh] flex-col overflow-x-clip transition-colors duration-300',
         isClub
           ? 'bg-[#FAFAFA] text-[#0A0A0A]'
           : 'bg-[#FFFFFF] text-[#0A0A0A]',

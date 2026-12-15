@@ -164,7 +164,7 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
   }
 
   return (
-    <div className="relative min-h-[100svh] overflow-x-hidden">
+    <div className="relative min-h-[100svh] overflow-x-clip">
       <AnimatePresence initial={false}>
         {!activeRole ? (
           <HeroTransitionLayer

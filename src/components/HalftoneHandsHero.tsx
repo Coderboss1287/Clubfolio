@@ -741,7 +741,7 @@ export function HalftoneHandsHero({
       onPointerLeave={() => setArmHoverZone(null)}
       onClick={handleStageClick}
       className={cn(
-        'relative flex min-h-[100svh] flex-col justify-between overflow-x-hidden bg-[#FFFFFF] text-[#0A0A0A] md:h-[100svh] md:max-h-[100svh] md:overflow-hidden',
+        'relative flex min-h-[100svh] flex-col justify-between overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A] md:h-[100svh] md:max-h-[100svh] md:overflow-hidden',
         armHoverZone !== null && !isConnecting && 'cursor-pointer',
       )}
     >
