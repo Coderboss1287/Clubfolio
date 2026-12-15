@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { ClubfolioLogo } from './ClubfolioLogo'
 
+export const POLICY_VERSION = '2026-12-15'
+const POLICY_LAST_UPDATED_LABEL = 'December 15, 2026'
+
 function LegalShell({
   title,
   kicker,
@@ -13,37 +16,41 @@ function LegalShell({
   children: React.ReactNode
 }) {
   return (
-    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+    <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
       <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-3 py-3.5 min-[375px]:px-4 md:px-6 lg:px-8">
           <Link
             to="/"
             aria-label="Clubfolio Home"
             className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
           >
-            <ClubfolioLogo className="h-11 w-auto" decorative />
+            <ClubfolioLogo
+              className="h-8 w-auto sm:h-10 lg:h-11"
+              decorative
+            />
           </Link>
 
           <Link
             to="/"
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Back to Home</span>
+            <span>Back to Clubfolio</span>
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto max-w-7xl px-3 py-10 min-[375px]:px-4 md:px-6 lg:px-8 sm:py-14">
         <div className="max-w-3xl">
           <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
             {kicker}
           </p>
-          <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
+          <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl sm:text-4xl">
             {title}
           </h1>
           <p className="mt-2 font-sf-text text-xs font-medium text-[#525252]">
-            Last updated: December 2026
+            Last Updated: {POLICY_LAST_UPDATED_LABEL} · Policy Version{' '}
+            <span className="cf-tabular-code">{POLICY_VERSION}</span>
           </p>
 
           <div className="mt-8 space-y-6 font-sf-text text-sm leading-relaxed text-[#404040]">
@@ -52,14 +59,14 @@ function LegalShell({
         </div>
       </main>
 
-      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-7 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
-          <div>
+      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-7 min-[375px]:px-4 md:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <p className="font-semibold text-[#0A0A0A]">
-              Clubfolio — Navi Mumbai, Maharashtra, India
+              ClubFolio · Navi Mumbai, Maharashtra, India
             </p>
-            <p className="mt-0.5">
-              Support &amp; Grievance Contact:{' '}
+            <p className="cf-wrap-anywhere mt-0.5">
+              Support &amp; Legal Contact:{' '}
               <a
                 href="mailto:clubfolio01@gmail.com"
                 className="font-semibold text-[#1D4ED8] hover:underline"
@@ -68,18 +75,27 @@ function LegalShell({
               </a>
             </p>
           </div>
-          <nav aria-label="Legal policies" className="flex flex-wrap items-center gap-4">
-            <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+          <nav
+            aria-label="Legal policies"
+            className="flex flex-wrap items-center gap-4"
+          >
+            <Link
+              to="/privacy"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+            >
               Privacy Policy
             </Link>
-            <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+            <Link
+              to="/terms"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+            >
               Terms of Service
             </Link>
             <Link
               to="/sponsorship-policy"
               className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
             >
-              Sponsorship &amp; Cancellation Policy
+              Sponsorship Policy
             </Link>
           </nav>
         </div>
@@ -92,71 +108,200 @@ export function PrivacyPolicyPage() {
   useDocumentMeta({
     title: 'Privacy Policy | Clubfolio',
     description:
-      'DPDP-aligned privacy policy explaining Google OAuth login, club/brand data minimization, JSON export, and self-service deletion on Clubfolio.',
+      'Privacy Policy for Clubfolio covering Google OAuth authentication, public vs. private sponsorship fields, Cloudflare D1 retention, cookies, and self-service account deletion.',
     themeColor: '#FFFFFF',
   })
 
   return (
-    <LegalShell kicker="Legal · DPDP Aligned" title="Privacy Policy">
+    <LegalShell kicker="Legal · Privacy Notice" title="Privacy Policy">
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          1. Information We Collect (Data Minimization)
+          1. Data Controller &amp; Grievance Contact
         </h2>
         <p>
-          Aligned with India&apos;s Digital Personal Data Protection Act (DPDP),
-          Clubfolio (<code className="text-xs">clubfolio.in</code>) collects only the
-          information strictly required to connect college student committees and
-          brand sponsors: your name and Google-verified email address (via Google
-          OAuth <code className="text-xs">openid email profile</code> scope), campus
-          affiliation, club lead contact email and phone/WhatsApp number, event
-          deliverables, brand sponsorship offers, club pitches, and direct
-          sponsorship inquiries.
+          Clubfolio (<code className="text-xs">https://clubfolio.in</code>) is operated
+          from Navi Mumbai, Maharashtra, India. In alignment with India&apos;s
+          Digital Personal Data Protection Act, 2023 (DPDP Act), questions, data
+          correction requests, or privacy grievances may be sent to our support
+          and grievance desk below:
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-xs text-[#404040] sm:text-sm">
+          <li>
+            <strong>Entity Name:</strong> [TBD: Legal Entity Name] (operating as
+            Clubfolio)
+          </li>
+          <li>
+            <strong>Registered Address:</strong> [TBD: Registered Address], Navi
+            Mumbai, Maharashtra, India
+          </li>
+          <li>
+            <strong>Privacy &amp; Grievance Email:</strong> [TBD: Privacy / Grievance
+            Contact Email] (currently monitored at{' '}
+            <a
+              href="mailto:clubfolio01@gmail.com"
+              className="font-semibold text-[#1D4ED8] hover:underline"
+            >
+              clubfolio01@gmail.com
+            </a>
+            )
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          2. Categories of Data Collected
+        </h2>
+        <p>We collect and process only data strictly needed to run the marketplace:</p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong>Provided by Users:</strong> Club names, college/campus
+            affiliations, domain tags, event titles, schedules, expected student
+            footfall, sponsorship tiers and past sponsors, brochure links, brand
+            names, categories, contribution types, budget ranges, target cities,
+            uploaded raster brand logos (resized client-side to compressed base64
+            images), optional{' '}
+            <code className="text-xs">https://</code> website or Instagram links,
+            and private coordinator/brand contact details (phone numbers and email
+            addresses), plus direct brand inquiry and pitch messages and timestamps
+            recording acceptance of our Terms and Privacy Policy.
+          </li>
+          <li>
+            <strong>Received via Google OAuth:</strong> Your display name,
+            verified email address, and profile metadata returned under the Google
+            OAuth <code className="text-xs">openid email profile</code> scopes when
+            you sign in.
+          </li>
+          <li>
+            <strong>Collected Automatically:</strong> IP address (hashed/bucketed
+            for route rate-limiting in our D1 <code className="text-xs">rate_limits</code>{' '}
+            table), standard browser user-agent metadata, and Cloudflare edge
+            request logs required for security and DDoS mitigation.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          3. Purposes &amp; Legal Bases
+        </h2>
+        <p>
+          We process personal data on the basis of your explicit consent and
+          legitimate platform necessity to: authenticate Brand and Club accounts,
+          publish authorized campus and partner brand listings, route sponsorship
+          inquiries and pitches between verified parties, prevent spam and
+          rate-limit abuse, maintain audit records of policy consent, and comply
+          with applicable Indian law (including the DPDP Act, 2023).
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          2. Cookies, Access Controls &amp; Public Visibility
+          4. Public vs. Private Data &amp; Third-Party Sub-Processors
         </h2>
         <p>
-          Public campus pages show only non-sensitive club titles, college
-          affiliations, and domain tags. Private student contact numbers, emails,
-          and sponsorship tier pricing remain hidden from public endpoints. We use
-          strictly essential <code className="text-xs">HttpOnly; Secure; SameSite=Lax</code>{' '}
-          cookies (<code className="text-xs">cf_user_session</code> and{' '}
-          <code className="text-xs">cf_oauth_state</code>) solely for authentication
-          and CSRF protection—never third-party advertising trackers.
+          <strong>Strict Public vs. Private Separation:</strong> Public campus
+          views (<code className="text-xs">/?role=brand</code>) display only
+          registered club names, college affiliations, and domain tags—never club
+          head phone numbers, emails, or internal sponsorship tier pricing.
+          Partner Brand cards (<code className="text-xs">/club</code>) display
+          only brand names, uploaded logos, categories, contribution types, optional
+          website/Instagram links, contribution summaries, and expected club
+          deliverables—public <code className="text-xs">GET /api/brand-offers</code>{' '}
+          and <code className="text-xs">GET /api/portfolios</code> responses
+          server-side exclude <code className="text-xs">contact_phone</code>,{' '}
+          <code className="text-xs">contact_email</code>, and{' '}
+          <code className="text-xs">owner_email</code>. Full private contact
+          records are restricted to the authenticated record owner and platform
+          moderation.
+        </p>
+        <p>
+          <strong>Infrastructure Sub-Processors:</strong> Clubfolio runs on{' '}
+          <strong>Cloudflare</strong> (Workers, Assets, and D1 database{' '}
+          <code className="text-xs">clubfolio-db</code>), uses{' '}
+          <strong>Google OAuth</strong> for sign-in, loads web fonts via{' '}
+          <strong>Google Fonts</strong>, and (when configured) uses{' '}
+          <strong>Resend</strong> solely to deliver non-blocking administrative
+          registration alerts. We <strong>never sell</strong> personal data, we
+          do <strong>not</strong> share data for behavioral advertising or
+          cross-site tracking, and user inputs are <strong>never</strong> used to
+          train AI or machine learning models.
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          3. Your Rights: Export, Preferences &amp; Deletion
+          5. Cookies &amp; Browser Storage
         </h2>
         <p>
-          Data is stored in Cloudflare D1 (<code className="text-xs">clubfolio-db</code>).
-          Signed-in Club and Brand users can manage optional campaign update
-          preferences, download a full JSON export via <strong>Download My Data (JSON)</strong>,
-          or permanently erase their account and associated records using{' '}
-          <strong>Delete Account &amp; Data</strong> inside Account &amp; Privacy
-          settings.
+          Clubfolio uses strictly necessary{' '}
+          <code className="text-xs">HttpOnly; SameSite=Lax</code> cookies (marked{' '}
+          <code className="text-xs">Secure</code> on HTTPS):{' '}
+          <code className="text-xs">cf_user_session</code> (7-day signed auth
+          session) and <code className="text-xs">cf_oauth_state</code> (15-minute
+          OAuth CSRF state). In addition, browser{' '}
+          <code className="text-xs">localStorage</code> stores only your cookie
+          notice preference (<code className="text-xs">clubfolio_cookie_consent</code>),
+          notification toggle (<code className="text-xs">clubfolio_comm_prefs</code>),
+          and sanitized non-contact fallback lists (
+          <code className="text-xs">clubfolio:club_portfolios</code>,{' '}
+          <code className="text-xs">clubfolio:brand_offers_local</code>,{' '}
+          <code className="text-xs">clubfolio:club_pitches_local</code>), while{' '}
+          <code className="text-xs">sessionStorage</code> caches your own
+          unlocked club draft in-tab (
+          <code className="text-xs">clubfolio:session_private_vault</code>). You
+          can sign out or clear browser storage anytime via your browser settings.
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          4. Grievance Officer &amp; Contact Disclosure
+          6. Data Retention &amp; Account Deletion
         </h2>
         <p>
-          Operator: <strong>ClubFolio</strong>, Navi Mumbai, Maharashtra, India.
-          For data access, correction, or privacy grievances, contact{' '}
-          <a
-            href="mailto:clubfolio01@gmail.com"
-            className="font-semibold text-[#1D4ED8] hover:underline"
-          >
-            clubfolio01@gmail.com
-          </a>
-          .
+          We retain your account profile and submitted listings only while your
+          account remains active on Clubfolio. Signed-in users can trigger{' '}
+          <strong>Delete Account &amp; Data</strong> inside{' '}
+          <strong>Account &amp; Privacy</strong> (<code className="text-xs">DELETE /api/account</code>)
+          at any time, which immediately deletes your records from{' '}
+          <code className="text-xs">auth_users</code>,{' '}
+          <code className="text-xs">club_portfolios</code>,{' '}
+          <code className="text-xs">brand_offers</code>,{' '}
+          <code className="text-xs">club_pitches</code>, and{' '}
+          <code className="text-xs">sponsorship_inquiries</code> in Cloudflare D1
+          and clears your session cookie and local browser storage (standard
+          transient edge logs and database backups expire per Cloudflare&apos;s
+          infrastructure lifecycle).
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          7. Security Practices
+        </h2>
+        <p>
+          We apply practical safeguards including HTTPS/TLS encryption in
+          transit, HMAC-SHA256 signed <code className="text-xs">HttpOnly</code>{' '}
+          session cookies, OAuth CSRF state checks, parameterized Cloudflare D1
+          SQL queries, strict URL/logo schema validation, route rate-limiting,
+          and server-side column filtering on public endpoints. While we work to
+          protect platform records, no online system can guarantee absolute
+          immunity from every security risk.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          8. User Rights, Age Policy &amp; Policy Updates
+        </h2>
+        <p>
+          You may inspect or update your submitted listings directly in your portal,
+          withdraw consent for optional email updates in{' '}
+          <strong>Account &amp; Privacy</strong>, or delete your account entirely.
+          Clubfolio is strictly for individuals aged <strong>18 years and older</strong>;
+          if we learn that a minor registered without eligibility, we will remove
+          the account promptly. Material updates to this Privacy Policy will
+          update the <strong>Last Updated</strong> date and policy version above.
         </p>
       </section>
     </LegalShell>
@@ -167,49 +312,181 @@ export function TermsOfServicePage() {
   useDocumentMeta({
     title: 'Terms of Service | Clubfolio',
     description:
-      'Terms governing 18+ eligibility, student club commitments, brand sponsor obligations, and platform scope on Clubfolio.',
+      'Terms of Service governing 18+ eligibility, ₹0 platform fees, direct Brand–Club sponsorship settlement, acceptable use, intellectual property, and Indian law.',
     themeColor: '#FFFFFF',
   })
 
   return (
-    <LegalShell kicker="Legal" title="Terms of Service">
+    <LegalShell kicker="Legal · Terms of Service" title="Terms of Service">
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          1. Eligibility &amp; Institutional Authority (18+)
+          1. Acceptance &amp; Eligibility (18+ &amp; Authority)
         </h2>
         <p>
-          Clubfolio is restricted to users aged <strong>18 and above</strong> in
-          India who are authorized student office-bearers representing college
-          committees/clubs or authorized representatives of brands and startups.
-          Student clubs must ensure their campus activations comply with their
-          respective college or university administration rules.
+          By signing in to Clubfolio (<code className="text-xs">https://clubfolio.in</code>)
+          or checking the required confirmation box when registering a club
+          portfolio or posting a brand offer, you enter a binding clickwrap
+          agreement to these Terms of Service and our Privacy Policy. You must be
+          at least <strong>18 years old</strong>. If you act for a student club,
+          college committee, festival board, brand, startup, or agency, you
+          represent that you hold valid authority from that committee or business
+          entity to list details and explore sponsorships on its behalf.
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          2. Club &amp; Brand Obligations
+          2. Account Security &amp; Accurate Information
         </h2>
         <p>
-          Student clubs commit to listing truthful event dates, realistic expected
-          footfall figures, and accurate sponsorship tier deliverables in Indian
-          Rupees (₹). Brands commit to truthful campaign budgets and honest inquiry
-          proposals. Misleading claims, impersonation, or unsafe links are subject
-          to immediate record removal.
+          Access is authenticated via Google OAuth, and you are responsible for
+          activity occurring under your signed-in account. Student clubs must
+          provide truthful event names, schedules, footfall estimates, deliverables,
+          and campus affiliations; brands must provide accurate company details,
+          contribution formats, and valid contact details. Impersonating an
+          institution, registering fake campus clubs, or submitting misleading
+          offers is strictly prohibited.
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          3. Platform Role &amp; Liability (₹0 Platform Fee)
+          3. License Grant &amp; Acceptable Use Policy (AUP)
         </h2>
         <p>
-          Clubfolio currently charges <strong>₹0 platform fees</strong> and operates
-          solely as an introduction and portfolio-discovery platform between clubs
-          and sponsors. Clubfolio does not collect or escrow sponsorship funds and
-          is not a party to any direct sponsorship contract executed between a club
-          and a brand.
+          Subject to these Terms, Clubfolio grants you a limited, non-exclusive,
+          non-transferable, revocable license to use the platform for legitimate
+          campus sponsorship discovery. You agree <strong>not</strong> to:
         </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Scrape, crawl, harvest, or bulk-collect directory listings, brand
+            logos, or user contact details by automated or manual means;
+          </li>
+          <li>
+            Send spam, unsolicited mass outreach, deceptive links, malware, or
+            abusive messages;
+          </li>
+          <li>
+            Circumvent rate limits, authentication checks, or access controls,
+            or reverse-engineer, probe, or disrupt Cloudflare Worker endpoints or
+            D1 storage; or
+          </li>
+          <li>
+            Use Clubfolio for any unlawful activity or in breach of applicable
+            college administration policies.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          4. Platform Role, ₹0 Fee &amp; Direct Brand–Club Settlement
+        </h2>
+        <p>
+          Clubfolio currently charges <strong>₹0 platform fees</strong> and
+          includes no payment processor, subscription, or escrow system.
+          Clubfolio operates strictly as a discovery and introduction directory
+          between college clubs and brands. Clubfolio is not a party to any
+          sponsorship contract, does not hold or transfer funds, and does not
+          guarantee sponsorship payment, goods delivery, stall setup, or event
+          execution—all commercial terms, approvals, and settlements take place
+          directly between the club and brand.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          5. Intellectual Property &amp; User Content
+        </h2>
+        <p>
+          Clubfolio retains all rights in its software, UI, code, and Clubfolio
+          trademarks/wordmarks. Clubs and brands retain full ownership of their
+          uploaded logos, brand marks, event titles, and descriptions. By
+          publishing a listing, you grant Clubfolio a limited, worldwide,
+          royalty-free license solely to host, format, display, and operate your
+          listing on the platform while it remains active, and you warrant that
+          your uploaded logos and links do not infringe third-party rights.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          6. Service Availability &amp; Modifications
+        </h2>
+        <p>
+          Clubfolio is provided on an <strong>&ldquo;as-is&rdquo;</strong> and{' '}
+          <strong>&ldquo;as-available&rdquo;</strong> basis. We may update
+          features, verify or moderate listings, remove unverified or policy-violating
+          entries, or suspend platform availability for maintenance or security
+          reasons without prior obligation.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          7. Suspension &amp; Account Termination
+        </h2>
+        <p>
+          We may suspend or terminate access or delete listings that violate
+          these Terms, misrepresent campus authority, or create security or fraud
+          risk. You may terminate your account at any time by using{' '}
+          <strong>Delete Account &amp; Data</strong> inside{' '}
+          <strong>Account &amp; Privacy</strong>, which permanently removes your
+          stored profile and listings from active D1 tables.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          8. Warranties, Limitation of Liability &amp; Indemnification
+        </h2>
+        <p>
+          To the fullest extent permitted by Indian law, Clubfolio disclaims all
+          express or implied warranties regarding platform uptime, user identity
+          beyond Google OAuth sign-in, or third-party fulfillment. Clubfolio
+          shall not be liable for any indirect, incidental, special, consequential,
+          or reputational damages, or loss of sponsorship revenue. Given the
+          free (₹0) service tier, Clubfolio&apos;s maximum aggregate liability
+          arising out of or related to the platform is capped at{' '}
+          <strong>INR 1,000</strong> (or ₹0 where permitted by law). You agree to
+          indemnify and hold harmless Clubfolio and its operators from any claims,
+          damages, or disputes arising from your unlawful use, uploaded logos/content,
+          or offline sponsorship agreements with third parties.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          9. Governing Law, Dispute Resolution &amp; Contact
+        </h2>
+        <p>
+          These Terms are governed by the laws of <strong>India</strong>. Any
+          disputes not resolved amicably shall be subject to the exclusive
+          jurisdiction of the competent courts in{' '}
+          <strong>Navi Mumbai / Mumbai, Maharashtra, India</strong>. Legal
+          notices and support inquiries may be sent to:
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-xs text-[#404040] sm:text-sm">
+          <li>
+            <strong>Legal Entity Name:</strong> [TBD: Legal Entity Name]
+          </li>
+          <li>
+            <strong>Registered Office Address:</strong> [TBD: Registered Office
+            Address], Navi Mumbai, Maharashtra, India
+          </li>
+          <li>
+            <strong>Support &amp; Legal Email:</strong> [TBD: Official Support &amp;
+            Legal Email] (currently{' '}
+            <a
+              href="mailto:clubfolio01@gmail.com"
+              className="font-semibold text-[#1D4ED8] hover:underline"
+            >
+              clubfolio01@gmail.com
+            </a>
+            )
+          </li>
+        </ul>
       </section>
     </LegalShell>
   )
@@ -219,7 +496,7 @@ export function SponsorshipPolicyPage() {
   useDocumentMeta({
     title: 'Sponsorship & Cancellation Policy | Clubfolio',
     description:
-      'Deliverable timelines, campaign cancellations, ₹0 platform fee disclosure, and dispute resolution between clubs and brands.',
+      'Deliverable timelines, campaign cancellations, ₹0 platform fee disclosure, and offline sponsorship settlement on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
@@ -227,14 +504,14 @@ export function SponsorshipPolicyPage() {
     <LegalShell kicker="Legal" title="Sponsorship &amp; Cancellation Policy">
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          1. Upfront Pricing &amp; ₹0 Platform Fee
+          1. Upfront Commitments &amp; ₹0 Platform Fee
         </h2>
         <p>
-          All club sponsorship tiers (`₹` INR) and brand offer budget ranges shown on
-          Clubfolio are displayed upfront prior to pitching or submitting an inquiry.
-          Clubfolio charges <strong>₹0 platform or commission fees</strong>—all
-          sponsorship amounts and in-kind commitments are agreed directly between
-          the participating student club and brand.
+          Clubfolio charges <strong>₹0 platform or commission fees</strong> and
+          does not process payments or hold escrow. All cash sponsorships,
+          campus stalls, food-truck pop-ups, workshops, and product vouchers are
+          negotiated and settled directly between the participating student club
+          and sponsoring brand.
         </p>
       </section>
 
@@ -243,10 +520,10 @@ export function SponsorshipPolicyPage() {
           2. Deliverable Timelines &amp; Institutional Approvals
         </h2>
         <p>
-          Once a club and brand proceed after an inquiry or pitch on Clubfolio, both
-          parties should confirm deliverable milestones, stall/logo placement proofs,
-          and payment schedules in writing (along with any required faculty or college
-          dean sign-off) prior to event execution.
+          Before executing an event partnership, clubs and brands should confirm
+          deliverable milestones, campus stall/power setup requirements, logo
+          placement proofs, and payment timelines in writing along with required
+          college or dean approvals.
         </p>
       </section>
 
@@ -255,10 +532,9 @@ export function SponsorshipPolicyPage() {
           3. Campaign Cancellations &amp; Refunds
         </h2>
         <p>
-          Because Clubfolio does not process payments or hold funds, cancellations,
-          postponements (including college academic calendar shifts), and any refund
-          terms are governed directly by the mutual written agreement between the
-          student committee and the brand sponsor.
+          Because Clubfolio never holds or transfers funds, cancellations, date
+          postponements, and refund arrangements are governed solely by the direct
+          written agreement between the student committee and the brand sponsor.
         </p>
       </section>
 
@@ -267,17 +543,15 @@ export function SponsorshipPolicyPage() {
           4. Dispute Reporting &amp; Contact
         </h2>
         <p>
-          If either a brand or student committee fails to honor agreed commitments
-          originating through Clubfolio, please report the case with documentation
-          to{' '}
+          To report unfulfilled commitments or misleading listings for platform
+          moderation review, write to{' '}
           <a
             href="mailto:clubfolio01@gmail.com"
             className="font-semibold text-[#1D4ED8] hover:underline"
           >
             clubfolio01@gmail.com
           </a>{' '}
-          (ClubFolio, Navi Mumbai, Maharashtra, India) so we can review listing
-          eligibility.
+          (ClubFolio, Navi Mumbai, Maharashtra, India).
         </p>
       </section>
     </LegalShell>

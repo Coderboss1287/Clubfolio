@@ -18,6 +18,7 @@ import { useFieldArray, useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { ClubfolioLogo } from '../../components/ClubfolioLogo'
+import { POLICY_VERSION } from '../../components/LegalPages'
 import { MobileHeaderMenu, type MobileMenuItem } from '../../components/MobileHeaderMenu'
 import { useToast } from '../../components/ui/toastContext'
 import {
@@ -411,6 +412,7 @@ export function ClubPortfolioBuilder() {
       pastTrackRecord: values.pastTrackRecord?.trim() || '',
       deckUrl: values.deckUrl ? normalizeUrl(values.deckUrl) : '',
       eligibilityConfirmed: true,
+      policyVersion: POLICY_VERSION,
     })
 
     if (!result.ok) {
@@ -1554,7 +1556,30 @@ export function ClubPortfolioBuilder() {
                 office-bearer for this club, have institutional authority to
                 seek sponsorships, and agree to the{' '}
                 <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-semibold text-[#1D4ED8] underline"
+                >
+                  Terms of Service
+                </Link>
+                ,{' '}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-semibold text-[#1D4ED8] underline"
+                >
+                  Privacy Policy
+                </Link>
+                , and{' '}
+                <Link
                   to="/sponsorship-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                   className="font-semibold text-[#1D4ED8] underline"
                 >
                   Sponsorship Policy

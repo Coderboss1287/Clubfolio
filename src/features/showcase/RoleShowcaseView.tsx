@@ -494,7 +494,30 @@ function SponsorConnectModal({
                 <strong>18 years old</strong>, authorized to submit inquiries
                 for this brand, and agree to the{' '}
                 <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-semibold text-[#1D4ED8] underline"
+                >
+                  Terms of Service
+                </Link>
+                ,{' '}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-semibold text-[#1D4ED8] underline"
+                >
+                  Privacy Policy
+                </Link>
+                , and{' '}
+                <Link
                   to="/sponsorship-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                   className="font-semibold text-[#1D4ED8] underline"
                 >
                   Sponsorship Policy

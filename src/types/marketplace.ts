@@ -75,6 +75,7 @@ export interface BrandOfferInput {
   contributionDetails: string
   deliverables: string
   eligibilityConfirmed?: boolean
+  policyVersion?: string
 }
 
 export interface ClubPitchInput {

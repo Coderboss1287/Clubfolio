@@ -1,5 +1,6 @@
 import { ArrowRight, ImagePlus, X } from 'lucide-react'
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 import { cn } from '../lib/cn'
 import { clubfolioService } from '../services/api'
@@ -12,6 +13,7 @@ import {
   type BrandOfferPublic,
 } from '../types/marketplace'
 import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
+import { POLICY_VERSION } from './LegalPages'
 import { useToast } from './ui/toastContext'
 
 const MAX_LOGO_FILE_BYTES = 5 * 1024 * 1024
@@ -326,6 +328,7 @@ export function BrandOfferModal({
       contributionDetails: contributionDetails.trim(),
       deliverables: deliverables.trim(),
       eligibilityConfirmed: true,
+      policyVersion: POLICY_VERSION,
     })
     setSubmitting(false)
 
@@ -734,8 +737,28 @@ export function BrandOfferModal({
             />
             <span>
               Action required before submission: I confirm I am at least{' '}
-              <strong>18 years old</strong> and an authorized representative of this
-              brand. <span className="text-[#991B1B]">*</span>
+              <strong>18 years old</strong>, an authorized representative of this
+              brand, and agree to the{' '}
+              <Link
+                to="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="font-semibold text-[#1D4ED8] underline"
+              >
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link
+                to="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="font-semibold text-[#1D4ED8] underline"
+              >
+                Privacy Policy
+              </Link>
+              . <span className="text-[#991B1B]">*</span>
             </span>
           </label>
 

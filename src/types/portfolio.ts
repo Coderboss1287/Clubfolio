@@ -26,6 +26,7 @@ export interface ClubPortfolioInput {
   pastTrackRecord?: string
   deckUrl?: string
   eligibilityConfirmed?: boolean
+  policyVersion?: string
 }
 
 /**
@@ -91,4 +92,5 @@ export interface ClubPortfolioUpdateInput {
   pastTrackRecord?: string
   deckUrl?: string
   eligibilityConfirmed?: boolean
+  policyVersion?: string
 }

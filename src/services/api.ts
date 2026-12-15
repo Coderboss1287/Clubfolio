@@ -561,7 +561,13 @@ class HybridPortfolioAdapter implements ClubfolioService {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify(privatePortfolio),
+        body: JSON.stringify({
+          ...privatePortfolio,
+          eligibilityConfirmed: Boolean(input.eligibilityConfirmed),
+          ...(input.policyVersion
+            ? { policyVersion: input.policyVersion }
+            : {}),
+        }),
       })
       const contentType = res.headers.get('content-type') ?? ''
 

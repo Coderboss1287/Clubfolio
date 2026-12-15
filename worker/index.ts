@@ -383,6 +383,32 @@ const USER_SESSION_COOKIE = 'cf_user_session'
 const OAUTH_STATE_COOKIE = 'cf_oauth_state'
 const USER_SESSION_MAX_AGE_SEC = 7 * 24 * 60 * 60
 const OAUTH_STATE_MAX_AGE_SEC = 15 * 60
+const CURRENT_POLICY_VERSION = '2026-12-15'
+
+function resolvePolicyVersion(raw: unknown): string {
+  const clean = clampText(raw, 40)
+  return clean || CURRENT_POLICY_VERSION
+}
+
+async function stampUserPolicyConsent(
+  db: D1Database,
+  email: string,
+  acceptedAtMs: number,
+  policyVersion: string,
+): Promise<void> {
+  if (!email) return
+  try {
+    await ensureAuthTables(db)
+    await db
+      .prepare(
+        'UPDATE auth_users SET terms_accepted_at = COALESCE(terms_accepted_at, ?), policy_version = ? WHERE LOWER(email) = ?',
+      )
+      .bind(acceptedAtMs, policyVersion, email.trim().toLowerCase())
+      .run()
+  } catch {
+    // Non-blocking consent audit update
+  }
+}
 
 function isLocalHttpOrigin(originOrUrl: string): boolean {
   return (
@@ -594,6 +620,8 @@ async function ensureTable(db: D1Database): Promise<void> {
     ['past_track_record', 'TEXT'],
     ['brochure_url', 'TEXT'],
     ['deck_url', 'TEXT'],
+    ['terms_accepted_at', 'INTEGER'],
+    ['policy_version', 'TEXT'],
     ['created_at', 'INTEGER NOT NULL DEFAULT 0'],
     ['updated_at', 'INTEGER NOT NULL DEFAULT 0'],
   ]
@@ -1111,6 +1139,7 @@ async function handlePortfoliosApi(
       return jsonResponse({ error: tiersResult.error }, 400)
     }
 
+    const policyVersion = resolvePolicyVersion(payload.policyVersion)
     const resolvedSlug =
       clampText(payload.clubSlug, 120) ||
       clampText(payload.committeeSlug, 120) ||
@@ -1176,8 +1205,8 @@ async function handlePortfoliosApi(
             head_name, head_email, head_phone, lead_name, contact_email, contact_phone,
             passcode, event_title, event_dates, event_schedule, event_start_date, event_end_date,
             expected_footfall, target_audience, sponsorship_tiers, sponsorship_tiers_json,
-            past_sponsors, past_track_record, brochure_url, deck_url, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            past_sponsors, past_track_record, brochure_url, deck_url, terms_accepted_at, policy_version, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
           .bind(
             normalizedRecord.id,
@@ -1211,9 +1240,13 @@ async function handlePortfoliosApi(
             normalizedRecord.deckUrl ?? null,
             normalizedRecord.deckUrl ?? null,
             nowMs,
+            policyVersion,
+            nowMs,
             nowMs,
           )
           .run()
+
+        await stampUserPolicyConsent(env.DB, ownerEmail, nowMs, policyVersion)
 
         scheduleRegistrationAlert(ctx, env, {
           kind: 'club',
@@ -2339,6 +2372,8 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
     ['brand_link', 'TEXT'],
     ['account_type', 'TEXT'],
     ['marketing_opt_in', 'INTEGER NOT NULL DEFAULT 0'],
+    ['terms_accepted_at', 'INTEGER'],
+    ['policy_version', 'TEXT'],
     ['created_at', 'INTEGER DEFAULT 0'],
     ['updated_at', 'INTEGER DEFAULT 0'],
   ]
@@ -2353,6 +2388,17 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
       } catch {
         // Ignore if column already exists concurrently
       }
+    }
+  }
+
+  for (const legacySql of [
+    'ALTER TABLE users ADD COLUMN terms_accepted_at INTEGER',
+    'ALTER TABLE users ADD COLUMN policy_version TEXT',
+  ]) {
+    try {
+      await db.prepare(legacySql).run()
+    } catch {
+      // Ignore if legacy users table does not exist or columns already exist
     }
   }
   authSchemaReady = true
@@ -2385,7 +2431,7 @@ async function upsertOAuthUser(
     const isNewBrand = input.role === 'brand' && existingRows.length === 0
 
     await env.DB.prepare(
-      'INSERT INTO auth_users (email, name, role, provider, company_name, account_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, role = excluded.role, provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, \'\'), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, \'\'), excluded.account_type), updated_at = excluded.updated_at',
+      'INSERT INTO auth_users (email, name, role, provider, company_name, account_type, terms_accepted_at, policy_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, role = excluded.role, provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, \'\'), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, \'\'), excluded.account_type), terms_accepted_at = COALESCE(auth_users.terms_accepted_at, excluded.terms_accepted_at), policy_version = COALESCE(NULLIF(auth_users.policy_version, \'\'), excluded.policy_version), updated_at = excluded.updated_at',
     )
       .bind(
         email,
@@ -2394,6 +2440,8 @@ async function upsertOAuthUser(
         input.provider,
         brandMeta.companyName,
         brandMeta.accountType,
+        createdAt,
+        CURRENT_POLICY_VERSION,
         createdAt,
         createdAt,
       )
@@ -3804,59 +3852,28 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare(
-        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, contact_phone TEXT, contact_email TEXT, created_at INTEGER, updated_at INTEGER NOT NULL)',
+        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, contact_phone TEXT, contact_email TEXT, terms_accepted_at INTEGER, policy_version TEXT, created_at INTEGER, updated_at INTEGER NOT NULL)',
       )
       .run()
   } catch (err) {
     console.warn('brand_offers create check:', err)
   }
 
-  try {
-    await db
-      .prepare('ALTER TABLE brand_offers ADD COLUMN logo_url TEXT')
-      .run()
-  } catch {
-    // Column already exists on brand_offers
-  }
-
-  try {
-    await db
-      .prepare('ALTER TABLE brand_offers ADD COLUMN website_url TEXT')
-      .run()
-  } catch {
-    // Column already exists on brand_offers
-  }
-
-  try {
-    await db
-      .prepare('ALTER TABLE brand_offers ADD COLUMN instagram_url TEXT')
-      .run()
-  } catch {
-    // Column already exists on brand_offers
-  }
-
-  try {
-    await db
-      .prepare('ALTER TABLE brand_offers ADD COLUMN contact_phone TEXT')
-      .run()
-  } catch {
-    // Column already exists on brand_offers
-  }
-
-  try {
-    await db
-      .prepare('ALTER TABLE brand_offers ADD COLUMN contact_email TEXT')
-      .run()
-  } catch {
-    // Column already exists on brand_offers
-  }
-
-  try {
-    await db
-      .prepare('ALTER TABLE brand_offers ADD COLUMN created_at INTEGER')
-      .run()
-  } catch {
-    // Column already exists on brand_offers
+  for (const alterSql of [
+    'ALTER TABLE brand_offers ADD COLUMN logo_url TEXT',
+    'ALTER TABLE brand_offers ADD COLUMN website_url TEXT',
+    'ALTER TABLE brand_offers ADD COLUMN instagram_url TEXT',
+    'ALTER TABLE brand_offers ADD COLUMN contact_phone TEXT',
+    'ALTER TABLE brand_offers ADD COLUMN contact_email TEXT',
+    'ALTER TABLE brand_offers ADD COLUMN terms_accepted_at INTEGER',
+    'ALTER TABLE brand_offers ADD COLUMN policy_version TEXT',
+    'ALTER TABLE brand_offers ADD COLUMN created_at INTEGER',
+  ]) {
+    try {
+      await db.prepare(alterSql).run()
+    } catch {
+      // Column already exists on brand_offers
+    }
   }
 
   try {
@@ -4216,6 +4233,7 @@ async function handleBrandOffersApi(
     const contactEmail = emailCheck.value
 
     const updatedAt = Date.now()
+    const policyVersion = resolvePolicyVersion(body.policyVersion)
     const newId = `BO-${updatedAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 
     if (env.DB) {
@@ -4232,9 +4250,10 @@ async function handleBrandOffersApi(
         `INSERT INTO brand_offers (
            id, owner_email, brand_name, category, contribution_type,
            budget_range, target_cities, contribution_details, deliverables,
-           logo_url, website_url, instagram_url, contact_phone, contact_email, created_at, updated_at
+           logo_url, website_url, instagram_url, contact_phone, contact_email,
+           terms_accepted_at, policy_version, created_at, updated_at
          )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(owner_email) DO UPDATE SET
            brand_name = excluded.brand_name,
            category = excluded.category,
@@ -4248,6 +4267,8 @@ async function handleBrandOffersApi(
            instagram_url = excluded.instagram_url,
            contact_phone = excluded.contact_phone,
            contact_email = excluded.contact_email,
+           terms_accepted_at = COALESCE(brand_offers.terms_accepted_at, excluded.terms_accepted_at),
+           policy_version = excluded.policy_version,
            created_at = COALESCE(brand_offers.created_at, excluded.created_at),
            updated_at = excluded.updated_at`,
       )
@@ -4266,10 +4287,14 @@ async function handleBrandOffersApi(
           instagramUrl,
           contactPhone,
           contactEmail,
+          updatedAt,
+          policyVersion,
           createdAt,
           updatedAt,
         )
         .run()
+
+      await stampUserPolicyConsent(env.DB, ownerEmail, updatedAt, policyVersion)
 
       if (existingRows.length === 0) {
         scheduleRegistrationAlert(ctx, env, {
