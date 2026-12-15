@@ -774,7 +774,7 @@ export function HalftoneHandsHero({
         <motion.div
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto flex w-full max-w-6xl shrink-0 justify-center px-4 text-center sm:px-6"
+          className="mx-auto flex w-full max-w-6xl shrink-0 justify-center px-3 text-center min-[375px]:px-4 md:px-6 lg:px-8 xl:max-w-7xl"
         >
           {introReady ? (
             <motion.div
@@ -818,7 +818,7 @@ export function HalftoneHandsHero({
             ease: [0.22, 1, 0.36, 1],
           }}
           className={cn(
-            'pointer-events-auto isolate mx-auto mt-5 w-full max-w-6xl shrink-0 px-4 sm:mt-7 sm:px-6 md:mt-8',
+            'pointer-events-auto isolate mx-auto mt-5 w-full max-w-6xl shrink-0 px-3 min-[375px]:mt-6 min-[375px]:px-4 md:mt-8 md:px-6 lg:px-8 xl:max-w-7xl',
             (!introReady || isConnecting) && 'pointer-events-none',
           )}
         >
@@ -899,11 +899,11 @@ export function HalftoneHandsHero({
       {/* Quiet Editorial Footer */}
       <footer
         className={cn(
-          'relative z-10 shrink-0 border-t border-[#E5E5E5] bg-[#FFFFFF] px-4 py-3 sm:px-6',
+          'relative z-10 shrink-0 border-t border-[#E5E5E5] bg-[#FFFFFF] px-3 py-3 min-[375px]:px-4 md:px-6 lg:px-8',
           isConnecting && 'pointer-events-none',
         )}
       >
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#525252] sm:flex-row">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#525252] sm:flex-row xl:max-w-7xl">
           <p className="cf-wrap-anywhere min-w-0">
             Clubfolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a

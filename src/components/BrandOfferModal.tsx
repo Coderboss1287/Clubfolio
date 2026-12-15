@@ -348,7 +348,7 @@ export function BrandOfferModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-2 min-[375px]:p-3 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleModalClose()
       }}
@@ -359,7 +359,7 @@ export function BrandOfferModal({
         aria-modal="true"
         aria-labelledby="brand-offer-modal-title"
         tabIndex={-1}
-        className="isolate max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-[#0A0A0A] sm:p-6"
+        className="isolate max-h-[90dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-[#0A0A0A] min-[375px]:w-[calc(100%-1.5rem)] min-[375px]:p-5 sm:max-w-lg md:max-w-xl md:p-6 lg:max-w-2xl"
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-3.5">
           <div className="min-w-0">
@@ -486,7 +486,7 @@ export function BrandOfferModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="bo-website-url"
@@ -530,7 +530,7 @@ export function BrandOfferModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="bo-contact-phone"
@@ -580,7 +580,7 @@ export function BrandOfferModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="bo-category"
@@ -739,18 +739,18 @@ export function BrandOfferModal({
             </span>
           </label>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#E5E5E5] pt-4">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-[#E5E5E5] pt-4 min-[375px]:flex-row sm:justify-end">
             <button
               type="button"
               onClick={handleModalClose}
-              className="min-h-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A]"
+              className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A] min-[375px]:w-auto"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
+              className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60 min-[375px]:w-auto"
             >
               <span>
                 {submitting

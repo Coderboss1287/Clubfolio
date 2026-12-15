@@ -43,7 +43,7 @@ function BrandLogoSquare({
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
 
   return (
-    <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFAFA]">
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] min-[375px]:h-14 min-[375px]:w-14">
       {showImage && logoUrl ? (
         <img
           src={logoUrl}
@@ -233,25 +233,64 @@ export function ClubOffersPortal() {
         },
       ]
 
+  const laptopDropdownItems: MobileMenuItem[] = mobileMenuItems.filter(
+    (item) =>
+      item.label !== '+ Add / Manage Club Portfolio' &&
+      item.label !== '← Back to Brand Portal',
+  )
+
   return (
     <div className="min-h-[100svh] overflow-x-hidden bg-[#FFFFFF] text-[#0A0A0A]">
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 min-[375px]:px-4 md:px-6 lg:px-8 xl:max-w-7xl">
           <Link
             to="/"
             aria-label="Clubfolio Home"
             className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg md:min-h-[44px]"
           >
-            <ClubfolioLogo className="h-9 w-auto md:h-11" decorative />
+            <ClubfolioLogo
+              className="h-7 w-auto min-[375px]:h-8 lg:h-9 xl:h-11"
+              decorative
+            />
           </Link>
 
           <MobileHeaderMenu
             userName={userName}
             userEmail={userEmail}
             items={mobileMenuItems}
+            triggerLabel="Menu"
+            containerClassName="lg:hidden"
           />
 
-          <div className="hidden min-w-0 flex-wrap items-center gap-2 md:flex">
+          {/* Laptop header (1024px - 1279px): primary role CTA + compact Account / Menu dropdown */}
+          <div className="hidden items-center gap-2.5 lg:flex xl:hidden">
+            {isBrandPreview ? (
+              <Link
+                to="/?role=brand"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
+              >
+                <span>Back to Brand Portal</span>
+              </Link>
+            ) : (
+              <Link
+                to="/club/portfolio"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Add / Manage Club Portfolio</span>
+              </Link>
+            )}
+
+            <MobileHeaderMenu
+              userName={userName}
+              userEmail={userEmail}
+              items={laptopDropdownItems}
+              triggerLabel="Account / Menu"
+              containerClassName="hidden lg:block xl:hidden"
+            />
+          </div>
+
+          <div className="hidden min-w-0 items-center gap-2 xl:flex">
             <span className="inline-flex max-w-full items-center rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
               <span className="max-w-[210px] truncate sm:max-w-xs">
                 {userName}
@@ -305,12 +344,12 @@ export function ClubOffersPortal() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+      <main className="mx-auto max-w-6xl px-3 py-8 min-[375px]:px-4 md:px-6 md:py-10 lg:px-8 lg:py-12 xl:max-w-7xl">
         <div className="border-b border-[#E5E5E5] pb-6">
           <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
             For College Clubs &amp; Committees
           </p>
-          <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
+          <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
             Partner Brand Offers
           </h1>
           <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
@@ -321,14 +360,14 @@ export function ClubOffersPortal() {
 
         {/* City & Category Filters */}
         <div className="mt-6">
-          <div className="grid grid-cols-2 gap-2 md:hidden">
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:hidden">
             <select
               aria-label="Filter offers by city"
               value={cityFilter}
               onChange={(e) =>
                 setCityFilter(e.target.value as 'all' | CollegeCity)
               }
-              className="min-h-[44px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A]"
+              className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
             >
               <option value="all">All Cities</option>
               {COLLEGE_CITIES.map((city) => (
@@ -342,7 +381,7 @@ export function ClubOffersPortal() {
               aria-label="Filter offers by brand category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A]"
+              className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
             >
               <option value="all">All Categories</option>
               {BRAND_CATEGORIES.map((category) => (
@@ -353,7 +392,7 @@ export function ClubOffersPortal() {
             </select>
           </div>
 
-          <div className="hidden space-y-3 md:flex md:flex-col">
+          <div className="hidden space-y-3 lg:flex lg:flex-col">
             <div
               role="tablist"
               aria-label="Filter offers by city"
@@ -466,15 +505,15 @@ export function ClubOffersPortal() {
               No brand offers match the selected city or category filter.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+            <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-5 lg:max-w-6xl">
               {filteredOffers.map((offer, idx) => (
                 <article
                   key={offer.id}
-                  className="isolate flex min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-6"
+                  className="isolate flex min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 min-[375px]:p-5 md:p-6"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#525252]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#525252]">
                         # {String(idx + 1).padStart(2, '0')}
                       </span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -503,7 +542,7 @@ export function ClubOffersPortal() {
                                 ? offer.instagramUrl
                                 : undefined
                           return (
-                            <h2 className="break-words font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
+                            <h2 className="break-words font-sf-display text-base font-bold tracking-[-0.02em] text-[#0A0A0A] min-[375px]:text-lg lg:text-xl">
                               {targetUrl ? (
                                 <a
                                   href={targetUrl}

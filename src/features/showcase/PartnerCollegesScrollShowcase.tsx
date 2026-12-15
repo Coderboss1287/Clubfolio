@@ -230,7 +230,7 @@ function CollegeShowcaseCard({
 
         <h2
           className={cn(
-            'cf-wrap-anywhere font-sf-display text-2xl font-bold leading-tight tracking-[-0.025em]',
+            'break-words font-sf-display text-lg font-bold leading-tight tracking-[-0.025em] min-[375px]:text-xl xl:text-2xl',
             isDarkText ? 'text-[#141414]' : 'text-[#FFFFFF]',
           )}
         >
@@ -415,12 +415,12 @@ function CityScrollStagesDeck({
       className="relative w-full"
     >
       <div className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden pt-20 pb-4 sm:pt-24 sm:pb-6">
-        {/* Top Context Title + City Filter Pills */}
-        <div className="mx-auto w-full max-w-6xl px-4 text-center sm:px-6">
+        {/* Top Context Title + City & Stream Filter Pills (Wide Desktop >= 1280px) */}
+        <div className="mx-auto w-full max-w-7xl px-6 text-center lg:px-8">
           <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
             FOR BRANDS &amp; MARKETING TEAMS
           </p>
-          <h1 className="mt-1.5 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
+          <h1 className="mt-1.5 font-sf-display text-3xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] xl:text-4xl">
             Partner Colleges
           </h1>
           <p className="mt-1.5 text-sm text-[#525252] sm:text-base">
@@ -431,7 +431,7 @@ function CityScrollStagesDeck({
           <div
             role="tablist"
             aria-label="Filter campuses by city"
-            className="mt-3 hidden flex-wrap items-center justify-center gap-2 md:flex"
+            className="mt-3 hidden flex-wrap items-center justify-center gap-2 lg:flex"
           >
             <button
               type="button"
@@ -503,7 +503,7 @@ function CityScrollStagesDeck({
 
         {/* Center 3D Perspective Pair Stage */}
         <div
-          className="relative mx-auto min-h-0 w-full max-w-6xl flex-1 px-4 sm:px-6"
+          className="relative mx-auto min-h-0 w-full max-w-7xl flex-1 px-6 lg:px-8"
           style={{ perspective: 1200 }}
         >
           {stages.length === 0 ? (
@@ -530,8 +530,8 @@ function CityScrollStagesDeck({
           )}
         </div>
 
-        {/* Bottom Progress Indicator + Scroll Prompt (Desktop) */}
-        <div className="mx-auto hidden w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 md:flex">
+        {/* Bottom Progress Indicator + Scroll Prompt (Wide Desktop >= 1280px) */}
+        <div className="mx-auto hidden w-full max-w-7xl flex-col items-center justify-between gap-2 px-6 sm:flex-row lg:px-8 xl:flex">
           <div className="flex max-w-full items-center gap-2.5 rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5">
             <div className="flex max-w-[62vw] items-center gap-1 overflow-x-auto sm:max-w-[46vw] md:max-w-none">
               {stages.map((pair, idx) => {
@@ -691,31 +691,32 @@ export function PartnerCollegesScrollShowcase({
 
   return (
     <>
-      {/* Mobile Vertical Campus Showcase (< 768px) */}
+      {/* Mobile S/M/L (1-col), Tablet (2-col), & Laptop 1024px (spacious 2-col) Showcase (< 1280px) */}
       <section
         aria-label="Partner Colleges"
-        className="mx-auto w-full max-w-6xl px-4 pt-24 pb-10 md:hidden"
+        className="mx-auto w-full max-w-6xl px-3 pt-24 pb-10 min-[375px]:px-4 md:px-6 lg:px-8 xl:hidden"
       >
         <div className="text-center">
           <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
             FOR BRANDS &amp; MARKETING TEAMS
           </p>
-          <h1 className="mt-1.5 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A]">
+          <h1 className="mt-1.5 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
             Partner Colleges
           </h1>
-          <p className="mt-1.5 text-sm text-[#525252]">
+          <p className="mt-1.5 text-sm text-[#525252] md:text-base">
             Pick a college to see registered student clubs and sponsor their next fest.
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 md:hidden">
+        {/* Mobile S stacks 1-col; Mobile M/L & Tablet render 2-col <select> dropdowns */}
+        <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:hidden">
           <select
             aria-label="Filter campuses by city"
             value={selectedCity}
             onChange={(e) =>
               setSelectedCity(e.target.value as CityFilterValue)
             }
-            className="min-h-[44px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A]"
+            className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
           >
             <option value="all">All Cities ({colleges.length})</option>
             {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map((city) => (
@@ -731,7 +732,7 @@ export function PartnerCollegesScrollShowcase({
             onChange={(e) =>
               setSelectedStream(e.target.value as CollegeStreamOption)
             }
-            className="min-h-[44px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A]"
+            className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
           >
             {COLLEGE_STREAMS.map((stream) => (
               <option key={stream} value={stream}>
@@ -741,9 +742,81 @@ export function PartnerCollegesScrollShowcase({
           </select>
         </div>
 
-        <div className="mt-4 flex flex-col gap-3 md:hidden">
+        {/* Laptop (1024px - 1279px): Horizontal Filter Pills unified with COLLEGE_STREAMS */}
+        <div className="mt-4 hidden flex-col items-center gap-2 lg:flex">
+          <div
+            role="tablist"
+            aria-label="Filter campuses by city"
+            className="flex flex-wrap items-center justify-center gap-2"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedCity === 'all'}
+              onClick={() => handleChangeCity('all')}
+              className={cn(
+                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+                selectedCity === 'all'
+                  ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
+              )}
+            >
+              All Cities ({colleges.length})
+            </button>
+
+            {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map((city) => {
+              const active = selectedCity === city
+              return (
+                <button
+                  key={city}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleChangeCity(city)}
+                  className={cn(
+                    'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+                    active
+                      ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                      : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
+                  )}
+                >
+                  {city} ({cityCounts[city]})
+                </button>
+              )
+            })}
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Filter campuses by stream"
+            className="flex flex-wrap items-center justify-center gap-2"
+          >
+            {COLLEGE_STREAMS.map((stream) => {
+              const active = selectedStream === stream
+              return (
+                <button
+                  key={stream}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleChangeStream(stream)}
+                  className={cn(
+                    'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+                    active
+                      ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
+                      : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
+                  )}
+                >
+                  {stream}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-5 lg:gap-6">
           {filteredColleges.length === 0 ? (
-            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-6 text-center text-sm text-[#525252]">
+            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-6 text-center text-sm text-[#525252] md:col-span-2">
               No partner campuses match the selected city and stream.
             </div>
           ) : (
@@ -760,8 +833,8 @@ export function PartnerCollegesScrollShowcase({
         </div>
       </section>
 
-      {/* Desktop 3D Scroll Stages Deck (md: and above) */}
-      <div className="hidden md:block">
+      {/* Wide Desktop / Laptop L 3D Scroll Stages Deck (>= 1280px) */}
+      <div className="hidden xl:block">
         <CityScrollStagesDeck
           key={`${selectedCity}-${selectedStream}`}
           stages={stages}

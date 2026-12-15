@@ -15,12 +15,16 @@ export interface MobileHeaderMenuProps {
   userName: string
   userEmail?: string
   items: MobileMenuItem[]
+  triggerLabel?: string
+  containerClassName?: string
 }
 
 export function MobileHeaderMenu({
   userName,
   userEmail,
   items,
+  triggerLabel = 'Menu',
+  containerClassName = 'lg:hidden',
 }: MobileHeaderMenuProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -54,7 +58,7 @@ export function MobileHeaderMenu({
   const trimmedEmail = (userEmail ?? '').trim()
 
   return (
-    <div ref={containerRef} className="relative shrink-0 md:hidden">
+    <div ref={containerRef} className={cn('relative shrink-0', containerClassName)}>
       <button
         type="button"
         aria-expanded={open}
@@ -62,7 +66,7 @@ export function MobileHeaderMenu({
         onClick={() => setOpen((prev) => !prev)}
         className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-rounded text-sm font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A]"
       >
-        <span>Menu</span>
+        <span>{triggerLabel}</span>
         <ChevronDown
           className={cn(
             'h-4 w-4 shrink-0 transition-transform duration-150',
