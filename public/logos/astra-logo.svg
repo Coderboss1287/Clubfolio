@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Astra logo">
+  <rect width="240" height="240" fill="#F7F3EA" />
+
+  <!-- Sweeping symmetrical necklace chain arcs -->
+  <path
+    d="M111 104 Q90 97 76 78"
+    fill="none"
+    stroke="#1E1712"
+    stroke-width="2.2"
+    stroke-linecap="round"
+  />
+  <path
+    d="M129 104 Q150 97 164 78"
+    fill="none"
+    stroke="#1E1712"
+    stroke-width="2.2"
+    stroke-linecap="round"
+  />
+
+  <!-- 5-petal geometric line-art lotus -->
+  <path
+    d="M118 121 C106 121 99 116 97 108 C105 107 113 111 118 121 Z"
+    fill="#F7F3EA"
+    stroke="#1E1712"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M122 121 C134 121 141 116 143 108 C135 107 127 111 122 121 Z"
+    fill="#F7F3EA"
+    stroke="#1E1712"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M119 121 C108 117 104 109 105 100 C112 103 117 110 119 121 Z"
+    fill="#F7F3EA"
+    stroke="#1E1712"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M121 121 C132 117 136 109 135 100 C128 103 123 110 121 121 Z"
+    fill="#F7F3EA"
+    stroke="#1E1712"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M120 94 C126.5 102 127 113 120 121 C113 113 113.5 102 120 94 Z"
+    fill="#F7F3EA"
+    stroke="#1E1712"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+
+  <!-- Tapered vertical stem & flared cradle with 4-point sparkle negative-space cutout -->
+  <path
+    d="M111 119.5 Q118.2 125.5 118.7 136 L120 164 L121.3 136 Q121.8 125.5 129 119.5 Q123.8 121 120 117.5 Q116.2 121 111 119.5 Z"
+    fill="#1E1712"
+  />
+  <path
+    d="M120 118.5 Q120.85 121.65 124 122.5 Q120.85 123.35 120 126.5 Q119.15 123.35 116 122.5 Q119.15 121.65 120 118.5 Z"
+    fill="#F7F3EA"
+  />
+
+  <!-- Left serif letters: A S -->
+  <text
+    x="22"
+    y="142"
+    fill="#1E1712"
+    font-family="'Cormorant Garamond', 'Playfair Display', 'Times New Roman', Georgia, serif"
+    font-size="48"
+    font-weight="500"
+  >A</text>
+  <text
+    x="63"
+    y="142"
+    fill="#1E1712"
+    font-family="'Cormorant Garamond', 'Playfair Display', 'Times New Roman', Georgia, serif"
+    font-size="48"
+    font-weight="500"
+  >S</text>
+
+  <!-- Right serif letters: R A -->
+  <text
+    x="148"
+    y="142"
+    fill="#1E1712"
+    font-family="'Cormorant Garamond', 'Playfair Display', 'Times New Roman', Georgia, serif"
+    font-size="48"
+    font-weight="500"
+  >R</text>
+  <text
+    x="186"
+    y="142"
+    fill="#1E1712"
+    font-family="'Cormorant Garamond', 'Playfair Display', 'Times New Roman', Georgia, serif"
+    font-size="48"
+    font-weight="500"
+  >A</text>
+</svg>

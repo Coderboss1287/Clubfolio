@@ -33,92 +33,25 @@ function getBrandInitials(brandName: string): string {
   return (words[0] ?? 'CF').slice(0, 2).toUpperCase()
 }
 
-function AstraEmblemSvg({ brandName }: { brandName: string }) {
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      role="img"
-      aria-label={`${brandName} logo`}
-      className="h-full w-full"
-    >
-      <rect width="64" height="64" fill="#F6F1E7" />
-      {/* Curved necklace arcs meeting the pendant bail */}
-      <path
-        d="M8 6 C14 15, 22 19.5, 32 19.5 C42 19.5, 50 15, 56 6"
-        fill="none"
-        stroke="#231A14"
-        strokeWidth="1.45"
-        strokeLinecap="round"
-      />
-      <path
-        d="M15 6 C20 13, 25.5 16.5, 32 16.5 C38.5 16.5, 44 13, 49 6"
-        fill="none"
-        stroke="#231A14"
-        strokeWidth="1.05"
-        strokeLinecap="round"
-      />
-      <circle cx="32" cy="19.5" r="1.75" fill="#231A14" />
-
-      {/* Geometric 5-petal lotus pendant */}
-      <path
-        d="M32 21.5 C34.6 25.4, 34.8 30.8, 32 34.4 C29.2 30.8, 29.4 25.4, 32 21.5 Z"
-        fill="#231A14"
-      />
-      <path
-        d="M29.4 33.8 C25.2 31.3, 23.2 26.8, 24.4 23.2 C27.8 25.2, 29.9 29.2, 29.4 33.8 Z"
-        fill="#231A14"
-      />
-      <path
-        d="M34.6 33.8 C38.8 31.3, 40.8 26.8, 39.6 23.2 C36.2 25.2, 34.1 29.2, 34.6 33.8 Z"
-        fill="#231A14"
-      />
-      <path
-        d="M27.8 35.1 C22.5 34.5, 18.6 31.4, 18.2 27.6 C22.2 28.2, 26.1 31.1, 27.8 35.1 Z"
-        fill="#231A14"
-      />
-      <path
-        d="M36.2 35.1 C41.5 34.5, 45.4 31.4, 45.8 27.6 C41.8 28.2, 37.9 31.1, 36.2 35.1 Z"
-        fill="#231A14"
-      />
-      <path
-        d="M26.5 36.5 Q32 38.8 37.5 36.5 Q34.5 39.8 32 40.2 Q29.5 39.8 26.5 36.5 Z"
-        fill="#231A14"
-      />
-
-      {/* Clean serif ASTRA wordmark */}
-      <text
-        x="32"
-        y="53.5"
-        textAnchor="middle"
-        fill="#231A14"
-        fontFamily="Georgia, 'Times New Roman', serif"
-        fontSize="10.2"
-        fontWeight="700"
-        letterSpacing="1.7"
-      >
-        ASTRA
-      </text>
-    </svg>
-  )
-}
-
 function BrandLogoSquare({
-  brandId,
   brandName,
   logoUrl,
 }: {
-  brandId?: string
   brandName: string
   logoUrl?: string
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
+  const isAstraLogo = logoUrl === '/logos/astra-logo.svg'
 
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] sm:h-14 sm:w-14">
-      {brandId === 'brand-astra' ? (
-        <AstraEmblemSvg brandName={brandName} />
-      ) : showImage && logoUrl ? (
+    <span
+      className={cn(
+        'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] sm:h-14 sm:w-14',
+        isAstraLogo ? 'bg-[#F7F3EA]' : 'bg-[#FAFAFA]',
+      )}
+    >
+      {showImage && logoUrl ? (
         <img
           src={logoUrl}
           alt={`${brandName} logo`}
@@ -126,7 +59,10 @@ function BrandLogoSquare({
           height={56}
           decoding="async"
           onError={() => setFailedSrc(logoUrl)}
-          className="h-full w-full object-cover"
+          className={cn(
+            'h-full w-full',
+            isAstraLogo ? 'object-contain' : 'object-cover',
+          )}
         />
       ) : (
         <span
@@ -625,7 +561,6 @@ export function ClubOffersPortal() {
 
                     <div className="mt-3 flex items-center gap-3">
                       <BrandLogoSquare
-                        brandId={offer.id}
                         brandName={offer.brandName}
                         logoUrl={offer.logoUrl}
                       />

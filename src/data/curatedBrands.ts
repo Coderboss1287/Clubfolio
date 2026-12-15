@@ -62,6 +62,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
     id: 'brand-astra',
     brandName: 'Astra',
+    logoUrl: '/logos/astra-logo.svg',
     websiteUrl: 'https://weastra.in/waitlist',
     instagramUrl: 'https://instagram.com/weastra.in',
     category: 'Apparel & Lifestyle',
