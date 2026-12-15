@@ -9,11 +9,12 @@ import type { BrandCategory, BrandContributionType } from '../types/marketplace'
 export interface CuratedBrandOffer {
   id: string
   brandName: string
-  logoUrl: string
+  logoUrl?: string
   websiteUrl?: string
+  instagramUrl?: string
   category: BrandCategory
-  contributionType: BrandContributionType
-  targetCities: CollegeCity[]
+  contributionType: BrandContributionType | 'Cash & Workshops'
+  targetCities: Array<'All Cities' | CollegeCity>
   areaLabel?: string
   contributionSummary: string
   deliverablesExpected: string
@@ -57,5 +58,18 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
       'Hands-on STEM & Robotics Workshops, DIY Electronics Kits (Arduino, Sensors & Robotics), and Practical Innovation Sessions',
     deliverablesExpected:
       'Campus workshop venue, student participant registrations, event visibility, and social media shoutouts',
+  },
+  {
+    id: 'brand-astra',
+    brandName: 'Astra',
+    websiteUrl: 'https://weastra.in/waitlist',
+    instagramUrl: 'https://instagram.com/weastra.in',
+    category: 'Apparel & Lifestyle',
+    contributionType: 'Cash & Workshops',
+    targetCities: ['All Cities', 'Mumbai', 'Navi Mumbai'],
+    contributionSummary:
+      "Cash Sponsorship, Women's Safety & Self-Defense Workshops, and Smart Safety Pendant Showcases",
+    deliverablesExpected:
+      'Dedicated campus fest workshop slot, student community outreach, and event visibility',
   },
 ]
