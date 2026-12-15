@@ -43,10 +43,13 @@ export interface BrandOfferPublic {
   brandName: string
   category: string
   contributionType: BrandContributionType | string
-  budgetRange: string
+  budgetRange?: string
   targetCities: string[]
   contributionDetails: string
   deliverables: string
+  contributionSummary?: string
+  deliverablesExpected?: string
+  createdAt?: number
   updatedAt: number
   logoUrl?: string
   websiteUrl?: string

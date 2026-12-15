@@ -809,6 +809,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
 
     try {
       const res = await fetchWithTimeout('/api/brand-offers', {
+        cache: 'no-store',
         headers: { Accept: 'application/json' },
       })
       const contentType = res.headers.get('content-type') ?? ''
@@ -818,7 +819,13 @@ class HybridPortfolioAdapter implements ClubfolioService {
           offers?: BrandOfferPublic[]
         }
         if (data.persisted && Array.isArray(data.offers)) {
-          return data.offers
+          return data.offers.map((item) => ({
+            ...item,
+            contributionDetails:
+              item.contributionSummary ?? item.contributionDetails ?? '',
+            deliverables:
+              item.deliverablesExpected ?? item.deliverables ?? '',
+          }))
         }
       }
     } catch {
@@ -831,8 +838,15 @@ class HybridPortfolioAdapter implements ClubfolioService {
             ownerEmail: _omit,
             contactPhone: _omitPhone,
             contactEmail: _omitEmail,
+            budgetRange: _omitBudget,
             ...rest
-          }) => rest,
+          }) => ({
+            ...rest,
+            contributionDetails:
+              rest.contributionSummary ?? rest.contributionDetails ?? '',
+            deliverables:
+              rest.deliverablesExpected ?? rest.deliverables ?? '',
+          }),
         )
       : []
   }
@@ -949,6 +963,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     const existing = Array.isArray(local)
       ? local.find((o) => normalizeEmail(o.ownerEmail) === cleanEmail)
       : undefined
+    const now = Date.now()
     const offer: BrandOfferPublic & {
       ownerEmail: string
       contactPhone: string
@@ -966,9 +981,12 @@ class HybridPortfolioAdapter implements ClubfolioService {
       contributionType: input.contributionType,
       budgetRange: input.budgetRange,
       targetCities: input.targetCities,
+      contributionSummary: input.contributionDetails.trim(),
+      deliverablesExpected: input.deliverables.trim(),
       contributionDetails: input.contributionDetails.trim(),
       deliverables: input.deliverables.trim(),
-      updatedAt: Date.now(),
+      createdAt: existing?.createdAt ?? existing?.updatedAt ?? now,
+      updatedAt: now,
     }
     const next = [
       offer,

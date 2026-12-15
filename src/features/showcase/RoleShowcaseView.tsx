@@ -558,6 +558,7 @@ export function RoleShowcaseView({
     null,
   )
   const [offerModalOpen, setOfferModalOpen] = useState(false)
+  const [offerPublishedBanner, setOfferPublishedBanner] = useState(false)
 
   useEffect(() => {
     if (isClub) return
@@ -734,6 +735,38 @@ export function RoleShowcaseView({
           </div>
         </div>
       </header>
+
+      {!isClub && offerPublishedBanner && (
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-30 px-4 sm:px-6">
+          <div
+            role="status"
+            className="pointer-events-auto mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-xl border border-[#15803D]/30 bg-[#F0FDF4] px-4 py-3 text-xs font-medium text-[#166534] shadow-sm"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+              <span>
+                Brand offer published! Your partner card is now live in the Clubs portal.
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                to="/club"
+                className="inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1E40AF]"
+              >
+                View in Clubs Portal →
+              </Link>
+              <button
+                type="button"
+                onClick={() => setOfferPublishedBanner(false)}
+                aria-label="Dismiss notification"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#166534] hover:bg-[#DCFCE7]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Conditional Showcase */}
       <main
@@ -934,6 +967,7 @@ export function RoleShowcaseView({
           onSaved={(savedOffer) => {
             setMyBrandOffer(savedOffer)
             setOfferModalOpen(false)
+            setOfferPublishedBanner(true)
           }}
           onClose={() => setOfferModalOpen(false)}
         />

@@ -66,7 +66,8 @@ function BrandLogoSquare({
 
 export function ClubOffersPortal() {
   const navigate = useNavigate()
-  const { clubSession, signOutClub, deleteAccount } = useAuthSession()
+  const { clubSession, brandSession, signOutClub, signOutBrand, deleteAccount } =
+    useAuthSession()
   const [accountModalOpen, setAccountModalOpen] = useState(false)
 
   const [offers, setOffers] = useState<BrandOfferPublic[]>([])
@@ -74,10 +75,22 @@ export function ClubOffersPortal() {
   const [cityFilter, setCityFilter] = useState<'all' | CollegeCity>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
 
-  const userEmail = (clubSession?.email || clubSession?.studentEmail || '')
+  const isBrandPreview = !clubSession && Boolean(brandSession)
+  const userEmail = (
+    clubSession?.email ||
+    clubSession?.studentEmail ||
+    brandSession?.email ||
+    ''
+  )
     .trim()
     .toLowerCase()
-  const userName = (clubSession?.name || clubSession?.studentName || 'Club Lead').trim()
+  const userName = (
+    clubSession?.name ||
+    clubSession?.studentName ||
+    brandSession?.companyName ||
+    brandSession?.name ||
+    'Club Lead'
+  ).trim()
 
   useDocumentMeta({
     title: 'Partner Brand Offers | Clubfolio',
@@ -87,7 +100,7 @@ export function ClubOffersPortal() {
   })
 
   useEffect(() => {
-    if (!clubSession) return
+    if (!clubSession && !brandSession) return
     let active = true
     const sync = () => {
       void clubfolioService.listBrandOffers().then((loadedOffers) => {
@@ -96,13 +109,22 @@ export function ClubOffersPortal() {
         setHasLoadedOffers(true)
       })
     }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        sync()
+      }
+    }
     sync()
     window.addEventListener('clubfolio:brand-offers-updated', sync)
+    window.addEventListener('focus', sync)
+    document.addEventListener('visibilitychange', handleVisibility)
     return () => {
       active = false
       window.removeEventListener('clubfolio:brand-offers-updated', sync)
+      window.removeEventListener('focus', sync)
+      document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [clubSession])
+  }, [clubSession, brandSession])
 
   const curatedOffers = useMemo<BrandOfferPublic[]>(() => {
     return CURATED_BRAND_PARTNERS.map((partner) => ({
@@ -110,10 +132,12 @@ export function ClubOffersPortal() {
       brandName: partner.brandName,
       category: partner.category,
       contributionType: partner.contributionType,
-      budgetRange: '',
       targetCities: [...partner.targetCities],
+      contributionSummary: partner.contributionSummary,
+      deliverablesExpected: partner.deliverablesExpected,
       contributionDetails: partner.contributionSummary,
       deliverables: partner.deliverablesExpected,
+      createdAt: 0,
       updatedAt: 0,
       logoUrl: partner.logoUrl,
       websiteUrl: partner.websiteUrl,
@@ -133,16 +157,19 @@ export function ClubOffersPortal() {
         return false
       }
       if (cityFilter !== 'all') {
-        const matchesCity =
-          offer.targetCities.includes('All Cities') ||
-          offer.targetCities.includes(cityFilter)
+        const targetLower = cityFilter.toLowerCase()
+        const cities = Array.isArray(offer.targetCities) ? offer.targetCities : []
+        const matchesCity = cities.some((city) => {
+          const normalized = city.trim().toLowerCase()
+          return normalized === 'all cities' || normalized === targetLower
+        })
         if (!matchesCity) return false
       }
       return true
     })
   }, [mergedOffers, cityFilter, categoryFilter])
 
-  if (!clubSession) {
+  if (!clubSession && !brandSession) {
     return <Navigate to="/club/login" replace />
   }
 
@@ -166,13 +193,22 @@ export function ClubOffersPortal() {
               </span>
             </span>
 
-            <Link
-              to="/club/portfolio"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Add / Manage Club Portfolio</span>
-            </Link>
+            {isBrandPreview ? (
+              <Link
+                to="/?role=brand"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
+              >
+                <span>Back to Brand Portal</span>
+              </Link>
+            ) : (
+              <Link
+                to="/club/portfolio"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Add / Manage Club Portfolio</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -186,8 +222,13 @@ export function ClubOffersPortal() {
             <button
               type="button"
               onClick={() => {
-                signOutClub()
-                navigate('/club/login', { replace: true })
+                if (isBrandPreview) {
+                  signOutBrand()
+                  navigate('/brand/login', { replace: true })
+                } else {
+                  signOutClub()
+                  navigate('/club/login', { replace: true })
+                }
               }}
               className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
             >
@@ -381,34 +422,13 @@ export function ClubOffersPortal() {
                       </div>
                     </div>
 
-                    {offer.budgetRange && (
-                      <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-                        <div className="min-w-0">
-                          <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                            Collaboration
-                          </p>
-                          <p className="mt-0.5 font-sf-text text-xs font-semibold text-[#0A0A0A]">
-                            {offer.contributionType}
-                          </p>
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                            Est. Budget
-                          </p>
-                          <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
-                            {offer.budgetRange}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
                     <div className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-3.5">
                       <div>
                         <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           What We Contribute
                         </p>
                         <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#0A0A0A]">
-                          {offer.contributionDetails}
+                          {offer.contributionSummary ?? offer.contributionDetails}
                         </p>
                       </div>
                       <div>
@@ -416,7 +436,7 @@ export function ClubOffersPortal() {
                           Deliverables Expected from Club
                         </p>
                         <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#525252]">
-                          {offer.deliverables}
+                          {offer.deliverablesExpected ?? offer.deliverables}
                         </p>
                       </div>
                     </div>
@@ -431,7 +451,7 @@ export function ClubOffersPortal() {
       <AccountSettingsModal
         open={accountModalOpen}
         userEmail={userEmail}
-        roleLabel="Club Lead"
+        roleLabel={isBrandPreview ? 'Brand Partner' : 'Club Lead'}
         onClose={() => setAccountModalOpen(false)}
         onDeleteAccount={deleteAccount}
         onDeleted={() => navigate('/', { replace: true })}

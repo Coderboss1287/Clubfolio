@@ -3166,6 +3166,7 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
         for (const row of offerRows) {
           brandOffers.push({
             ...rowToBrandOffer(row),
+            budgetRange: row.budget_range ?? '',
             ownerEmail: row.owner_email,
             contactPhone: row.contact_phone ?? '',
             contactEmail: row.contact_email ?? '',
@@ -3467,6 +3468,7 @@ interface BrandOfferRow {
   instagram_url?: string | null
   contact_phone?: string | null
   contact_email?: string | null
+  created_at?: number | null
   updated_at: number
 }
 
@@ -3481,10 +3483,13 @@ interface BrandOfferStored {
   contactEmail?: string
   category: string
   contributionType: string
-  budgetRange: string
+  budgetRange?: string
   targetCities: string[]
+  contributionSummary?: string
+  deliverablesExpected?: string
   contributionDetails: string
   deliverables: string
+  createdAt?: number
   updatedAt: number
 }
 
@@ -3799,7 +3804,7 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare(
-        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, contact_phone TEXT, contact_email TEXT, updated_at INTEGER NOT NULL)',
+        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, contact_phone TEXT, contact_email TEXT, created_at INTEGER, updated_at INTEGER NOT NULL)',
       )
       .run()
   } catch (err) {
@@ -3841,6 +3846,14 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare('ALTER TABLE brand_offers ADD COLUMN contact_email TEXT')
+      .run()
+  } catch {
+    // Column already exists on brand_offers
+  }
+
+  try {
+    await db
+      .prepare('ALTER TABLE brand_offers ADD COLUMN created_at INTEGER')
       .run()
   } catch {
     // Column already exists on brand_offers
@@ -4000,7 +4013,10 @@ function validateBrandContactEmail(
 
 function rowToBrandOffer(
   row: BrandOfferRow,
-): Omit<BrandOfferStored, 'ownerEmail' | 'contactPhone' | 'contactEmail'> {
+): Omit<
+  BrandOfferStored,
+  'ownerEmail' | 'contactPhone' | 'contactEmail' | 'budgetRange'
+> {
   const safeLogo =
     typeof row.logo_url === 'string' &&
     row.logo_url.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
@@ -4025,10 +4041,12 @@ function rowToBrandOffer(
     ...(safeInstagram ? { instagramUrl: safeInstagram } : {}),
     category: row.category,
     contributionType: row.contribution_type,
-    budgetRange: row.budget_range,
     targetCities: parseCitiesString(row.target_cities),
+    contributionSummary: row.contribution_details,
+    deliverablesExpected: row.deliverables,
     contributionDetails: row.contribution_details,
     deliverables: row.deliverables,
+    createdAt: Number(row.created_at ?? row.updated_at ?? 0),
     updatedAt: Number(row.updated_at ?? 0),
   }
 }
@@ -4042,7 +4060,7 @@ async function handleBrandOffersApi(
     if (env.DB) {
       await ensureMarketplaceTables(env.DB)
       const { results } = await env.DB.prepare(
-        'SELECT id, brand_name, category, contribution_type, budget_range, target_cities, contribution_details, deliverables, logo_url, website_url, instagram_url, updated_at FROM brand_offers ORDER BY updated_at DESC',
+        'SELECT id, brand_name, category, contribution_type, target_cities, contribution_details, deliverables, logo_url, website_url, instagram_url, created_at, updated_at FROM brand_offers ORDER BY COALESCE(created_at, updated_at) ASC',
       ).all<BrandOfferRow>()
       return jsonResponse({
         persisted: true,
@@ -4056,14 +4074,25 @@ async function handleBrandOffersApi(
         []
       const publicOffers = stored
         .slice()
-        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .sort(
+          (a, b) =>
+            (a.createdAt ?? a.updatedAt ?? 0) - (b.createdAt ?? b.updatedAt ?? 0),
+        )
         .map(
           ({
             ownerEmail: _omit,
             contactPhone: _omitPhone,
             contactEmail: _omitEmail,
+            budgetRange: _omitBudget,
             ...rest
-          }) => rest,
+          }) => ({
+            ...rest,
+            contributionSummary:
+              rest.contributionSummary ?? rest.contributionDetails,
+            deliverablesExpected:
+              rest.deliverablesExpected ?? rest.deliverables,
+            createdAt: rest.createdAt ?? rest.updatedAt,
+          }),
         )
       return jsonResponse({ persisted: true, offers: publicOffers })
     }
@@ -4192,19 +4221,20 @@ async function handleBrandOffersApi(
     if (env.DB) {
       await ensureMarketplaceTables(env.DB)
       const { results: existingRows } = await env.DB.prepare(
-        'SELECT id FROM brand_offers WHERE owner_email = ? LIMIT 1',
+        'SELECT id, created_at FROM brand_offers WHERE owner_email = ? LIMIT 1',
       )
         .bind(ownerEmail)
-        .all<{ id: string }>()
+        .all<{ id: string; created_at?: number | null }>()
       const finalId = existingRows[0]?.id ?? newId
+      const createdAt = existingRows[0]?.created_at ?? updatedAt
 
       await env.DB.prepare(
         `INSERT INTO brand_offers (
            id, owner_email, brand_name, category, contribution_type,
            budget_range, target_cities, contribution_details, deliverables,
-           logo_url, website_url, instagram_url, contact_phone, contact_email, updated_at
+           logo_url, website_url, instagram_url, contact_phone, contact_email, created_at, updated_at
          )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(owner_email) DO UPDATE SET
            brand_name = excluded.brand_name,
            category = excluded.category,
@@ -4218,6 +4248,7 @@ async function handleBrandOffersApi(
            instagram_url = excluded.instagram_url,
            contact_phone = excluded.contact_phone,
            contact_email = excluded.contact_email,
+           created_at = COALESCE(brand_offers.created_at, excluded.created_at),
            updated_at = excluded.updated_at`,
       )
         .bind(
@@ -4235,6 +4266,7 @@ async function handleBrandOffersApi(
           instagramUrl,
           contactPhone,
           contactEmail,
+          createdAt,
           updatedAt,
         )
         .run()
@@ -4258,10 +4290,12 @@ async function handleBrandOffersApi(
           ...(instagramUrl ? { instagramUrl } : {}),
           category,
           contributionType,
-          budgetRange,
           targetCities,
+          contributionSummary: contributionDetails,
+          deliverablesExpected: deliverables,
           contributionDetails,
           deliverables,
+          createdAt,
           updatedAt,
         },
       })
@@ -4273,6 +4307,7 @@ async function handleBrandOffersApi(
         []
       const existing = stored.find((o) => normalizeName(o.ownerEmail) === ownerEmail)
       const finalId = existing?.id ?? newId
+      const createdAt = existing?.createdAt ?? existing?.updatedAt ?? updatedAt
       const saved: BrandOfferStored = {
         id: finalId,
         ownerEmail,
@@ -4286,8 +4321,11 @@ async function handleBrandOffersApi(
         contributionType,
         budgetRange,
         targetCities,
+        contributionSummary: contributionDetails,
+        deliverablesExpected: deliverables,
         contributionDetails,
         deliverables,
+        createdAt,
         updatedAt,
       }
       await env.PORTFOLIOS_KV.put(
@@ -4301,6 +4339,7 @@ async function handleBrandOffersApi(
         ownerEmail: _omit,
         contactPhone: _omitPhone,
         contactEmail: _omitEmail,
+        budgetRange: _omitBudget,
         ...publicOffer
       } = saved
       return jsonResponse({ persisted: true, ok: true, offer: publicOffer })
@@ -4337,6 +4376,7 @@ async function handleMyBrandOffer(request: Request, env: Env): Promise<Response>
       offer: results[0]
         ? {
             ...rowToBrandOffer(results[0]),
+            budgetRange: results[0].budget_range ?? '',
             ...(results[0].contact_phone
               ? { contactPhone: results[0].contact_phone }
               : {}),
