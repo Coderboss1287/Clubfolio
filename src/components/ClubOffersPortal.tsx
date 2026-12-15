@@ -43,7 +43,7 @@ function BrandLogoSquare({
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
 
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] min-[375px]:h-14 min-[375px]:w-14">
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] sm:h-14 sm:w-14">
       {showImage && logoUrl ? (
         <img
           src={logoUrl}
@@ -242,7 +242,7 @@ export function ClubOffersPortal() {
   return (
     <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 min-[375px]:px-4 md:px-6 lg:px-8 xl:max-w-7xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 min-[375px]:px-4 md:px-6 lg:px-8">
           <Link
             to="/"
             aria-label="Clubfolio Home"
@@ -344,7 +344,7 @@ export function ClubOffersPortal() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-3 py-8 min-[375px]:px-4 md:px-6 md:py-10 lg:px-8 lg:py-12 xl:max-w-7xl">
+      <main className="mx-auto max-w-7xl px-3 py-8 min-[375px]:px-4 md:px-6 md:py-10 lg:px-8 lg:py-12">
         <div className="border-b border-[#E5E5E5] pb-6">
           <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
             For College Clubs &amp; Committees
@@ -505,22 +505,22 @@ export function ClubOffersPortal() {
               No brand offers match the selected city or category filter.
             </div>
           ) : (
-            <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-5 lg:max-w-6xl">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-5">
               {filteredOffers.map((offer, idx) => (
                 <article
                   key={offer.id}
-                  className="isolate flex min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 min-[375px]:p-5 md:p-6"
+                  className="isolate flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-5"
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#525252]">
                         # {String(idx + 1).padStart(2, '0')}
                       </span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        <span className="shrink-0 rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
+                        <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
                           {offer.category}
                         </span>
-                        <span className="shrink-0 rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A]">
+                        <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold text-[#0A0A0A] sm:text-[11px]">
                           {offer.contributionType}
                         </span>
                       </div>
@@ -542,7 +542,7 @@ export function ClubOffersPortal() {
                                 ? offer.instagramUrl
                                 : undefined
                           return (
-                            <h2 className="break-words font-sf-display text-base font-bold tracking-[-0.02em] text-[#0A0A0A] min-[375px]:text-lg lg:text-xl">
+                            <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-lg">
                               {targetUrl ? (
                                 <a
                                   href={targetUrl}
@@ -596,8 +596,8 @@ export function ClubOffersPortal() {
         onDeleted={() => navigate('/', { replace: true })}
       />
 
-      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-6 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-6 min-[375px]:px-4 md:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
           <p className="cf-wrap-anywhere min-w-0">
             ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a
