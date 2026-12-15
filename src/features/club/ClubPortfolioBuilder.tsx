@@ -1467,17 +1467,6 @@ export function ClubPortfolioBuilder() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-xs text-[#404040]">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-              Pricing &amp; Fee Transparency
-            </p>
-            <p className="mt-1">
-              Clubfolio charges <strong>₹0 platform fees</strong>. All ₹ tier
-              deliverables listed above represent direct commitments between your
-              student committee and sponsoring brands.
-            </p>
-          </div>
-
           {!editingPortfolioId && (
             <label
               htmlFor="port-eligibilityConfirmed"

@@ -1,4 +1,4 @@
-import { Download, MailCheck, Shield, Trash2, X } from 'lucide-react'
+import { MailCheck, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 
@@ -27,7 +27,6 @@ export function AccountSettingsModal({
   const [marketingOptIn, setMarketingOptIn] = useState(false)
   const [loadingPrefs, setLoadingPrefs] = useState(false)
   const [savingPrefs, setSavingPrefs] = useState(false)
-  const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -130,42 +129,6 @@ export function AccountSettingsModal({
     }
   }
 
-  const handleDownloadExport = async () => {
-    setExporting(true)
-    setErrorMsg(null)
-    setStatusMsg(null)
-    try {
-      const res = await fetch('/api/account/export', {
-        cache: 'no-store',
-        credentials: 'include',
-        headers: { Accept: 'application/json' },
-      })
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string }
-        setErrorMsg(data.error || 'Unable to export account data.')
-        setExporting(false)
-        return
-      }
-      const data = await res.json()
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: 'application/json;charset=utf-8',
-      })
-      const url = window.URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = `clubfolio-data-${new Date().toISOString().slice(0, 10)}.json`
-      document.body.appendChild(anchor)
-      anchor.click()
-      document.body.removeChild(anchor)
-      window.URL.revokeObjectURL(url)
-      setStatusMsg('Your Clubfolio JSON data export has been downloaded.')
-    } catch {
-      setErrorMsg('Network error exporting account data.')
-    } finally {
-      setExporting(false)
-    }
-  }
-
   const handleDelete = async () => {
     if (
       !window.confirm(
@@ -210,7 +173,7 @@ export function AccountSettingsModal({
               id="account-settings-title"
               className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]"
             >
-              Privacy, Export &amp; Notifications
+              Privacy &amp; Notifications
             </h2>
             {userEmail && (
               <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs font-medium text-[#525252]">
@@ -289,47 +252,11 @@ export function AccountSettingsModal({
             </div>
           </section>
 
-          {/* Self-Service Data Export */}
-          <section className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-2.5">
-                <Shield
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#1D4ED8]"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <h3 className="font-sf-display text-sm font-bold text-[#0A0A0A]">
-                    Export Your Personal Data
-                  </h3>
-                  <p className="mt-1 text-xs text-[#525252]">
-                    Download a JSON copy of your profile, club portfolios, brand
-                    offers, pitches, and inquiries stored in D1.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={() => void handleDownloadExport()}
-              className="mt-3 inline-flex min-h-[40px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#D4D4D4] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] disabled:opacity-60"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {exporting ? 'Preparing JSON...' : 'Download My Data (JSON)'}
-              </span>
-            </button>
-          </section>
-
           {/* Self-Service Deletion */}
           <section className="rounded-xl border border-[#991B1B]/30 bg-[#FEF2F2] p-4">
             <h3 className="font-sf-display text-sm font-bold text-[#991B1B]">
               Delete Account &amp; Data
             </h3>
-            <p className="mt-1 text-xs text-[#991B1B]">
-              Permanent action: deletes your user record, club portfolios, brand offers,
-              club pitches, and inquiries from Cloudflare D1 and clears your session.
-            </p>
             <button
               type="button"
               disabled={deleting}
