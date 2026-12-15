@@ -7,6 +7,7 @@ import {
   Check,
   Edit3,
   ExternalLink,
+  HelpCircle,
   LogOut,
   Phone,
   Plus,
@@ -22,8 +23,9 @@ import { POLICY_VERSION } from '../../components/LegalPages'
 import { MobileHeaderMenu, type MobileMenuItem } from '../../components/MobileHeaderMenu'
 import { useToast } from '../../components/ui/toastContext'
 import {
-  COLLEGES,
   COLLEGE_CITIES,
+  COLLEGE_FORM_STREAMS,
+  normalizeCityName,
   slugifyClubName,
 } from '../../data/colleges'
 import { useAuthSession } from '../../hooks/useAuthSession'
@@ -66,7 +68,9 @@ const EVENT_DATE_OPTIONS: readonly string[] = (() => {
 })()
 
 const EMPTY_PORTFOLIO_VALUES: ClubPortfolioFormValues = {
-  collegeSlug: '',
+  collegeName: '',
+  city: 'Mumbai',
+  stream: COLLEGE_FORM_STREAMS[0],
   clubName: '',
   domainTag: '',
   leadName: '',
@@ -76,6 +80,7 @@ const EMPTY_PORTFOLIO_VALUES: ClubPortfolioFormValues = {
   eventStartDate: '',
   eventEndDate: '',
   eventSchedule: '',
+  description: '',
   expectedFootfall: 0,
   targetAudience: '',
   sponsorshipTiers: [{ tierName: '', amountInr: 0, deliverables: '' }],
@@ -215,7 +220,7 @@ export function ClubPortfolioBuilder() {
     mode: 'onBlur',
     defaultValues: {
       ...EMPTY_PORTFOLIO_VALUES,
-      collegeSlug: clubSession?.collegeId ?? '',
+      collegeName: clubSession?.collegeName ?? '',
       leadName: clubSession?.name || clubSession?.studentName || '',
       contactEmail: sessionEmail,
     },
@@ -253,11 +258,9 @@ export function ClubPortfolioBuilder() {
 
   const getCollegeName = (slugOrId: string, fallbackName?: string) => {
     if (fallbackName && fallbackName.trim()) {
-      return (
-        COLLEGES.find((c) => c.id === slugOrId)?.name ?? fallbackName.trim()
-      )
+      return fallbackName.trim()
     }
-    return COLLEGES.find((c) => c.id === slugOrId)?.name ?? slugOrId
+    return slugOrId
   }
 
   const selectedCopy = useMemo(
@@ -272,7 +275,7 @@ export function ClubPortfolioBuilder() {
     setPublishedPreview(null)
     portfolioForm.reset({
       ...EMPTY_PORTFOLIO_VALUES,
-      collegeSlug: '',
+      collegeName: '',
       leadName: clubSession?.name || clubSession?.studentName || '',
       contactEmail: sessionEmail,
     })
@@ -283,15 +286,16 @@ export function ClubPortfolioBuilder() {
   }
 
   const loadCopyIntoForm = (copy: ClubPortfolioPrivate) => {
-    const resolvedCollegeId =
-      copy.collegeId ||
-      copy.collegeSlug ||
-      COLLEGES.find(
-        (c) =>
-          c.name.trim().toLowerCase() ===
-          (copy.collegeName ?? '').trim().toLowerCase(),
-      )?.id ||
+    const resolvedCollegeName =
+      copy.collegeName?.trim() ||
+      copy.collegeSlug?.replace(/-/g, ' ') ||
       ''
+    const resolvedCity = normalizeCityName(copy.city) || 'Mumbai'
+    const resolvedStream = COLLEGE_FORM_STREAMS.includes(
+      copy.stream as (typeof COLLEGE_FORM_STREAMS)[number],
+    )
+      ? (copy.stream as (typeof COLLEGE_FORM_STREAMS)[number])
+      : COLLEGE_FORM_STREAMS[0]
     const { fromDate, toDate } = resolveStartEndDates(copy)
 
     setEditingPortfolioId(copy.id)
@@ -301,17 +305,20 @@ export function ClubPortfolioBuilder() {
     setSelectedCopyId(copy.id)
 
     portfolioForm.reset({
-      collegeSlug: resolvedCollegeId,
+      collegeName: resolvedCollegeName,
+      city: resolvedCity,
+      stream: resolvedStream,
       clubName: copy.clubName,
       domainTag: copy.domainTag ?? '',
       leadName: copy.leadName || copy.headName || '',
       contactEmail: copy.contactEmail || copy.headEmail || sessionEmail,
       contactPhone: copy.contactPhone || copy.headPhone || '',
-      eventTitle: copy.eventTitle,
+      eventTitle: copy.eventTitle || copy.eventName || '',
       eventStartDate: fromDate,
       eventEndDate: toDate,
       eventSchedule: formatDateRange(fromDate, toDate),
-      expectedFootfall: Number(copy.expectedFootfall ?? 0),
+      description: copy.description ?? '',
+      expectedFootfall: Number(copy.expectedFootfall ?? copy.footfall ?? 0),
       targetAudience: copy.targetAudience ?? '',
       sponsorshipTiers:
         Array.isArray(copy.sponsorshipTiers) && copy.sponsorshipTiers.length > 0
@@ -334,9 +341,8 @@ export function ClubPortfolioBuilder() {
       setSubmitError('Please confirm you are 18+ and an authorized club representative.')
       return
     }
-    const collegeObj = COLLEGES.find((c) => c.id === values.collegeSlug)
-    const collegeId = collegeObj?.id ?? values.collegeSlug
-    const collegeName = collegeObj?.name ?? getCollegeName(values.collegeSlug)
+    const cleanCollegeName = values.collegeName.trim()
+    const collegeId = slugifyClubName(cleanCollegeName)
     const scheduleLabel = formatDateRange(
       values.eventStartDate,
       values.eventEndDate,
@@ -348,7 +354,9 @@ export function ClubPortfolioBuilder() {
         id: editingPortfolioId,
         collegeId,
         collegeSlug: collegeId,
-        collegeName,
+        collegeName: cleanCollegeName,
+        city: values.city,
+        stream: values.stream,
         clubName: values.clubName.trim(),
         domainTag: values.domainTag.trim(),
         sessionEmail,
@@ -356,6 +364,8 @@ export function ClubPortfolioBuilder() {
         contactEmail: values.contactEmail.trim(),
         contactPhone: values.contactPhone.trim(),
         eventTitle: values.eventTitle.trim(),
+        eventName: values.eventTitle.trim(),
+        description: values.description?.trim() || '',
         eventSchedule: scheduleLabel,
         eventStartDate: values.eventStartDate,
         eventEndDate: values.eventEndDate,
@@ -384,7 +394,7 @@ export function ClubPortfolioBuilder() {
       setEligibilityConfirmed(false)
       portfolioForm.reset({
         ...EMPTY_PORTFOLIO_VALUES,
-        collegeSlug: '',
+        collegeName: '',
         leadName: clubSession?.name || clubSession?.studentName || '',
         contactEmail: sessionEmail,
       })
@@ -401,11 +411,16 @@ export function ClubPortfolioBuilder() {
       ...values,
       collegeId,
       collegeSlug: collegeId,
-      collegeName,
+      collegeName: cleanCollegeName,
+      city: values.city,
+      stream: values.stream,
       clubSlug,
       committeeSlug: clubSlug,
       domainTag: values.domainTag.trim(),
       ownerEmail: sessionEmail || values.contactEmail.trim().toLowerCase(),
+      eventTitle: values.eventTitle.trim(),
+      eventName: values.eventTitle.trim(),
+      description: values.description?.trim() || '',
       eventSchedule: scheduleLabel,
       eventStartDate: values.eventStartDate,
       eventEndDate: values.eventEndDate,
@@ -421,7 +436,7 @@ export function ClubPortfolioBuilder() {
           (item) => item.id === result.duplicate?.id,
         )
         setDuplicateNotice({
-          collegeName,
+          collegeName: cleanCollegeName,
           clubName: result.duplicate.clubName,
           ownedCopyId: ownedMatch?.id,
         })
@@ -442,7 +457,7 @@ export function ClubPortfolioBuilder() {
       setEligibilityConfirmed(false)
       portfolioForm.reset({
         ...EMPTY_PORTFOLIO_VALUES,
-        collegeSlug: '',
+        collegeName: '',
         leadName: clubSession?.name || clubSession?.studentName || '',
         contactEmail: sessionEmail,
       })
@@ -474,6 +489,11 @@ export function ClubPortfolioBuilder() {
       icon: <ArrowLeft className="h-4 w-4" />,
       tone: 'primary',
       onSelect: () => navigate('/club'),
+    },
+    {
+      label: 'FAQs',
+      icon: <HelpCircle className="h-4 w-4" />,
+      onSelect: () => navigate('/faq'),
     },
     {
       label: 'Account & Privacy',
@@ -520,8 +540,14 @@ export function ClubPortfolioBuilder() {
             containerClassName="lg:hidden"
           />
 
-          {/* Laptop header (1024px - 1279px): primary role CTA + compact Account / Menu dropdown */}
+          {/* Laptop header (1024px - 1279px): compact FAQs link + primary role CTA + Account / Menu dropdown */}
           <div className="hidden items-center gap-2.5 lg:flex xl:hidden">
+            <Link
+              to="/faq"
+              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+            >
+              FAQs
+            </Link>
             <Link
               to="/club"
               className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
@@ -540,6 +566,12 @@ export function ClubPortfolioBuilder() {
           </div>
 
           <div className="hidden min-w-0 items-center gap-2 xl:flex">
+            <Link
+              to="/faq"
+              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+            >
+              FAQs
+            </Link>
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
               <span className="max-w-[220px] truncate sm:max-w-xs">
                 {clubSession.name || clubSession.studentName}
@@ -812,6 +844,8 @@ export function ClubPortfolioBuilder() {
                             selectedCopy.collegeId || selectedCopy.collegeSlug,
                             selectedCopy.collegeName,
                           )}
+                          {selectedCopy.city ? ` · ${selectedCopy.city}` : ''}
+                          {selectedCopy.stream ? ` · ${selectedCopy.stream}` : ''}
                           {selectedCopy.domainTag
                             ? ` · ${selectedCopy.domainTag}`
                             : ''}
@@ -1049,40 +1083,82 @@ export function ClubPortfolioBuilder() {
               1. Campus &amp; Club Identity
             </h2>
             <p className="mt-1 text-xs font-medium text-[#525252]">
-              Choose your college campus and enter your official club or
+              Enter your college name, city, stream, and official club or
               committee name.
             </p>
 
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="lg:col-span-2">
                 <label
-                  htmlFor="port-collegeSlug"
+                  htmlFor="port-collegeName"
                   className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Select Your College <span className="text-[#991B1B]">*</span>
+                  College / Institute Name <span className="text-[#991B1B]">*</span>
+                </label>
+                <input
+                  id="port-collegeName"
+                  type="text"
+                  required
+                  aria-invalid={Boolean(portfolioForm.formState.errors.collegeName)}
+                  placeholder="e.g., SIES Graduate School of Technology"
+                  className={inputClass}
+                  {...portfolioForm.register('collegeName')}
+                />
+                {portfolioForm.formState.errors.collegeName && (
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B]">
+                    {portfolioForm.formState.errors.collegeName.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-city"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
+                >
+                  City <span className="text-[#991B1B]">*</span>
                 </label>
                 <select
-                  id="port-collegeSlug"
-                  aria-invalid={Boolean(portfolioForm.formState.errors.collegeSlug)}
-                  {...portfolioForm.register('collegeSlug')}
+                  id="port-city"
+                  aria-invalid={Boolean(portfolioForm.formState.errors.city)}
                   className={inputClass}
+                  {...portfolioForm.register('city')}
                 >
-                  <option value="">Select your college campus</option>
                   {COLLEGE_CITIES.map((city) => (
-                    <optgroup key={city} label={city}>
-                      {COLLEGES.filter((c) => c.city === city).map(
-                        (college) => (
-                          <option key={college.id} value={college.id}>
-                            {college.name}
-                          </option>
-                        ),
-                      )}
-                    </optgroup>
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
                   ))}
                 </select>
-                {portfolioForm.formState.errors.collegeSlug && (
+                {portfolioForm.formState.errors.city && (
                   <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B]">
-                    {portfolioForm.formState.errors.collegeSlug.message}
+                    {portfolioForm.formState.errors.city.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="port-stream"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
+                >
+                  College Stream <span className="text-[#991B1B]">*</span>
+                </label>
+                <select
+                  id="port-stream"
+                  aria-invalid={Boolean(portfolioForm.formState.errors.stream)}
+                  className={inputClass}
+                  {...portfolioForm.register('stream')}
+                >
+                  {COLLEGE_FORM_STREAMS.map((stream) => (
+                    <option key={stream} value={stream}>
+                      {stream}
+                    </option>
+                  ))}
+                </select>
+                {portfolioForm.formState.errors.stream && (
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B]">
+                    {portfolioForm.formState.errors.stream.message}
                   </p>
                 )}
               </div>
@@ -1097,8 +1173,9 @@ export function ClubPortfolioBuilder() {
                 <input
                   id="port-clubName"
                   type="text"
+                  required
                   aria-invalid={Boolean(portfolioForm.formState.errors.clubName)}
-                  placeholder=""
+                  placeholder="e.g., IEEE Student Chapter / Cultural Council"
                   className={inputClass}
                   {...portfolioForm.register('clubName')}
                 />
@@ -1221,12 +1298,13 @@ export function ClubPortfolioBuilder() {
                   htmlFor="port-eventTitle"
                   className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Flagship Event Title <span className="text-[#991B1B]">*</span>
+                  Event / Fest Name <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-eventTitle"
                   type="text"
-                  placeholder=""
+                  required
+                  placeholder="e.g., Cognition TechFest 2026"
                   className={inputClass}
                   {...portfolioForm.register('eventTitle')}
                 />
@@ -1343,6 +1421,27 @@ export function ClubPortfolioBuilder() {
                 {portfolioForm.formState.errors.targetAudience && (
                   <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.targetAudience.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="sm:col-span-2 lg:col-span-4">
+                <label
+                  htmlFor="port-description"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
+                >
+                  Event Overview / Description (optional)
+                </label>
+                <textarea
+                  id="port-description"
+                  rows={3}
+                  placeholder=""
+                  className={`${inputClass} min-h-[84px] resize-y`}
+                  {...portfolioForm.register('description')}
+                />
+                {portfolioForm.formState.errors.description && (
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
+                    {portfolioForm.formState.errors.description.message}
                   </p>
                 )}
               </div>
@@ -1635,6 +1734,9 @@ export function ClubPortfolioBuilder() {
             </a>
           </p>
           <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
+            <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+              FAQs
+            </Link>
             <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>

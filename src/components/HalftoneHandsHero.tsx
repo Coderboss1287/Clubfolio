@@ -307,7 +307,7 @@ export function HalftoneHandsHero({
   useDocumentMeta({
     title: 'CLUBFOLIO — Make the connection stronger.',
     description:
-      'Fund college fests or sponsor Navi Mumbai, Mumbai & Pune campuses. Pick Brand or Club to connect directly.',
+      'Fund college fests or sponsor Mumbai & Navi Mumbai campuses. Pick Brand or Club to connect directly.',
     themeColor: '#FFFFFF',
   })
 
@@ -917,6 +917,9 @@ export function HalftoneHandsHero({
             aria-label="Footer policies"
             className="flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-[#525252]"
           >
+            <Link to="/faq" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
+              FAQs
+            </Link>
             <Link to="/privacy" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>

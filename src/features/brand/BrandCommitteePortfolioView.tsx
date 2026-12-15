@@ -1,7 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { COLLEGES } from '../../data/colleges'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { clubfolioService } from '../../services/api'
 import type { ClubPortfolio } from '../../types/portfolio'
@@ -28,9 +27,6 @@ export function BrandCommitteePortfolioView({
   collegeSlug,
   committeeSlug,
 }: BrandCommitteePortfolioViewProps) {
-  const college = COLLEGES.find((c) => c.id === collegeSlug)
-  const collegeName = college?.name ?? collegeSlug
-
   const currentScopeKey = `${collegeSlug}::${committeeSlug}`
   const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null)
   const loading = loadedScopeKey !== currentScopeKey
@@ -42,6 +38,11 @@ export function BrandCommitteePortfolioView({
   )
   const [selectedPortfolio, setSelectedPortfolio] =
     useState<ClubPortfolio | null>(null)
+  const collegeName =
+    selectedPortfolio?.collegeName ??
+    portfolios[0]?.collegeName ??
+    collegeSlug.replace(/-/g, ' ')
+  const collegeLocation = selectedPortfolio?.city ?? portfolios[0]?.city ?? ''
 
   const clubDisplayName =
     selectedPortfolio?.clubName ??
@@ -101,7 +102,7 @@ export function BrandCommitteePortfolioView({
 
           <p className="mt-4 font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
             {collegeName}
-            {college?.location ? ` · ${college.location}` : ''}
+            {collegeLocation ? ` · ${collegeLocation}` : ''}
           </p>
           <h1 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
             {clubDisplayName}

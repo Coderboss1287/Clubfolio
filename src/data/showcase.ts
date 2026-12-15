@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ShowcaseLogoId } from '../components/showcase/ShowcaseLogos'
-import { COLLEGES, COLLEGE_PALETTES } from './colleges'
+import { COLLEGE_PALETTES } from './colleges'
 
 export interface ShowcasePanelItem {
   id: string
@@ -181,20 +181,4 @@ export const TIED_UP_CLUB_PANELS: ShowcasePanelItem[] = [
   },
 ]
 
-export const PARTNER_COLLEGE_PANELS: ShowcasePanelItem[] = COLLEGES.map(
-  (college) => ({
-    id: college.id,
-    alt: `${college.name} in ${college.location}`,
-    code: college.code,
-    title: college.shortName,
-    location: college.location,
-    subtitle: college.category,
-    detail: college.description,
-    tierOrReach: college.students,
-    ctaLabel: 'Explore Campus Clubs',
-    iconName: 'graduation-cap',
-    gradientStyle: college.gradientStyle,
-    accentColor: college.accentColor,
-    textTone: college.textTone,
-  }),
-)
+

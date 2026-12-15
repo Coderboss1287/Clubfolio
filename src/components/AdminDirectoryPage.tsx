@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { COLLEGE_CITIES, COLLEGES, type CollegeCity } from '../data/colleges'
+import { COLLEGE_CITIES, type CollegeCity } from '../data/colleges'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
 import { toSafeExternalUrl } from '../lib/url'
@@ -364,14 +364,11 @@ export function AdminDirectoryPage() {
 
   const enrichedClubs = useMemo(() => {
     const raw = directory?.clubs ?? []
-    return raw.map((club) => {
-      const matched = COLLEGES.find((c) => c.id === club.collegeId)
-      return {
-        ...club,
-        collegeName: matched?.name || club.collegeName || club.collegeId,
-        city: matched?.city || club.city || '',
-      }
-    })
+    return raw.map((club) => ({
+      ...club,
+      collegeName: club.collegeName || club.collegeId,
+      city: club.city || '',
+    }))
   }, [directory])
 
   const filteredClubs = useMemo(() => {

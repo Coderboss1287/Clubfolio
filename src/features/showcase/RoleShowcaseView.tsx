@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, CheckCircle2, LogOut, Plus, Shield, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ArrowLeft, ArrowRight, CheckCircle2, HelpCircle, LogOut, Plus, Shield, X } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { BrandOfferModal } from '../../components/BrandOfferModal'
@@ -24,11 +24,6 @@ const SPONSOR_MODAL_INDUSTRIES = [
   'Media & Entertainment',
   'Other',
 ] as const
-import {
-  COLLEGE_PALETTES,
-  COLLEGES,
-  PALETTE_ROTATION,
-} from '../../data/colleges'
 import { PARTNER_BRAND_PANELS } from '../../data/showcase'
 import type { AudienceSide } from '../../hooks/useAudience'
 import { useAuthSession } from '../../hooks/useAuthSession'
@@ -537,7 +532,6 @@ function SponsorConnectModal({
 export function RoleShowcaseView({
   role,
   selectedCollegeId = null,
-  onSelectCollege,
   onBackToColleges,
   onBackToSelect,
 }: RoleShowcaseViewProps) {
@@ -548,16 +542,12 @@ export function RoleShowcaseView({
   const [accountModalOpen, setAccountModalOpen] = useState(false)
 
   const isClub = role === 'club'
-  const selectedCollege =
-    !isClub && selectedCollegeId
-      ? (COLLEGES.find((c) => c.id === selectedCollegeId) ?? null)
-      : null
-  const isCollegeSelect = !isClub && !selectedCollege
-  const activeCollegeId = selectedCollege?.id ?? null
+  const isCollegeSelect = !isClub
 
   const [allPortfolios, setAllPortfolios] = useState<ClubPortfolio[]>(() =>
     clubfolioService.getCachedPortfolios(),
   )
+  const [hasLoadedPortfolios, setHasLoadedPortfolios] = useState(false)
   const [sponsorTargetClub, setSponsorTargetClub] =
     useState<ClubPortfolio | null>(null)
   const [myBrandOffer, setMyBrandOffer] = useState<BrandOfferPublic | null>(
@@ -574,16 +564,26 @@ export function RoleShowcaseView({
       void clubfolioService.listPortfolios().then((items) => {
         if (!active) return
         setAllPortfolios(items)
+        setHasLoadedPortfolios(true)
       })
+    }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncPortfolios()
+      }
     }
 
     syncPortfolios()
     window.addEventListener('clubfolio:portfolios-updated', syncPortfolios)
+    window.addEventListener('focus', syncPortfolios)
+    document.addEventListener('visibilitychange', handleVisibility)
     return () => {
       active = false
       window.removeEventListener('clubfolio:portfolios-updated', syncPortfolios)
+      window.removeEventListener('focus', syncPortfolios)
+      document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [isClub, activeCollegeId])
+  }, [isClub])
 
   useEffect(() => {
     if (isClub || !brandSession?.email) return
@@ -599,44 +599,24 @@ export function RoleShowcaseView({
     }
   }, [isClub, brandSession?.email])
 
-  const campusPortfolios = useMemo(() => {
-    if (!selectedCollege) return []
-    const targetId = selectedCollege.id.trim().toLowerCase()
-    const targetName = selectedCollege.name.trim().toLowerCase()
-    return allPortfolios.filter((club) => {
-      const clubId = (club.collegeId || '').trim().toLowerCase()
-      const clubSlug = (club.collegeSlug || '').trim().toLowerCase()
-      const clubName = (club.collegeName || '').trim().toLowerCase()
-      return (
-        clubId === targetId ||
-        clubSlug === targetId ||
-        (Boolean(clubName) && clubName === targetName)
-      )
-    })
-  }, [allPortfolios, selectedCollege])
-
   useDocumentMeta({
     title: isClub
       ? 'Partner Brands — ClubFolio'
-      : selectedCollege
-        ? `${selectedCollege.shortName} Registered Clubs — ClubFolio`
-        : 'Registered Colleges — ClubFolio',
+      : 'Registered Colleges & Clubs — ClubFolio',
     description: isClub
       ? 'Brands funding college fests, hackathons, and campus activations on Clubfolio.'
-      : selectedCollege
-        ? `Sponsor student clubs and committees at ${selectedCollege.name} on Clubfolio.`
-        : 'Pick from Navi Mumbai, Mumbai & Pune campuses to view registered student clubs and send sponsorship offers.',
+      : 'Pick from Mumbai & Navi Mumbai student clubs and sponsor upcoming college fests on Clubfolio.',
     themeColor: isClub ? '#F6F4EF' : '#FAF9F6',
   })
 
   const handleBackClick =
-    !isClub && selectedCollege && onBackToColleges
+    !isClub && selectedCollegeId && onBackToColleges
       ? onBackToColleges
       : onBackToSelect
 
   const backButtonLabel =
-    !isClub && selectedCollege && onBackToColleges
-      ? 'Back to Registered Colleges'
+    !isClub && selectedCollegeId && onBackToColleges
+      ? 'Back to All Colleges'
       : 'Back to Role Select'
 
   const handleSignOut = () => {
@@ -668,6 +648,11 @@ export function RoleShowcaseView({
           icon: <Plus className="h-4 w-4" />,
           tone: 'primary',
           onSelect: () => navigate(clubSession ? '/club/portfolio' : '/club/login'),
+        },
+        {
+          label: 'FAQs',
+          icon: <HelpCircle className="h-4 w-4" />,
+          onSelect: () => navigate('/faq'),
         },
         {
           label: '← Back to Role Select',
@@ -703,14 +688,19 @@ export function RoleShowcaseView({
             ]
           : []),
         {
+          label: 'FAQs',
+          icon: <HelpCircle className="h-4 w-4" />,
+          onSelect: () => navigate('/faq'),
+        },
+        {
           label:
-            selectedCollege && onBackToColleges
-              ? '← Back to Registered Colleges'
+            selectedCollegeId && onBackToColleges
+              ? '← Back to All Colleges'
               : '← Back to Role Select',
           icon: <ArrowLeft className="h-4 w-4" />,
           onSelect: handleBackClick,
         },
-        ...(selectedCollege && onBackToColleges
+        ...(selectedCollegeId && onBackToColleges
           ? [
               {
                 label: '← Back to Role Select',
@@ -779,8 +769,14 @@ export function RoleShowcaseView({
             containerClassName="lg:hidden"
           />
 
-          {/* Laptop header (1024px - 1279px): primary role CTA + compact Account / Menu dropdown */}
+          {/* Laptop header (1024px - 1279px): compact FAQs link + primary role CTA + Account / Menu dropdown */}
           <div className="hidden items-center gap-2.5 lg:flex xl:hidden">
+            <Link
+              to="/faq"
+              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+            >
+              FAQs
+            </Link>
             {isClub ? (
               <Link
                 to={clubSession ? '/club/portfolio' : '/club/login'}
@@ -812,6 +808,12 @@ export function RoleShowcaseView({
           </div>
 
           <div className="hidden min-w-0 items-center gap-2 xl:flex">
+            <Link
+              to="/faq"
+              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+            >
+              FAQs
+            </Link>
             {activeAccountLabel && (
               <span className="hidden max-w-[200px] truncate rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1 font-sf-rounded text-xs font-semibold text-[#0A0A0A] md:inline-flex">
                 {activeAccountLabel}
@@ -927,15 +929,16 @@ export function RoleShowcaseView({
               className="isolate w-full"
             >
               <PartnerCollegesScrollShowcase
-                colleges={COLLEGES}
-                onSelectCollege={(collegeId) => {
-                  onSelectCollege?.(collegeId)
-                }}
+                portfolios={allPortfolios}
+                hasLoaded={hasLoadedPortfolios}
+                campusFilterSlug={selectedCollegeId}
+                onClearCampusFilter={onBackToColleges}
+                onConnectClub={(club) => setSponsorTargetClub(club)}
               />
             </motion.div>
           ) : (
             <motion.div
-              key={`${role}-${selectedCollege?.id ?? 'overview'}`}
+              key={`${role}-overview`}
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
               animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
               exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -948,180 +951,70 @@ export function RoleShowcaseView({
               {/* Page Header */}
               <div className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
                 <p className="cf-mono-label text-xs text-[#525252]">
-                  {isClub
-                    ? 'For College Clubs & Organisers'
-                    : selectedCollege
-                      ? `Registered Campus · ${selectedCollege.name}`
-                      : 'For Brands & Marketing Teams'}
+                  For College Clubs &amp; Organisers
                 </p>
 
                 <h1 className="mt-3 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
-                  {isClub ? 'Partner Brands' : 'Registered Clubs'}
+                  Partner Brands
                 </h1>
 
                 <p className="mt-3 text-sm leading-relaxed text-[#525252] sm:text-base">
-                  {isClub
-                    ? 'Brands funding college fests, hackathons, and campus stalls'
-                    : `Student clubs at ${selectedCollege?.name ?? ''}${selectedCollege?.location ? ` (${selectedCollege.location})` : ''} open for event funding`}
+                  Brands funding college fests, hackathons, and campus stalls
                 </p>
               </div>
 
-              {isClub ? (
-                <>
-                  <div className="grid w-full grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-5 xl:hidden">
-                    {PARTNER_BRAND_PANELS.map((panel, index) => (
-                      <button
-                        key={panel.id ?? `club-panel-${index}`}
-                        type="button"
-                        onClick={() => {
-                          if (panel.id) {
-                            navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
-                          } else {
-                            navigate('/club#join')
-                          }
-                        }}
-                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-left"
-                      >
-                        <div className="min-w-0">
-                          <p className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#1D4ED8]">
-                            # {panel.code ?? String(index + 1).padStart(2, '0')}
-                          </p>
-                          <p className="break-words font-sf-display text-lg font-bold text-[#0A0A0A]">
-                            {panel.title}
-                          </p>
-                        </div>
-                        <ArrowRight className="h-4 w-4 shrink-0 text-[#0A0A0A]" aria-hidden="true" />
-                      </button>
-                    ))}
-                  </div>
-                  <div className="hidden w-full xl:block">
-                    <HoverExpand_001
-                      key={`gallery-club-${PARTNER_BRAND_PANELS.length}`}
-                      images={PARTNER_BRAND_PANELS}
-                      theme="dark"
-                      expandedLayout
-                      onPanelSelect={(panel) => {
-                        if (panel.id) {
-                          navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
-                        } else {
-                          navigate('/club#join')
-                        }
-                      }}
-                      className="px-0"
-                    />
-                  </div>
-                </>
-              ) : selectedCollege && campusPortfolios.length === 0 ? (
-                <div className="mt-2 w-full max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center sm:p-10">
-                  <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-                    {selectedCollege.name} · {selectedCollege.location}
-                  </p>
-                  <h2 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
-                    No student clubs from {selectedCollege.name} have joined
-                    yet.
-                  </h2>
-                  <p className="mx-auto mt-3 max-w-xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
-                    Clubs and committees are added directly by student leads.
-                    Once a club from {selectedCollege.name} registers, it will
-                    appear here.
-                  </p>
-                </div>
-              ) : (
-                /* Rule 2: Show ONLY Registered Club Name, Domain Tag & College Name (hide full internal portfolios) */
-                <div className="grid w-full max-w-6xl grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  {campusPortfolios.map((club, index) => {
-                    const palette =
-                      COLLEGE_PALETTES[
-                        PALETTE_ROTATION[index % PALETTE_ROTATION.length]
-                      ]
-                    const isDarkText = palette.textTone === 'dark'
-
-                    return (
-                      <article
-                        key={club.id}
-                        style={{ background: palette.gradientStyle }}
-                        className={cn(
-                          'isolate flex min-h-[250px] min-w-0 flex-col justify-between rounded-2xl border p-6 select-none',
-                          isDarkText
-                            ? 'border-[#141414]/15 text-[#141414]'
-                            : 'border-white/20 text-[#FFFFFF]',
-                        )}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span
-                            className={cn(
-                              'cf-tabular-code font-sf-rounded text-xs font-bold tracking-wider',
-                              isDarkText ? 'text-[#141414]/85' : 'text-white/90',
-                            )}
-                          >
-                            # {String(index + 1).padStart(2, '0')}
-                          </span>
-                          <span
-                            className={cn(
-                              'shrink-0 rounded-full border px-3 py-1 font-sf-rounded text-xs font-bold uppercase tracking-[0.08em]',
-                              isDarkText
-                                ? 'border-[#141414]/20 bg-white/85 text-[#141414]'
-                                : 'border-white/30 bg-black/20 text-[#FFFFFF]',
-                            )}
-                          >
-                            {club.domainTag || 'Campus Club'}
-                          </span>
-                        </div>
-
-                        <div className="my-4 min-w-0">
-                          <p
-                            className={cn(
-                              'font-sf-rounded text-xs font-semibold uppercase tracking-[0.08em]',
-                              isDarkText ? 'text-[#141414]/80' : 'text-white/85',
-                            )}
-                          >
-                            {selectedCollege?.name}
-                          </p>
-                          <h2
-                            className={cn(
-                              'cf-wrap-anywhere mt-1.5 font-sf-display text-2xl font-bold leading-snug tracking-[-0.02em]',
-                              isDarkText ? 'text-[#141414]' : 'text-[#FFFFFF]',
-                            )}
-                          >
-                            {club.clubName}
-                          </h2>
-                        </div>
-
-                        <div
-                          className={cn(
-                            'border-t pt-4',
-                            isDarkText ? 'border-[#141414]/15' : 'border-white/25',
-                          )}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => setSponsorTargetClub(club)}
-                            className={cn(
-                              'inline-flex w-full shrink-0 cursor-pointer items-center justify-between whitespace-nowrap rounded-xl px-4 py-2.5 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
-                              isDarkText
-                                ? 'bg-[#171717] text-[#FFFFFF] hover:bg-[#0A0A0A]'
-                                : 'bg-[#FFFFFF] text-[#0A0A0A] hover:bg-[#FAFAFA]',
-                            )}
-                          >
-                            <span>Connect / Apply to Sponsor</span>
-                            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </article>
-                    )
-                  })}
-                </div>
-              )}
+              <div className="grid w-full grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-5 xl:hidden">
+                {PARTNER_BRAND_PANELS.map((panel, index) => (
+                  <button
+                    key={panel.id ?? `club-panel-${index}`}
+                    type="button"
+                    onClick={() => {
+                      if (panel.id) {
+                        navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
+                      } else {
+                        navigate('/club#join')
+                      }
+                    }}
+                    className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-left"
+                  >
+                    <div className="min-w-0">
+                      <p className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#1D4ED8]">
+                        # {panel.code ?? String(index + 1).padStart(2, '0')}
+                      </p>
+                      <p className="break-words font-sf-display text-lg font-bold text-[#0A0A0A]">
+                        {panel.title}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#0A0A0A]" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              <div className="hidden w-full xl:block">
+                <HoverExpand_001
+                  key={`gallery-club-${PARTNER_BRAND_PANELS.length}`}
+                  images={PARTNER_BRAND_PANELS}
+                  theme="dark"
+                  expandedLayout
+                  onPanelSelect={(panel) => {
+                    if (panel.id) {
+                      navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
+                    } else {
+                      navigate('/club#join')
+                    }
+                  }}
+                  className="px-0"
+                />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
-      {sponsorTargetClub && selectedCollege && (
+      {sponsorTargetClub && (
         <SponsorConnectModal
           key={sponsorTargetClub.id}
           club={sponsorTargetClub}
-          collegeName={selectedCollege.name}
+          collegeName={sponsorTargetClub.collegeName}
           brandSession={brandSession}
           onClose={() => setSponsorTargetClub(null)}
         />
@@ -1161,6 +1054,9 @@ export function RoleShowcaseView({
             </a>
           </p>
           <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
+            <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+              FAQs
+            </Link>
             <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>

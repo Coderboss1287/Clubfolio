@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  HelpCircle,
   LogOut,
   Plus,
   Shield,
@@ -184,6 +185,11 @@ export function ClubOffersPortal() {
           onSelect: () => navigate('/?role=brand'),
         },
         {
+          label: 'FAQs',
+          icon: <HelpCircle className="h-4 w-4" />,
+          onSelect: () => navigate('/faq'),
+        },
+        {
           label: '← Back to Role Select',
           icon: <ArrowLeft className="h-4 w-4" />,
           onSelect: () => navigate('/'),
@@ -210,6 +216,11 @@ export function ClubOffersPortal() {
           icon: <Plus className="h-4 w-4" />,
           tone: 'primary',
           onSelect: () => navigate('/club/portfolio'),
+        },
+        {
+          label: 'FAQs',
+          icon: <HelpCircle className="h-4 w-4" />,
+          onSelect: () => navigate('/faq'),
         },
         {
           label: '← Back to Role Select',
@@ -262,8 +273,14 @@ export function ClubOffersPortal() {
             containerClassName="lg:hidden"
           />
 
-          {/* Laptop header (1024px - 1279px): primary role CTA + compact Account / Menu dropdown */}
+          {/* Laptop header (1024px - 1279px): compact FAQs link + primary role CTA + Account / Menu dropdown */}
           <div className="hidden items-center gap-2.5 lg:flex xl:hidden">
+            <Link
+              to="/faq"
+              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+            >
+              FAQs
+            </Link>
             {isBrandPreview ? (
               <Link
                 to="/?role=brand"
@@ -291,6 +308,12 @@ export function ClubOffersPortal() {
           </div>
 
           <div className="hidden min-w-0 items-center gap-2 xl:flex">
+            <Link
+              to="/faq"
+              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+            >
+              FAQs
+            </Link>
             <span className="inline-flex max-w-full items-center rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
               <span className="max-w-[210px] truncate sm:max-w-xs">
                 {userName}
@@ -410,7 +433,7 @@ export function ClubOffersPortal() {
                     : 'border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
                 )}
               >
-                All
+                All Cities
               </button>
               {COLLEGE_CITIES.map((city) => {
                 const active = cityFilter === city
@@ -608,6 +631,9 @@ export function ClubOffersPortal() {
             </a>
           </p>
           <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
+            <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+              FAQs
+            </Link>
             <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>

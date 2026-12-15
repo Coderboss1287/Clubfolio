@@ -7,7 +7,9 @@ export interface SponsorshipTier {
 export interface ClubPortfolioInput {
   collegeId?: string
   collegeSlug: string
-  collegeName?: string
+  collegeName: string
+  city: string
+  stream: string
   committeeSlug?: string
   clubSlug?: string
   clubName: string
@@ -17,6 +19,8 @@ export interface ClubPortfolioInput {
   contactEmail: string
   contactPhone: string
   eventTitle: string
+  eventName?: string
+  description?: string
   eventSchedule: string
   eventStartDate?: string
   eventEndDate?: string
@@ -30,18 +34,34 @@ export interface ClubPortfolioInput {
 }
 
 /**
- * Sanitized public metadata returned by GET /api/portfolios.
- * Never exposes head contact details, owner emails, or internal portfolio data.
+ * Sanitized public metadata returned by GET /api/club-portfolios & GET /api/portfolios.
+ * Never exposes head contact details, owner emails, or private contact phone numbers.
  */
 export interface ClubPortfolio {
   id: string
   collegeId?: string
   collegeSlug: string
-  collegeName?: string
+  collegeName: string
+  city: string
+  stream: string
   clubSlug: string
   committeeSlug: string
   clubName: string
   domainTag?: string
+  eventName: string
+  eventTitle: string
+  eventSchedule?: string
+  eventStartDate?: string
+  eventEndDate?: string
+  description?: string
+  footfall: number
+  expectedFootfall: number
+  targetAudience?: string
+  deliverables?: string
+  sponsorshipTiers?: SponsorshipTier[]
+  pastTrackRecord?: string
+  brochureUrl?: string
+  deckUrl?: string
   createdAt: string
   updatedAt: string
 }
@@ -57,11 +77,8 @@ export interface ClubPortfolioPrivate extends ClubPortfolio {
   leadName: string
   contactEmail: string
   contactPhone: string
-  eventTitle: string
   eventDates?: string
   eventSchedule: string
-  eventStartDate?: string
-  eventEndDate?: string
   expectedFootfall: number
   targetAudience: string
   sponsorshipTiers: SponsorshipTier[]
@@ -75,7 +92,9 @@ export interface ClubPortfolioUpdateInput {
   id: string
   collegeId?: string
   collegeSlug: string
-  collegeName?: string
+  collegeName: string
+  city: string
+  stream: string
   clubName: string
   domainTag?: string
   sessionEmail: string
@@ -83,6 +102,8 @@ export interface ClubPortfolioUpdateInput {
   contactEmail: string
   contactPhone: string
   eventTitle: string
+  eventName?: string
+  description?: string
   eventSchedule: string
   eventStartDate?: string
   eventEndDate?: string

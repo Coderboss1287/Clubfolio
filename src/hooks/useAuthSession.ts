@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { COLLEGES } from '../data/colleges'
 import { extractEmailDomain, inferCompanyName, isPersonalEmailDomain } from '../lib/authValidation'
 import { safeGetLocalJson, safeSetLocalJson } from '../lib/storage'
 import type { BrandAccountType, BrandSession, ClubSession } from '../types/auth'
@@ -62,12 +61,8 @@ function normalizeClubSession(raw: RawSessionShape | null): ClubSession | null {
   if (!email && !name) return null
 
   const collegeId = (raw.collegeId ?? raw.college?.id ?? '').trim() || undefined
-  const matchedCollege = collegeId
-    ? COLLEGES.find((c) => c.id === collegeId)
-    : undefined
   const collegeName =
-    (raw.collegeName ?? raw.college?.name ?? matchedCollege?.name ?? '').trim() ||
-    undefined
+    (raw.collegeName ?? raw.college?.name ?? '').trim() || undefined
 
   return {
     kind: 'club',

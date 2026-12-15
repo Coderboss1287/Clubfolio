@@ -45,7 +45,7 @@ export function ClubAbout() {
               <div className="cf-prose mt-6 space-y-4 text-[#4A4E62]">
                 <p>
                   We built Clubfolio so fest committees stop chasing dead brand
-                  inboxes. Student clubs across Navi Mumbai, Mumbai &amp; Pune campuses link directly with
+                  inboxes. Student clubs across Mumbai &amp; Navi Mumbai campuses link directly with
                   partner brands for clear cash funding, product stalls, and goodies.
                 </p>
               </div>

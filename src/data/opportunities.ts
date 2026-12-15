@@ -83,7 +83,7 @@ export const WHY_CAMPUS_PILLARS: WhyCampusPillar[] = [
     number: '01',
     title: 'Reach students in person',
     description:
-      'Put your product in student hands across Navi Mumbai, Mumbai & Pune campuses during hackathons, cultural fests, and sports meets.',
+      'Put your product in student hands across Mumbai & Navi Mumbai campuses during hackathons, cultural fests, and sports meets.',
   },
   {
     number: '02',
@@ -95,7 +95,7 @@ export const WHY_CAMPUS_PILLARS: WhyCampusPillar[] = [
     number: '03',
     title: 'Sponsor the clubs that fit',
     description:
-      'Pick exact coding societies, cultural boards, or business cells across Navi Mumbai, Mumbai & Pune that match your buyers.',
+      'Pick exact coding societies, cultural boards, or business cells across Mumbai & Navi Mumbai that match your buyers.',
   },
 ]
 

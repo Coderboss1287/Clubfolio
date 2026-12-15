@@ -197,6 +197,17 @@ export function PortalShell({
                 </Link>
               )
             })}
+            <Link
+              to="/faq"
+              className={cn(
+                'cf-link-underline py-1.5 text-xs font-medium tracking-[-0.005em] transition-colors whitespace-nowrap xl:text-sm',
+                isLightShell
+                  ? 'text-[#525252] hover:text-[#0A0A0A]'
+                  : 'text-[#A3A3A3] hover:text-[#FAFAFA]',
+              )}
+            >
+              FAQs
+            </Link>
           </nav>
 
           {/* Right side controls */}
@@ -340,6 +351,17 @@ export function PortalShell({
                       </Link>
                     )
                   })}
+                  <Link
+                    to="/faq"
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(
+                      'flex min-h-[48px] items-center justify-between -mx-3 px-3 py-1.5 rounded-lg text-base font-medium',
+                      isLightShell ? 'text-[#525252]' : 'text-[#A3A3A3]',
+                    )}
+                  >
+                    <span>FAQs</span>
+                    <span className="cf-mono-label text-xs opacity-65">FAQ</span>
+                  </Link>
                 </nav>
               </div>
 
@@ -496,6 +518,9 @@ export function PortalShell({
           >
             <p>Clubfolio — Campus Partnership Network · Navi Mumbai, Maharashtra, India.</p>
             <div className="flex flex-wrap items-center gap-4">
+              <Link to="/faq" className="cf-link-underline">
+                FAQs
+              </Link>
               <Link to="/privacy" className="cf-link-underline">
                 Privacy Policy
               </Link>

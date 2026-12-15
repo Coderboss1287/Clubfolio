@@ -1,4 +1,4 @@
-import { COLLEGES, slugifyClubName } from '../data/colleges'
+import { normalizeCityName, slugifyClubName } from '../data/colleges'
 import { reportApiFailure, reportApiSuccess } from '../lib/apiStatusEvents'
 import { safeGetLocalJson, safeSetLocalJson } from '../lib/storage'
 import type {
@@ -163,51 +163,56 @@ function normalizeEmail(email: string | undefined): string {
 function resolveCanonicalCollege(
   rawId?: unknown,
   rawName?: unknown,
-): { collegeId: string; collegeSlug: string; collegeName: string } {
+  rawCity?: unknown,
+): { collegeId: string; collegeSlug: string; collegeName: string; city: string } {
   const cleanId = typeof rawId === 'string' ? rawId.trim() : ''
   const cleanName = typeof rawName === 'string' ? rawName.trim() : ''
-  const lowerId = cleanId.toLowerCase()
-  const lowerName = cleanName.toLowerCase()
-
-  const found =
-    COLLEGES.find((c) => c.id.toLowerCase() === lowerId) ??
-    (lowerName
-      ? COLLEGES.find((c) => c.name.trim().toLowerCase() === lowerName)
-      : undefined)
-
-  if (found) {
-    return {
-      collegeId: found.id,
-      collegeSlug: found.id,
-      collegeName: found.name,
-    }
-  }
+  const cleanCity = typeof rawCity === 'string' ? normalizeCityName(rawCity) || rawCity.trim() : ''
+  const derivedSlug = cleanId || (cleanName ? slugifyClubName(cleanName) : '')
 
   return {
-    collegeId: cleanId,
-    collegeSlug: cleanId,
+    collegeId: derivedSlug,
+    collegeSlug: derivedSlug,
     collegeName: cleanName || cleanId,
+    city: cleanCity,
   }
 }
 
-function sanitizeToPublic(item: {
-  id?: unknown
-  collegeId?: unknown
-  collegeSlug?: unknown
-  collegeName?: unknown
-  clubSlug?: unknown
-  committeeSlug?: unknown
-  clubName?: unknown
-  domainTag?: unknown
-  createdAt?: unknown
-  updatedAt?: unknown
-}): ClubPortfolio {
+function summarizeDeliverablesList(
+  tiers: unknown,
+  explicit?: unknown,
+): string | undefined {
+  const cleanExplicit = typeof explicit === 'string' ? explicit.trim() : ''
+  if (cleanExplicit) return cleanExplicit
+  if (!Array.isArray(tiers) || tiers.length === 0) return undefined
+  const summary = tiers
+    .filter((t): t is Record<string, unknown> => Boolean(t) && typeof t === 'object')
+    .map((t) => {
+      const name = typeof t.tierName === 'string' ? t.tierName.trim() : ''
+      const deliverables =
+        typeof t.deliverables === 'string' ? t.deliverables.trim() : ''
+      const amount = Number(t.amountInr ?? 0)
+      if (!name && !deliverables) return ''
+      const amountStr =
+        Number.isFinite(amount) && amount > 0
+          ? ` (₹${amount.toLocaleString('en-IN')})`
+          : ''
+      return `${name}${amountStr}: ${deliverables}`
+    })
+    .filter(Boolean)
+    .join(' · ')
+  return summary || undefined
+}
+
+function sanitizeToPublic(rawItem: object): ClubPortfolio {
+  const item = rawItem as Record<string, unknown>
   const clubName = typeof item.clubName === 'string' ? item.clubName : ''
   const college = resolveCanonicalCollege(
     typeof item.collegeId === 'string' && item.collegeId.trim()
       ? item.collegeId
       : item.collegeSlug,
     item.collegeName,
+    item.city,
   )
   const id = typeof item.id === 'string' ? item.id : ''
   const rawClubSlug = typeof item.clubSlug === 'string' ? item.clubSlug : ''
@@ -215,15 +220,78 @@ function sanitizeToPublic(item: {
     typeof item.committeeSlug === 'string' ? item.committeeSlug : ''
   const resolvedSlug =
     rawClubSlug || rawCommitteeSlug || (clubName ? slugifyClubName(clubName) : '')
+  const rawEventName =
+    typeof item.eventName === 'string' && item.eventName.trim()
+      ? item.eventName.trim()
+      : typeof item.eventTitle === 'string'
+        ? item.eventTitle.trim()
+        : ''
+  const rawFootfall = Number(item.footfall ?? item.expectedFootfall ?? 0)
+  const resolvedFootfall = Number.isFinite(rawFootfall) ? rawFootfall : 0
+  const rawBrochure =
+    typeof item.brochureUrl === 'string' && item.brochureUrl.trim()
+      ? item.brochureUrl.trim()
+      : typeof item.deckUrl === 'string' && item.deckUrl.trim()
+        ? item.deckUrl.trim()
+        : undefined
+  const rawTiers = Array.isArray(item.sponsorshipTiers)
+    ? item.sponsorshipTiers
+        .filter((t): t is Record<string, unknown> => Boolean(t) && typeof t === 'object')
+        .map((t) => ({
+          tierName: typeof t.tierName === 'string' ? t.tierName : '',
+          amountInr: Number(t.amountInr ?? 0),
+          deliverables:
+            typeof t.deliverables === 'string' ? t.deliverables : '',
+        }))
+    : undefined
+
   return {
     id,
     collegeId: college.collegeId,
     collegeSlug: college.collegeSlug,
     collegeName: college.collegeName,
+    city: college.city,
+    stream: typeof item.stream === 'string' ? item.stream.trim() : '',
     clubSlug: resolvedSlug,
     committeeSlug: rawCommitteeSlug || resolvedSlug,
     clubName,
     domainTag: typeof item.domainTag === 'string' ? item.domainTag : undefined,
+    eventName: rawEventName,
+    eventTitle: rawEventName,
+    eventSchedule:
+      typeof item.eventSchedule === 'string' && item.eventSchedule.trim()
+        ? item.eventSchedule.trim()
+        : typeof item.eventDates === 'string' && item.eventDates.trim()
+          ? item.eventDates.trim()
+          : undefined,
+    eventStartDate:
+      typeof item.eventStartDate === 'string' && item.eventStartDate.trim()
+        ? item.eventStartDate.trim()
+        : undefined,
+    eventEndDate:
+      typeof item.eventEndDate === 'string' && item.eventEndDate.trim()
+        ? item.eventEndDate.trim()
+        : undefined,
+    description:
+      typeof item.description === 'string' && item.description.trim()
+        ? item.description.trim()
+        : undefined,
+    footfall: resolvedFootfall,
+    expectedFootfall: resolvedFootfall,
+    targetAudience:
+      typeof item.targetAudience === 'string' && item.targetAudience.trim()
+        ? item.targetAudience.trim()
+        : undefined,
+    deliverables: summarizeDeliverablesList(rawTiers, item.deliverables),
+    sponsorshipTiers: rawTiers,
+    pastTrackRecord:
+      typeof item.pastTrackRecord === 'string' && item.pastTrackRecord.trim()
+        ? item.pastTrackRecord.trim()
+        : typeof item.pastSponsors === 'string' && item.pastSponsors.trim()
+          ? item.pastSponsors.trim()
+          : undefined,
+    brochureUrl: rawBrochure,
+    deckUrl: rawBrochure,
     createdAt:
       typeof item.createdAt === 'string'
         ? item.createdAt
@@ -468,7 +536,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
       if (filter?.collegeSlug) params.set('college', filter.collegeSlug)
       if (filter?.committeeSlug) params.set('club', filter.committeeSlug)
       const query = params.toString()
-      const res = await fetch(`/api/portfolios${query ? `?${query}` : ''}`, {
+      const res = await fetch(`/api/club-portfolios${query ? `?${query}` : ''}`, {
         cache: 'no-store',
         headers: { Accept: 'application/json' },
       })
@@ -507,6 +575,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     const college = resolveCanonicalCollege(
       input.collegeId || input.collegeSlug,
       input.collegeName,
+      input.city,
     )
 
     const now = new Date().toISOString()
@@ -519,12 +588,18 @@ class HybridPortfolioAdapter implements ClubfolioService {
     const normalizedOwnerEmail = normalizeEmail(
       input.ownerEmail || input.contactEmail,
     )
+    const resolvedEventName = (input.eventName || input.eventTitle || '').trim()
+    const resolvedDeliverables = summarizeDeliverablesList(
+      input.sponsorshipTiers,
+    )
 
     const privatePortfolio: ClubPortfolioPrivate = {
       id,
       collegeId: college.collegeId,
       collegeSlug: college.collegeSlug,
       collegeName: college.collegeName,
+      city: college.city || input.city,
+      stream: input.stream.trim(),
       clubSlug: computedClubSlug,
       committeeSlug: computedCommitteeSlug,
       clubName: input.clubName.trim(),
@@ -536,13 +611,17 @@ class HybridPortfolioAdapter implements ClubfolioService {
       leadName: input.leadName,
       contactEmail: input.contactEmail.trim(),
       contactPhone: input.contactPhone.trim(),
-      eventTitle: input.eventTitle,
+      eventName: resolvedEventName,
+      eventTitle: resolvedEventName,
       eventDates: input.eventSchedule,
       eventSchedule: input.eventSchedule,
       eventStartDate: input.eventStartDate,
       eventEndDate: input.eventEndDate,
+      description: input.description?.trim() || undefined,
+      footfall: input.expectedFootfall,
       expectedFootfall: input.expectedFootfall,
       targetAudience: input.targetAudience,
+      deliverables: resolvedDeliverables,
       sponsorshipTiers: input.sponsorshipTiers,
       pastSponsors: input.pastTrackRecord,
       pastTrackRecord: input.pastTrackRecord,
@@ -553,7 +632,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     }
 
     try {
-      const res = await fetchWithTimeout('/api/portfolios', {
+      const res = await fetchWithTimeout('/api/club-portfolios', {
         method: 'POST',
         cache: 'no-store',
         credentials: 'include',
@@ -719,7 +798,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
 
     try {
       const res = await fetch(
-        `/api/portfolios/${encodeURIComponent(input.id)}`,
+        `/api/club-portfolios/${encodeURIComponent(input.id)}`,
         {
           method: 'PUT',
           cache: 'no-store',
@@ -1034,17 +1113,27 @@ class HybridPortfolioAdapter implements ClubfolioService {
             const college = resolveCanonicalCollege(
               club.collegeId || club.collegeSlug,
               club.collegeName,
+              club.city,
             )
             return {
               ...club,
               collegeId: college.collegeId,
               collegeSlug: college.collegeSlug,
               collegeName: college.collegeName,
+              city: college.city || club.city || '',
+              stream: club.stream || '',
               leadName: club.leadName || club.headName || '',
               contactEmail: club.contactEmail || club.headEmail || '',
               contactPhone: club.contactPhone || club.headPhone || '',
+              eventName: club.eventName || club.eventTitle || '',
+              eventTitle: club.eventTitle || club.eventName || '',
               eventSchedule: club.eventSchedule || club.eventDates || '',
+              footfall: Number(club.footfall ?? club.expectedFootfall ?? 0),
+              expectedFootfall: Number(
+                club.expectedFootfall ?? club.footfall ?? 0,
+              ),
               pastTrackRecord: club.pastTrackRecord ?? club.pastSponsors ?? '',
+              brochureUrl: club.brochureUrl ?? club.deckUrl ?? '',
               deckUrl: club.deckUrl ?? club.brochureUrl ?? '',
             }
           })

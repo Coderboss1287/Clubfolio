@@ -83,7 +83,7 @@ export function BrandPortal() {
   useDocumentMeta({
     title: 'Brand Portal — Clubfolio',
     description:
-      'Browse Navi Mumbai, Mumbai & Pune campuses, review student club event decks, and book campus sponsorships on Clubfolio.',
+      'Browse Mumbai & Navi Mumbai campuses, review student club event decks, and book campus sponsorships on Clubfolio.',
     themeColor: isCommitteePortfolioView ? '#FFFFFF' : '#101426',
   })
 

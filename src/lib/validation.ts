@@ -145,7 +145,27 @@ export const CLUB_DOMAIN_TAGS = [
 ] as const
 
 export const clubPortfolioSchema = z.object({
-  collegeSlug: z.string().trim().min(1, 'Please select a partner college.'),
+  collegeName: z
+    .string()
+    .trim()
+    .min(2, 'Enter your college or institute name.'),
+  city: z.enum(['Mumbai', 'Navi Mumbai'], {
+    message: 'Please select Mumbai or Navi Mumbai.',
+  }),
+  stream: z.enum(
+    [
+      'Engineering & Tech',
+      'Management & Business',
+      'Arts, Culture & Media',
+      'Multidisciplinary',
+      'Science & Commerce',
+      'Medical & Pharmacy',
+      'Law & Design',
+    ],
+    {
+      message: 'Please select your college stream.',
+    },
+  ),
   clubName: z
     .string()
     .trim()
@@ -168,7 +188,7 @@ export const clubPortfolioSchema = z.object({
   eventTitle: z
     .string()
     .trim()
-    .min(2, 'Enter the flagship event title.'),
+    .min(2, 'Enter the event or fest name.'),
   eventStartDate: z
     .string()
     .trim()
@@ -178,6 +198,11 @@ export const clubPortfolioSchema = z.object({
     .trim()
     .min(1, 'Select the event end month/date.'),
   eventSchedule: z.string().trim().optional(),
+  description: z
+    .string()
+    .trim()
+    .max(2000, 'Event overview must be 2,000 characters or fewer.')
+    .optional(),
   expectedFootfall: z
     .number({ message: 'Enter expected student footfall as a number.' })
     .int('Footfall must be a whole number.')

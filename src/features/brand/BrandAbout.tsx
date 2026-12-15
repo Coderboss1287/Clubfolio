@@ -43,7 +43,7 @@ export function BrandAbout() {
             <div className="cf-prose mt-6 space-y-4 text-[#B5B3AC]">
               <p>
                 Clubfolio connects Indian brand teams with student clubs across
-                Navi Mumbai, Mumbai &amp; Pune campuses. Set your sponsorship budget once, see
+                Mumbai &amp; Navi Mumbai campuses. Set your sponsorship budget once, see
                 real student footfall details, and talk straight to event heads.
               </p>
             </div>

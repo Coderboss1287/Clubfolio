@@ -58,6 +58,8 @@ interface PortfolioStored {
   collegeId: string
   collegeSlug: string
   collegeName: string
+  city: string
+  stream: string
   committeeSlug: string
   clubSlug: string
   clubName: string
@@ -66,18 +68,23 @@ interface PortfolioStored {
   leadName: string
   contactEmail: string
   contactPhone: string
+  eventName: string
   eventTitle: string
   eventSchedule: string
   eventStartDate?: string
   eventEndDate?: string
+  description?: string
+  footfall: number
   expectedFootfall: number
   targetAudience: string
+  deliverables?: string
   sponsorshipTiers: Array<{
     tierName: string
     amountInr: number
     deliverables: string
   }>
   pastTrackRecord?: string
+  brochureUrl?: string
   deckUrl?: string
   createdAt: string
   updatedAt: string
@@ -88,10 +95,30 @@ interface PortfolioPublic {
   collegeId: string
   collegeSlug: string
   collegeName: string
+  city: string
+  stream: string
   clubSlug: string
   committeeSlug: string
   clubName: string
   domainTag?: string
+  eventName: string
+  eventTitle: string
+  eventSchedule?: string
+  eventStartDate?: string
+  eventEndDate?: string
+  description?: string
+  footfall: number
+  expectedFootfall: number
+  targetAudience?: string
+  deliverables?: string
+  sponsorshipTiers?: Array<{
+    tierName: string
+    amountInr: number
+    deliverables: string
+  }>
+  pastTrackRecord?: string
+  brochureUrl?: string
+  deckUrl?: string
   createdAt: string
   updatedAt: string
 }
@@ -107,177 +134,47 @@ interface PortfolioUnlocked extends PortfolioStored {
 
 const KV_KEY = 'club_portfolios_v1'
 
-const COLLEGES_CATALOG: ReadonlyArray<{
-  id: string
-  name: string
-  city: 'Navi Mumbai' | 'Mumbai' | 'Pune'
-}> = [
-    {
-      id: 'sies-gst',
-      name: 'SIES Graduate School of Technology (SIES GST)',
-      city: 'Navi Mumbai',
-    },
-    {
-      id: 'dyp-rait',
-      name: 'Ramrao Adik Institute of Technology (DY Patil University)',
-      city: 'Navi Mumbai',
-    },
-    {
-      id: 'pillai-pce',
-      name: 'Pillai College of Engineering (PCE)',
-      city: 'Navi Mumbai',
-    },
-    {
-      id: 'bvcoe-nm',
-      name: 'Bharati Vidyapeeth College of Engineering (BVCOE)',
-      city: 'Navi Mumbai',
-    },
-    {
-      id: 'fcrit-vashi',
-      name: 'Fr. C. Rodrigues Institute of Technology (FCRIT)',
-      city: 'Navi Mumbai',
-    },
-    {
-      id: 'terna-nerul',
-      name: 'Terna Engineering College',
-      city: 'Navi Mumbai',
-    },
-    {
-      id: 'mgm-kamothe',
-      name: "MGM's College of Engineering and Technology",
-      city: 'Navi Mumbai',
-    },
-    {
-      id: 'dmce-airoli',
-      name: 'Datta Meghe College of Engineering (DMCE)',
-      city: 'Navi Mumbai',
-    },
-    {
-      id: 'iit-bombay',
-      name: 'Indian Institute of Technology Bombay (IIT Bombay)',
-      city: 'Mumbai',
-    },
-    {
-      id: 'vjti-matunga',
-      name: 'Veermata Jijabai Technological Institute (VJTI)',
-      city: 'Mumbai',
-    },
-    {
-      id: 'nmims-vileparle',
-      name: "SVKM's NMIMS Mukesh Patel School of Technology",
-      city: 'Mumbai',
-    },
-    {
-      id: 'djsce-vileparle',
-      name: 'Dwarkadas J. Sanghvi College of Engineering (DJSCE)',
-      city: 'Mumbai',
-    },
-    {
-      id: 'spit-andheri',
-      name: 'Sardar Patel Institute of Technology (SPIT)',
-      city: 'Mumbai',
-    },
-    {
-      id: 'kjsce-vidyavihar',
-      name: 'K. J. Somaiya College of Engineering (KJSCE)',
-      city: 'Mumbai',
-    },
-    {
-      id: 'tsec-bandra',
-      name: 'Thadomal Shahani Engineering College (TSEC)',
-      city: 'Mumbai',
-    },
-    { id: 'xaviers-mumbai', name: "St. Xavier's College", city: 'Mumbai' },
-    {
-      id: 'coep-pune',
-      name: 'COEP Technological University',
-      city: 'Pune',
-    },
-    {
-      id: 'pict-pune',
-      name: 'Pune Institute of Computer Technology (PICT)',
-      city: 'Pune',
-    },
-    {
-      id: 'vit-pune',
-      name: 'Vishwakarma Institute of Technology (VIT)',
-      city: 'Pune',
-    },
-    {
-      id: 'mit-wpu',
-      name: 'MIT World Peace University (MIT-WPU)',
-      city: 'Pune',
-    },
-    {
-      id: 'sit-pune',
-      name: 'Symbiosis Institute of Technology (SIT)',
-      city: 'Pune',
-    },
-    {
-      id: 'pccoe-pune',
-      name: 'Pimpri Chinchwad College of Engineering (PCCOE)',
-      city: 'Pune',
-    },
-    {
-      id: 'cummins-pune',
-      name: "MKSSS's Cummins College of Engineering for Women",
-      city: 'Pune',
-    },
-    { id: 'fergusson-pune', name: 'Fergusson College', city: 'Pune' },
-  ]
+function normalizePortfolioCity(raw?: string | null): 'Mumbai' | 'Navi Mumbai' | '' {
+  const clean = (raw ?? '').trim().toLowerCase()
+  if (clean === 'mumbai') return 'Mumbai'
+  if (clean === 'navi mumbai' || clean === 'navimumbai') return 'Navi Mumbai'
+  return ''
+}
 
-const LEGACY_COLLEGE_ID_MAP: Record<string, string> = {
-  'dy-patil': 'dyp-rait',
-  'pillai-college': 'pillai-pce',
-  'bharati-vidyapeeth': 'bvcoe-nm',
-  'vjti-mumbai': 'vjti-matunga',
-  'nmims-mumbai': 'nmims-vileparle',
-  'djsce-mumbai': 'djsce-vileparle',
-  'spit-mumbai': 'spit-andheri',
-  'kjsce-mumbai': 'kjsce-vidyavihar',
-  'tsec-mumbai': 'tsec-bandra',
-  'st-xaviers-mumbai': 'xaviers-mumbai',
+function summarizeDeliverables(
+  tiers: Array<{ tierName: string; amountInr: number; deliverables: string }>,
+  explicit?: string,
+): string {
+  const cleanExplicit = (explicit ?? '').trim()
+  if (cleanExplicit) return cleanExplicit
+  if (!Array.isArray(tiers) || tiers.length === 0) return ''
+  return tiers
+    .map((tier) => {
+      const amountLabel =
+        Number(tier.amountInr ?? 0) > 0
+          ? ` (₹${Number(tier.amountInr).toLocaleString('en-IN')})`
+          : ''
+      return `${tier.tierName}${amountLabel}: ${tier.deliverables}`
+    })
+    .join(' · ')
 }
 
 function resolveCollegeIdentity(
   rawId?: string | null,
   rawName?: string | null,
+  rawCity?: string | null,
 ): { collegeId: string; collegeSlug: string; collegeName: string; city: string } {
-  const cleanId = (rawId ?? '').trim()
-  const lowerId = cleanId.toLowerCase()
-  const mappedId = LEGACY_COLLEGE_ID_MAP[lowerId] ?? lowerId
   const cleanName = (rawName ?? '').trim()
-  const lowerName = cleanName.toLowerCase()
-
-  const matchById = COLLEGES_CATALOG.find((c) => c.id === mappedId)
-  if (matchById) {
-    return {
-      collegeId: matchById.id,
-      collegeSlug: matchById.id,
-      collegeName: matchById.name,
-      city: matchById.city,
-    }
-  }
-
-  if (lowerName) {
-    const matchByName = COLLEGES_CATALOG.find(
-      (c) => c.name.toLowerCase() === lowerName,
-    )
-    if (matchByName) {
-      return {
-        collegeId: matchByName.id,
-        collegeSlug: matchByName.id,
-        collegeName: matchByName.name,
-        city: matchByName.city,
-      }
-    }
-  }
+  const cleanId = (rawId ?? '').trim()
+  const resolvedName = cleanName || cleanId
+  const derivedId = resolvedName ? slugifyName(resolvedName) : slugifyName(cleanId)
+  const resolvedCity = normalizePortfolioCity(rawCity)
 
   return {
-    collegeId: cleanId,
-    collegeSlug: cleanId,
-    collegeName: cleanName || cleanId,
-    city: '',
+    collegeId: cleanId || derivedId,
+    collegeSlug: cleanId || derivedId,
+    collegeName: resolvedName,
+    city: resolvedCity,
   }
 }
 
@@ -528,16 +425,36 @@ function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
   const college = resolveCollegeIdentity(
     item.collegeId || item.collegeSlug,
     item.collegeName,
+    item.city,
   )
+  const resolvedEventName = item.eventName || item.eventTitle || ''
+  const resolvedFootfall = Number(item.footfall ?? item.expectedFootfall ?? 0)
+  const resolvedBrochure = item.brochureUrl || item.deckUrl
   return {
     id: item.id,
     collegeId: college.collegeId,
     collegeSlug: college.collegeSlug,
     collegeName: college.collegeName,
+    city: college.city || item.city || '',
+    stream: item.stream || '',
     clubSlug: item.clubSlug,
     committeeSlug: item.committeeSlug,
     clubName: item.clubName,
     domainTag: item.domainTag,
+    eventName: resolvedEventName,
+    eventTitle: item.eventTitle || resolvedEventName,
+    eventSchedule: item.eventSchedule || undefined,
+    eventStartDate: item.eventStartDate,
+    eventEndDate: item.eventEndDate,
+    description: item.description,
+    footfall: resolvedFootfall,
+    expectedFootfall: Number(item.expectedFootfall ?? resolvedFootfall),
+    targetAudience: item.targetAudience || undefined,
+    deliverables: summarizeDeliverables(item.sponsorshipTiers, item.deliverables),
+    sponsorshipTiers: item.sponsorshipTiers,
+    pastTrackRecord: item.pastTrackRecord,
+    brochureUrl: resolvedBrochure,
+    deckUrl: resolvedBrochure,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
   }
@@ -547,19 +464,22 @@ function toUnlockedPortfolio(item: PortfolioStored): PortfolioUnlocked {
   const college = resolveCollegeIdentity(
     item.collegeId || item.collegeSlug,
     item.collegeName,
+    item.city,
   )
   return {
     ...item,
     collegeId: college.collegeId,
     collegeSlug: college.collegeSlug,
     collegeName: college.collegeName,
+    city: college.city || item.city || '',
+    stream: item.stream || '',
     ownerEmail: normalizeName(item.ownerEmail || item.contactEmail),
     headName: item.leadName,
     headEmail: item.contactEmail,
     headPhone: item.contactPhone,
     eventDates: item.eventSchedule,
     pastSponsors: item.pastTrackRecord ?? '',
-    brochureUrl: item.deckUrl ?? '',
+    brochureUrl: item.brochureUrl ?? item.deckUrl ?? '',
   }
 }
 
@@ -595,6 +515,8 @@ async function ensureTable(db: D1Database): Promise<void> {
     ['college_id', "TEXT NOT NULL DEFAULT ''"],
     ['college_name', "TEXT NOT NULL DEFAULT ''"],
     ['college_slug', "TEXT DEFAULT ''"],
+    ['city', "TEXT DEFAULT ''"],
+    ['stream', "TEXT DEFAULT ''"],
     ['committee_slug', "TEXT DEFAULT ''"],
     ['club_slug', "TEXT DEFAULT ''"],
     ['club_name', "TEXT NOT NULL DEFAULT ''"],
@@ -607,13 +529,17 @@ async function ensureTable(db: D1Database): Promise<void> {
     ['contact_email', "TEXT DEFAULT ''"],
     ['contact_phone', "TEXT DEFAULT ''"],
     ['passcode', "TEXT DEFAULT ''"],
+    ['event_name', 'TEXT'],
     ['event_title', 'TEXT'],
     ['event_dates', 'TEXT'],
     ['event_schedule', "TEXT DEFAULT ''"],
     ['event_start_date', 'TEXT'],
     ['event_end_date', 'TEXT'],
+    ['description', 'TEXT'],
+    ['footfall', 'TEXT'],
     ['expected_footfall', 'TEXT'],
     ['target_audience', "TEXT DEFAULT ''"],
+    ['deliverables', 'TEXT'],
     ['sponsorship_tiers', 'TEXT'],
     ['sponsorship_tiers_json', "TEXT DEFAULT '[]'"],
     ['past_sponsors', 'TEXT'],
@@ -701,7 +627,9 @@ function rowToStored(row: Record<string, unknown>): PortfolioStored {
     'collegeSlug',
   ])
   const rawCollegeName = pickStr(row, ['college_name', 'collegeName'])
-  const college = resolveCollegeIdentity(rawCollegeId, rawCollegeName)
+  const rawCity = pickStr(row, ['city'])
+  const college = resolveCollegeIdentity(rawCollegeId, rawCollegeName, rawCity)
+  const stream = pickStr(row, ['stream'])
 
   const clubName = pickStr(row, ['club_name', 'clubName'])
   const committeeSlug =
@@ -732,7 +660,13 @@ function rowToStored(row: Record<string, unknown>): PortfolioStored {
     pickStr(row, ['owner_email', 'ownerEmail']) || contactEmail,
   )
 
-  const eventTitle = pickStr(row, ['event_title', 'eventTitle'])
+  const eventName = pickStr(row, [
+    'event_name',
+    'eventName',
+    'event_title',
+    'eventTitle',
+  ])
+  const eventTitle = pickStr(row, ['event_title', 'eventTitle']) || eventName
   const eventSchedule = pickStr(row, [
     'event_dates',
     'eventDates',
@@ -743,14 +677,20 @@ function rowToStored(row: Record<string, unknown>): PortfolioStored {
     pickStr(row, ['event_start_date', 'eventStartDate']) || undefined
   const eventEndDate =
     pickStr(row, ['event_end_date', 'eventEndDate']) || undefined
+  const description = pickStr(row, ['description']) || undefined
 
-  const rawFootfall = row.expected_footfall ?? row.expectedFootfall ?? 0
+  const rawFootfall =
+    row.footfall ?? row.expected_footfall ?? row.expectedFootfall ?? 0
   const parsedFootfall = Number(String(rawFootfall).replace(/[^\d.-]/g, ''))
   const expectedFootfall = Number.isFinite(parsedFootfall)
     ? parsedFootfall
     : 0
 
   const targetAudience = pickStr(row, ['target_audience', 'targetAudience'])
+  const deliverables = summarizeDeliverables(
+    tiers,
+    pickStr(row, ['deliverables']),
+  ) || undefined
   const pastTrackRecord =
     pickStr(row, [
       'past_sponsors',
@@ -771,6 +711,8 @@ function rowToStored(row: Record<string, unknown>): PortfolioStored {
     collegeId: college.collegeId,
     collegeSlug: college.collegeSlug,
     collegeName: college.collegeName,
+    city: college.city || rawCity,
+    stream,
     committeeSlug,
     clubSlug,
     clubName,
@@ -779,14 +721,19 @@ function rowToStored(row: Record<string, unknown>): PortfolioStored {
     leadName,
     contactEmail,
     contactPhone,
+    eventName,
     eventTitle,
     eventSchedule,
     eventStartDate,
     eventEndDate,
+    description,
+    footfall: expectedFootfall,
     expectedFootfall,
     targetAudience,
+    deliverables,
     sponsorshipTiers: tiers,
     pastTrackRecord,
+    brochureUrl: deckUrl,
     deckUrl,
     createdAt: parseTimestampIso(createdRaw),
     updatedAt: parseTimestampIso(updatedRaw),
@@ -835,7 +782,7 @@ async function readAllPortfoliosFromD1(db: D1Database): Promise<PortfolioStored[
   }
 
   combined.sort(
-    (a, b) => timestampToMs(b.updatedAt) - timestampToMs(a.updatedAt),
+    (a, b) => timestampToMs(b.createdAt) - timestampToMs(a.createdAt),
   )
   return combined
 }
@@ -1103,29 +1050,41 @@ async function handlePortfoliosApi(
 
     const cleanId = clampText(payload.id, 120)
     const cleanClubName = clampText(payload.clubName, 160)
+    const rawCollegeName = clampText(payload.collegeName, 200)
+    const rawCity = normalizePortfolioCity(clampText(payload.city, 40))
+    const rawStream = clampText(payload.stream, 100)
     const resolvedCollege = resolveCollegeIdentity(
       clampText(payload.collegeId || payload.collegeSlug, 120),
-      clampText(payload.collegeName, 200),
+      rawCollegeName,
+      rawCity,
     )
-    if (!cleanId || !resolvedCollege.collegeId || !cleanClubName) {
+    if (!cleanId || !resolvedCollege.collegeName || resolvedCollege.collegeName.length < 2 || !cleanClubName) {
       return jsonResponse({ error: 'Invalid portfolio payload.' }, 400)
+    }
+    if (!rawCity) {
+      return jsonResponse({ error: 'Please select Mumbai or Navi Mumbai as the campus city.' }, 400)
+    }
+    if (!rawStream) {
+      return jsonResponse({ error: 'Please select a college stream.' }, 400)
     }
 
     const leadName = clampText(payload.leadName, 120)
     const contactEmail = parseEmailInput(payload.contactEmail)
     const contactPhone = clampText(payload.contactPhone, 30)
-    const eventTitle = clampText(payload.eventTitle, 180)
+    const eventTitle = clampText(payload.eventTitle || payload.eventName, 180)
+    const eventName = clampText(payload.eventName || payload.eventTitle, 180)
     const eventSchedule = clampText(payload.eventSchedule, 160)
+    const description = clampText(payload.description, 2000) || undefined
     const targetAudience = clampText(payload.targetAudience, 300)
     const domainTag = clampText(payload.domainTag, 120) || undefined
     const pastTrackRecord = clampText(payload.pastTrackRecord, 1200) || undefined
-    const rawDeckUrl = clampText(payload.deckUrl, 500)
+    const rawDeckUrl = clampText(payload.brochureUrl || payload.deckUrl, 500)
     const sanitizedDeckUrl = rawDeckUrl ? sanitizeHttpUrl(rawDeckUrl) : ''
     if (rawDeckUrl && !sanitizedDeckUrl) {
       return jsonResponse({ error: 'Please enter a valid http(s) URL for the brochure or deck.' }, 400)
     }
 
-    const footfallNum = Number(payload.expectedFootfall ?? 0)
+    const footfallNum = Number(payload.footfall ?? payload.expectedFootfall ?? 0)
     if (!Number.isFinite(footfallNum) || footfallNum < 1 || footfallNum > 500_000) {
       return jsonResponse({ error: 'Expected student footfall must be between 1 and 500,000.' }, 400)
     }
@@ -1138,6 +1097,11 @@ async function handlePortfoliosApi(
     if (!tiersResult.ok) {
       return jsonResponse({ error: tiersResult.error }, 400)
     }
+
+    const deliverablesSummary = summarizeDeliverables(
+      tiersResult.tiers,
+      clampText(payload.deliverables, 2000),
+    )
 
     const policyVersion = resolvePolicyVersion(payload.policyVersion)
     const resolvedSlug =
@@ -1154,6 +1118,8 @@ async function handlePortfoliosApi(
       collegeId: resolvedCollege.collegeId,
       collegeSlug: resolvedCollege.collegeSlug,
       collegeName: resolvedCollege.collegeName,
+      city: rawCity,
+      stream: rawStream,
       committeeSlug: clampText(payload.committeeSlug, 120) || resolvedSlug,
       clubSlug: resolvedSlug,
       clubName: cleanClubName,
@@ -1162,14 +1128,19 @@ async function handlePortfoliosApi(
       leadName,
       contactEmail,
       contactPhone,
+      eventName,
       eventTitle,
       eventSchedule,
       eventStartDate: clampText(payload.eventStartDate, 40) || undefined,
       eventEndDate: clampText(payload.eventEndDate, 40) || undefined,
+      description,
+      footfall: Math.round(footfallNum),
       expectedFootfall: Math.round(footfallNum),
       targetAudience,
+      deliverables: deliverablesSummary,
       sponsorshipTiers: tiersResult.tiers,
       pastTrackRecord,
+      brochureUrl: sanitizedDeckUrl || undefined,
       deckUrl: sanitizedDeckUrl || undefined,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -1181,8 +1152,10 @@ async function handlePortfoliosApi(
         const existingAll = await readAllPortfoliosFromD1(env.DB)
         const duplicate = existingAll.find(
           (item) =>
-            normalizeName(item.collegeId || item.collegeSlug) ===
-            normalizeName(normalizedRecord.collegeId) &&
+            (normalizeName(item.collegeId || item.collegeSlug) ===
+              normalizeName(normalizedRecord.collegeId) ||
+              normalizeName(item.collegeName) ===
+                normalizeName(normalizedRecord.collegeName)) &&
             normalizeName(item.clubName) === normalizedClubName,
         )
 
@@ -1200,13 +1173,13 @@ async function handlePortfoliosApi(
         const tiersJson = JSON.stringify(normalizedRecord.sponsorshipTiers)
         await env.DB.prepare(
           `INSERT INTO club_portfolios (
-            id, owner_email, college_id, college_name, college_slug, committee_slug,
+            id, owner_email, college_id, college_name, college_slug, city, stream, committee_slug,
             club_slug, club_name, normalized_club_name, domain_tag,
             head_name, head_email, head_phone, lead_name, contact_email, contact_phone,
-            passcode, event_title, event_dates, event_schedule, event_start_date, event_end_date,
-            expected_footfall, target_audience, sponsorship_tiers, sponsorship_tiers_json,
+            passcode, event_name, event_title, event_dates, event_schedule, event_start_date, event_end_date,
+            description, footfall, expected_footfall, target_audience, deliverables, sponsorship_tiers, sponsorship_tiers_json,
             past_sponsors, past_track_record, brochure_url, deck_url, terms_accepted_at, policy_version, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
           .bind(
             normalizedRecord.id,
@@ -1214,6 +1187,8 @@ async function handlePortfoliosApi(
             normalizedRecord.collegeId,
             normalizedRecord.collegeName,
             normalizedRecord.collegeSlug,
+            normalizedRecord.city,
+            normalizedRecord.stream,
             normalizedRecord.committeeSlug,
             normalizedRecord.clubSlug,
             normalizedRecord.clubName,
@@ -1226,13 +1201,17 @@ async function handlePortfoliosApi(
             normalizedRecord.contactEmail,
             normalizedRecord.contactPhone,
             '',
+            normalizedRecord.eventName,
             normalizedRecord.eventTitle,
             normalizedRecord.eventSchedule,
             normalizedRecord.eventSchedule,
             normalizedRecord.eventStartDate ?? null,
             normalizedRecord.eventEndDate ?? null,
+            normalizedRecord.description ?? null,
+            String(normalizedRecord.footfall ?? 0),
             String(normalizedRecord.expectedFootfall ?? 0),
             normalizedRecord.targetAudience,
+            normalizedRecord.deliverables ?? null,
             tiersJson,
             tiersJson,
             normalizedRecord.pastTrackRecord ?? null,
@@ -1340,11 +1319,21 @@ async function handlePortfoliosApi(
 
     const targetId = pathId || clampText(body?.id, 120)
     const cleanClubName = clampText(body?.clubName, 160)
+    const rawCity =
+      body?.city !== undefined
+        ? normalizePortfolioCity(clampText(body.city, 40))
+        : undefined
+    if (body?.city !== undefined && !rawCity) {
+      return jsonResponse({ error: 'Please select Mumbai or Navi Mumbai as the campus city.' }, 400)
+    }
+    const rawStream =
+      body?.stream !== undefined ? clampText(body.stream, 100) : undefined
     const resolvedCollege = resolveCollegeIdentity(
       clampText(body?.collegeId || body?.collegeSlug, 120),
       clampText(body?.collegeName, 200),
+      rawCity,
     )
-    if (!targetId || !resolvedCollege.collegeId || !cleanClubName) {
+    if (!targetId || !resolvedCollege.collegeName || !cleanClubName) {
       return jsonResponse({ error: 'Invalid update payload.' }, 400)
     }
 
@@ -1400,8 +1389,10 @@ async function handlePortfoliosApi(
         const dupOther = existingAll.find(
           (item) =>
             item.id !== targetId &&
-            normalizeName(item.collegeId || item.collegeSlug) ===
-            normalizeName(resolvedCollege.collegeId) &&
+            (normalizeName(item.collegeId || item.collegeSlug) ===
+              normalizeName(resolvedCollege.collegeId) ||
+              normalizeName(item.collegeName) ===
+                normalizeName(resolvedCollege.collegeName)) &&
             normalizeName(item.clubName) === normalizedClubName,
         )
 
@@ -1427,12 +1418,31 @@ async function handlePortfoliosApi(
         const nextOwnerEmail = normalizeName(
           existing.ownerEmail || nextContactEmail || actorEmail,
         )
+        const nextEventName =
+          body?.eventName !== undefined || body?.eventTitle !== undefined
+            ? clampText(body?.eventName || body?.eventTitle, 180)
+            : existing.eventName || existing.eventTitle
+        const nextTiers = validatedTiers ?? existing.sponsorshipTiers
+        const nextDeliverables = summarizeDeliverables(
+          nextTiers,
+          body?.deliverables !== undefined
+            ? clampText(body.deliverables, 2000)
+            : existing.deliverables,
+        )
+        const nextFootfall =
+          footfallNum !== undefined ? Math.round(footfallNum) : existing.expectedFootfall
+        const nextBrochure =
+          body?.brochureUrl !== undefined || body?.deckUrl !== undefined
+            ? sanitizedDeckUrl || undefined
+            : existing.brochureUrl ?? existing.deckUrl
 
         const updated: PortfolioStored = {
           ...existing,
           collegeId: resolvedCollege.collegeId,
           collegeSlug: resolvedCollege.collegeSlug,
           collegeName: resolvedCollege.collegeName,
+          city: rawCity || existing.city || '',
+          stream: rawStream !== undefined ? rawStream : existing.stream || '',
           clubSlug: nextClubSlug,
           committeeSlug: nextClubSlug,
           clubName: cleanClubName,
@@ -1450,10 +1460,8 @@ async function handlePortfoliosApi(
             body?.contactPhone !== undefined
               ? clampText(body.contactPhone, 30)
               : existing.contactPhone,
-          eventTitle:
-            body?.eventTitle !== undefined
-              ? clampText(body.eventTitle, 180)
-              : existing.eventTitle,
+          eventName: nextEventName,
+          eventTitle: nextEventName,
           eventSchedule:
             body?.eventSchedule !== undefined
               ? clampText(body.eventSchedule, 160)
@@ -1466,21 +1474,24 @@ async function handlePortfoliosApi(
             body?.eventEndDate !== undefined
               ? clampText(body.eventEndDate, 40) || undefined
               : existing.eventEndDate,
-          expectedFootfall:
-            footfallNum !== undefined ? Math.round(footfallNum) : existing.expectedFootfall,
+          description:
+            body?.description !== undefined
+              ? clampText(body.description, 2000) || undefined
+              : existing.description,
+          footfall: nextFootfall,
+          expectedFootfall: nextFootfall,
           targetAudience:
             body?.targetAudience !== undefined
               ? clampText(body.targetAudience, 300)
               : existing.targetAudience,
-          sponsorshipTiers: validatedTiers ?? existing.sponsorshipTiers,
+          deliverables: nextDeliverables || undefined,
+          sponsorshipTiers: nextTiers,
           pastTrackRecord:
             body?.pastTrackRecord !== undefined
               ? clampText(body.pastTrackRecord, 1200) || undefined
               : existing.pastTrackRecord,
-          deckUrl:
-            body?.deckUrl !== undefined
-              ? sanitizedDeckUrl || undefined
-              : existing.deckUrl,
+          brochureUrl: nextBrochure,
+          deckUrl: nextBrochure,
           updatedAt: nowIso,
         }
 
@@ -1491,6 +1502,8 @@ async function handlePortfoliosApi(
             college_id = ?,
             college_name = ?,
             college_slug = ?,
+            city = ?,
+            stream = ?,
             committee_slug = ?,
             club_slug = ?,
             club_name = ?,
@@ -1502,13 +1515,17 @@ async function handlePortfoliosApi(
             lead_name = ?,
             contact_email = ?,
             contact_phone = ?,
+            event_name = ?,
             event_title = ?,
             event_dates = ?,
             event_schedule = ?,
             event_start_date = ?,
             event_end_date = ?,
+            description = ?,
+            footfall = ?,
             expected_footfall = ?,
             target_audience = ?,
+            deliverables = ?,
             sponsorship_tiers = ?,
             sponsorship_tiers_json = ?,
             past_sponsors = ?,
@@ -1523,6 +1540,8 @@ async function handlePortfoliosApi(
             updated.collegeId,
             updated.collegeName,
             updated.collegeSlug,
+            updated.city,
+            updated.stream,
             updated.committeeSlug,
             updated.clubSlug,
             updated.clubName,
@@ -1534,13 +1553,17 @@ async function handlePortfoliosApi(
             updated.leadName,
             updated.contactEmail,
             updated.contactPhone,
+            updated.eventName,
             updated.eventTitle,
             updated.eventSchedule,
             updated.eventSchedule,
             updated.eventStartDate ?? null,
             updated.eventEndDate ?? null,
+            updated.description ?? null,
+            String(updated.footfall ?? 0),
             String(updated.expectedFootfall ?? 0),
             updated.targetAudience,
+            updated.deliverables ?? null,
             tiersJson,
             tiersJson,
             updated.pastTrackRecord ?? null,
@@ -1556,13 +1579,13 @@ async function handlePortfoliosApi(
         if (!meta?.changes) {
           await env.DB.prepare(
             `INSERT OR REPLACE INTO club_portfolios (
-              id, owner_email, college_id, college_name, college_slug, committee_slug,
+              id, owner_email, college_id, college_name, college_slug, city, stream, committee_slug,
               club_slug, club_name, normalized_club_name, domain_tag,
               head_name, head_email, head_phone, lead_name, contact_email, contact_phone,
-              passcode, event_title, event_dates, event_schedule, event_start_date, event_end_date,
-              expected_footfall, target_audience, sponsorship_tiers, sponsorship_tiers_json,
+              passcode, event_name, event_title, event_dates, event_schedule, event_start_date, event_end_date,
+              description, footfall, expected_footfall, target_audience, deliverables, sponsorship_tiers, sponsorship_tiers_json,
               past_sponsors, past_track_record, brochure_url, deck_url, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
             .bind(
               updated.id,
@@ -1570,6 +1593,8 @@ async function handlePortfoliosApi(
               updated.collegeId,
               updated.collegeName,
               updated.collegeSlug,
+              updated.city,
+              updated.stream,
               updated.committeeSlug,
               updated.clubSlug,
               updated.clubName,
@@ -1582,13 +1607,17 @@ async function handlePortfoliosApi(
               updated.contactEmail,
               updated.contactPhone,
               '',
+              updated.eventName,
               updated.eventTitle,
               updated.eventSchedule,
               updated.eventSchedule,
               updated.eventStartDate ?? null,
               updated.eventEndDate ?? null,
+              updated.description ?? null,
+              String(updated.footfall ?? 0),
               String(updated.expectedFootfall ?? 0),
               updated.targetAudience,
+              updated.deliverables ?? null,
               tiersJson,
               tiersJson,
               updated.pastTrackRecord ?? null,
@@ -1644,11 +1673,31 @@ async function handlePortfoliosApi(
         existing.ownerEmail || nextContactEmail || actorEmail,
       )
 
+      const nextEventName =
+        body?.eventName !== undefined || body?.eventTitle !== undefined
+          ? clampText(body?.eventName || body?.eventTitle, 180)
+          : existing.eventName || existing.eventTitle
+      const nextTiers = validatedTiers ?? existing.sponsorshipTiers
+      const nextDeliverables = summarizeDeliverables(
+        nextTiers,
+        body?.deliverables !== undefined
+          ? clampText(body.deliverables, 2000)
+          : existing.deliverables,
+      )
+      const nextFootfall =
+        footfallNum !== undefined ? Math.round(footfallNum) : existing.expectedFootfall
+      const nextBrochure =
+        body?.brochureUrl !== undefined || body?.deckUrl !== undefined
+          ? sanitizedDeckUrl || undefined
+          : existing.brochureUrl ?? existing.deckUrl
+
       const updated: PortfolioStored = {
         ...existing,
         collegeId: resolvedCollege.collegeId,
         collegeSlug: resolvedCollege.collegeSlug,
         collegeName: resolvedCollege.collegeName,
+        city: rawCity || existing.city || '',
+        stream: rawStream !== undefined ? rawStream : existing.stream || '',
         clubSlug: nextClubSlug,
         committeeSlug: nextClubSlug,
         clubName: cleanClubName,
@@ -1666,10 +1715,8 @@ async function handlePortfoliosApi(
           body?.contactPhone !== undefined
             ? clampText(body.contactPhone, 30)
             : existing.contactPhone,
-        eventTitle:
-          body?.eventTitle !== undefined
-            ? clampText(body.eventTitle, 180)
-            : existing.eventTitle,
+        eventName: nextEventName,
+        eventTitle: nextEventName,
         eventSchedule:
           body?.eventSchedule !== undefined
             ? clampText(body.eventSchedule, 160)
@@ -1682,21 +1729,24 @@ async function handlePortfoliosApi(
           body?.eventEndDate !== undefined
             ? clampText(body.eventEndDate, 40) || undefined
             : existing.eventEndDate,
-        expectedFootfall:
-          footfallNum !== undefined ? Math.round(footfallNum) : existing.expectedFootfall,
+        description:
+          body?.description !== undefined
+            ? clampText(body.description, 2000) || undefined
+            : existing.description,
+        footfall: nextFootfall,
+        expectedFootfall: nextFootfall,
         targetAudience:
           body?.targetAudience !== undefined
             ? clampText(body.targetAudience, 300)
             : existing.targetAudience,
-        sponsorshipTiers: validatedTiers ?? existing.sponsorshipTiers,
+        deliverables: nextDeliverables || undefined,
+        sponsorshipTiers: nextTiers,
         pastTrackRecord:
           body?.pastTrackRecord !== undefined
             ? clampText(body.pastTrackRecord, 1200) || undefined
             : existing.pastTrackRecord,
-        deckUrl:
-          body?.deckUrl !== undefined
-            ? sanitizedDeckUrl || undefined
-            : existing.deckUrl,
+        brochureUrl: nextBrochure,
+        deckUrl: nextBrochure,
         updatedAt: nowIso,
       }
 
@@ -1841,18 +1891,35 @@ export default {
       if (url.pathname === '/api/brand-pitches') {
         return handleBrandPitchesApi(request, effectiveEnv, ctx)
       }
-      if (url.pathname === '/api/portfolios/mine') {
+      if (
+        url.pathname === '/api/portfolios/mine' ||
+        url.pathname === '/api/club-portfolios/mine'
+      ) {
         return handleMyPortfolios(request, effectiveEnv)
       }
-      if (url.pathname === '/api/portfolios/claim-edit') {
+      if (
+        url.pathname === '/api/portfolios/claim-edit' ||
+        url.pathname === '/api/club-portfolios/claim-edit'
+      ) {
         return handleClaimPortfolioEdit(request, effectiveEnv)
       }
-      if (url.pathname === '/api/portfolios') {
+      if (
+        url.pathname === '/api/portfolios' ||
+        url.pathname === '/api/club-portfolios'
+      ) {
         return handlePortfoliosApi(request, effectiveEnv, undefined, ctx)
       }
       if (url.pathname.startsWith('/api/portfolios/')) {
         const pathId = decodeURIComponent(
           url.pathname.slice('/api/portfolios/'.length),
+        )
+        if (pathId) {
+          return handlePortfoliosApi(request, effectiveEnv, pathId, ctx)
+        }
+      }
+      if (url.pathname.startsWith('/api/club-portfolios/')) {
+        const pathId = decodeURIComponent(
+          url.pathname.slice('/api/club-portfolios/'.length),
         )
         if (pathId) {
           return handlePortfoliosApi(request, effectiveEnv, pathId, ctx)
@@ -3133,12 +3200,17 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
     try {
       const allClubs = await readAllPortfoliosFromD1(env.DB)
       for (const item of allClubs) {
-        const collegeMeta = resolveCollegeIdentity(item.collegeId, item.collegeName)
+        const collegeMeta = resolveCollegeIdentity(
+          item.collegeId,
+          item.collegeName,
+          item.city,
+        )
         clubs.push({
           id: item.id,
           collegeId: collegeMeta.collegeId,
           collegeName: collegeMeta.collegeName,
-          city: collegeMeta.city,
+          city: item.city || collegeMeta.city,
+          stream: item.stream || '',
           clubName: item.clubName,
           domainTag: item.domainTag ?? '',
           ownerEmail: item.ownerEmail ?? item.contactEmail,

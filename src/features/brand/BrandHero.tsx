@@ -36,7 +36,7 @@ export function BrandHero({ onSelectFormat }: BrandHeroProps) {
 
             <p className="cf-prose mt-6 text-[#B5B3AC]">
               Sponsor college fests, hand out product samples, and host campus
-              workshops across Navi Mumbai, Mumbai &amp; Pune campuses with zero agency fees.
+              workshops across Mumbai &amp; Navi Mumbai campuses.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">

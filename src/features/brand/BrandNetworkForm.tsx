@@ -19,7 +19,6 @@ import {
   COLLABORATION_INTERESTS,
   type CollaborationInterest,
 } from '../../data/categories'
-import { COLLEGES } from '../../data/colleges'
 import { TIED_UP_CLUB_PANELS } from '../../data/showcase'
 import { useAuthSession } from '../../hooks/useAuthSession'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
@@ -66,9 +65,9 @@ export function BrandNetworkForm({
 
   const preselectedCollegeId = searchParams.get('college')
   const preselectedClubId = searchParams.get('club')
-  const preselectedCollege = preselectedCollegeId
-    ? COLLEGES.find((c) => c.id === preselectedCollegeId)
-    : undefined
+  const preselectedCollegeName =
+    targetPortfolio?.collegeName ||
+    (preselectedCollegeId ? preselectedCollegeId.replace(/-/g, ' ') : '')
   const preselectedClub = preselectedClubId
     ? TIED_UP_CLUB_PANELS.find((c) => c.id === preselectedClubId)
     : undefined
@@ -76,17 +75,17 @@ export function BrandNetworkForm({
   const initialAudience = targetPortfolio
     ? targetPortfolio.clubName
     : preselectedClub
-      ? preselectedCollege
-        ? `${preselectedClub.title} at ${preselectedCollege.name}`
+      ? preselectedCollegeName
+        ? `${preselectedClub.title} at ${preselectedCollegeName}`
         : preselectedClub.title
-      : preselectedCollege
-        ? `${preselectedCollege.name} student communities`
+      : preselectedCollegeName
+        ? `${preselectedCollegeName} student communities`
         : ''
 
   const initialObjective = targetPortfolio
     ? `Interested in sponsoring ${targetPortfolio.clubName}.`
     : preselectedClub
-      ? `Exploring sponsorship partnership with ${preselectedClub.title}${preselectedCollege ? ` at ${preselectedCollege.name}` : ''}.`
+      ? `Exploring sponsorship partnership with ${preselectedClub.title}${preselectedCollegeName ? ` at ${preselectedCollegeName}` : ''}.`
       : ''
 
   const initialInterests = preselectedClubId
@@ -516,7 +515,7 @@ export function BrandNetworkForm({
                   noValidate
                   className="space-y-5"
                 >
-                  {(preselectedCollege || preselectedClub) && (
+                  {(preselectedCollegeName || preselectedClub) && (
                     <div
                       className={cn(
                         'rounded-[8px] border px-4 py-3 text-xs',
@@ -535,7 +534,7 @@ export function BrandNetworkForm({
                       </span>
                       <span className="font-medium">
                         {[
-                          preselectedCollege?.name,
+                          preselectedCollegeName,
                           targetPortfolio?.clubName ?? preselectedClub?.title,
                         ]
                           .filter(Boolean)

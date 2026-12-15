@@ -1,7 +1,8 @@
-import { ArrowLeft } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowLeft, HelpCircle } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { ClubfolioLogo } from './ClubfolioLogo'
+import { MobileHeaderMenu } from './MobileHeaderMenu'
 
 export const POLICY_VERSION = '2026-12-15'
 const POLICY_LAST_UPDATED_LABEL = 'December 15, 2026'
@@ -15,6 +16,7 @@ function LegalShell({
   kicker: string
   children: React.ReactNode
 }) {
+  const navigate = useNavigate()
   return (
     <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
       <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
@@ -30,13 +32,40 @@ function LegalShell({
             />
           </Link>
 
-          <Link
-            to="/"
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Back to Clubfolio</span>
-          </Link>
+          <MobileHeaderMenu
+            userName=""
+            items={[
+              {
+                label: 'FAQs',
+                icon: <HelpCircle className="h-4 w-4" />,
+                onSelect: () => navigate('/faq'),
+              },
+              {
+                label: '← Back to Clubfolio',
+                icon: <ArrowLeft className="h-4 w-4" />,
+                tone: 'primary',
+                onSelect: () => navigate('/'),
+              },
+            ]}
+            triggerLabel="Menu"
+            containerClassName="lg:hidden"
+          />
+
+          <div className="hidden items-center gap-2 lg:flex sm:gap-3">
+            <Link
+              to="/faq"
+              className="inline-flex min-h-[42px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+            >
+              FAQs
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Back to Clubfolio</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -79,6 +108,12 @@ function LegalShell({
             aria-label="Legal policies"
             className="flex flex-wrap items-center gap-4"
           >
+            <Link
+              to="/faq"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+            >
+              FAQs
+            </Link>
             <Link
               to="/privacy"
               className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"

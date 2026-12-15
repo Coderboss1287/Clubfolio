@@ -28,13 +28,21 @@ export function AuthPageShell({
             <ClubfolioLogo className="h-11 w-auto" decorative />
           </Link>
 
-          <Link
-            to="/"
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Back to Home</span>
-          </Link>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/faq"
+              className="inline-flex min-h-[42px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+            >
+              FAQs
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Back to Home</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -71,6 +79,10 @@ export function AuthPageShell({
               className="font-semibold text-[#0A0A0A] hover:underline"
             >
               Sponsorship Policy
+            </Link>
+            {' · '}
+            <Link to="/faq" className="font-semibold text-[#1D4ED8] hover:underline">
+              FAQs
             </Link>
             .
           </p>

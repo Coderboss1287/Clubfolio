@@ -33,9 +33,8 @@ export const BUDGET_RANGES = [
 
 export const TARGET_CITY_OPTIONS = [
   'All Cities',
-  'Navi Mumbai',
   'Mumbai',
-  'Pune',
+  'Navi Mumbai',
 ] as const
 
 export interface BrandOfferPublic {

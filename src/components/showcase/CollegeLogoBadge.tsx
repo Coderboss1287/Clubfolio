@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { CollegeItem } from '../../data/colleges'
 import { cn } from '../../lib/cn'
 
 export interface CollegeLogoBadgeProps {
-  college: Pick<CollegeItem, 'name' | 'shortName' | 'domain' | 'logoUrl'>
+  college: {
+    name: string
+    shortName: string
+    domain: string
+    logoUrl: string
+  }
   className?: string
 }
 

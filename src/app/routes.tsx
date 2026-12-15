@@ -5,6 +5,7 @@ import { BrandLoginPage } from '../components/BrandLoginPage'
 import { ClubLoginPage } from '../components/ClubLoginPage'
 import { ClubOffersPortal } from '../components/ClubOffersPortal'
 import { ClubPortfolioPortal } from '../components/ClubPortfolioPortal'
+import { FaqPage } from '../components/FaqPage'
 import {
   PrivacyPolicyPage,
   SponsorshipPolicyPage,
@@ -80,6 +81,7 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
       <Route path="/brand/join" element={<Navigate to="/brand#join" replace />} />
 
       <Route path="/admin" element={<AdminDirectoryPage />} />
+      <Route path="/faq" element={<FaqPage />} />
       <Route path="/privacy" element={<PrivacyPolicyPage />} />
       <Route path="/terms" element={<TermsOfServicePage />} />
       <Route path="/sponsorship-policy" element={<SponsorshipPolicyPage />} />
