@@ -11,8 +11,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CollegeLogoBadge } from '../../components/showcase/CollegeLogoBadge'
 import {
   COLLEGE_CITIES,
+  COLLEGE_STREAMS,
+  collegeMatchesStream,
   type CollegeCity,
   type CollegeItem,
+  type CollegeStreamOption,
 } from '../../data/colleges'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { cn } from '../../lib/cn'
@@ -24,43 +27,6 @@ export interface PartnerCollegesScrollShowcaseProps {
 }
 
 type CityFilterValue = 'all' | CollegeCity
-type StreamFilterValue =
-  | 'all'
-  | 'engineering'
-  | 'management'
-  | 'arts'
-  | 'multidisciplinary'
-
-const STREAM_FILTER_OPTIONS: ReadonlyArray<{
-  value: StreamFilterValue
-  label: string
-}> = [
-  { value: 'all', label: 'All Streams' },
-  { value: 'engineering', label: 'Engineering & Tech' },
-  { value: 'management', label: 'Management & Business' },
-  { value: 'arts', label: 'Arts, Culture & Media' },
-  { value: 'multidisciplinary', label: 'Multidisciplinary' },
-]
-
-function matchesStreamFilter(
-  category: string,
-  stream: StreamFilterValue,
-): boolean {
-  if (stream === 'all') return true
-  const lower = category.toLowerCase()
-  if (stream === 'engineering') {
-    return /engineer|technical|computer|research|robotics|motorsports|tech/i.test(
-      lower,
-    )
-  }
-  if (stream === 'management') {
-    return /management|business|commerce/i.test(lower)
-  }
-  if (stream === 'arts') {
-    return /arts|cultural|media|design|youth|science|commerce/i.test(lower)
-  }
-  return /multidisciplinary|university/i.test(lower)
-}
 
 interface StagePairSpec {
   label: string
@@ -384,6 +350,8 @@ function CityScrollStagesDeck({
   clubCountsByCollege,
   selectedCity,
   onChangeCity,
+  selectedStream,
+  onChangeStream,
   cityCounts,
   totalCount,
   reduced,
@@ -393,6 +361,8 @@ function CityScrollStagesDeck({
   clubCountsByCollege: Record<string, number>
   selectedCity: CityFilterValue
   onChangeCity: (city: CityFilterValue) => void
+  selectedStream: CollegeStreamOption
+  onChangeStream: (stream: CollegeStreamOption) => void
   cityCounts: Record<CollegeCity, number>
   totalCount: number
   reduced: boolean
@@ -501,6 +471,34 @@ function CityScrollStagesDeck({
               },
             )}
           </div>
+
+          {/* Stream / Category Filter Tabs (Desktop, unified with mobile dropdown) */}
+          <div
+            role="tablist"
+            aria-label="Filter campuses by stream"
+            className="mt-2 hidden flex-wrap items-center justify-center gap-1.5 md:flex"
+          >
+            {COLLEGE_STREAMS.map((stream) => {
+              const active = selectedStream === stream
+              return (
+                <button
+                  key={stream}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onChangeStream(stream)}
+                  className={cn(
+                    'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+                    active
+                      ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
+                      : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
+                  )}
+                >
+                  {stream}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         {/* Center 3D Perspective Pair Stage */}
@@ -508,20 +506,28 @@ function CityScrollStagesDeck({
           className="relative mx-auto min-h-0 w-full max-w-6xl flex-1 px-4 sm:px-6"
           style={{ perspective: 1200 }}
         >
-          {stages.map((pair, idx) => (
-            <StagePairLayer
-              key={pair.label}
-              stageIndex={idx}
-              totalStages={totalStages}
-              pair={pair}
-              clubCountsByCollege={clubCountsByCollege}
-              progress={progress}
-              isActive={activeStage === idx}
-              isNearActive={Math.abs(activeStage - idx) <= 2}
-              reduced={reduced}
-              onSelectCollege={onSelectCollege}
-            />
-          ))}
+          {stages.length === 0 ? (
+            <div className="flex h-full items-center justify-center">
+              <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
+                No partner campuses match the selected city and stream.
+              </div>
+            </div>
+          ) : (
+            stages.map((pair, idx) => (
+              <StagePairLayer
+                key={pair.label}
+                stageIndex={idx}
+                totalStages={totalStages}
+                pair={pair}
+                clubCountsByCollege={clubCountsByCollege}
+                progress={progress}
+                isActive={activeStage === idx}
+                isNearActive={Math.abs(activeStage - idx) <= 2}
+                reduced={reduced}
+                onSelectCollege={onSelectCollege}
+              />
+            ))
+          )}
         </div>
 
         {/* Bottom Progress Indicator + Scroll Prompt (Desktop) */}
@@ -597,7 +603,8 @@ export function PartnerCollegesScrollShowcase({
 }: PartnerCollegesScrollShowcaseProps) {
   const reduced = useReducedMotion()
   const [selectedCity, setSelectedCity] = useState<CityFilterValue>('all')
-  const [selectedStream, setSelectedStream] = useState<StreamFilterValue>('all')
+  const [selectedStream, setSelectedStream] =
+    useState<CollegeStreamOption>('All Streams')
   const [clubCountsByCollege, setClubCountsByCollege] = useState<
     Record<string, number>
   >(() => {
@@ -649,33 +656,33 @@ export function PartnerCollegesScrollShowcase({
         if (selectedCity !== 'all' && college.city !== selectedCity) {
           return false
         }
-        return matchesStreamFilter(college.category, selectedStream)
+        return collegeMatchesStream(college, selectedStream)
       }),
     [colleges, selectedCity, selectedStream],
   )
 
-  const desktopColleges = useMemo(
-    () =>
-      selectedCity === 'all'
-        ? colleges
-        : colleges.filter((c) => c.city === selectedCity),
-    [colleges, selectedCity],
-  )
-
   const stages = useMemo<StagePairSpec[]>(() => {
     const grouped: StagePairSpec[] = []
-    for (let i = 0; i < desktopColleges.length; i += 2) {
-      const slice = desktopColleges.slice(i, i + 2)
+    for (let i = 0; i < filteredColleges.length; i += 2) {
+      const slice = filteredColleges.slice(i, i + 2)
       const startNum = String(i + 1).padStart(2, '0')
       const endNum = String(i + slice.length).padStart(2, '0')
       const label = slice.length > 1 ? `${startNum}–${endNum}` : startNum
       grouped.push({ label, items: slice })
     }
     return grouped
-  }, [desktopColleges])
+  }, [filteredColleges])
 
   const handleChangeCity = (city: CityFilterValue) => {
     setSelectedCity(city)
+    window.scrollTo({
+      top: 0,
+      behavior: reduced ? 'auto' : 'smooth',
+    })
+  }
+
+  const handleChangeStream = (stream: CollegeStreamOption) => {
+    setSelectedStream(stream)
     window.scrollTo({
       top: 0,
       behavior: reduced ? 'auto' : 'smooth',
@@ -722,13 +729,13 @@ export function PartnerCollegesScrollShowcase({
             aria-label="Filter campuses by stream"
             value={selectedStream}
             onChange={(e) =>
-              setSelectedStream(e.target.value as StreamFilterValue)
+              setSelectedStream(e.target.value as CollegeStreamOption)
             }
             className="min-h-[44px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A]"
           >
-            {STREAM_FILTER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+            {COLLEGE_STREAMS.map((stream) => (
+              <option key={stream} value={stream}>
+                {stream}
               </option>
             ))}
           </select>
@@ -756,11 +763,13 @@ export function PartnerCollegesScrollShowcase({
       {/* Desktop 3D Scroll Stages Deck (md: and above) */}
       <div className="hidden md:block">
         <CityScrollStagesDeck
-          key={selectedCity}
+          key={`${selectedCity}-${selectedStream}`}
           stages={stages}
           clubCountsByCollege={clubCountsByCollege}
           selectedCity={selectedCity}
           onChangeCity={handleChangeCity}
+          selectedStream={selectedStream}
+          onChangeStream={handleChangeStream}
           cityCounts={cityCounts}
           totalCount={colleges.length}
           reduced={reduced}

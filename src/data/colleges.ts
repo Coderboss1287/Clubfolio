@@ -8,6 +8,26 @@ export type CollegePaletteKey =
   | 'cobalt'
   | 'maroonPurple'
 
+export const COLLEGE_CITIES: readonly CollegeCity[] = [
+  'Navi Mumbai',
+  'Mumbai',
+  'Pune',
+]
+
+export const COLLEGE_STREAMS = [
+  'All Streams',
+  'Engineering & Tech',
+  'Management & Business',
+  'Arts, Culture & Media',
+  'Multidisciplinary',
+  'Science & Commerce',
+  'Medical & Pharmacy',
+  'Law & Design',
+] as const
+
+export type CollegeStreamOption = (typeof COLLEGE_STREAMS)[number]
+export type CollegeStreamTag = Exclude<CollegeStreamOption, 'All Streams'>
+
 export interface CollegeItem {
   id: string
   code: string
@@ -17,6 +37,7 @@ export interface CollegeItem {
   area: string
   location: string
   category: string
+  streams: readonly CollegeStreamTag[]
   students: string
   description: string
   domain: string
@@ -27,12 +48,6 @@ export interface CollegeItem {
   accentColor: string
   textTone: 'light' | 'dark'
 }
-
-export const COLLEGE_CITIES: readonly CollegeCity[] = [
-  'Navi Mumbai',
-  'Mumbai',
-  'Pune',
-]
 
 export const COLLEGE_PALETTES: Record<
   CollegePaletteKey,
@@ -105,10 +120,39 @@ interface RawCollegeSeed {
   city: CollegeCity
   area: string
   category: string
+  streams: readonly CollegeStreamTag[]
   students: string
   description: string
   domain: string
   allowedEmailDomains: string[]
+}
+
+const STREAM_CATEGORY_PATTERNS: Record<CollegeStreamTag, RegExp> = {
+  'Engineering & Tech': /engineer|tech|computer|robotics|motorsports|software/i,
+  'Management & Business': /management|business|entrepreneur|finance|mba|bba/i,
+  'Arts, Culture & Media': /arts|cultur|media|film|youth/i,
+  Multidisciplinary: /multidisciplinary|university/i,
+  'Science & Commerce': /science|commerce/i,
+  'Medical & Pharmacy': /medical|pharma|health|dental/i,
+  'Law & Design': /law|design|legal/i,
+}
+
+export function collegeMatchesStream(
+  college: Pick<CollegeItem, 'category'> & {
+    streams?: readonly CollegeStreamTag[]
+    stream?: string
+  },
+  stream: CollegeStreamOption,
+): boolean {
+  if (stream === 'All Streams') return true
+  if (college.stream && college.stream.toLowerCase() === stream.toLowerCase()) {
+    return true
+  }
+  if (Array.isArray(college.streams) && college.streams.includes(stream)) {
+    return true
+  }
+  const normalizedCategory = college.category.trim()
+  return STREAM_CATEGORY_PATTERNS[stream].test(normalizedCategory)
 }
 
 const RAW_COLLEGES: readonly RawCollegeSeed[] = [
@@ -120,6 +164,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Navi Mumbai',
     area: 'Nerul, Navi Mumbai',
     category: 'Engineering & Tech Campus',
+    streams: ['Engineering & Tech'],
     students: '4,500+ Students',
     description:
       'Engineering campus known for annual tech fests, IEEE & CSI chapters, and 24-hour collegiate hackathons.',
@@ -138,6 +183,13 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Navi Mumbai',
     area: 'Nerul, Navi Mumbai',
     category: 'Multidisciplinary & Engineering Hub',
+    streams: [
+      'Multidisciplinary',
+      'Engineering & Tech',
+      'Medical & Pharmacy',
+      'Management & Business',
+      'Law & Design',
+    ],
     students: '15,000+ Students',
     description:
       'Large Navi Mumbai university campus hosting Horizons fest, sports leagues, and creator-led student summits.',
@@ -151,6 +203,12 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Navi Mumbai',
     area: 'New Panvel, Navi Mumbai',
     category: 'Arts, Commerce & Engineering Campus',
+    streams: [
+      'Engineering & Tech',
+      'Arts, Culture & Media',
+      'Science & Commerce',
+      'Management & Business',
+    ],
     students: '12,000+ Students',
     description:
       'Vibrant Panvel campus flagship home to Alegria festival, design communities, and inter-college competitions.',
@@ -164,6 +222,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Navi Mumbai',
     area: 'Kharghar, Navi Mumbai',
     category: 'Engineering & Management Institute',
+    streams: ['Engineering & Tech', 'Management & Business'],
     students: '8,000+ Students',
     description:
       'Established Kharghar institute running robotics guilds, coding clubs, and multi-day management symposia.',
@@ -177,6 +236,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Navi Mumbai',
     area: 'Vashi, Navi Mumbai',
     category: 'Engineering & Robotics Campus',
+    streams: ['Engineering & Tech'],
     students: '3,800+ Students',
     description:
       'Top Navi Mumbai engineering campus featuring active IEEE, CSI, Etamax cultural fest, and hardware teams.',
@@ -190,6 +250,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Navi Mumbai',
     area: 'Nerul, Navi Mumbai',
     category: 'Engineering & Innovation Campus',
+    streams: ['Engineering & Tech', 'Medical & Pharmacy'],
     students: '5,200+ Students',
     description:
       'Active technical & cultural campus hosting Revive fest, E-Cell startup conclaves, and coding marathons.',
@@ -203,6 +264,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Navi Mumbai',
     area: 'Kamothe, Navi Mumbai',
     category: 'Engineering & Technology Campus',
+    streams: ['Engineering & Tech', 'Multidisciplinary', 'Medical & Pharmacy'],
     students: '4,200+ Students',
     description:
       'Multidisciplinary Navi Mumbai campus with vibrant sports boards, SAE motor teams, and annual technical fests.',
@@ -216,6 +278,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Navi Mumbai',
     area: 'Airoli, Navi Mumbai',
     category: 'Engineering & Tech Societies Hub',
+    streams: ['Engineering & Tech'],
     students: '4,800+ Students',
     description:
       'Airoli engineering hub known for Technitude, GDSC chapters, cultural boards, and hackathon teams.',
@@ -231,6 +294,13 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Mumbai',
     area: 'Powai, Mumbai',
     category: 'Premier Research & Festival Campus',
+    streams: [
+      'Engineering & Tech',
+      'Multidisciplinary',
+      'Science & Commerce',
+      'Management & Business',
+      'Law & Design',
+    ],
     students: '150,000+ Fest Footfall',
     description:
       'Home to Mood Indigo, Techfest, E-Summit, and India’s largest student-run innovation & cultural ecosystems.',
@@ -244,6 +314,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Mumbai',
     area: 'Matunga, Mumbai',
     category: 'Premier Technical & Robotics Institute',
+    streams: ['Engineering & Tech'],
     students: '25,000+ Fest Footfall',
     description:
       'Historic Mumbai technical institute anchoring Technovanza, Pratibimb, and national robotics leagues.',
@@ -263,6 +334,14 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Mumbai',
     area: 'Vile Parle, Mumbai',
     category: 'Business, Tech & Innovation Campus',
+    streams: [
+      'Management & Business',
+      'Engineering & Tech',
+      'Multidisciplinary',
+      'Science & Commerce',
+      'Medical & Pharmacy',
+      'Law & Design',
+    ],
     students: '20,000+ Students',
     description:
       'Flagship Mumbai campus uniting engineering, management, design studios, and E-Cell venture summits.',
@@ -276,6 +355,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Mumbai',
     area: 'Vile Parle, Mumbai',
     category: 'Engineering & Formula Student Hub',
+    streams: ['Engineering & Tech'],
     students: '6,500+ Students',
     description:
       'Renowned Mumbai engineering institute behind Trinity fest, DJS Racing, DJS Skylark, and ACM student chapters.',
@@ -289,6 +369,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Mumbai',
     area: 'Andheri, Mumbai',
     category: 'Autonomous Engineering Institute',
+    streams: ['Engineering & Tech'],
     students: '4,500+ Students',
     description:
       'Autonomous Mumbai tech campus hosting Oculus, Space & Robotics clubs, and national coding hackathons.',
@@ -302,6 +383,13 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Mumbai',
     area: 'Vidyavihar, Mumbai',
     category: 'Multidisciplinary University Campus',
+    streams: [
+      'Multidisciplinary',
+      'Engineering & Tech',
+      'Science & Commerce',
+      'Management & Business',
+      'Arts, Culture & Media',
+    ],
     students: '22,000+ Students',
     description:
       'Sprawling Vidyavihar campus organizing Symphony, Abhiyantriki, Maker Mela, and national sports meets.',
@@ -315,6 +403,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Mumbai',
     area: 'Bandra, Mumbai',
     category: 'Tech & Cultural Youth Campus',
+    streams: ['Engineering & Tech', 'Arts, Culture & Media'],
     students: '4,200+ Students',
     description:
       'Bandra engineering hub celebrated for Trifles cultural fest, TSEC Hacks, and CodeCell developer initiatives.',
@@ -328,6 +417,11 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Mumbai',
     area: 'Fort, Mumbai',
     category: 'Arts, Media & Cultural Flagship',
+    streams: [
+      'Arts, Culture & Media',
+      'Science & Commerce',
+      'Management & Business',
+    ],
     students: '30,000+ Fest Footfall',
     description:
       'Iconic South Mumbai college hosting Malhar festival, media collectives, finance forums, and creator clubs.',
@@ -343,6 +437,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Pune',
     area: 'Shivajinagar, Pune',
     category: 'Premier Engineering University',
+    streams: ['Engineering & Tech'],
     students: '35,000+ Fest Footfall',
     description:
       'Heritage Pune engineering university hosting MindSpark, Regatta, Zest sports meet, and robotics clubs.',
@@ -356,6 +451,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Pune',
     area: 'Dhankawadi, Pune',
     category: 'Computer Science & Coding Hub',
+    streams: ['Engineering & Tech'],
     students: '4,500+ Students',
     description:
       'Premier Pune software engineering campus famous for Impetus & Concepts (InC), Pulzion, and PICT IEEE.',
@@ -369,6 +465,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Pune',
     area: 'Bibwewadi, Pune',
     category: 'Autonomous Engineering & Entrepreneurship Campus',
+    streams: ['Engineering & Tech', 'Management & Business'],
     students: '6,500+ Students',
     description:
       'Autonomous Pune institute driving Vishwakarandak, Melange, E-Cell summits, and robotics build clubs.',
@@ -382,6 +479,15 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Pune',
     area: 'Kothrud, Pune',
     category: 'Multidisciplinary University Hub',
+    streams: [
+      'Multidisciplinary',
+      'Engineering & Tech',
+      'Management & Business',
+      'Medical & Pharmacy',
+      'Law & Design',
+      'Arts, Culture & Media',
+      'Science & Commerce',
+    ],
     students: '25,000+ Students',
     description:
       'Major Pune private university hosting Aarohan, Summit national sports fest, and Robocon championship teams.',
@@ -395,6 +501,12 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Pune',
     area: 'Lavale, Pune',
     category: 'Design, Tech & Global Campus',
+    streams: [
+      'Engineering & Tech',
+      'Law & Design',
+      'Multidisciplinary',
+      'Management & Business',
+    ],
     students: '8,000+ Students',
     description:
       'Hilltop Symbiosis campus running Techfest, Prota, AI/ML research groups, and student creator clubs.',
@@ -408,6 +520,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Pune',
     area: 'Nigdi, Pune',
     category: 'Engineering, Motorsports & Tech Campus',
+    streams: ['Engineering & Tech'],
     students: '7,000+ Students',
     description:
       'PCMC engineering hub renowned for Anantam, Technovate, Baja SAE teams, and active developer clubs.',
@@ -421,6 +534,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Pune',
     area: 'Karvenagar, Pune',
     category: 'Women in Engineering Campus',
+    streams: ['Engineering & Tech'],
     students: '4,000+ Students',
     description:
       'Leading women engineering institute hosting Innovation tech fest, Gandhaar, and developer community chapters.',
@@ -434,6 +548,7 @@ const RAW_COLLEGES: readonly RawCollegeSeed[] = [
     city: 'Pune',
     area: 'Deccan Gymkhana, Pune',
     category: 'Arts, Science & Youth Culture Campus',
+    streams: ['Arts, Culture & Media', 'Science & Commerce'],
     students: '15,000+ Fest Footfall',
     description:
       'Historic Pune campus running Spandan cultural fest, media & film societies, and high-visibility youth events.',
