@@ -879,6 +879,14 @@ class HybridPortfolioAdapter implements ClubfolioService {
       input.logoUrl.trim().length <= 160000
         ? input.logoUrl.trim()
         : undefined
+    const cleanWebsiteUrl =
+      typeof input.websiteUrl === 'string' && input.websiteUrl.trim()
+        ? input.websiteUrl.trim()
+        : null
+    const cleanInstagramUrl =
+      typeof input.instagramUrl === 'string' && input.instagramUrl.trim()
+        ? input.instagramUrl.trim()
+        : null
     try {
       const res = await fetchWithTimeout('/api/brand-offers', {
         method: 'POST',
@@ -891,6 +899,8 @@ class HybridPortfolioAdapter implements ClubfolioService {
           ...input,
           ownerEmail: cleanEmail,
           logoUrl: cleanLogoUrl ?? '',
+          websiteUrl: cleanWebsiteUrl,
+          instagramUrl: cleanInstagramUrl,
         }),
       })
       const contentType = res.headers.get('content-type') ?? ''
@@ -929,6 +939,8 @@ class HybridPortfolioAdapter implements ClubfolioService {
       ownerEmail: cleanEmail,
       brandName: input.brandName.trim(),
       ...(cleanLogoUrl ? { logoUrl: cleanLogoUrl } : {}),
+      ...(cleanWebsiteUrl ? { websiteUrl: cleanWebsiteUrl } : {}),
+      ...(cleanInstagramUrl ? { instagramUrl: cleanInstagramUrl } : {}),
       category: input.category,
       contributionType: input.contributionType,
       budgetRange: input.budgetRange,

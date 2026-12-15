@@ -87,6 +87,47 @@ function compressBrandLogoFile(file: File): Promise<string> {
   })
 }
 
+const MAX_BRAND_URL_LENGTH = 300
+
+function validateOptionalHttpsUrl(
+  raw: string,
+  opts: { label: string; instagramOnly?: boolean },
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  const trimmed = raw.trim()
+  if (!trimmed) return { ok: true, value: null }
+  if (trimmed.length > MAX_BRAND_URL_LENGTH) {
+    return {
+      ok: false,
+      error: `${opts.label} must be ${MAX_BRAND_URL_LENGTH} characters or fewer.`,
+    }
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return {
+      ok: false,
+      error: `Enter a valid https:// URL for ${opts.label}.`,
+    }
+  }
+  if (parsed.protocol !== 'https:') {
+    return {
+      ok: false,
+      error: `${opts.label} must start with https://.`,
+    }
+  }
+  if (opts.instagramOnly) {
+    const host = parsed.hostname.toLowerCase()
+    if (host !== 'instagram.com' && host !== 'www.instagram.com') {
+      return {
+        ok: false,
+        error: 'Instagram Page Link must use instagram.com.',
+      }
+    }
+  }
+  return { ok: true, value: trimmed }
+}
+
 export interface BrandOfferModalProps {
   brandSession: BrandSession | null
   existingOffer: BrandOfferPublic | null
@@ -114,6 +155,12 @@ export function BrandOfferModal({
     existingOffer?.logoUrl ? 'Current brand logo' : '',
   )
   const [logoProcessing, setLogoProcessing] = useState(false)
+  const [websiteUrl, setWebsiteUrl] = useState<string>(
+    () => existingOffer?.websiteUrl || '',
+  )
+  const [instagramUrl, setInstagramUrl] = useState<string>(
+    () => existingOffer?.instagramUrl || '',
+  )
   const [category, setCategory] = useState<string>(
     () => existingOffer?.category || BRAND_CATEGORIES[0],
   )
@@ -146,8 +193,14 @@ export function BrandOfferModal({
     }
   }
 
-  const handleModalClose = () => {
+  const resetOptionalBrandFields = () => {
     clearLogoState()
+    setWebsiteUrl('')
+    setInstagramUrl('')
+  }
+
+  const handleModalClose = () => {
+    resetOptionalBrandFields()
     onClose()
   }
 
@@ -198,6 +251,21 @@ export function BrandOfferModal({
       setErrorMsg('Please enter your brand or company name.')
       return
     }
+    const websiteCheck = validateOptionalHttpsUrl(websiteUrl, {
+      label: 'Website Link',
+    })
+    if (!websiteCheck.ok) {
+      setErrorMsg(websiteCheck.error)
+      return
+    }
+    const instagramCheck = validateOptionalHttpsUrl(instagramUrl, {
+      label: 'Instagram Page Link',
+      instagramOnly: true,
+    })
+    if (!instagramCheck.ok) {
+      setErrorMsg(instagramCheck.error)
+      return
+    }
     if (targetCities.length === 0) {
       setErrorMsg('Select at least one target city.')
       return
@@ -220,6 +288,8 @@ export function BrandOfferModal({
       ownerEmail: brandSession?.email || '',
       brandName: brandName.trim(),
       logoUrl: logoUrl || undefined,
+      websiteUrl: websiteCheck.value,
+      instagramUrl: instagramCheck.value,
       category,
       contributionType,
       budgetRange,
@@ -240,7 +310,7 @@ export function BrandOfferModal({
       description: 'College clubs can now view and pitch to your offer.',
     })
     onSaved(res.offer)
-    clearLogoState()
+    resetOptionalBrandFields()
     onClose()
   }
 
@@ -390,6 +460,50 @@ export function BrandOfferModal({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label
+                htmlFor="bo-website-url"
+                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
+              >
+                Website Link{' '}
+                <span className="font-normal text-[#525252]">(Optional)</span>
+              </label>
+              <input
+                id="bo-website-url"
+                type="url"
+                value={websiteUrl}
+                onChange={(e) => {
+                  setWebsiteUrl(e.target.value)
+                  setErrorMsg(null)
+                }}
+                placeholder="https://yourbrand.com"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="bo-instagram-url"
+                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
+              >
+                Instagram Page Link{' '}
+                <span className="font-normal text-[#525252]">(Optional)</span>
+              </label>
+              <input
+                id="bo-instagram-url"
+                type="url"
+                value={instagramUrl}
+                onChange={(e) => {
+                  setInstagramUrl(e.target.value)
+                  setErrorMsg(null)
+                }}
+                placeholder="https://instagram.com/yourbrand"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
                 htmlFor="bo-category"
                 className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
               >
@@ -522,24 +636,6 @@ export function BrandOfferModal({
               className={inputClass}
               required
             />
-          </div>
-
-          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs text-[#404040]">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-              Upfront Commitment &amp; Fee Disclosure
-            </p>
-            <div className="mt-1.5 flex items-center justify-between gap-2">
-              <span>Committed Budget ({contributionType})</span>
-              <span className="cf-tabular-code font-sf-rounded font-bold text-[#0A0A0A]">
-                {budgetRange}
-              </span>
-            </div>
-            <div className="mt-1 flex items-center justify-between gap-2">
-              <span>Clubfolio Platform Fee</span>
-              <span className="cf-tabular-code font-sf-rounded font-bold text-[#15803D]">
-                ₹0 (Direct Brand–Club Settlement)
-              </span>
-            </div>
           </div>
 
           <label

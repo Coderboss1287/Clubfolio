@@ -3461,6 +3461,8 @@ interface BrandOfferRow {
   contribution_details: string
   deliverables: string
   logo_url?: string | null
+  website_url?: string | null
+  instagram_url?: string | null
   updated_at: number
 }
 
@@ -3469,6 +3471,8 @@ interface BrandOfferStored {
   ownerEmail: string
   brandName: string
   logoUrl?: string
+  websiteUrl?: string
+  instagramUrl?: string
   category: string
   contributionType: string
   budgetRange: string
@@ -3789,7 +3793,7 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare(
-        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, updated_at INTEGER NOT NULL)',
+        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, updated_at INTEGER NOT NULL)',
       )
       .run()
   } catch (err) {
@@ -3799,6 +3803,22 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare('ALTER TABLE brand_offers ADD COLUMN logo_url TEXT')
+      .run()
+  } catch {
+    // Column already exists on brand_offers
+  }
+
+  try {
+    await db
+      .prepare('ALTER TABLE brand_offers ADD COLUMN website_url TEXT')
+      .run()
+  } catch {
+    // Column already exists on brand_offers
+  }
+
+  try {
+    await db
+      .prepare('ALTER TABLE brand_offers ADD COLUMN instagram_url TEXT')
       .run()
   } catch {
     // Column already exists on brand_offers
@@ -3834,6 +3854,57 @@ function parseCitiesString(raw: string): string[] {
 const BRAND_LOGO_DATA_URL_RE =
   /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
 const MAX_BRAND_LOGO_DATA_URL_LENGTH = 160000
+const MAX_BRAND_LINK_URL_LENGTH = 300
+
+function validateBrandHttpsUrl(
+  raw: unknown,
+  opts: { label: string; instagramOnly?: boolean },
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (raw === undefined || raw === null || raw === '') {
+    return { ok: true, value: null }
+  }
+  if (typeof raw !== 'string') {
+    return {
+      ok: false,
+      error: `${opts.label} must be a valid https:// URL.`,
+    }
+  }
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return { ok: true, value: null }
+  }
+  if (trimmed.length > MAX_BRAND_LINK_URL_LENGTH) {
+    return {
+      ok: false,
+      error: `${opts.label} must be ${MAX_BRAND_LINK_URL_LENGTH} characters or fewer.`,
+    }
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return {
+      ok: false,
+      error: `Enter a valid https:// URL for ${opts.label}.`,
+    }
+  }
+  if (parsed.protocol !== 'https:') {
+    return {
+      ok: false,
+      error: `${opts.label} must use the https:// scheme.`,
+    }
+  }
+  if (opts.instagramOnly) {
+    const host = parsed.hostname.toLowerCase()
+    if (host !== 'instagram.com' && host !== 'www.instagram.com') {
+      return {
+        ok: false,
+        error: 'Instagram Page Link must use instagram.com or www.instagram.com.',
+      }
+    }
+  }
+  return { ok: true, value: trimmed }
+}
 
 function validateBrandLogoUrl(
   raw: unknown,
@@ -3871,10 +3942,22 @@ function rowToBrandOffer(row: BrandOfferRow): Omit<BrandOfferStored, 'ownerEmail
     BRAND_LOGO_DATA_URL_RE.test(row.logo_url)
       ? row.logo_url
       : undefined
+  const websiteCheck = validateBrandHttpsUrl(row.website_url, {
+    label: 'Website Link',
+  })
+  const safeWebsite = websiteCheck.ok && websiteCheck.value ? websiteCheck.value : undefined
+  const instagramCheck = validateBrandHttpsUrl(row.instagram_url, {
+    label: 'Instagram Page Link',
+    instagramOnly: true,
+  })
+  const safeInstagram =
+    instagramCheck.ok && instagramCheck.value ? instagramCheck.value : undefined
   return {
     id: row.id,
     brandName: row.brand_name,
     ...(safeLogo ? { logoUrl: safeLogo } : {}),
+    ...(safeWebsite ? { websiteUrl: safeWebsite } : {}),
+    ...(safeInstagram ? { instagramUrl: safeInstagram } : {}),
     category: row.category,
     contributionType: row.contribution_type,
     budgetRange: row.budget_range,
@@ -4002,6 +4085,23 @@ async function handleBrandOffersApi(
     }
     const logoUrl = logoCheck.value
 
+    const websiteCheck = validateBrandHttpsUrl(body.websiteUrl, {
+      label: 'Website Link',
+    })
+    if (!websiteCheck.ok) {
+      return jsonResponse({ ok: false, error: websiteCheck.error }, 400)
+    }
+    const websiteUrl = websiteCheck.value
+
+    const instagramCheck = validateBrandHttpsUrl(body.instagramUrl, {
+      label: 'Instagram Page Link',
+      instagramOnly: true,
+    })
+    if (!instagramCheck.ok) {
+      return jsonResponse({ ok: false, error: instagramCheck.error }, 400)
+    }
+    const instagramUrl = instagramCheck.value
+
     const updatedAt = Date.now()
     const newId = `BO-${updatedAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 
@@ -4017,9 +4117,10 @@ async function handleBrandOffersApi(
       await env.DB.prepare(
         `INSERT INTO brand_offers (
            id, owner_email, brand_name, category, contribution_type,
-           budget_range, target_cities, contribution_details, deliverables, logo_url, updated_at
+           budget_range, target_cities, contribution_details, deliverables,
+           logo_url, website_url, instagram_url, updated_at
          )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(owner_email) DO UPDATE SET
            brand_name = excluded.brand_name,
            category = excluded.category,
@@ -4029,6 +4130,8 @@ async function handleBrandOffersApi(
            contribution_details = excluded.contribution_details,
            deliverables = excluded.deliverables,
            logo_url = excluded.logo_url,
+           website_url = excluded.website_url,
+           instagram_url = excluded.instagram_url,
            updated_at = excluded.updated_at`,
       )
         .bind(
@@ -4042,6 +4145,8 @@ async function handleBrandOffersApi(
           contributionDetails,
           deliverables,
           logoUrl,
+          websiteUrl,
+          instagramUrl,
           updatedAt,
         )
         .run()
@@ -4061,6 +4166,8 @@ async function handleBrandOffersApi(
           id: finalId,
           brandName,
           ...(logoUrl ? { logoUrl } : {}),
+          ...(websiteUrl ? { websiteUrl } : {}),
+          ...(instagramUrl ? { instagramUrl } : {}),
           category,
           contributionType,
           budgetRange,
@@ -4083,6 +4190,8 @@ async function handleBrandOffersApi(
         ownerEmail,
         brandName,
         ...(logoUrl ? { logoUrl } : {}),
+        ...(websiteUrl ? { websiteUrl } : {}),
+        ...(instagramUrl ? { instagramUrl } : {}),
         category,
         contributionType,
         budgetRange,
