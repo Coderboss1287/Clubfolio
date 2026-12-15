@@ -456,24 +456,6 @@ function SponsorConnectModal({
               />
             </div>
 
-            <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3.5 text-xs text-[#404040]">
-              <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-                Fee &amp; Partnership Transparency
-              </p>
-              <div className="mt-1.5 flex items-center justify-between gap-2">
-                <span>Proposed Budget</span>
-                <span className="cf-tabular-code font-sf-rounded font-bold text-[#0A0A0A]">
-                  {budget.trim() || 'To be discussed with club'}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <span>Clubfolio Platform Fee</span>
-                <span className="cf-tabular-code font-sf-rounded font-bold text-[#15803D]">
-                  ₹0 (Direct Brand–Club Introduction)
-                </span>
-              </div>
-            </div>
-
             <label
               htmlFor="sc-eligibility"
               className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] p-3 text-xs text-[#404040]"

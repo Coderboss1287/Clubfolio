@@ -153,8 +153,8 @@ export function BrandCommitteePortfolioView({
                         {portfolio.clubName}
                       </h2>
                       <p className="mt-1.5 text-sm text-[#525252]">
-                        Registered club committee on Clubfolio. Submit a direct
-                        sponsorship inquiry below (₹0 platform fee).
+                        Registered club committee on Clubfolio. Submit a
+                        sponsorship inquiry below.
                       </p>
                     </div>
 

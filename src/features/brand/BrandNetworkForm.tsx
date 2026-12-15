@@ -744,16 +744,6 @@ export function BrandNetworkForm({
                         ? 'Send Sponsorship Inquiry'
                         : 'Join the Brand Network'}
                     </Button>
-
-                    <p
-                      className={cn(
-                        'text-xs leading-relaxed',
-                        lightSurface ? 'text-[#525252]' : 'text-[#A3A3A3]',
-                      )}
-                    >
-                      ₹0 platform fee · Submitting an inquiry is free and
-                      initiates direct club–brand review.
-                    </p>
                   </div>
                 </form>
               )}

@@ -312,7 +312,7 @@ export function TermsOfServicePage() {
   useDocumentMeta({
     title: 'Terms of Service | Clubfolio',
     description:
-      'Terms of Service governing 18+ eligibility, ₹0 platform fees, direct Brand–Club sponsorship settlement, acceptable use, intellectual property, and Indian law.',
+      'Terms of Service governing 18+ eligibility, platform use, acceptable use policy, intellectual property, liability, and Indian law on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
@@ -381,17 +381,18 @@ export function TermsOfServicePage() {
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          4. Platform Role, ₹0 Fee &amp; Direct Brand–Club Settlement
+          4. Platform Role, Fees &amp; Settlement Terms
         </h2>
         <p>
-          Clubfolio currently charges <strong>₹0 platform fees</strong> and
-          includes no payment processor, subscription, or escrow system.
-          Clubfolio operates strictly as a discovery and introduction directory
-          between college clubs and brands. Clubfolio is not a party to any
-          sponsorship contract, does not hold or transfer funds, and does not
-          guarantee sponsorship payment, goods delivery, stall setup, or event
-          execution—all commercial terms, approvals, and settlements take place
-          directly between the club and brand.
+          [TBD: Platform fees, payment workflows, and settlement terms are
+          currently under review and will be clearly published prior to
+          activation.]
+        </p>
+        <p>
+          Clubfolio currently operates as a portfolio discovery and introduction
+          platform between college student clubs and brand sponsors, and does not
+          guarantee sponsorship fulfillment, deliverables, or event execution
+          between participating parties.
         </p>
       </section>
 
@@ -442,17 +443,17 @@ export function TermsOfServicePage() {
           8. Warranties, Limitation of Liability &amp; Indemnification
         </h2>
         <p>
-          To the fullest extent permitted by Indian law, Clubfolio disclaims all
-          express or implied warranties regarding platform uptime, user identity
-          beyond Google OAuth sign-in, or third-party fulfillment. Clubfolio
-          shall not be liable for any indirect, incidental, special, consequential,
-          or reputational damages, or loss of sponsorship revenue. Given the
-          free (₹0) service tier, Clubfolio&apos;s maximum aggregate liability
-          arising out of or related to the platform is capped at{' '}
-          <strong>INR 1,000</strong> (or ₹0 where permitted by law). You agree to
-          indemnify and hold harmless Clubfolio and its operators from any claims,
-          damages, or disputes arising from your unlawful use, uploaded logos/content,
-          or offline sponsorship agreements with third parties.
+          To the fullest extent permitted under applicable Indian law, Clubfolio
+          disclaims all express or implied warranties regarding platform uptime,
+          user identity beyond Google OAuth sign-in, or third-party fulfillment.
+          Clubfolio shall not be liable for any indirect, incidental, special,
+          consequential, or reputational damages, or loss of sponsorship revenue,
+          and Clubfolio&apos;s aggregate liability arising out of or related to the
+          platform is excluded and limited to the maximum extent permitted under
+          applicable Indian law. You agree to indemnify and hold harmless Clubfolio
+          and its operators from any claims, damages, or disputes arising from
+          your unlawful use, uploaded logos/content, or sponsorship arrangements
+          with third parties.
         </p>
       </section>
 
@@ -496,7 +497,7 @@ export function SponsorshipPolicyPage() {
   useDocumentMeta({
     title: 'Sponsorship & Cancellation Policy | Clubfolio',
     description:
-      'Deliverable timelines, campaign cancellations, ₹0 platform fee disclosure, and offline sponsorship settlement on Clubfolio.',
+      'Deliverable timelines, institutional approvals, and sponsorship guidelines on Clubfolio.',
     themeColor: '#FFFFFF',
   })
 
@@ -504,14 +505,12 @@ export function SponsorshipPolicyPage() {
     <LegalShell kicker="Legal" title="Sponsorship &amp; Cancellation Policy">
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          1. Upfront Commitments &amp; ₹0 Platform Fee
+          1. Sponsorship Commitments &amp; Fee Policy
         </h2>
         <p>
-          Clubfolio charges <strong>₹0 platform or commission fees</strong> and
-          does not process payments or hold escrow. All cash sponsorships,
-          campus stalls, food-truck pop-ups, workshops, and product vouchers are
-          negotiated and settled directly between the participating student club
-          and sponsoring brand.
+          [TBD: Platform fees, payment workflows, and settlement terms are
+          currently under review and will be clearly published prior to
+          activation.]
         </p>
       </section>
 
@@ -522,19 +521,20 @@ export function SponsorshipPolicyPage() {
         <p>
           Before executing an event partnership, clubs and brands should confirm
           deliverable milestones, campus stall/power setup requirements, logo
-          placement proofs, and payment timelines in writing along with required
+          placement proofs, and scheduling timelines in writing along with required
           college or dean approvals.
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          3. Campaign Cancellations &amp; Refunds
+          3. Campaign Cancellations &amp; Changes
         </h2>
         <p>
-          Because Clubfolio never holds or transfers funds, cancellations, date
-          postponements, and refund arrangements are governed solely by the direct
-          written agreement between the student committee and the brand sponsor.
+          Cancellations, event date postponements, and commercial adjustments are
+          governed by the written terms agreed between the participating student
+          committee and sponsoring brand, alongside any applicable platform updates
+          published by Clubfolio.
         </p>
       </section>
 
