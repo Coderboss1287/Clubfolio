@@ -116,43 +116,14 @@ export function PrivacyPolicyPage() {
     <LegalShell kicker="Legal · Privacy Notice" title="Privacy Policy">
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          1. Data Controller &amp; Grievance Contact
+          1. Categories of Data Collected
         </h2>
         <p>
-          Clubfolio (<code className="text-xs">https://clubfolio.in</code>) is operated
-          from Navi Mumbai, Maharashtra, India. In alignment with India&apos;s
-          Digital Personal Data Protection Act, 2023 (DPDP Act), questions, data
-          correction requests, or privacy grievances may be sent to our support
-          and grievance desk below:
+          Clubfolio (<code className="text-xs">https://clubfolio.in</code>) operates
+          from Navi Mumbai, Maharashtra, India, and collects and processes only
+          the data strictly needed to run the marketplace in alignment with
+          India&apos;s Digital Personal Data Protection Act, 2023 (DPDP Act):
         </p>
-        <ul className="list-disc space-y-1 pl-5 text-xs text-[#404040] sm:text-sm">
-          <li>
-            <strong>Entity Name:</strong> [TBD: Legal Entity Name] (operating as
-            Clubfolio)
-          </li>
-          <li>
-            <strong>Registered Address:</strong> [TBD: Registered Address], Navi
-            Mumbai, Maharashtra, India
-          </li>
-          <li>
-            <strong>Privacy &amp; Grievance Email:</strong> [TBD: Privacy / Grievance
-            Contact Email] (currently monitored at{' '}
-            <a
-              href="mailto:clubfolio01@gmail.com"
-              className="font-semibold text-[#1D4ED8] hover:underline"
-            >
-              clubfolio01@gmail.com
-            </a>
-            )
-          </li>
-        </ul>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          2. Categories of Data Collected
-        </h2>
-        <p>We collect and process only data strictly needed to run the marketplace:</p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
             <strong>Provided by Users:</strong> Club names, college/campus
@@ -183,7 +154,7 @@ export function PrivacyPolicyPage() {
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          3. Purposes &amp; Legal Bases
+          2. Purposes &amp; Legal Bases
         </h2>
         <p>
           We process personal data on the basis of your explicit consent and
@@ -197,7 +168,7 @@ export function PrivacyPolicyPage() {
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          4. Public vs. Private Data &amp; Third-Party Sub-Processors
+          3. Public vs. Private Data &amp; Third-Party Sub-Processors
         </h2>
         <p>
           <strong>Strict Public vs. Private Separation:</strong> Public campus
@@ -231,7 +202,7 @@ export function PrivacyPolicyPage() {
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          5. Cookies &amp; Browser Storage
+          4. Cookies &amp; Browser Storage
         </h2>
         <p>
           Clubfolio uses strictly necessary{' '}
@@ -256,7 +227,7 @@ export function PrivacyPolicyPage() {
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          6. Data Retention &amp; Account Deletion
+          5. Data Retention &amp; Account Deletion
         </h2>
         <p>
           We retain your account profile and submitted listings only while your
@@ -277,7 +248,7 @@ export function PrivacyPolicyPage() {
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          7. Security Practices
+          6. Security Practices
         </h2>
         <p>
           We apply practical safeguards including HTTPS/TLS encryption in
@@ -292,16 +263,18 @@ export function PrivacyPolicyPage() {
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          8. User Rights, Age Policy &amp; Policy Updates
+          7. User Rights, Age Policy &amp; Policy Updates
         </h2>
         <p>
-          You may inspect or update your submitted listings directly in your portal,
-          withdraw consent for optional email updates in{' '}
-          <strong>Account &amp; Privacy</strong>, or delete your account entirely.
-          Clubfolio is strictly for individuals aged <strong>18 years and older</strong>;
-          if we learn that a minor registered without eligibility, we will remove
-          the account promptly. Material updates to this Privacy Policy will
-          update the <strong>Last Updated</strong> date and policy version above.
+          You may inspect or update your submitted listings directly in your
+          Club or Brand portal, withdraw consent for optional email updates in{' '}
+          <strong>Account &amp; Privacy</strong>, or permanently delete your
+          account and associated records via <strong>Account &amp; Privacy</strong>{' '}
+          (<code className="text-xs">DELETE /api/account</code>). Clubfolio is
+          strictly for individuals aged <strong>18 years and older</strong>; if we
+          learn that a minor registered without eligibility, we will remove the
+          account promptly. Material updates to this Privacy Policy will update
+          the <strong>Last Updated</strong> date and policy version above.
         </p>
       </section>
     </LegalShell>
@@ -384,15 +357,13 @@ export function TermsOfServicePage() {
           4. Platform Role, Fees &amp; Settlement Terms
         </h2>
         <p>
-          [TBD: Platform fees, payment workflows, and settlement terms are
-          currently under review and will be clearly published prior to
-          activation.]
-        </p>
-        <p>
-          Clubfolio currently operates as a portfolio discovery and introduction
-          platform between college student clubs and brand sponsors, and does not
-          guarantee sponsorship fulfillment, deliverables, or event execution
-          between participating parties.
+          Clubfolio (<code className="text-xs">https://clubfolio.in</code>)
+          operates as a portfolio discovery and introduction platform between
+          college student clubs and brand sponsors, and does not guarantee
+          sponsorship fulfillment, deliverables, or event execution between
+          participating parties. Any applicable platform fee structures, payment
+          workflows, or commercial terms will be clearly displayed prior to
+          activation.
         </p>
       </section>
 
@@ -459,35 +430,14 @@ export function TermsOfServicePage() {
 
       <section className="space-y-2">
         <h2 className="font-sf-display text-base font-bold text-[#0A0A0A]">
-          9. Governing Law, Dispute Resolution &amp; Contact
+          9. Governing Law &amp; Jurisdiction
         </h2>
         <p>
           These Terms are governed by the laws of <strong>India</strong>. Any
           disputes not resolved amicably shall be subject to the exclusive
           jurisdiction of the competent courts in{' '}
-          <strong>Navi Mumbai / Mumbai, Maharashtra, India</strong>. Legal
-          notices and support inquiries may be sent to:
+          <strong>Navi Mumbai / Mumbai, Maharashtra, India</strong>.
         </p>
-        <ul className="list-disc space-y-1 pl-5 text-xs text-[#404040] sm:text-sm">
-          <li>
-            <strong>Legal Entity Name:</strong> [TBD: Legal Entity Name]
-          </li>
-          <li>
-            <strong>Registered Office Address:</strong> [TBD: Registered Office
-            Address], Navi Mumbai, Maharashtra, India
-          </li>
-          <li>
-            <strong>Support &amp; Legal Email:</strong> [TBD: Official Support &amp;
-            Legal Email] (currently{' '}
-            <a
-              href="mailto:clubfolio01@gmail.com"
-              className="font-semibold text-[#1D4ED8] hover:underline"
-            >
-              clubfolio01@gmail.com
-            </a>
-            )
-          </li>
-        </ul>
       </section>
     </LegalShell>
   )
@@ -508,9 +458,9 @@ export function SponsorshipPolicyPage() {
           1. Sponsorship Commitments &amp; Fee Policy
         </h2>
         <p>
-          [TBD: Platform fees, payment workflows, and settlement terms are
-          currently under review and will be clearly published prior to
-          activation.]
+          Clubfolio connects college student clubs and brand sponsors for campus
+          partnerships. Any applicable platform fee structures, payment workflows,
+          or commercial terms will be clearly published prior to activation.
         </p>
       </section>
 
