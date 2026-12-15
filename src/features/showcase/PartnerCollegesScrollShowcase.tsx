@@ -24,6 +24,43 @@ export interface PartnerCollegesScrollShowcaseProps {
 }
 
 type CityFilterValue = 'all' | CollegeCity
+type StreamFilterValue =
+  | 'all'
+  | 'engineering'
+  | 'management'
+  | 'arts'
+  | 'multidisciplinary'
+
+const STREAM_FILTER_OPTIONS: ReadonlyArray<{
+  value: StreamFilterValue
+  label: string
+}> = [
+  { value: 'all', label: 'All Streams' },
+  { value: 'engineering', label: 'Engineering & Tech' },
+  { value: 'management', label: 'Management & Business' },
+  { value: 'arts', label: 'Arts, Culture & Media' },
+  { value: 'multidisciplinary', label: 'Multidisciplinary' },
+]
+
+function matchesStreamFilter(
+  category: string,
+  stream: StreamFilterValue,
+): boolean {
+  if (stream === 'all') return true
+  const lower = category.toLowerCase()
+  if (stream === 'engineering') {
+    return /engineer|technical|computer|research|robotics|motorsports|tech/i.test(
+      lower,
+    )
+  }
+  if (stream === 'management') {
+    return /management|business|commerce/i.test(lower)
+  }
+  if (stream === 'arts') {
+    return /arts|cultural|media|design|youth|science|commerce/i.test(lower)
+  }
+  return /multidisciplinary|university/i.test(lower)
+}
 
 interface StagePairSpec {
   label: string
@@ -247,7 +284,7 @@ function CollegeShowcaseCard({
       {/* Bottom Action Row */}
       <div
         className={cn(
-          'flex items-center justify-between border-t pt-3',
+          'flex min-h-[44px] items-center justify-between border-t pt-3',
           isDarkText ? 'border-[#141414]/15' : 'border-white/25',
         )}
       >
@@ -420,11 +457,11 @@ function CityScrollStagesDeck({
             Pick a college to see registered student clubs and sponsor their next fest.
           </p>
 
-          {/* City Filter Tabs */}
+          {/* City Filter Tabs (Desktop) */}
           <div
             role="tablist"
             aria-label="Filter campuses by city"
-            className="mt-3 flex flex-wrap items-center justify-center gap-2"
+            className="mt-3 hidden flex-wrap items-center justify-center gap-2 md:flex"
           >
             <button
               type="button"
@@ -487,8 +524,8 @@ function CityScrollStagesDeck({
           ))}
         </div>
 
-        {/* Bottom Progress Indicator + Scroll Prompt */}
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
+        {/* Bottom Progress Indicator + Scroll Prompt (Desktop) */}
+        <div className="mx-auto hidden w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 md:flex">
           <div className="flex max-w-full items-center gap-2.5 rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5">
             <div className="flex max-w-[62vw] items-center gap-1 overflow-x-auto sm:max-w-[46vw] md:max-w-none">
               {stages.map((pair, idx) => {
@@ -560,6 +597,7 @@ export function PartnerCollegesScrollShowcase({
 }: PartnerCollegesScrollShowcaseProps) {
   const reduced = useReducedMotion()
   const [selectedCity, setSelectedCity] = useState<CityFilterValue>('all')
+  const [selectedStream, setSelectedStream] = useState<StreamFilterValue>('all')
   const [clubCountsByCollege, setClubCountsByCollege] = useState<
     Record<string, number>
   >(() => {
@@ -607,6 +645,17 @@ export function PartnerCollegesScrollShowcase({
 
   const filteredColleges = useMemo(
     () =>
+      colleges.filter((college) => {
+        if (selectedCity !== 'all' && college.city !== selectedCity) {
+          return false
+        }
+        return matchesStreamFilter(college.category, selectedStream)
+      }),
+    [colleges, selectedCity, selectedStream],
+  )
+
+  const desktopColleges = useMemo(
+    () =>
       selectedCity === 'all'
         ? colleges
         : colleges.filter((c) => c.city === selectedCity),
@@ -615,15 +664,15 @@ export function PartnerCollegesScrollShowcase({
 
   const stages = useMemo<StagePairSpec[]>(() => {
     const grouped: StagePairSpec[] = []
-    for (let i = 0; i < filteredColleges.length; i += 2) {
-      const slice = filteredColleges.slice(i, i + 2)
+    for (let i = 0; i < desktopColleges.length; i += 2) {
+      const slice = desktopColleges.slice(i, i + 2)
       const startNum = String(i + 1).padStart(2, '0')
       const endNum = String(i + slice.length).padStart(2, '0')
       const label = slice.length > 1 ? `${startNum}–${endNum}` : startNum
       grouped.push({ label, items: slice })
     }
     return grouped
-  }, [filteredColleges])
+  }, [desktopColleges])
 
   const handleChangeCity = (city: CityFilterValue) => {
     setSelectedCity(city)
@@ -634,16 +683,90 @@ export function PartnerCollegesScrollShowcase({
   }
 
   return (
-    <CityScrollStagesDeck
-      key={selectedCity}
-      stages={stages}
-      clubCountsByCollege={clubCountsByCollege}
-      selectedCity={selectedCity}
-      onChangeCity={handleChangeCity}
-      cityCounts={cityCounts}
-      totalCount={colleges.length}
-      reduced={reduced}
-      onSelectCollege={onSelectCollege}
-    />
+    <>
+      {/* Mobile Vertical Campus Showcase (< 768px) */}
+      <section
+        aria-label="Partner Colleges"
+        className="mx-auto w-full max-w-6xl px-4 pt-24 pb-10 md:hidden"
+      >
+        <div className="text-center">
+          <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
+            FOR BRANDS &amp; MARKETING TEAMS
+          </p>
+          <h1 className="mt-1.5 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A]">
+            Partner Colleges
+          </h1>
+          <p className="mt-1.5 text-sm text-[#525252]">
+            Pick a college to see registered student clubs and sponsor their next fest.
+          </p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2 md:hidden">
+          <select
+            aria-label="Filter campuses by city"
+            value={selectedCity}
+            onChange={(e) =>
+              setSelectedCity(e.target.value as CityFilterValue)
+            }
+            className="min-h-[44px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A]"
+          >
+            <option value="all">All Cities ({colleges.length})</option>
+            {COLLEGE_CITIES.filter((city) => cityCounts[city] > 0).map((city) => (
+              <option key={city} value={city}>
+                {city} ({cityCounts[city]})
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter campuses by stream"
+            value={selectedStream}
+            onChange={(e) =>
+              setSelectedStream(e.target.value as StreamFilterValue)
+            }
+            className="min-h-[44px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A]"
+          >
+            {STREAM_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 md:hidden">
+          {filteredColleges.length === 0 ? (
+            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-6 text-center text-sm text-[#525252]">
+              No partner campuses match the selected city and stream.
+            </div>
+          ) : (
+            filteredColleges.map((college, idx) => (
+              <CollegeShowcaseCard
+                key={college.id}
+                college={college}
+                displayNumber={`# ${String(idx + 1).padStart(2, '0')}`}
+                registeredClubCount={clubCountsByCollege[college.id] ?? 0}
+                onSelect={onSelectCollege}
+              />
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Desktop 3D Scroll Stages Deck (md: and above) */}
+      <div className="hidden md:block">
+        <CityScrollStagesDeck
+          key={selectedCity}
+          stages={stages}
+          clubCountsByCollege={clubCountsByCollege}
+          selectedCity={selectedCity}
+          onChangeCity={handleChangeCity}
+          cityCounts={cityCounts}
+          totalCount={colleges.length}
+          reduced={reduced}
+          onSelectCollege={onSelectCollege}
+        />
+      </div>
+    </>
   )
 }

@@ -18,6 +18,7 @@ import { useFieldArray, useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { ClubfolioLogo } from '../../components/ClubfolioLogo'
+import { MobileHeaderMenu, type MobileMenuItem } from '../../components/MobileHeaderMenu'
 import { useToast } from '../../components/ui/toastContext'
 import {
   COLLEGES,
@@ -453,26 +454,62 @@ export function ClubPortfolioBuilder() {
   }
 
   const inputClass =
-    'w-full min-h-[42px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#0A0A0A] transition-colors hover:border-[#D4D4D4]'
+    'w-full min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] transition-colors hover:border-[#D4D4D4] sm:text-sm'
 
   if (!clubSession) {
     return <Navigate to="/club/login" replace />
   }
 
+  const builderUserName = (
+    clubSession.name ||
+    clubSession.studentName ||
+    'Club Lead'
+  ).trim()
+
+  const mobileMenuItems: MobileMenuItem[] = [
+    {
+      label: '← Back to Offers',
+      icon: <ArrowLeft className="h-4 w-4" />,
+      tone: 'primary',
+      onSelect: () => navigate('/club'),
+    },
+    {
+      label: 'Account & Privacy',
+      icon: <Shield className="h-4 w-4" />,
+      onSelect: () => setAccountModalOpen(true),
+    },
+    {
+      label: 'Sign Out',
+      icon: <LogOut className="h-4 w-4" />,
+      tone: 'danger',
+      dividerBefore: true,
+      onSelect: () => {
+        signOutClub()
+        navigate('/club/login', { replace: true })
+      },
+    },
+  ]
+
   return (
-    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+    <div className="min-h-[100svh] overflow-x-hidden bg-[#FFFFFF] text-[#0A0A0A]">
       {/* Standalone Pure White Top Header with Blinking ClubfolioLogo, Google Account, Sign Out & Back */}
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Link
             to="/"
             aria-label="Clubfolio Home"
-            className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
+            className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg md:min-h-[44px]"
           >
-            <ClubfolioLogo className="h-11 w-auto" decorative />
+            <ClubfolioLogo className="h-9 w-auto md:h-11" decorative />
           </Link>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <MobileHeaderMenu
+            userName={builderUserName}
+            userEmail={sessionEmail}
+            items={mobileMenuItems}
+          />
+
+          <div className="hidden min-w-0 flex-wrap items-center gap-2 md:flex">
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
               <span className="max-w-[220px] truncate sm:max-w-xs">
                 {clubSession.name || clubSession.studentName}
@@ -629,12 +666,12 @@ export function ClubPortfolioBuilder() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
                 <select
                   aria-label="Select a saved portfolio copy"
                   value={selectedCopyId}
                   onChange={(e) => setSelectedCopyId(e.target.value)}
-                  className="min-h-[40px] min-w-[230px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-text text-xs font-semibold text-[#0A0A0A]"
+                  className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-text text-base font-semibold text-[#0A0A0A] sm:min-h-[40px] sm:w-auto sm:min-w-[230px] sm:text-xs"
                 >
                   <option value="">Select a saved portfolio copy...</option>
                   {myPortfolios.map((item) => (
@@ -891,7 +928,7 @@ export function ClubPortfolioBuilder() {
           id="portfolio-form"
           onSubmit={portfolioForm.handleSubmit(handleFormSubmit)}
           noValidate
-          className="isolate mt-8 space-y-8 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-6 sm:p-8"
+          className="isolate mt-8 space-y-8 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 sm:p-8"
         >
           {editingPortfolioId && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1D4ED8] bg-[#FFFFFF] p-4">

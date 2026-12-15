@@ -741,7 +741,7 @@ export function HalftoneHandsHero({
       onPointerLeave={() => setArmHoverZone(null)}
       onClick={handleStageClick}
       className={cn(
-        'relative flex h-[100svh] min-h-[100svh] max-h-[100svh] flex-col justify-between overflow-hidden bg-[#FFFFFF] text-[#0A0A0A]',
+        'relative flex min-h-[100svh] flex-col justify-between overflow-x-hidden bg-[#FFFFFF] text-[#0A0A0A] md:h-[100svh] md:max-h-[100svh] md:overflow-hidden',
         armHoverZone !== null && !isConnecting && 'cursor-pointer',
       )}
     >
@@ -785,14 +785,14 @@ export function HalftoneHandsHero({
                   ease: [0.22, 1, 0.36, 1],
                 },
               }}
-              className="mx-auto w-[170px] max-w-[58vw] sm:w-[205px] md:w-[225px]"
+              className="mx-auto w-[156px] max-w-[58vw] sm:w-[205px] md:w-[225px]"
             >
               <ClubfolioLogo showTagline={true} animateCArrow={false} />
             </motion.div>
           ) : (
             <div
               aria-hidden="true"
-              className="mx-auto aspect-[234/122] w-[170px] max-w-[58vw] opacity-0 sm:w-[205px] md:w-[225px]"
+              className="mx-auto aspect-[234/122] w-[156px] max-w-[58vw] opacity-0 sm:w-[205px] md:w-[225px]"
             />
           )}
         </motion.div>
@@ -826,7 +826,7 @@ export function HalftoneHandsHero({
             Are you entering as a Brand or a Club?
           </p>
 
-          <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-4 sm:flex-nowrap sm:gap-6">
+          <div className="mx-auto grid w-full max-w-md grid-cols-1 gap-4 px-4 md:max-w-xl md:grid-cols-2 md:gap-6 md:px-0">
             <motion.button
               type="button"
               disabled={isConnecting || !introReady}
@@ -844,7 +844,7 @@ export function HalftoneHandsHero({
               animate={isBrandHighlighted && !reduced ? { y: -3 } : { y: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'group inline-flex min-h-[54px] min-w-[155px] flex-1 shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-2xl border-2 border-[#0A0A0A] px-7 py-3.5 font-sf-rounded text-base font-bold transition-all duration-200 sm:min-h-[60px] sm:min-w-[205px] sm:flex-none sm:px-10 sm:py-4 disabled:cursor-default',
+                'group inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-2xl border-2 border-[#0A0A0A] px-6 py-3 font-sf-rounded text-base font-bold transition-all duration-200 md:min-h-[60px] md:px-10 md:py-4 disabled:cursor-default',
                 isBrandHighlighted
                   ? 'bg-[#171717] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(10,10,10,0.22)] ring-2 ring-[#1D4ED8]/35'
                   : 'bg-[#0A0A0A] text-[#FFFFFF] hover:bg-[#171717] hover:shadow-[0_10px_24px_-6px_rgba(10,10,10,0.18)]',
@@ -877,7 +877,7 @@ export function HalftoneHandsHero({
               animate={isClubHighlighted && !reduced ? { y: -3 } : { y: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'group inline-flex min-h-[54px] min-w-[155px] flex-1 shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-2xl border-2 border-[#1D4ED8] px-7 py-3.5 font-sf-rounded text-base font-bold transition-all duration-200 sm:min-h-[60px] sm:min-w-[205px] sm:flex-none sm:px-10 sm:py-4 disabled:cursor-default',
+                'group inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-2xl border-2 border-[#1D4ED8] px-6 py-3 font-sf-rounded text-base font-bold transition-all duration-200 md:min-h-[60px] md:px-10 md:py-4 disabled:cursor-default',
                 isClubHighlighted
                   ? 'bg-[#1E40AF] text-[#FFFFFF] shadow-[0_12px_28px_-6px_rgba(29,78,216,0.38)] ring-2 ring-[#1D4ED8]/30'
                   : 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF]',

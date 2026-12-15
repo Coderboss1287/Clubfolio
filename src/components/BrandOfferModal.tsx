@@ -344,11 +344,11 @@ export function BrandOfferModal({
   }
 
   const inputClass =
-    'w-full min-h-[40px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8]'
+    'w-full min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] sm:text-sm'
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleModalClose()
       }}
@@ -359,7 +359,7 @@ export function BrandOfferModal({
         aria-modal="true"
         aria-labelledby="brand-offer-modal-title"
         tabIndex={-1}
-        className="isolate max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-6 text-[#0A0A0A]"
+        className="isolate max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-[#0A0A0A] sm:p-6"
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-3.5">
           <div className="min-w-0">
@@ -743,14 +743,14 @@ export function BrandOfferModal({
             <button
               type="button"
               onClick={handleModalClose}
-              className="min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A]"
+              className="min-h-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
             >
               <span>
                 {submitting

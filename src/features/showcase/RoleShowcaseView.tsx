@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { BrandOfferModal } from '../../components/BrandOfferModal'
+import { MobileHeaderMenu, type MobileMenuItem } from '../../components/MobileHeaderMenu'
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap'
 import { Logo } from '../../components/ui/Logo'
 import { HoverExpand_001 } from '../../components/ui/skiper-ui/skiper52'
@@ -197,11 +198,11 @@ function SponsorConnectModal({
   }
 
   const inputClass =
-    'w-full min-h-[42px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-sm text-[#0A0A0A] placeholder:text-[#737373]'
+    'w-full min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base text-[#0A0A0A] placeholder:text-[#737373] sm:text-sm'
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleCloseModal()
       }}
@@ -212,7 +213,7 @@ function SponsorConnectModal({
         aria-modal="true"
         aria-labelledby="sponsor-modal-title"
         tabIndex={-1}
-        className="isolate max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-6 text-[#0A0A0A] sm:p-7"
+        className="isolate max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-[#0A0A0A] sm:p-6"
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4">
           <div className="min-w-0">
@@ -651,10 +652,90 @@ export function RoleShowcaseView({
     ? clubSession?.email || clubSession?.studentEmail || ''
     : brandSession?.email || ''
 
+  const mobileMenuUserName = isClub
+    ? (clubSession?.name || clubSession?.studentName || 'Club Lead').trim()
+    : (brandSession?.companyName || brandSession?.name || 'Brand Partner').trim()
+
+  const mobileMenuItems: MobileMenuItem[] = isClub
+    ? [
+        {
+          label: 'Manage Club Portfolio',
+          icon: <Plus className="h-4 w-4" />,
+          tone: 'primary',
+          onSelect: () => navigate(clubSession ? '/club/portfolio' : '/club/login'),
+        },
+        {
+          label: '← Back to Role Select',
+          icon: <ArrowLeft className="h-4 w-4" />,
+          onSelect: handleBackClick,
+        },
+        ...(clubSession
+          ? [
+              {
+                label: 'Account & Privacy',
+                icon: <Shield className="h-4 w-4" />,
+                onSelect: () => setAccountModalOpen(true),
+              },
+              {
+                label: 'Sign Out',
+                icon: <LogOut className="h-4 w-4" />,
+                tone: 'danger' as const,
+                dividerBefore: true,
+                onSelect: handleSignOut,
+              },
+            ]
+          : []),
+      ]
+    : [
+        ...(brandSession
+          ? [
+              {
+                label: '+ Post Brand Offer',
+                icon: <Plus className="h-4 w-4" />,
+                tone: 'primary' as const,
+                onSelect: () => setOfferModalOpen(true),
+              },
+            ]
+          : []),
+        {
+          label:
+            selectedCollege && onBackToColleges
+              ? '← Back to Registered Colleges'
+              : '← Back to Role Select',
+          icon: <ArrowLeft className="h-4 w-4" />,
+          onSelect: handleBackClick,
+        },
+        ...(selectedCollege && onBackToColleges
+          ? [
+              {
+                label: '← Back to Role Select',
+                icon: <ArrowLeft className="h-4 w-4" />,
+                onSelect: onBackToSelect,
+              },
+            ]
+          : []),
+        ...(brandSession
+          ? [
+              {
+                label: 'Account & Privacy',
+                icon: <Shield className="h-4 w-4" />,
+                onSelect: () => setAccountModalOpen(true),
+              },
+              {
+                label: 'Sign Out',
+                icon: <LogOut className="h-4 w-4" />,
+                tone: 'danger' as const,
+                dividerBefore: true,
+                onSelect: handleSignOut,
+              },
+            ]
+          : []),
+      ]
+
   return (
     <div
       className={cn(
-        'flex min-h-[100svh] flex-col transition-colors duration-300',
+        'flex min-h-[100svh] flex-col overflow-x-hidden transition-colors duration-300',
         isClub
           ? 'bg-[#FAFAFA] text-[#0A0A0A]'
           : 'bg-[#FFFFFF] text-[#0A0A0A]',
@@ -664,17 +745,23 @@ export function RoleShowcaseView({
       <header
         className="fixed inset-x-0 top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF] py-3"
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <button
             type="button"
             onClick={onBackToSelect}
             aria-label="Back to ClubFolio home"
-            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-lg"
+            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center rounded-lg md:min-h-[44px]"
           >
             <Logo variant="light" size="sm" decorative />
           </button>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <MobileHeaderMenu
+            userName={mobileMenuUserName}
+            userEmail={activeAccountEmail}
+            items={mobileMenuItems}
+          />
+
+          <div className="hidden min-w-0 flex-wrap items-center gap-2 md:flex">
             {activeAccountLabel && (
               <span className="hidden max-w-[200px] truncate rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1 font-sf-rounded text-xs font-semibold text-[#0A0A0A] md:inline-flex">
                 {activeAccountLabel}
@@ -830,20 +917,50 @@ export function RoleShowcaseView({
               </div>
 
               {isClub ? (
-                <HoverExpand_001
-                  key={`gallery-club-${PARTNER_BRAND_PANELS.length}`}
-                  images={PARTNER_BRAND_PANELS}
-                  theme="dark"
-                  expandedLayout
-                  onPanelSelect={(panel) => {
-                    if (panel.id) {
-                      navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
-                    } else {
-                      navigate('/club#join')
-                    }
-                  }}
-                  className="px-0"
-                />
+                <>
+                  <div className="flex w-full flex-col gap-3 md:hidden">
+                    {PARTNER_BRAND_PANELS.map((panel, index) => (
+                      <button
+                        key={panel.id ?? `club-panel-${index}`}
+                        type="button"
+                        onClick={() => {
+                          if (panel.id) {
+                            navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
+                          } else {
+                            navigate('/club#join')
+                          }
+                        }}
+                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-left"
+                      >
+                        <div className="min-w-0">
+                          <p className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#1D4ED8]">
+                            # {panel.code ?? String(index + 1).padStart(2, '0')}
+                          </p>
+                          <p className="break-words font-sf-display text-lg font-bold text-[#0A0A0A]">
+                            {panel.title}
+                          </p>
+                        </div>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-[#0A0A0A]" aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="hidden w-full md:block">
+                    <HoverExpand_001
+                      key={`gallery-club-${PARTNER_BRAND_PANELS.length}`}
+                      images={PARTNER_BRAND_PANELS}
+                      theme="dark"
+                      expandedLayout
+                      onPanelSelect={(panel) => {
+                        if (panel.id) {
+                          navigate(`/club?brand=${encodeURIComponent(panel.id)}#join`)
+                        } else {
+                          navigate('/club#join')
+                        }
+                      }}
+                      className="px-0"
+                    />
+                  </div>
+                </>
               ) : selectedCollege && campusPortfolios.length === 0 ? (
                 <div className="mt-2 w-full max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center sm:p-10">
                   <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
