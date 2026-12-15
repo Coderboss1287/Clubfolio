@@ -3167,6 +3167,8 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
           brandOffers.push({
             ...rowToBrandOffer(row),
             ownerEmail: row.owner_email,
+            contactPhone: row.contact_phone ?? '',
+            contactEmail: row.contact_email ?? '',
           })
         }
       }
@@ -3463,6 +3465,8 @@ interface BrandOfferRow {
   logo_url?: string | null
   website_url?: string | null
   instagram_url?: string | null
+  contact_phone?: string | null
+  contact_email?: string | null
   updated_at: number
 }
 
@@ -3473,6 +3477,8 @@ interface BrandOfferStored {
   logoUrl?: string
   websiteUrl?: string
   instagramUrl?: string
+  contactPhone?: string
+  contactEmail?: string
   category: string
   contributionType: string
   budgetRange: string
@@ -3793,7 +3799,7 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare(
-        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, updated_at INTEGER NOT NULL)',
+        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, contact_phone TEXT, contact_email TEXT, updated_at INTEGER NOT NULL)',
       )
       .run()
   } catch (err) {
@@ -3819,6 +3825,22 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare('ALTER TABLE brand_offers ADD COLUMN instagram_url TEXT')
+      .run()
+  } catch {
+    // Column already exists on brand_offers
+  }
+
+  try {
+    await db
+      .prepare('ALTER TABLE brand_offers ADD COLUMN contact_phone TEXT')
+      .run()
+  } catch {
+    // Column already exists on brand_offers
+  }
+
+  try {
+    await db
+      .prepare('ALTER TABLE brand_offers ADD COLUMN contact_email TEXT')
       .run()
   } catch {
     // Column already exists on brand_offers
@@ -3935,7 +3957,50 @@ function validateBrandLogoUrl(
   return { ok: true, value: trimmed }
 }
 
-function rowToBrandOffer(row: BrandOfferRow): Omit<BrandOfferStored, 'ownerEmail'> {
+const BRAND_CONTACT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function validateBrandContactPhone(
+  raw: unknown,
+): { ok: true; value: string } | { ok: false; error: string } {
+  if (typeof raw !== 'string') {
+    return {
+      ok: false,
+      error: 'Please enter a valid contact phone number (10 to 15 digits).',
+    }
+  }
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed.length > 20) {
+    return {
+      ok: false,
+      error: 'Contact phone number must be 20 characters or fewer.',
+    }
+  }
+  const stripped = trimmed.replace(/[\s()-]/g, '')
+  if (!/^\+?[0-9]{10,15}$/.test(stripped)) {
+    return {
+      ok: false,
+      error: 'Contact phone number must contain 10 to 15 digits.',
+    }
+  }
+  return { ok: true, value: trimmed }
+}
+
+function validateBrandContactEmail(
+  raw: unknown,
+): { ok: true; value: string } | { ok: false; error: string } {
+  if (typeof raw !== 'string') {
+    return { ok: false, error: 'Please enter a valid contact email address.' }
+  }
+  const trimmed = raw.trim().toLowerCase()
+  if (!trimmed || trimmed.length > 254 || !BRAND_CONTACT_EMAIL_RE.test(trimmed)) {
+    return { ok: false, error: 'Please enter a valid contact email address.' }
+  }
+  return { ok: true, value: trimmed }
+}
+
+function rowToBrandOffer(
+  row: BrandOfferRow,
+): Omit<BrandOfferStored, 'ownerEmail' | 'contactPhone' | 'contactEmail'> {
   const safeLogo =
     typeof row.logo_url === 'string' &&
     row.logo_url.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
@@ -3977,7 +4042,7 @@ async function handleBrandOffersApi(
     if (env.DB) {
       await ensureMarketplaceTables(env.DB)
       const { results } = await env.DB.prepare(
-        'SELECT * FROM brand_offers ORDER BY updated_at DESC',
+        'SELECT id, brand_name, category, contribution_type, budget_range, target_cities, contribution_details, deliverables, logo_url, website_url, instagram_url, updated_at FROM brand_offers ORDER BY updated_at DESC',
       ).all<BrandOfferRow>()
       return jsonResponse({
         persisted: true,
@@ -3992,7 +4057,14 @@ async function handleBrandOffersApi(
       const publicOffers = stored
         .slice()
         .sort((a, b) => b.updatedAt - a.updatedAt)
-        .map(({ ownerEmail: _omit, ...rest }) => rest)
+        .map(
+          ({
+            ownerEmail: _omit,
+            contactPhone: _omitPhone,
+            contactEmail: _omitEmail,
+            ...rest
+          }) => rest,
+        )
       return jsonResponse({ persisted: true, offers: publicOffers })
     }
 
@@ -4102,6 +4174,18 @@ async function handleBrandOffersApi(
     }
     const instagramUrl = instagramCheck.value
 
+    const phoneCheck = validateBrandContactPhone(body.contactPhone)
+    if (!phoneCheck.ok) {
+      return jsonResponse({ ok: false, error: phoneCheck.error }, 400)
+    }
+    const contactPhone = phoneCheck.value
+
+    const emailCheck = validateBrandContactEmail(body.contactEmail)
+    if (!emailCheck.ok) {
+      return jsonResponse({ ok: false, error: emailCheck.error }, 400)
+    }
+    const contactEmail = emailCheck.value
+
     const updatedAt = Date.now()
     const newId = `BO-${updatedAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 
@@ -4118,9 +4202,9 @@ async function handleBrandOffersApi(
         `INSERT INTO brand_offers (
            id, owner_email, brand_name, category, contribution_type,
            budget_range, target_cities, contribution_details, deliverables,
-           logo_url, website_url, instagram_url, updated_at
+           logo_url, website_url, instagram_url, contact_phone, contact_email, updated_at
          )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(owner_email) DO UPDATE SET
            brand_name = excluded.brand_name,
            category = excluded.category,
@@ -4132,6 +4216,8 @@ async function handleBrandOffersApi(
            logo_url = excluded.logo_url,
            website_url = excluded.website_url,
            instagram_url = excluded.instagram_url,
+           contact_phone = excluded.contact_phone,
+           contact_email = excluded.contact_email,
            updated_at = excluded.updated_at`,
       )
         .bind(
@@ -4147,6 +4233,8 @@ async function handleBrandOffersApi(
           logoUrl,
           websiteUrl,
           instagramUrl,
+          contactPhone,
+          contactEmail,
           updatedAt,
         )
         .run()
@@ -4192,6 +4280,8 @@ async function handleBrandOffersApi(
         ...(logoUrl ? { logoUrl } : {}),
         ...(websiteUrl ? { websiteUrl } : {}),
         ...(instagramUrl ? { instagramUrl } : {}),
+        contactPhone,
+        contactEmail,
         category,
         contributionType,
         budgetRange,
@@ -4207,7 +4297,12 @@ async function handleBrandOffersApi(
           ...stored.filter((o) => normalizeName(o.ownerEmail) !== ownerEmail),
         ]),
       )
-      const { ownerEmail: _omit, ...publicOffer } = saved
+      const {
+        ownerEmail: _omit,
+        contactPhone: _omitPhone,
+        contactEmail: _omitEmail,
+        ...publicOffer
+      } = saved
       return jsonResponse({ persisted: true, ok: true, offer: publicOffer })
     }
 
@@ -4239,7 +4334,17 @@ async function handleMyBrandOffer(request: Request, env: Env): Promise<Response>
       .all<BrandOfferRow>()
     return jsonResponse({
       persisted: true,
-      offer: results[0] ? rowToBrandOffer(results[0]) : null,
+      offer: results[0]
+        ? {
+            ...rowToBrandOffer(results[0]),
+            ...(results[0].contact_phone
+              ? { contactPhone: results[0].contact_phone }
+              : {}),
+            ...(results[0].contact_email
+              ? { contactEmail: results[0].contact_email }
+              : {}),
+          }
+        : null,
     })
   }
 
@@ -4251,8 +4356,8 @@ async function handleMyBrandOffer(request: Request, env: Env): Promise<Response>
     if (!found) {
       return jsonResponse({ persisted: true, offer: null })
     }
-    const { ownerEmail: _omit, ...publicOffer } = found
-    return jsonResponse({ persisted: true, offer: publicOffer })
+    const { ownerEmail: _omit, ...ownerOffer } = found
+    return jsonResponse({ persisted: true, offer: ownerOffer })
   }
 
   return jsonResponse({ persisted: false, offer: null })

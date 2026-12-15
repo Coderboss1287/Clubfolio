@@ -128,6 +128,15 @@ function validateOptionalHttpsUrl(
   return { ok: true, value: trimmed }
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function validateContactPhoneInput(raw: string): boolean {
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed.length > 20) return false
+  const stripped = trimmed.replace(/[\s()-]/g, '')
+  return /^\+?[0-9]{10,15}$/.test(stripped)
+}
+
 export interface BrandOfferModalProps {
   brandSession: BrandSession | null
   existingOffer: BrandOfferPublic | null
@@ -160,6 +169,12 @@ export function BrandOfferModal({
   )
   const [instagramUrl, setInstagramUrl] = useState<string>(
     () => existingOffer?.instagramUrl || '',
+  )
+  const [contactPhone, setContactPhone] = useState<string>(
+    () => existingOffer?.contactPhone || '',
+  )
+  const [contactEmail, setContactEmail] = useState<string>(
+    () => existingOffer?.contactEmail || '',
   )
   const [category, setCategory] = useState<string>(
     () => existingOffer?.category || BRAND_CATEGORIES[0],
@@ -197,6 +212,8 @@ export function BrandOfferModal({
     clearLogoState()
     setWebsiteUrl('')
     setInstagramUrl('')
+    setContactPhone('')
+    setContactEmail('')
   }
 
   const handleModalClose = () => {
@@ -266,6 +283,16 @@ export function BrandOfferModal({
       setErrorMsg(instagramCheck.error)
       return
     }
+    const trimmedPhone = contactPhone.trim()
+    if (!validateContactPhoneInput(trimmedPhone)) {
+      setErrorMsg('Enter a valid contact phone number (10 to 15 digits).')
+      return
+    }
+    const trimmedEmail = contactEmail.trim()
+    if (!trimmedEmail || trimmedEmail.length > 254 || !EMAIL_RE.test(trimmedEmail)) {
+      setErrorMsg('Enter a valid contact email address.')
+      return
+    }
     if (targetCities.length === 0) {
       setErrorMsg('Select at least one target city.')
       return
@@ -290,6 +317,8 @@ export function BrandOfferModal({
       logoUrl: logoUrl || undefined,
       websiteUrl: websiteCheck.value,
       instagramUrl: instagramCheck.value,
+      contactPhone: trimmedPhone,
+      contactEmail: trimmedEmail,
       category,
       contributionType,
       budgetRange,
@@ -496,6 +525,56 @@ export function BrandOfferModal({
                   setErrorMsg(null)
                 }}
                 placeholder="https://instagram.com/yourbrand"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="bo-contact-phone"
+                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
+              >
+                Contact Phone Number <span className="text-[#991B1B]">*</span>
+              </label>
+              <input
+                id="bo-contact-phone"
+                type="tel"
+                required
+                aria-invalid={Boolean(
+                  errorMsg && !validateContactPhoneInput(contactPhone),
+                )}
+                value={contactPhone}
+                onChange={(e) => {
+                  setContactPhone(e.target.value)
+                  setErrorMsg(null)
+                }}
+                placeholder="e.g., +91 98765 43210"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="bo-contact-email"
+                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
+              >
+                Contact Email <span className="text-[#991B1B]">*</span>
+              </label>
+              <input
+                id="bo-contact-email"
+                type="email"
+                required
+                aria-invalid={Boolean(
+                  errorMsg && !EMAIL_RE.test(contactEmail.trim()),
+                )}
+                value={contactEmail}
+                onChange={(e) => {
+                  setContactEmail(e.target.value)
+                  setErrorMsg(null)
+                }}
+                placeholder="e.g., partnerships@yourbrand.com"
                 className={inputClass}
               />
             </div>

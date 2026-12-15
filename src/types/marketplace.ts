@@ -51,6 +51,8 @@ export interface BrandOfferPublic {
   logoUrl?: string
   websiteUrl?: string
   instagramUrl?: string
+  contactPhone?: string
+  contactEmail?: string
   areaLabel?: string
   isCurated?: boolean
 }
@@ -61,6 +63,8 @@ export interface BrandOfferInput {
   logoUrl?: string
   websiteUrl?: string | null
   instagramUrl?: string | null
+  contactPhone: string
+  contactEmail: string
   category: string
   contributionType: BrandContributionType | string
   budgetRange: string

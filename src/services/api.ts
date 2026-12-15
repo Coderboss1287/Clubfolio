@@ -826,7 +826,14 @@ class HybridPortfolioAdapter implements ClubfolioService {
     }
 
     return Array.isArray(local)
-      ? local.map(({ ownerEmail: _omit, ...rest }) => rest)
+      ? local.map(
+          ({
+            ownerEmail: _omit,
+            contactPhone: _omitPhone,
+            contactEmail: _omitEmail,
+            ...rest
+          }) => rest,
+        )
       : []
   }
 
@@ -887,6 +894,12 @@ class HybridPortfolioAdapter implements ClubfolioService {
       typeof input.instagramUrl === 'string' && input.instagramUrl.trim()
         ? input.instagramUrl.trim()
         : null
+    const cleanContactPhone =
+      typeof input.contactPhone === 'string' ? input.contactPhone.trim() : ''
+    const cleanContactEmail =
+      typeof input.contactEmail === 'string'
+        ? input.contactEmail.trim().toLowerCase()
+        : ''
     try {
       const res = await fetchWithTimeout('/api/brand-offers', {
         method: 'POST',
@@ -901,6 +914,8 @@ class HybridPortfolioAdapter implements ClubfolioService {
           logoUrl: cleanLogoUrl ?? '',
           websiteUrl: cleanWebsiteUrl,
           instagramUrl: cleanInstagramUrl,
+          contactPhone: cleanContactPhone,
+          contactEmail: cleanContactEmail,
         }),
       })
       const contentType = res.headers.get('content-type') ?? ''
@@ -934,13 +949,19 @@ class HybridPortfolioAdapter implements ClubfolioService {
     const existing = Array.isArray(local)
       ? local.find((o) => normalizeEmail(o.ownerEmail) === cleanEmail)
       : undefined
-    const offer: BrandOfferPublic & { ownerEmail: string } = {
+    const offer: BrandOfferPublic & {
+      ownerEmail: string
+      contactPhone: string
+      contactEmail: string
+    } = {
       id: existing?.id ?? createSubmissionId('BO'),
       ownerEmail: cleanEmail,
       brandName: input.brandName.trim(),
       ...(cleanLogoUrl ? { logoUrl: cleanLogoUrl } : {}),
       ...(cleanWebsiteUrl ? { websiteUrl: cleanWebsiteUrl } : {}),
       ...(cleanInstagramUrl ? { instagramUrl: cleanInstagramUrl } : {}),
+      contactPhone: cleanContactPhone,
+      contactEmail: cleanContactEmail,
       category: input.category,
       contributionType: input.contributionType,
       budgetRange: input.budgetRange,
@@ -959,7 +980,12 @@ class HybridPortfolioAdapter implements ClubfolioService {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('clubfolio:brand-offers-updated'))
     }
-    const { ownerEmail: _omit, ...publicOffer } = offer
+    const {
+      ownerEmail: _omit,
+      contactPhone: _omitPhone,
+      contactEmail: _omitEmail,
+      ...publicOffer
+    } = offer
     return { ok: true, offer: publicOffer }
   }
 

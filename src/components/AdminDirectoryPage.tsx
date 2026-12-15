@@ -61,6 +61,8 @@ interface AdminBrandOfferRecord {
   ownerEmail: string
   brandName: string
   logoUrl?: string
+  contactPhone?: string
+  contactEmail?: string
   brandCategory: string
   contributionType: string
   budgetRange: string
@@ -1615,7 +1617,14 @@ export function AdminDirectoryPage() {
                         <p className="font-bold text-[#0A0A0A]">
                           {offer.budgetRange}
                         </p>
-                        <p className="cf-wrap-anywhere mt-0.5">{offer.ownerEmail}</p>
+                        <p className="cf-wrap-anywhere mt-0.5">
+                          {offer.contactEmail || offer.ownerEmail}
+                        </p>
+                        {offer.contactPhone && (
+                          <p className="cf-wrap-anywhere mt-0.5">
+                            {offer.contactPhone}
+                          </p>
+                        )}
                       </div>
                       <AdminDeleteButton
                         isDeleting={deletingKey === `offers:${offer.id}`}
