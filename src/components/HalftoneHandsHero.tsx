@@ -29,10 +29,7 @@ interface SampledLayer {
 interface SampledImageCache {
   cssW: number
   cssH: number
-  bleedPx: number
-  sampleW: number
   centerX: number
-  gapBridge: number
   inwardShiftMax: number
   bandTop: number
   bandBottom: number
@@ -43,18 +40,17 @@ interface SampledImageCache {
 
 const GRID_STEP = 2.6
 const ROW_STEP = GRID_STEP * 0.88
-const MAX_DOT_RADIUS = 1.4
-const WHITE_CUTOFF = 237
-const LUMA_CONTRAST = 1.48
-const LUMA_BRIGHTNESS_OFFSET = -38.25
+const MAX_DOT_RADIUS = 1.12
+const WHITE_CUTOFF = 236
+const LUMA_CONTRAST = 1.12
+const LUMA_BRIGHTNESS_OFFSET = -10
 const CENTER_ZONE_HALF_WIDTH_PX = 110
 const INWARD_CLASP_SHIFT_PX = 42
 const MAX_FULL_SPREAD_WIDTH_PX = 1408
 const PNG_ASPECT = 756 / 1344
-const STAGE_HEIGHT_RATIO = 0.66
-const DRAW_Y_OFFSET_RATIO = -0.155
+const STAGE_HEIGHT_RATIO = 0.65
+const DRAW_Y_OFFSET_RATIO = -0.158
 const CLASPED_ALIGN_Y_OFFSET = -6 / 756
-const FOREARM_EXTEND_PINGPONG_SPAN = 12
 
 const CLASP_IN_DURATION_MS = 360
 const UNCLASP_DURATION_MS = 360
@@ -89,13 +85,13 @@ function computeHandsStageMetrics(cssW: number, viewportH: number) {
   const heightBoundW =
     clampedW >= 768 && viewportH > 0
       ? Math.max(
-          Math.min(clampedW, 1020),
-          Math.round((viewportH - 305) / (PNG_ASPECT * STAGE_HEIGHT_RATIO)),
+          Math.min(clampedW, 960),
+          Math.round((viewportH - 395) / (PNG_ASPECT * STAGE_HEIGHT_RATIO)),
         )
       : clampedW
   const effectiveDrawW = Math.min(clampedW, MAX_FULL_SPREAD_WIDTH_PX, heightBoundW)
   const effectiveDrawH = effectiveDrawW * PNG_ASPECT
-  const stageH = Math.max(140, Math.ceil(effectiveDrawH * STAGE_HEIGHT_RATIO))
+  const stageH = Math.max(132, Math.ceil(effectiveDrawH * STAGE_HEIGHT_RATIO))
   return { effectiveDrawW, effectiveDrawH, stageH }
 }
 
@@ -136,107 +132,35 @@ function easeOutQuinticCurve(t: number): number {
   return sampleY(u)
 }
 
-function extendForearmHorizontally(
-  pixels: Uint8ClampedArray,
-  sampleW: number,
-  bandHeight: number,
-  imgLeftEdgeCol: number,
-  imgRightEdgeCol: number,
-  extendLeft: boolean,
-  extendRight: boolean,
-) {
-  const period = FOREARM_EXTEND_PINGPONG_SPAN * 2
-
-  for (let row = 0; row < bandHeight; row += 1) {
-    const rowBase = row * sampleW * 4
-
-    if (extendLeft && imgLeftEdgeCol > 0) {
-      for (let col = 0; col < imgLeftEdgeCol; col += 1) {
-        const dist = imgLeftEdgeCol - col
-        const mod = dist % period
-        const offset =
-          mod <= FOREARM_EXTEND_PINGPONG_SPAN ? mod : period - mod
-        const srcCol = clamp(imgLeftEdgeCol + offset, 0, sampleW - 1)
-        const dstIdx = rowBase + col * 4
-        const srcIdx = rowBase + srcCol * 4
-        pixels[dstIdx] = pixels[srcIdx]
-        pixels[dstIdx + 1] = pixels[srcIdx + 1]
-        pixels[dstIdx + 2] = pixels[srcIdx + 2]
-        pixels[dstIdx + 3] = pixels[srcIdx + 3]
-      }
-    }
-
-    if (extendRight && imgRightEdgeCol < sampleW - 1) {
-      for (let col = imgRightEdgeCol + 1; col < sampleW; col += 1) {
-        const dist = col - imgRightEdgeCol
-        const mod = dist % period
-        const offset =
-          mod <= FOREARM_EXTEND_PINGPONG_SPAN ? mod : period - mod
-        const srcCol = clamp(imgRightEdgeCol - offset, 0, sampleW - 1)
-        const dstIdx = rowBase + col * 4
-        const srcIdx = rowBase + srcCol * 4
-        pixels[dstIdx] = pixels[srcIdx]
-        pixels[dstIdx + 1] = pixels[srcIdx + 1]
-        pixels[dstIdx + 2] = pixels[srcIdx + 2]
-        pixels[dstIdx + 3] = pixels[srcIdx + 3]
-      }
-    }
-  }
-}
-
 function sampleLayerToHalftoneDots(
   img: HTMLImageElement,
   offCanvas: HTMLCanvasElement,
   offCtx: CanvasRenderingContext2D,
   cssW: number,
   cssH: number,
-  bleedPx: number,
   bandTop: number,
   bandBottom: number,
   drawX: number,
   drawY: number,
   drawW: number,
   drawH: number,
-  extendLeft: boolean,
-  extendRight: boolean,
+  fadeLeftEdge: boolean,
+  fadeRightEdge: boolean,
 ): SampledLayer {
-  const sampleW = cssW + bleedPx * 2
   const bandHeight = Math.max(1, bandBottom - bandTop)
-  if (offCanvas.width !== sampleW || offCanvas.height !== cssH) {
-    offCanvas.width = sampleW
+  if (offCanvas.width !== cssW || offCanvas.height !== cssH) {
+    offCanvas.width = cssW
     offCanvas.height = cssH
   }
 
   offCtx.fillStyle = '#FFFFFF'
-  offCtx.fillRect(0, 0, sampleW, cssH)
-  offCtx.drawImage(img, bleedPx + drawX, drawY, drawW, drawH)
+  offCtx.fillRect(0, 0, cssW, cssH)
+  offCtx.drawImage(img, drawX, drawY, drawW, drawH)
 
-  const imgData = offCtx.getImageData(0, bandTop, sampleW, bandHeight)
-  const imgPixels = imgData.data
+  const imgPixels = offCtx.getImageData(0, bandTop, cssW, bandHeight).data
+  const lumaBuffer = new Uint8Array(cssW * bandHeight)
 
-  const imgLeftEdgeCol = clamp(
-    Math.round(bleedPx + drawX) + 3,
-    2,
-    sampleW - FOREARM_EXTEND_PINGPONG_SPAN - 2,
-  )
-  const imgRightEdgeCol = clamp(
-    Math.round(bleedPx + drawX + drawW) - 4,
-    FOREARM_EXTEND_PINGPONG_SPAN + 2,
-    sampleW - 3,
-  )
-  extendForearmHorizontally(
-    imgPixels,
-    sampleW,
-    bandHeight,
-    imgLeftEdgeCol,
-    imgRightEdgeCol,
-    extendLeft,
-    extendRight,
-  )
-
-  const lumaBuffer = new Uint8Array(sampleW * bandHeight)
-
-  for (let i = 0; i < sampleW * bandHeight; i += 1) {
+  for (let i = 0; i < cssW * bandHeight; i += 1) {
     const pIdx = i * 4
     const alpha = imgPixels[pIdx + 3]
     if (alpha < 16) {
@@ -267,17 +191,29 @@ function sampleLayerToHalftoneDots(
   for (let cssY = firstGridY; cssY < bandBottom; cssY += ROW_STEP) {
     const py = clamp(Math.round(cssY) - bandTop, 0, bandHeight - 1)
     const stagger = (rowIndex % 2) * (GRID_STEP * 0.5)
-    const startCol = Math.ceil((-bleedPx - stagger) / GRID_STEP)
 
-    for (let gridCol = startCol; ; gridCol += 1) {
-      const cssX = stagger + gridCol * GRID_STEP
-      if (cssX >= cssW + bleedPx) break
-      const px = clamp(Math.round(cssX) + bleedPx, 0, sampleW - 1)
-      const luma = lumaBuffer[py * sampleW + px]
+    for (let cssX = stagger; cssX < cssW; cssX += GRID_STEP) {
+      const px = clamp(Math.round(cssX), 0, cssW - 1)
+      const luma = lumaBuffer[py * cssW + px]
       if (luma > WHITE_CUTOFF) continue
 
-      const darkness = clamp((WHITE_CUTOFF - luma) / 200, 0, 1)
-      const r = Math.pow(darkness, 0.72) * MAX_DOT_RADIUS
+      let edgeFade = 1
+      if (fadeLeftEdge) {
+        edgeFade = Math.min(
+          edgeFade,
+          smoothstep(0, 0.1, (cssX - drawX) / drawW),
+        )
+      }
+      if (fadeRightEdge) {
+        edgeFade = Math.min(
+          edgeFade,
+          smoothstep(0, 0.1, (drawX + drawW - cssX) / drawW),
+        )
+      }
+      if (edgeFade < 0.04) continue
+
+      const darkness = clamp((WHITE_CUTOFF - luma) / WHITE_CUTOFF, 0, 1)
+      const r = Math.pow(darkness, 0.78) * MAX_DOT_RADIUS * edgeFade
       if (r < 0.14) continue
 
       dots.push({
@@ -303,15 +239,13 @@ function sampleAllHandLayers(
   effectiveDrawW: number,
   effectiveDrawH: number,
 ): SampledImageCache {
-  const gapBridge = Math.max(0, (cssW - effectiveDrawW) * 0.5)
   const inwardShiftMax = Math.max(
     12,
     Math.round(effectiveDrawW * (INWARD_CLASP_SHIFT_PX / 1344)),
   )
-  const bleedPx = Math.max(160, Math.ceil(gapBridge + inwardShiftMax + 80))
-  const sampleW = cssW + bleedPx * 2
+  const centeredDrawX = Math.round((cssW - effectiveDrawW) * 0.5)
 
-  // Vertically frame all three hand states ([146..588] out of 756) unclipped inside the stage
+  // Vertically frame all three hand states ([146..588] out of 756) at true 16:9 ratio
   const drawY = Math.round(effectiveDrawH * DRAW_Y_OFFSET_RATIO)
   const claspedDrawY = drawY + Math.round(effectiveDrawH * CLASPED_ALIGN_Y_OFFSET)
 
@@ -321,10 +255,7 @@ function sampleAllHandLayers(
   return {
     cssW,
     cssH,
-    bleedPx,
-    sampleW,
     centerX: cssW * 0.5,
-    gapBridge,
     inwardShiftMax,
     bandTop,
     bandBottom,
@@ -334,12 +265,11 @@ function sampleAllHandLayers(
       offCtx,
       cssW,
       cssH,
-      bleedPx,
       bandTop,
       bandBottom,
-      -4,
+      centeredDrawX,
       drawY,
-      effectiveDrawW + 8,
+      effectiveDrawW,
       effectiveDrawH,
       true,
       false,
@@ -350,12 +280,11 @@ function sampleAllHandLayers(
       offCtx,
       cssW,
       cssH,
-      bleedPx,
       bandTop,
       bandBottom,
-      cssW - effectiveDrawW - 4,
+      centeredDrawX,
       drawY,
-      effectiveDrawW + 8,
+      effectiveDrawW,
       effectiveDrawH,
       false,
       true,
@@ -366,10 +295,9 @@ function sampleAllHandLayers(
       offCtx,
       cssW,
       cssH,
-      bleedPx,
       bandTop,
       bandBottom,
-      Math.round((cssW - effectiveDrawW) * 0.5),
+      centeredDrawX,
       claspedDrawY,
       effectiveDrawW,
       effectiveDrawH,
@@ -533,19 +461,19 @@ export function HalftoneHandsHero({
     ): boolean => {
       const py = Math.round(srcYFloat)
       if (py < cache.bandTop || py >= cache.bandBottom) return false
-      const px = Math.round(srcXFloat) + cache.bleedPx
-      if (px < 0 || px >= cache.sampleW) return false
-      const rowOffset = (py - cache.bandTop) * cache.sampleW
+      const px = Math.round(srcXFloat)
+      if (px < 0 || px >= cache.cssW) return false
+      const rowOffset = (py - cache.bandTop) * cache.cssW
       return (layer.lumaBuffer[rowOffset + px] ?? 255) <= WHITE_CUTOFF
     }
 
     const hitClasped =
-      claspT > 0.35 && checkLayerPixel(cache.clasped, localX, localY)
+      claspT > 0.65 && checkLayerPixel(cache.clasped, localX, localY)
     const hitLeft =
-      claspT < 0.85 &&
+      claspT < 0.765 &&
       checkLayerPixel(cache.leftOpen, localX - offsetXLeft, localY)
     const hitRight =
-      claspT < 0.85 &&
+      claspT < 0.765 &&
       checkLayerPixel(cache.rightOpen, localX - offsetXRight, localY)
 
     if (!hitClasped && !hitLeft && !hitRight) return null
@@ -724,8 +652,7 @@ export function HalftoneHandsHero({
       const openFactor = 1 - approachT
 
       const zone = armHoverZoneRef.current
-      const inwardShift =
-        (cached.gapBridge + cached.inwardShiftMax) * approachT
+      const inwardShift = cached.inwardShiftMax * approachT
       const hoverNudge = zone === 'center' ? 4 * openFactor : 0
 
       // y = 0 locked across every pose; only x shifts horizontally
@@ -862,7 +789,7 @@ export function HalftoneHandsHero({
       onPointerLeave={() => setArmHoverZone(null)}
       onClick={handleStageClick}
       className={cn(
-        'relative flex min-h-[calc(100dvh-52px)] flex-col justify-center overflow-x-clip bg-[#FFFFFF] py-6 text-[#0A0A0A] sm:py-8',
+        'relative flex min-h-[calc(100dvh-52px)] flex-col justify-between overflow-x-clip bg-[#FFFFFF] pt-8 pb-6 text-[#0A0A0A] sm:pt-10 lg:pt-12',
         armHoverZone !== null && !isConnecting && 'cursor-pointer',
       )}
     >
@@ -987,10 +914,16 @@ export function HalftoneHandsHero({
       </div>
 
       {/* 2. Middle-Lower Hands Stage: Unclipped Sweet Spot Between Buttons and Viewport Bottom */}
-      <div className="relative mt-6 w-full overflow-visible pb-8 sm:mt-8 sm:pb-12">
+      <div className="relative mt-6 w-full overflow-visible pb-6 sm:mt-8 sm:pb-8">
         <div
           ref={handsStageRef}
-          style={{ height: `${stageHeight}px` }}
+          style={{
+            height: `${stageHeight}px`,
+            maskImage:
+              'linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)',
+          }}
           className="relative w-full"
         >
           <canvas
@@ -1000,9 +933,9 @@ export function HalftoneHandsHero({
             style={{
               transform: 'none',
               maskImage:
-                'linear-gradient(to bottom, transparent 0%, black 3.5%, black 95.5%, transparent 100%)',
+                'linear-gradient(to bottom, transparent 0%, black 3.5%, black 96%, transparent 100%)',
               WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, black 3.5%, black 95.5%, transparent 100%)',
+                'linear-gradient(to bottom, transparent 0%, black 3.5%, black 96%, transparent 100%)',
             }}
           />
 
