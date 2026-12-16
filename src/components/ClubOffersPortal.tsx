@@ -43,12 +43,17 @@ function BrandLogoSquare({
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
   const isAstraLogo = logoUrl === '/logos/astra-logo.svg'
+  const isTrinityLogo = logoUrl === '/logos/trinity-fashion-logo.svg'
 
   return (
     <span
       className={cn(
         'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] sm:h-14 sm:w-14',
-        isAstraLogo ? 'bg-[#F7F3EA]' : 'bg-[#FAFAFA]',
+        isAstraLogo
+          ? 'bg-[#F7F3EA]'
+          : isTrinityLogo
+            ? 'bg-[#FFFFFF] p-1'
+            : 'bg-[#FAFAFA]',
       )}
     >
       {showImage && logoUrl ? (
@@ -61,7 +66,7 @@ function BrandLogoSquare({
           onError={() => setFailedSrc(logoUrl)}
           className={cn(
             'h-full w-full',
-            isAstraLogo ? 'object-contain' : 'object-cover',
+            isAstraLogo || isTrinityLogo ? 'object-contain' : 'object-cover',
           )}
         />
       ) : (
@@ -159,7 +164,17 @@ export function ClubOffersPortal() {
 
   const mergedOffers = useMemo(() => {
     const seenIds = new Set(curatedOffers.map((item) => item.id))
-    const liveOnly = offers.filter((offer) => !seenIds.has(offer.id))
+    const liveOnly = offers
+      .filter((offer) => !seenIds.has(offer.id))
+      .map((offer) => {
+        if (offer.brandName.trim().toLowerCase() === 'trinity fashion') {
+          return {
+            ...offer,
+            logoUrl: '/logos/trinity-fashion-logo.svg',
+          }
+        }
+        return offer
+      })
     return [...curatedOffers, ...liveOnly]
   }, [curatedOffers, offers])
 

@@ -3980,7 +3980,17 @@ function parseCitiesString(raw: string): string[] {
 
 const BRAND_LOGO_DATA_URL_RE =
   /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+const BRAND_LOGO_PATH_RE =
+  /^\/(?:logos|brands)\/[A-Za-z0-9._-]+\.(?:svg|png|jpe?g|webp)$/
 const MAX_BRAND_LOGO_DATA_URL_LENGTH = 160000
+
+function isSafeBrandLogoValue(value: string): boolean {
+  return (
+    BRAND_LOGO_PATH_RE.test(value) ||
+    (value.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
+      BRAND_LOGO_DATA_URL_RE.test(value))
+  )
+}
 const MAX_BRAND_LINK_URL_LENGTH = 300
 
 function validateBrandHttpsUrl(
@@ -4049,10 +4059,7 @@ function validateBrandLogoUrl(
   if (!trimmed) {
     return { ok: true, value: null }
   }
-  if (
-    trimmed.length > MAX_BRAND_LOGO_DATA_URL_LENGTH ||
-    !BRAND_LOGO_DATA_URL_RE.test(trimmed)
-  ) {
+  if (!isSafeBrandLogoValue(trimmed)) {
     return {
       ok: false,
       error:
@@ -4110,10 +4117,8 @@ function rowToBrandOffer(
   'ownerEmail' | 'contactPhone' | 'contactEmail' | 'budgetRange'
 > {
   const safeLogo =
-    typeof row.logo_url === 'string' &&
-    row.logo_url.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
-    BRAND_LOGO_DATA_URL_RE.test(row.logo_url)
-      ? row.logo_url
+    typeof row.logo_url === 'string' && isSafeBrandLogoValue(row.logo_url.trim())
+      ? row.logo_url.trim()
       : undefined
   const websiteCheck = validateBrandHttpsUrl(row.website_url, {
     label: 'Website Link',

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="TRINITY FASHION logo">
+  <g fill="#0A0A0A" transform="translate(120, 120) scale(1.26, 0.96) translate(-120, -120)">
+    <text
+      x="120"
+      y="120"
+      text-anchor="middle"
+      textLength="168"
+      lengthAdjust="spacingAndGlyphs"
+      font-family="'Arial Black', 'Montserrat', 'Inter', 'Helvetica Neue', system-ui, sans-serif"
+      font-size="34"
+      font-weight="900"
+      letter-spacing="1"
+    >TRINITY</text>
+    <text
+      x="204"
+      y="143"
+      text-anchor="end"
+      textLength="106"
+      lengthAdjust="spacingAndGlyphs"
+      font-family="'Arial Black', 'Montserrat', 'Inter', 'Helvetica Neue', system-ui, sans-serif"
+      font-size="16.5"
+      font-weight="800"
+      letter-spacing="0.8"
+    >FASHION</text>
+  </g>
+</svg>
