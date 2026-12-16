@@ -142,6 +142,7 @@ export function ClubOffersPortal() {
     return CURATED_BRAND_PARTNERS.map((partner) => ({
       id: partner.id,
       brandName: partner.brandName,
+      ...(partner.founder?.trim() ? { founder: partner.founder.trim() } : {}),
       category: partner.category,
       contributionType: partner.contributionType,
       targetCities: [...partner.targetCities],
@@ -566,6 +567,11 @@ export function ClubOffersPortal() {
                         <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-lg">
                           {offer.brandName}
                         </h2>
+                        {offer.founder?.trim() ? (
+                          <p className="mt-0.5 text-xs font-medium text-[#525252]">
+                            Founded by {offer.founder.trim()}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
 

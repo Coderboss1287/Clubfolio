@@ -3577,6 +3577,7 @@ interface BrandOfferRow {
   id: string
   owner_email: string
   brand_name: string
+  founder?: string | null
   category: string
   contribution_type: string
   budget_range: string
@@ -3596,6 +3597,7 @@ interface BrandOfferStored {
   id: string
   ownerEmail: string
   brandName: string
+  founder?: string
   logoUrl?: string
   websiteUrl?: string
   instagramUrl?: string
@@ -3924,7 +3926,7 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   try {
     await db
       .prepare(
-        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, contact_phone TEXT, contact_email TEXT, terms_accepted_at INTEGER, policy_version TEXT, created_at INTEGER, updated_at INTEGER NOT NULL)',
+        'CREATE TABLE IF NOT EXISTS brand_offers (id TEXT PRIMARY KEY, owner_email TEXT UNIQUE NOT NULL, brand_name TEXT NOT NULL, founder TEXT, category TEXT NOT NULL, contribution_type TEXT NOT NULL, budget_range TEXT NOT NULL, target_cities TEXT NOT NULL, contribution_details TEXT NOT NULL, deliverables TEXT NOT NULL, logo_url TEXT, website_url TEXT, instagram_url TEXT, contact_phone TEXT, contact_email TEXT, terms_accepted_at INTEGER, policy_version TEXT, created_at INTEGER, updated_at INTEGER NOT NULL)',
       )
       .run()
   } catch (err) {
@@ -3932,6 +3934,7 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
   }
 
   for (const alterSql of [
+    'ALTER TABLE brand_offers ADD COLUMN founder TEXT',
     'ALTER TABLE brand_offers ADD COLUMN logo_url TEXT',
     'ALTER TABLE brand_offers ADD COLUMN website_url TEXT',
     'ALTER TABLE brand_offers ADD COLUMN instagram_url TEXT',
@@ -4122,9 +4125,14 @@ function rowToBrandOffer(
   })
   const safeInstagram =
     instagramCheck.ok && instagramCheck.value ? instagramCheck.value : undefined
+  const safeFounder =
+    typeof row.founder === 'string' && row.founder.trim()
+      ? row.founder.trim().slice(0, 140)
+      : undefined
   return {
     id: row.id,
     brandName: row.brand_name,
+    ...(safeFounder ? { founder: safeFounder } : {}),
     ...(safeLogo ? { logoUrl: safeLogo } : {}),
     ...(safeWebsite ? { websiteUrl: safeWebsite } : {}),
     ...(safeInstagram ? { instagramUrl: safeInstagram } : {}),
@@ -4149,7 +4157,7 @@ async function handleBrandOffersApi(
     if (env.DB) {
       await ensureMarketplaceTables(env.DB)
       const { results } = await env.DB.prepare(
-        'SELECT id, brand_name, category, contribution_type, target_cities, contribution_details, deliverables, logo_url, created_at, updated_at FROM brand_offers ORDER BY COALESCE(created_at, updated_at) ASC',
+        'SELECT id, brand_name, founder, category, contribution_type, target_cities, contribution_details, deliverables, logo_url, created_at, updated_at FROM brand_offers ORDER BY COALESCE(created_at, updated_at) ASC',
       ).all<BrandOfferRow>()
       return jsonResponse({
         persisted: true,
@@ -4246,6 +4254,7 @@ async function handleBrandOffersApi(
 
     const ownerEmail = userSession.email
     const brandName = clampText(body.brandName, 140)
+    const founder = clampText(body.founder, 140) || null
     const category = clampText(body.category, 100)
     const contributionType = clampText(body.contributionType, 100)
     const budgetRange = clampText(body.budgetRange, 100)
@@ -4329,14 +4338,15 @@ async function handleBrandOffersApi(
 
       await env.DB.prepare(
         `INSERT INTO brand_offers (
-           id, owner_email, brand_name, category, contribution_type,
+           id, owner_email, brand_name, founder, category, contribution_type,
            budget_range, target_cities, contribution_details, deliverables,
            logo_url, website_url, instagram_url, contact_phone, contact_email,
            terms_accepted_at, policy_version, created_at, updated_at
          )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(owner_email) DO UPDATE SET
            brand_name = excluded.brand_name,
+           founder = excluded.founder,
            category = excluded.category,
            contribution_type = excluded.contribution_type,
            budget_range = excluded.budget_range,
@@ -4357,6 +4367,7 @@ async function handleBrandOffersApi(
           finalId,
           ownerEmail,
           brandName,
+          founder,
           category,
           contributionType,
           budgetRange,
@@ -4391,6 +4402,7 @@ async function handleBrandOffersApi(
         offer: {
           id: finalId,
           brandName,
+          ...(founder ? { founder } : {}),
           ...(logoUrl ? { logoUrl } : {}),
           ...(websiteUrl ? { websiteUrl } : {}),
           ...(instagramUrl ? { instagramUrl } : {}),
@@ -4418,6 +4430,7 @@ async function handleBrandOffersApi(
         id: finalId,
         ownerEmail,
         brandName,
+        ...(founder ? { founder } : {}),
         ...(logoUrl ? { logoUrl } : {}),
         ...(websiteUrl ? { websiteUrl } : {}),
         ...(instagramUrl ? { instagramUrl } : {}),

@@ -3,6 +3,7 @@ import type { BrandCategory } from './categories'
 export interface BrandProspect {
   id: string
   name: string
+  founder?: string
   monogram: string
   category: BrandCategory
   shortDescription: string

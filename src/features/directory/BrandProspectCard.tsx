@@ -37,6 +37,11 @@ export function BrandProspectCard({
           <h3 className="mt-1 font-sf-display text-2xl font-bold leading-tight tracking-[-0.015em] text-[#0A0A0A]">
             {brand.name}
           </h3>
+          {brand.founder?.trim() ? (
+            <p className="mt-1 text-xs font-medium text-[#525252]">
+              Founded by {brand.founder.trim()}
+            </p>
+          ) : null}
           <p className="mt-2 text-sm leading-relaxed text-[#4A4E62]">
             {brand.shortDescription}
           </p>

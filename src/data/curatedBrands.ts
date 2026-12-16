@@ -9,6 +9,7 @@ import type { BrandCategory, BrandContributionType } from '../types/marketplace'
 export interface CuratedBrandOffer {
   id: string
   brandName: string
+  founder?: string
   logoUrl?: string
   category: BrandCategory
   contributionType: BrandContributionType | 'Cash & Workshops'

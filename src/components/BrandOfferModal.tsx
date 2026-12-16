@@ -159,6 +159,9 @@ export function BrandOfferModal({
   const [brandName, setBrandName] = useState(
     () => existingOffer?.brandName || brandSession?.companyName || '',
   )
+  const [founder, setFounder] = useState(
+    () => existingOffer?.founder || '',
+  )
   const [logoUrl, setLogoUrl] = useState<string>(
     () => existingOffer?.logoUrl || '',
   )
@@ -212,6 +215,7 @@ export function BrandOfferModal({
 
   const resetOptionalBrandFields = () => {
     clearLogoState()
+    setFounder('')
     setWebsiteUrl('')
     setInstagramUrl('')
     setContactPhone('')
@@ -316,6 +320,7 @@ export function BrandOfferModal({
     const res = await clubfolioService.saveBrandOffer({
       ownerEmail: brandSession?.email || '',
       brandName: brandName.trim(),
+      founder: founder.trim() || null,
       logoUrl: logoUrl || undefined,
       websiteUrl: websiteCheck.value,
       instagramUrl: instagramCheck.value,
@@ -416,6 +421,28 @@ export function BrandOfferModal({
               placeholder=""
               className={inputClass}
               required
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="bo-founder"
+              className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
+            >
+              Founder Name(s){' '}
+              <span className="font-normal text-[#525252]">(Optional)</span>
+            </label>
+            <input
+              id="bo-founder"
+              type="text"
+              value={founder}
+              maxLength={140}
+              onChange={(e) => {
+                setFounder(e.target.value)
+                setErrorMsg(null)
+              }}
+              placeholder=""
+              className={inputClass}
             />
           </div>
 

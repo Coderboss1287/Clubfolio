@@ -41,6 +41,11 @@ export function BrandDetailModal({
               >
                 {brand.name}
               </h3>
+              {brand.founder?.trim() ? (
+                <p className="mt-1 text-xs font-medium text-[#525252]">
+                  Founded by {brand.founder.trim()}
+                </p>
+              ) : null}
             </div>
           </div>
 

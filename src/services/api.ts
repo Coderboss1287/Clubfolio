@@ -914,6 +914,9 @@ class HybridPortfolioAdapter implements ClubfolioService {
               ...item
             }) => ({
               ...item,
+              ...(typeof item.founder === 'string' && item.founder.trim()
+                ? { founder: item.founder.trim() }
+                : { founder: undefined }),
               contributionDetails:
                 item.contributionSummary ?? item.contributionDetails ?? '',
               deliverables:
@@ -938,6 +941,9 @@ class HybridPortfolioAdapter implements ClubfolioService {
             ...rest
           }) => ({
             ...rest,
+            ...(typeof rest.founder === 'string' && rest.founder.trim()
+              ? { founder: rest.founder.trim() }
+              : { founder: undefined }),
             contributionDetails:
               rest.contributionSummary ?? rest.contributionDetails ?? '',
             deliverables:
@@ -988,6 +994,10 @@ class HybridPortfolioAdapter implements ClubfolioService {
     error?: string
   }> {
     const cleanEmail = normalizeEmail(input.ownerEmail)
+    const cleanFounder =
+      typeof input.founder === 'string' && input.founder.trim()
+        ? input.founder.trim().slice(0, 140)
+        : null
     const cleanLogoUrl =
       typeof input.logoUrl === 'string' &&
       /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(
@@ -1021,6 +1031,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
         body: JSON.stringify({
           ...input,
           ownerEmail: cleanEmail,
+          founder: cleanFounder,
           logoUrl: cleanLogoUrl ?? '',
           websiteUrl: cleanWebsiteUrl,
           instagramUrl: cleanInstagramUrl,
@@ -1068,6 +1079,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
       id: existing?.id ?? createSubmissionId('BO'),
       ownerEmail: cleanEmail,
       brandName: input.brandName.trim(),
+      ...(cleanFounder ? { founder: cleanFounder } : {}),
       ...(cleanLogoUrl ? { logoUrl: cleanLogoUrl } : {}),
       ...(cleanWebsiteUrl ? { websiteUrl: cleanWebsiteUrl } : {}),
       ...(cleanInstagramUrl ? { instagramUrl: cleanInstagramUrl } : {}),

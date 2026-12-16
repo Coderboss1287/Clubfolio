@@ -40,6 +40,7 @@ export const TARGET_CITY_OPTIONS = [
 export interface BrandOfferPublic {
   id: string
   brandName: string
+  founder?: string
   category: string
   contributionType: BrandContributionType | string
   budgetRange?: string
@@ -62,6 +63,7 @@ export interface BrandOfferPublic {
 export interface BrandOfferInput {
   ownerEmail: string
   brandName: string
+  founder?: string | null
   logoUrl?: string
   websiteUrl?: string | null
   instagramUrl?: string | null
