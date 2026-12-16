@@ -39,8 +39,10 @@ interface SampledImageCache {
 
 const GRID_STEP = 2.6
 const ROW_STEP = GRID_STEP * 0.88
-const MAX_DOT_RADIUS = 1.15
-const WHITE_CUTOFF = 235
+const MAX_DOT_RADIUS = 1.36
+const WHITE_CUTOFF = 240
+const LUMA_CONTRAST = 1.42
+const LUMA_BRIGHTNESS_OFFSET = -35.7
 const CENTER_ZONE_HALF_WIDTH_PX = 110
 const INWARD_CLASP_SHIFT_PX = 38
 
@@ -142,8 +144,13 @@ function sampleLayerToHalftoneDots(
       0.299 * imgPixels[pIdx] +
       0.587 * imgPixels[pIdx + 1] +
       0.114 * imgPixels[pIdx + 2]
-    const normalized = clamp((rawLuma - 10) * (255 / 236), 0, 255)
-    lumaBuffer[i] = Math.round(normalized)
+    if (rawLuma > WHITE_CUTOFF) {
+      lumaBuffer[i] = 255
+      continue
+    }
+    const enhanced =
+      (rawLuma - 128) * LUMA_CONTRAST + 128 + LUMA_BRIGHTNESS_OFFSET
+    lumaBuffer[i] = Math.round(clamp(enhanced, 0, 255))
   }
 
   const dots: HalftoneDot[] = []
@@ -163,8 +170,8 @@ function sampleLayerToHalftoneDots(
       const luma = lumaBuffer[py * cssW + px]
       if (luma > WHITE_CUTOFF) continue
 
-      const darkness = clamp((WHITE_CUTOFF - luma) / 215, 0, 1)
-      const r = Math.pow(darkness, 0.88) * MAX_DOT_RADIUS
+      const darkness = clamp((WHITE_CUTOFF - luma) / 205, 0, 1)
+      const r = Math.pow(darkness, 0.78) * MAX_DOT_RADIUS
       if (r < 0.14) continue
 
       dots.push({
