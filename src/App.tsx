@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom'
 import { AppRoutes } from './app/routes'
 import { ScrollManager } from './app/ScrollManager'
+import { AboutClubfolioSection } from './components/AboutClubfolioSection'
 import { ApiStatusBanner } from './components/ApiStatusBanner'
 import { CookieConsentBanner } from './components/CookieConsentBanner'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
@@ -41,11 +42,12 @@ function HeroTransitionLayer({
       }}
       className={
         isPresent
-          ? 'relative min-h-[100svh]'
+          ? 'relative min-h-[100svh] overflow-x-clip'
           : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#FFFFFF]'
       }
     >
       <HalftoneHandsHero onSelectRole={onSelectRole} introReady={introReady} />
+      <AboutClubfolioSection />
     </motion.div>
   )
 }
