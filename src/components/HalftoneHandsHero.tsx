@@ -51,14 +51,15 @@ const CENTER_ZONE_HALF_WIDTH_PX = 110
 const INWARD_CLASP_SHIFT_PX = 42
 const MAX_FULL_SPREAD_WIDTH_PX = 1408
 const PNG_ASPECT = 756 / 1344
-const STAGE_HEIGHT_RATIO = 0.625
-const DRAW_Y_OFFSET_RATIO = -0.172
+const STAGE_HEIGHT_RATIO = 0.66
+const DRAW_Y_OFFSET_RATIO = -0.155
+const CLASPED_ALIGN_Y_OFFSET = -6 / 756
 const FOREARM_EXTEND_PINGPONG_SPAN = 12
 
-const CLASP_IN_DURATION_MS = 650
-const UNCLASP_DURATION_MS = 650
-const CLASP_HOLD_DURATION_MS = 250
-const ARM_NAV_DELAY_MS = 950
+const CLASP_IN_DURATION_MS = 360
+const UNCLASP_DURATION_MS = 360
+const CLASP_HOLD_DURATION_MS = 220
+const ARM_NAV_DELAY_MS = 580
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v
@@ -73,18 +74,28 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t)
 }
 
+function easeInOutCubic(t: number): number {
+  const x = clamp(t, 0, 1)
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
+}
+
+function easeOutCubic(t: number): number {
+  const x = clamp(t, 0, 1)
+  return 1 - Math.pow(1 - x, 3)
+}
+
 function computeHandsStageMetrics(cssW: number, viewportH: number) {
   const clampedW = Math.max(320, cssW)
   const heightBoundW =
     clampedW >= 768 && viewportH > 0
       ? Math.max(
           Math.min(clampedW, 1020),
-          Math.round((viewportH - 310) / (PNG_ASPECT * STAGE_HEIGHT_RATIO)),
+          Math.round((viewportH - 305) / (PNG_ASPECT * STAGE_HEIGHT_RATIO)),
         )
       : clampedW
   const effectiveDrawW = Math.min(clampedW, MAX_FULL_SPREAD_WIDTH_PX, heightBoundW)
   const effectiveDrawH = effectiveDrawW * PNG_ASPECT
-  const stageH = Math.max(132, Math.ceil(effectiveDrawH * STAGE_HEIGHT_RATIO))
+  const stageH = Math.max(140, Math.ceil(effectiveDrawH * STAGE_HEIGHT_RATIO))
   return { effectiveDrawW, effectiveDrawH, stageH }
 }
 
@@ -302,6 +313,7 @@ function sampleAllHandLayers(
 
   // Vertically frame all three hand states ([146..588] out of 756) unclipped inside the stage
   const drawY = Math.round(effectiveDrawH * DRAW_Y_OFFSET_RATIO)
+  const claspedDrawY = drawY + Math.round(effectiveDrawH * CLASPED_ALIGN_Y_OFFSET)
 
   const bandTop = 0
   const bandBottom = cssH
@@ -358,7 +370,7 @@ function sampleAllHandLayers(
       bandTop,
       bandBottom,
       Math.round((cssW - effectiveDrawW) * 0.5),
-      drawY,
+      claspedDrawY,
       effectiveDrawW,
       effectiveDrawH,
       true,
@@ -686,7 +698,9 @@ export function HalftoneHandsHero({
         return
       }
 
-      // Strictly horizontal (x-axis only, y = 0) clasp transition
+      // Strictly horizontal (x-axis only, y = 0) two-phase clasp transition:
+      // Phase 1 (0 -> 0.72 / ~260ms): smooth inward x-glide
+      // Phase 2 (0.50 -> 1.00 / 180ms -> 360ms): non-ghosting cross-fade into clasped handshake
       const anim = claspAnimRef.current
       let animActive = false
       if (anim.current !== anim.target) {
@@ -694,8 +708,7 @@ export function HalftoneHandsHero({
           anim.current = anim.target
         } else {
           const raw = clamp((now - anim.startTime) / anim.duration, 0, 1)
-          const eased = easeOutQuinticCurve(raw)
-          anim.current = lerp(anim.from, anim.target, eased)
+          anim.current = lerp(anim.from, anim.target, raw)
           if (raw < 1) {
             animActive = true
           } else {
@@ -707,11 +720,12 @@ export function HalftoneHandsHero({
       }
 
       const claspT = anim.current
-      const openFactor = 1 - claspT
+      const approachT = easeOutCubic(clamp(claspT / 0.72, 0, 1))
+      const openFactor = 1 - approachT
 
       const zone = armHoverZoneRef.current
       const inwardShift =
-        (cached.gapBridge + cached.inwardShiftMax) * claspT
+        (cached.gapBridge + cached.inwardShiftMax) * approachT
       const hoverNudge = zone === 'center' ? 4 * openFactor : 0
 
       // y = 0 locked across every pose; only x shifts horizontally
@@ -729,8 +743,11 @@ export function HalftoneHandsHero({
       ctx2d.clearRect(0, 0, cssW, cssH)
 
       const baseOpacity = isRoutingRef.current ? 1 : handsRevealAlpha
-      const openAlpha = baseOpacity * (1 - smoothstep(0.22, 0.92, claspT))
-      const claspedAlpha = baseOpacity * smoothstep(0.18, 0.88, claspT)
+      const openFadeOut = easeInOutCubic(clamp((claspT - 0.5) / 0.265, 0, 1))
+      const claspFadeIn = easeOutCubic(clamp((claspT - 0.65) / 0.35, 0, 1))
+      const openAlpha = baseOpacity * (1 - openFadeOut)
+      const claspedAlpha = baseOpacity * claspFadeIn
+      const claspedScaleX = lerp(0.985, 1, claspFadeIn)
 
       const leftOpenAlpha = zone === 'right' ? openAlpha * 0.78 : openAlpha
       const rightOpenAlpha = zone === 'left' ? openAlpha * 0.78 : openAlpha
@@ -739,15 +756,19 @@ export function HalftoneHandsHero({
         dots: HalftoneDot[],
         dx: number,
         alpha: number,
+        scaleX = 1,
       ) => {
         if (alpha <= 0.01) return
         ctx2d.fillStyle = `rgba(10, 10, 10, ${alpha.toFixed(3)})`
         ctx2d.beginPath()
+        const centerX = cached ? cached.centerX : cssW * 0.5
         for (let i = 0; i < dots.length; i += 1) {
           const dot = dots[i]
           const rad = dot.r
           if (rad < 0.14) continue
-          const rx = dot.x + dx
+          const sx =
+            scaleX === 1 ? dot.x : centerX + (dot.x - centerX) * scaleX
+          const rx = sx + dx
           if (rx < -2 || rx > cssW + 2) continue
           const ry = dot.y
           ctx2d.moveTo(rx + rad, ry)
@@ -758,7 +779,7 @@ export function HalftoneHandsHero({
 
       renderDots(cached.leftOpen.dots, offsetXLeft, leftOpenAlpha)
       renderDots(cached.rightOpen.dots, offsetXRight, rightOpenAlpha)
-      renderDots(cached.clasped.dots, 0, claspedAlpha)
+      renderDots(cached.clasped.dots, 0, claspedAlpha, claspedScaleX)
 
       if (revealActive || animActive) {
         animId = window.requestAnimationFrame(renderFrame)
@@ -975,8 +996,14 @@ export function HalftoneHandsHero({
           <canvas
             ref={canvasRef}
             aria-hidden="true"
-            className="pointer-events-none block h-full w-full"
-            style={{ transform: 'none' }}
+            className="pointer-events-none block h-full w-full mix-blend-multiply"
+            style={{
+              transform: 'none',
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, black 3.5%, black 95.5%, transparent 100%)',
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, black 3.5%, black 95.5%, transparent 100%)',
+            }}
           />
 
           {/* Keyboard-accessible horizontal clasp toggle */}
