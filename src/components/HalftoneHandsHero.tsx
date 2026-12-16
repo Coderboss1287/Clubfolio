@@ -46,7 +46,7 @@ const LUMA_CONTRAST = 1.48
 const LUMA_BRIGHTNESS_OFFSET = -38.25
 const CENTER_ZONE_HALF_WIDTH_PX = 110
 const INWARD_CLASP_SHIFT_PX = 38
-const MAX_FULL_SPREAD_WIDTH_PX = 1454
+const MAX_FULL_SPREAD_WIDTH_PX = 1408
 
 const CLASP_IN_DURATION_MS = 650
 const UNCLASP_DURATION_MS = 650
@@ -69,7 +69,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 function computeHandsStageHeight(cssW: number): number {
   const effectiveW = Math.min(Math.max(320, cssW), MAX_FULL_SPREAD_WIDTH_PX)
   const effectiveH = effectiveW * (756 / 1344)
-  return Math.max(112, Math.ceil(effectiveH * 0.475))
+  return Math.max(124, Math.ceil(effectiveH * 0.595))
 }
 
 /**
@@ -206,10 +206,10 @@ function sampleAllHandLayers(
   const effectiveDrawH = effectiveDrawW * imgAspect
   const gapBridge = Math.max(0, (cssW - effectiveDrawW) * 0.5)
 
-  // Anchor bottom edge of the hands (y ≈ 0.651 * effectiveDrawH) flush with bottom of stage (cssH)
-  const drawY = Math.round(cssH - effectiveDrawH * 0.652)
+  // Vertically frame all three hand states ([148..588] out of 756) unclipped inside the stage
+  const drawY = Math.round(-effectiveDrawH * 0.185)
 
-  const bandTop = Math.max(0, Math.floor(drawY))
+  const bandTop = 0
   const bandBottom = cssH
 
   return {
@@ -729,12 +729,12 @@ export function HalftoneHandsHero({
       onPointerLeave={() => setArmHoverZone(null)}
       onClick={handleStageClick}
       className={cn(
-        'relative flex min-h-[calc(100dvh-52px)] flex-col justify-between overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]',
+        'relative flex min-h-[calc(100dvh-52px)] flex-col justify-center overflow-x-clip bg-[#FFFFFF] py-8 text-[#0A0A0A] sm:py-12',
         armHoverZone !== null && !isConnecting && 'cursor-pointer',
       )}
     >
-      {/* 1. Upper / Center Block with Generous Vertical Breathing Room */}
-      <div className="pointer-events-none relative z-10 flex w-full flex-col items-center pt-12 pb-8 sm:pt-16 lg:pt-20">
+      {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
+      <div className="pointer-events-none relative z-10 flex w-full flex-col items-center">
         {/* Step 1: ClubFolio Logo at Top-Center */}
         <motion.div
           animate={{ opacity: 1, y: 0 }}
@@ -853,8 +853,8 @@ export function HalftoneHandsHero({
         </motion.div>
       </div>
 
-      {/* 2. Bottom Hands Stage: Flush at Bottom Edge with Zero White Gap Underneath */}
-      <div className="relative mt-auto w-full pt-6 sm:pt-10">
+      {/* 2. Middle-Lower Hands Stage: Unclipped Sweet Spot Between Buttons and Viewport Bottom */}
+      <div className="relative mt-8 w-full overflow-visible pb-4 sm:mt-10 sm:pb-6 lg:mt-12">
         <div
           ref={handsStageRef}
           style={{ height: `${stageHeight}px` }}
