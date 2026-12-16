@@ -211,11 +211,13 @@ export function PrivacyPolicyPage() {
           registered club names, college affiliations, and domain tags—never club
           head phone numbers, emails, or internal sponsorship tier pricing.
           Partner Brand cards (<code className="text-xs">/club</code>) display
-          only brand names, uploaded logos, categories, contribution types, optional
-          website/Instagram links, contribution summaries, and expected club
-          deliverables—public <code className="text-xs">GET /api/brand-offers</code>{' '}
-          and <code className="text-xs">GET /api/portfolios</code> responses
-          server-side exclude <code className="text-xs">contact_phone</code>,{' '}
+          only brand names, uploaded logos, categories, contribution types,
+          contribution summaries, and expected club deliverables—public{' '}
+          <code className="text-xs">GET /api/brand-offers</code> and{' '}
+          <code className="text-xs">GET /api/portfolios</code> responses
+          server-side exclude <code className="text-xs">website_url</code>,{' '}
+          <code className="text-xs">instagram_url</code>,{' '}
+          <code className="text-xs">contact_phone</code>,{' '}
           <code className="text-xs">contact_email</code>, and{' '}
           <code className="text-xs">owner_email</code>. Full private contact
           records are restricted to the authenticated record owner and platform

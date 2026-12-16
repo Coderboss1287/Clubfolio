@@ -152,8 +152,6 @@ export function ClubOffersPortal() {
       createdAt: 0,
       updatedAt: 0,
       logoUrl: partner.logoUrl,
-      websiteUrl: partner.websiteUrl,
-      instagramUrl: partner.instagramUrl,
       isCurated: true,
     }))
   }, [])
@@ -565,32 +563,9 @@ export function ClubOffersPortal() {
                         logoUrl={offer.logoUrl}
                       />
                       <div className="min-w-0">
-                        {(() => {
-                          const targetUrl =
-                            offer.websiteUrl &&
-                            offer.websiteUrl.startsWith('https://')
-                              ? offer.websiteUrl
-                              : offer.instagramUrl &&
-                                  offer.instagramUrl.startsWith('https://')
-                                ? offer.instagramUrl
-                                : undefined
-                          return (
-                            <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-lg">
-                              {targetUrl ? (
-                                <a
-                                  href={targetUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="transition-colors hover:text-[#1D4ED8] hover:underline underline-offset-4"
-                                >
-                                  {offer.brandName}
-                                </a>
-                              ) : (
-                                offer.brandName
-                              )}
-                            </h2>
-                          )
-                        })()}
+                        <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-lg">
+                          {offer.brandName}
+                        </h2>
                       </div>
                     </div>
 

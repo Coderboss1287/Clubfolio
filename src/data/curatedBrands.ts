@@ -4,14 +4,12 @@ import type { BrandCategory, BrandContributionType } from '../types/marketplace'
 /**
  * Public-safe curated brand partner record.
  * Privacy invariant: NEVER store contact emails, phone numbers, WhatsApp links,
- * social handles, or internal notes here.
+ * website URLs, social handles, or internal notes here.
  */
 export interface CuratedBrandOffer {
   id: string
   brandName: string
   logoUrl?: string
-  websiteUrl?: string
-  instagramUrl?: string
   category: BrandCategory
   contributionType: BrandContributionType | 'Cash & Workshops'
   targetCities: Array<'All Cities' | CollegeCity>
@@ -50,7 +48,6 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     id: 'brand-curioventors',
     brandName: 'CurioVentors',
     logoUrl: '/brands/curioventors.svg',
-    websiteUrl: 'https://curioventors.netlify.app',
     category: 'EdTech & Learning',
     contributionType: 'Workshops & Internships',
     targetCities: ['Navi Mumbai', 'Mumbai'],
@@ -63,8 +60,6 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     id: 'brand-astra',
     brandName: 'Astra',
     logoUrl: '/logos/astra-logo.svg',
-    websiteUrl: 'https://weastra.in/waitlist',
-    instagramUrl: 'https://instagram.com/weastra.in',
     category: 'Apparel & Lifestyle',
     contributionType: 'Cash & Workshops',
     targetCities: ['All Cities', 'Mumbai', 'Navi Mumbai'],

@@ -4149,11 +4149,18 @@ async function handleBrandOffersApi(
     if (env.DB) {
       await ensureMarketplaceTables(env.DB)
       const { results } = await env.DB.prepare(
-        'SELECT id, brand_name, category, contribution_type, target_cities, contribution_details, deliverables, logo_url, website_url, instagram_url, created_at, updated_at FROM brand_offers ORDER BY COALESCE(created_at, updated_at) ASC',
+        'SELECT id, brand_name, category, contribution_type, target_cities, contribution_details, deliverables, logo_url, created_at, updated_at FROM brand_offers ORDER BY COALESCE(created_at, updated_at) ASC',
       ).all<BrandOfferRow>()
       return jsonResponse({
         persisted: true,
-        offers: results.map(rowToBrandOffer),
+        offers: results.map((row) => {
+          const {
+            websiteUrl: _omitWebsite,
+            instagramUrl: _omitInstagram,
+            ...publicOffer
+          } = rowToBrandOffer(row)
+          return publicOffer
+        }),
       })
     }
 
@@ -4170,6 +4177,8 @@ async function handleBrandOffersApi(
         .map(
           ({
             ownerEmail: _omit,
+            websiteUrl: _omitWebsite,
+            instagramUrl: _omitInstagram,
             contactPhone: _omitPhone,
             contactEmail: _omitEmail,
             budgetRange: _omitBudget,

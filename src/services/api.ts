@@ -904,13 +904,22 @@ class HybridPortfolioAdapter implements ClubfolioService {
           offers?: BrandOfferPublic[]
         }
         if (data.persisted && Array.isArray(data.offers)) {
-          return data.offers.map((item) => ({
-            ...item,
-            contributionDetails:
-              item.contributionSummary ?? item.contributionDetails ?? '',
-            deliverables:
-              item.deliverablesExpected ?? item.deliverables ?? '',
-          }))
+          return data.offers.map(
+            ({
+              websiteUrl: _omitWebsite,
+              instagramUrl: _omitInstagram,
+              contactPhone: _omitPhone,
+              contactEmail: _omitEmail,
+              budgetRange: _omitBudget,
+              ...item
+            }) => ({
+              ...item,
+              contributionDetails:
+                item.contributionSummary ?? item.contributionDetails ?? '',
+              deliverables:
+                item.deliverablesExpected ?? item.deliverables ?? '',
+            }),
+          )
         }
       }
     } catch {
@@ -921,6 +930,8 @@ class HybridPortfolioAdapter implements ClubfolioService {
       ? local.map(
           ({
             ownerEmail: _omit,
+            websiteUrl: _omitWebsite,
+            instagramUrl: _omitInstagram,
             contactPhone: _omitPhone,
             contactEmail: _omitEmail,
             budgetRange: _omitBudget,
