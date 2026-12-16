@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="IEEE SIES GST logo">
+  <!-- Technical Circuit Diamond Crest -->
+  <path
+    d="M120 28 L178 86 L120 144 L62 86 Z"
+    fill="none"
+    stroke="#00629B"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+  <!-- Inner Circuit Traces & Nodes -->
+  <path
+    d="M120 50 V122 M84 86 H156"
+    stroke="#00629B"
+    stroke-width="8"
+    stroke-linecap="round"
+  />
+  <circle cx="120" cy="86" r="14" fill="#00629B" />
+  <circle cx="120" cy="86" r="5" fill="#FFFFFF" />
+  <circle cx="120" cy="48" r="5.5" fill="#1D4ED8" />
+  <circle cx="120" cy="124" r="5.5" fill="#1D4ED8" />
+  <circle cx="82" cy="86" r="5.5" fill="#1D4ED8" />
+  <circle cx="158" cy="86" r="5.5" fill="#1D4ED8" />
+
+  <!-- Clean Badge Typography -->
+  <text
+    x="120"
+    y="180"
+    text-anchor="middle"
+    fill="#00629B"
+    font-family="'Inter', 'SF Pro Display', system-ui, sans-serif"
+    font-size="30"
+    font-weight="900"
+    letter-spacing="2.5"
+  >IEEE</text>
+  <text
+    x="120"
+    y="206"
+    text-anchor="middle"
+    fill="#0A0A0A"
+    font-family="'Inter', 'SF Pro Text', system-ui, sans-serif"
+    font-size="18"
+    font-weight="800"
+    letter-spacing="1.8"
+  >SIES GST</text>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="E-Cell SIES GST logo">
+  <!-- Minimalist Spark / Upward Growth Emblem -->
+  <path
+    d="M120 26 C134 58 156 76 184 86 C156 96 134 114 120 144 C106 114 84 96 56 86 C84 76 106 58 120 26 Z"
+    fill="#1D4ED8"
+  />
+  <path
+    d="M120 56 L133 86 L120 116 L107 86 Z"
+    fill="#FFFFFF"
+  />
+  <!-- Growth Trajectory Accent Bars -->
+  <path
+    d="M64 134 L82 118 M176 134 L158 118"
+    stroke="#F59E0B"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+
+  <!-- Clean Badge Typography -->
+  <text
+    x="120"
+    y="178"
+    text-anchor="middle"
+    fill="#0A0A0A"
+    font-family="'Inter', 'SF Pro Display', system-ui, sans-serif"
+    font-size="28"
+    font-weight="900"
+    letter-spacing="1.6"
+  >E-CELL</text>
+  <text
+    x="120"
+    y="206"
+    text-anchor="middle"
+    fill="#404040"
+    font-family="'Inter', 'SF Pro Text', system-ui, sans-serif"
+    font-size="18"
+    font-weight="800"
+    letter-spacing="1.8"
+  >SIES GST</text>
+</svg>

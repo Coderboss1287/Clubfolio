@@ -15,6 +15,7 @@ import {
   type CollegeCity,
   type CollegeStreamOption,
 } from '../../data/colleges'
+import { mergeWithCuratedClubs } from '../../data/curatedClubs'
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap'
 import { cn } from '../../lib/cn'
 import { toSafeExternalUrl } from '../../lib/url'
@@ -34,6 +35,31 @@ type CityFilterValue = 'all' | CollegeCity
 
 function formatInr(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`
+}
+
+function ClubLogoSquare({
+  clubName,
+  logoUrl,
+}: {
+  clubName: string
+  logoUrl?: string
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (!logoUrl || failedSrc === logoUrl) return null
+
+  return (
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-1 sm:h-14 sm:w-14">
+      <img
+        src={logoUrl}
+        alt={`${clubName} logo`}
+        width={56}
+        height={56}
+        decoding="async"
+        onError={() => setFailedSrc(logoUrl)}
+        className="h-full w-full object-contain"
+      />
+    </span>
+  )
 }
 
 function ClubDetailsModal({
@@ -96,9 +122,12 @@ function ClubDetailsModal({
             >
               {club.collegeName}
             </h2>
-            <p className="cf-wrap-anywhere mt-1 font-sf-rounded text-sm font-semibold text-[#1D4ED8]">
-              {club.clubName}
-            </p>
+            <div className="mt-2 flex items-center gap-3">
+              <ClubLogoSquare clubName={club.clubName} logoUrl={club.logoUrl} />
+              <p className="cf-wrap-anywhere font-sf-rounded text-sm font-semibold text-[#1D4ED8]">
+                {club.clubName}
+              </p>
+            </div>
           </div>
 
           <button
@@ -162,7 +191,9 @@ function ClubDetailsModal({
           {(tiers.length > 0 || club.deliverables) && (
             <div>
               <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                Sponsorship Tiers &amp; Deliverables
+                {tiers.length > 0
+                  ? 'Sponsorship Tiers & Deliverables'
+                  : 'Collaboration & Sponsorship Opportunities'}
               </p>
               {tiers.length > 0 ? (
                 <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -297,15 +328,23 @@ function DynamicClubPortfolioCard({
           </span>
         </div>
 
-        {/* 2. College / Institute Name */}
-        <h2 className="cf-wrap-anywhere mt-3.5 font-sf-display text-lg font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A]">
-          {club.collegeName}
-        </h2>
-
-        {/* 3. Club / Committee Name */}
-        <p className="cf-wrap-anywhere mt-1.5 font-sf-rounded text-sm font-semibold text-[#1D4ED8]">
-          {club.clubName}
-        </p>
+        {/* 2. College + Club Header with Optional Transparent SVG Logo */}
+        <div className="mt-3.5 flex items-start gap-3">
+          <ClubLogoSquare clubName={club.clubName} logoUrl={club.logoUrl} />
+          <div className="min-w-0 flex-1">
+            <h2 className="cf-wrap-anywhere font-sf-display text-lg font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A]">
+              {club.collegeName}
+            </h2>
+            <p className="cf-wrap-anywhere mt-1 font-sf-rounded text-sm font-semibold text-[#1D4ED8]">
+              {club.clubName}
+            </p>
+            {club.domainTag && (
+              <span className="mt-1.5 inline-block rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[11px] font-semibold text-[#404040]">
+                {club.domainTag}
+              </span>
+            )}
+          </div>
+        </div>
 
         {/* 4. Event / Fest Name */}
         <div className="mt-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2.5">
@@ -380,18 +419,22 @@ export function PartnerCollegesScrollShowcase({
   }, [usesExternal])
 
   const allPortfolios = usesExternal ? externalPortfolios : internalPortfolios
+  const mergedPortfolios = useMemo(
+    () => mergeWithCuratedClubs(allPortfolios),
+    [allPortfolios],
+  )
   const isLoaded = usesExternal ? Boolean(externalLoaded) : internalLoaded
 
   const scopedPortfolios = useMemo(() => {
-    if (!campusFilterSlug) return allPortfolios
+    if (!campusFilterSlug) return mergedPortfolios
     const target = campusFilterSlug.trim().toLowerCase()
-    return allPortfolios.filter((club) => {
+    return mergedPortfolios.filter((club) => {
       const id = (club.collegeId || '').trim().toLowerCase()
       const slug = (club.collegeSlug || '').trim().toLowerCase()
       const name = (club.collegeName || '').trim().toLowerCase()
       return id === target || slug === target || name === target
     })
-  }, [allPortfolios, campusFilterSlug])
+  }, [mergedPortfolios, campusFilterSlug])
 
   const cityCounts = useMemo<Record<CollegeCity, number>>(
     () => ({
@@ -569,7 +612,7 @@ export function PartnerCollegesScrollShowcase({
 
       {/* Dynamic Submitted Colleges & Clubs 3-Column Grid */}
       <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {!isLoaded && allPortfolios.length === 0 ? (
+        {!isLoaded && mergedPortfolios.length === 0 ? (
           <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252] md:col-span-2 lg:col-span-3">
             Loading submitted college club portfolios...
           </div>

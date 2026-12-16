@@ -48,6 +48,7 @@ export interface ClubPortfolio {
   committeeSlug: string
   clubName: string
   domainTag?: string
+  logoUrl?: string
   eventName: string
   eventTitle: string
   eventSchedule?: string
