@@ -2,6 +2,7 @@ import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent } from
 import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
+  Link,
   Navigate,
   useLocation,
   useNavigate,
@@ -48,6 +49,39 @@ function HeroTransitionLayer({
     >
       <HalftoneHandsHero onSelectRole={onSelectRole} introReady={introReady} />
       <AboutClubfolioSection />
+      <footer className="relative z-10 border-t border-[#E5E5E5] bg-[#FFFFFF] px-3 py-3.5 min-[375px]:px-4 md:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-center text-xs text-[#525252] sm:flex-row xl:max-w-7xl">
+          <p className="cf-wrap-anywhere min-w-0">
+            Clubfolio · Navi Mumbai, Maharashtra, India ·{' '}
+            <a
+              href="mailto:clubfolio01@gmail.com"
+              className="font-semibold text-[#1D4ED8] hover:underline"
+            >
+              clubfolio01@gmail.com
+            </a>
+          </p>
+          <nav
+            aria-label="Footer policies"
+            className="flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-[#525252]"
+          >
+            <Link to="/faq" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
+              FAQs
+            </Link>
+            <Link to="/privacy" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
+              Terms of Service
+            </Link>
+            <Link
+              to="/sponsorship-policy"
+              className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline"
+            >
+              Sponsorship Policy
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </motion.div>
   )
 }
