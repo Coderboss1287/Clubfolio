@@ -39,10 +39,10 @@ interface SampledImageCache {
 
 const GRID_STEP = 2.6
 const ROW_STEP = GRID_STEP * 0.88
-const MAX_DOT_RADIUS = 1.36
-const WHITE_CUTOFF = 240
-const LUMA_CONTRAST = 1.42
-const LUMA_BRIGHTNESS_OFFSET = -35.7
+const MAX_DOT_RADIUS = 1.4
+const WHITE_CUTOFF = 237
+const LUMA_CONTRAST = 1.48
+const LUMA_BRIGHTNESS_OFFSET = -38.25
 const CENTER_ZONE_HALF_WIDTH_PX = 110
 const INWARD_CLASP_SHIFT_PX = 38
 
@@ -170,8 +170,8 @@ function sampleLayerToHalftoneDots(
       const luma = lumaBuffer[py * cssW + px]
       if (luma > WHITE_CUTOFF) continue
 
-      const darkness = clamp((WHITE_CUTOFF - luma) / 205, 0, 1)
-      const r = Math.pow(darkness, 0.78) * MAX_DOT_RADIUS
+      const darkness = clamp((WHITE_CUTOFF - luma) / 200, 0, 1)
+      const r = Math.pow(darkness, 0.72) * MAX_DOT_RADIUS
       if (r < 0.14) continue
 
       dots.push({
