@@ -29,8 +29,11 @@ interface SampledLayer {
 interface SampledImageCache {
   cssW: number
   cssH: number
+  bleedPx: number
+  sampleW: number
   centerX: number
   gapBridge: number
+  inwardShiftMax: number
   bandTop: number
   bandBottom: number
   leftOpen: SampledLayer
@@ -45,8 +48,12 @@ const WHITE_CUTOFF = 237
 const LUMA_CONTRAST = 1.48
 const LUMA_BRIGHTNESS_OFFSET = -38.25
 const CENTER_ZONE_HALF_WIDTH_PX = 110
-const INWARD_CLASP_SHIFT_PX = 38
+const INWARD_CLASP_SHIFT_PX = 42
 const MAX_FULL_SPREAD_WIDTH_PX = 1408
+const PNG_ASPECT = 756 / 1344
+const STAGE_HEIGHT_RATIO = 0.625
+const DRAW_Y_OFFSET_RATIO = -0.172
+const FOREARM_EXTEND_PINGPONG_SPAN = 12
 
 const CLASP_IN_DURATION_MS = 650
 const UNCLASP_DURATION_MS = 650
@@ -66,10 +73,19 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t)
 }
 
-function computeHandsStageHeight(cssW: number): number {
-  const effectiveW = Math.min(Math.max(320, cssW), MAX_FULL_SPREAD_WIDTH_PX)
-  const effectiveH = effectiveW * (756 / 1344)
-  return Math.max(124, Math.ceil(effectiveH * 0.595))
+function computeHandsStageMetrics(cssW: number, viewportH: number) {
+  const clampedW = Math.max(320, cssW)
+  const heightBoundW =
+    clampedW >= 768 && viewportH > 0
+      ? Math.max(
+          Math.min(clampedW, 1020),
+          Math.round((viewportH - 310) / (PNG_ASPECT * STAGE_HEIGHT_RATIO)),
+        )
+      : clampedW
+  const effectiveDrawW = Math.min(clampedW, MAX_FULL_SPREAD_WIDTH_PX, heightBoundW)
+  const effectiveDrawH = effectiveDrawW * PNG_ASPECT
+  const stageH = Math.max(132, Math.ceil(effectiveDrawH * STAGE_HEIGHT_RATIO))
+  return { effectiveDrawW, effectiveDrawH, stageH }
 }
 
 /**
@@ -109,33 +125,107 @@ function easeOutQuinticCurve(t: number): number {
   return sampleY(u)
 }
 
+function extendForearmHorizontally(
+  pixels: Uint8ClampedArray,
+  sampleW: number,
+  bandHeight: number,
+  imgLeftEdgeCol: number,
+  imgRightEdgeCol: number,
+  extendLeft: boolean,
+  extendRight: boolean,
+) {
+  const period = FOREARM_EXTEND_PINGPONG_SPAN * 2
+
+  for (let row = 0; row < bandHeight; row += 1) {
+    const rowBase = row * sampleW * 4
+
+    if (extendLeft && imgLeftEdgeCol > 0) {
+      for (let col = 0; col < imgLeftEdgeCol; col += 1) {
+        const dist = imgLeftEdgeCol - col
+        const mod = dist % period
+        const offset =
+          mod <= FOREARM_EXTEND_PINGPONG_SPAN ? mod : period - mod
+        const srcCol = clamp(imgLeftEdgeCol + offset, 0, sampleW - 1)
+        const dstIdx = rowBase + col * 4
+        const srcIdx = rowBase + srcCol * 4
+        pixels[dstIdx] = pixels[srcIdx]
+        pixels[dstIdx + 1] = pixels[srcIdx + 1]
+        pixels[dstIdx + 2] = pixels[srcIdx + 2]
+        pixels[dstIdx + 3] = pixels[srcIdx + 3]
+      }
+    }
+
+    if (extendRight && imgRightEdgeCol < sampleW - 1) {
+      for (let col = imgRightEdgeCol + 1; col < sampleW; col += 1) {
+        const dist = col - imgRightEdgeCol
+        const mod = dist % period
+        const offset =
+          mod <= FOREARM_EXTEND_PINGPONG_SPAN ? mod : period - mod
+        const srcCol = clamp(imgRightEdgeCol - offset, 0, sampleW - 1)
+        const dstIdx = rowBase + col * 4
+        const srcIdx = rowBase + srcCol * 4
+        pixels[dstIdx] = pixels[srcIdx]
+        pixels[dstIdx + 1] = pixels[srcIdx + 1]
+        pixels[dstIdx + 2] = pixels[srcIdx + 2]
+        pixels[dstIdx + 3] = pixels[srcIdx + 3]
+      }
+    }
+  }
+}
+
 function sampleLayerToHalftoneDots(
   img: HTMLImageElement,
   offCanvas: HTMLCanvasElement,
   offCtx: CanvasRenderingContext2D,
   cssW: number,
   cssH: number,
+  bleedPx: number,
   bandTop: number,
   bandBottom: number,
   drawX: number,
   drawY: number,
   drawW: number,
   drawH: number,
+  extendLeft: boolean,
+  extendRight: boolean,
 ): SampledLayer {
+  const sampleW = cssW + bleedPx * 2
   const bandHeight = Math.max(1, bandBottom - bandTop)
-  if (offCanvas.width !== cssW || offCanvas.height !== cssH) {
-    offCanvas.width = cssW
+  if (offCanvas.width !== sampleW || offCanvas.height !== cssH) {
+    offCanvas.width = sampleW
     offCanvas.height = cssH
   }
 
   offCtx.fillStyle = '#FFFFFF'
-  offCtx.fillRect(0, 0, cssW, cssH)
-  offCtx.drawImage(img, drawX, drawY, drawW, drawH)
+  offCtx.fillRect(0, 0, sampleW, cssH)
+  offCtx.drawImage(img, bleedPx + drawX, drawY, drawW, drawH)
 
-  const imgPixels = offCtx.getImageData(0, bandTop, cssW, bandHeight).data
-  const lumaBuffer = new Uint8Array(cssW * bandHeight)
+  const imgData = offCtx.getImageData(0, bandTop, sampleW, bandHeight)
+  const imgPixels = imgData.data
 
-  for (let i = 0; i < cssW * bandHeight; i += 1) {
+  const imgLeftEdgeCol = clamp(
+    Math.round(bleedPx + drawX) + 3,
+    2,
+    sampleW - FOREARM_EXTEND_PINGPONG_SPAN - 2,
+  )
+  const imgRightEdgeCol = clamp(
+    Math.round(bleedPx + drawX + drawW) - 4,
+    FOREARM_EXTEND_PINGPONG_SPAN + 2,
+    sampleW - 3,
+  )
+  extendForearmHorizontally(
+    imgPixels,
+    sampleW,
+    bandHeight,
+    imgLeftEdgeCol,
+    imgRightEdgeCol,
+    extendLeft,
+    extendRight,
+  )
+
+  const lumaBuffer = new Uint8Array(sampleW * bandHeight)
+
+  for (let i = 0; i < sampleW * bandHeight; i += 1) {
     const pIdx = i * 4
     const alpha = imgPixels[pIdx + 3]
     if (alpha < 16) {
@@ -166,10 +256,13 @@ function sampleLayerToHalftoneDots(
   for (let cssY = firstGridY; cssY < bandBottom; cssY += ROW_STEP) {
     const py = clamp(Math.round(cssY) - bandTop, 0, bandHeight - 1)
     const stagger = (rowIndex % 2) * (GRID_STEP * 0.5)
+    const startCol = Math.ceil((-bleedPx - stagger) / GRID_STEP)
 
-    for (let cssX = stagger; cssX < cssW; cssX += GRID_STEP) {
-      const px = clamp(Math.round(cssX), 0, cssW - 1)
-      const luma = lumaBuffer[py * cssW + px]
+    for (let gridCol = startCol; ; gridCol += 1) {
+      const cssX = stagger + gridCol * GRID_STEP
+      if (cssX >= cssW + bleedPx) break
+      const px = clamp(Math.round(cssX) + bleedPx, 0, sampleW - 1)
+      const luma = lumaBuffer[py * sampleW + px]
       if (luma > WHITE_CUTOFF) continue
 
       const darkness = clamp((WHITE_CUTOFF - luma) / 200, 0, 1)
@@ -196,18 +289,19 @@ function sampleAllHandLayers(
   offCtx: CanvasRenderingContext2D,
   cssW: number,
   cssH: number,
+  effectiveDrawW: number,
+  effectiveDrawH: number,
 ): SampledImageCache {
-  const imgAspect =
-    claspedImg.naturalWidth > 0 && claspedImg.naturalHeight > 0
-      ? claspedImg.naturalHeight / claspedImg.naturalWidth
-      : 756 / 1344
-
-  const effectiveDrawW = Math.min(cssW, MAX_FULL_SPREAD_WIDTH_PX)
-  const effectiveDrawH = effectiveDrawW * imgAspect
   const gapBridge = Math.max(0, (cssW - effectiveDrawW) * 0.5)
+  const inwardShiftMax = Math.max(
+    12,
+    Math.round(effectiveDrawW * (INWARD_CLASP_SHIFT_PX / 1344)),
+  )
+  const bleedPx = Math.max(160, Math.ceil(gapBridge + inwardShiftMax + 80))
+  const sampleW = cssW + bleedPx * 2
 
-  // Vertically frame all three hand states ([148..588] out of 756) unclipped inside the stage
-  const drawY = Math.round(-effectiveDrawH * 0.185)
+  // Vertically frame all three hand states ([146..588] out of 756) unclipped inside the stage
+  const drawY = Math.round(effectiveDrawH * DRAW_Y_OFFSET_RATIO)
 
   const bandTop = 0
   const bandBottom = cssH
@@ -215,8 +309,11 @@ function sampleAllHandLayers(
   return {
     cssW,
     cssH,
+    bleedPx,
+    sampleW,
     centerX: cssW * 0.5,
     gapBridge,
+    inwardShiftMax,
     bandTop,
     bandBottom,
     leftOpen: sampleLayerToHalftoneDots(
@@ -225,12 +322,15 @@ function sampleAllHandLayers(
       offCtx,
       cssW,
       cssH,
+      bleedPx,
       bandTop,
       bandBottom,
       -4,
       drawY,
       effectiveDrawW + 8,
       effectiveDrawH,
+      true,
+      false,
     ),
     rightOpen: sampleLayerToHalftoneDots(
       rightImg,
@@ -238,12 +338,15 @@ function sampleAllHandLayers(
       offCtx,
       cssW,
       cssH,
+      bleedPx,
       bandTop,
       bandBottom,
       cssW - effectiveDrawW - 4,
       drawY,
       effectiveDrawW + 8,
       effectiveDrawH,
+      false,
+      true,
     ),
     clasped: sampleLayerToHalftoneDots(
       claspedImg,
@@ -251,12 +354,15 @@ function sampleAllHandLayers(
       offCtx,
       cssW,
       cssH,
+      bleedPx,
       bandTop,
       bandBottom,
       Math.round((cssW - effectiveDrawW) * 0.5),
       drawY,
       effectiveDrawW,
       effectiveDrawH,
+      true,
+      true,
     ),
   }
 }
@@ -274,7 +380,7 @@ export function HalftoneHandsHero({
   const [startedWithIntro] = useState(() => !introReady)
   const [stageHeight, setStageHeight] = useState<number>(() =>
     typeof window !== 'undefined'
-      ? computeHandsStageHeight(window.innerWidth)
+      ? computeHandsStageMetrics(window.innerWidth, window.innerHeight).stageH
       : 320,
   )
 
@@ -415,9 +521,9 @@ export function HalftoneHandsHero({
     ): boolean => {
       const py = Math.round(srcYFloat)
       if (py < cache.bandTop || py >= cache.bandBottom) return false
-      const px = Math.round(srcXFloat)
-      if (px < 0 || px >= cache.cssW) return false
-      const rowOffset = (py - cache.bandTop) * cache.cssW
+      const px = Math.round(srcXFloat) + cache.bleedPx
+      if (px < 0 || px >= cache.sampleW) return false
+      const rowOffset = (py - cache.bandTop) * cache.sampleW
       return (layer.lumaBuffer[rowOffset + px] ?? 255) <= WHITE_CUTOFF
     }
 
@@ -493,15 +599,20 @@ export function HalftoneHandsHero({
 
     const syncStageDimensions = () => {
       const w = Math.max(320, Math.round(stageEl.clientWidth || window.innerWidth))
-      const nextH = computeHandsStageHeight(w)
-      setStageHeight((prev) => (prev === nextH ? prev : nextH))
-      return { cssW: w, cssH: nextH }
+      const metrics = computeHandsStageMetrics(w, window.innerHeight || 0)
+      setStageHeight((prev) => (prev === metrics.stageH ? prev : metrics.stageH))
+      return {
+        cssW: w,
+        cssH: metrics.stageH,
+        effectiveDrawW: metrics.effectiveDrawW,
+        effectiveDrawH: metrics.effectiveDrawH,
+      }
     }
 
     const renderFrame = (now: number) => {
       if (disposed) return
 
-      const { cssW, cssH } = syncStageDimensions()
+      const { cssW, cssH, effectiveDrawW, effectiveDrawH } = syncStageDimensions()
       const dpr = Math.max(1, window.devicePixelRatio || 1)
       const targetW = Math.round(cssW * dpr)
       const targetH = Math.round(cssH * dpr)
@@ -525,6 +636,8 @@ export function HalftoneHandsHero({
           offscreenCtx,
           cssW,
           cssH,
+          effectiveDrawW,
+          effectiveDrawH,
         )
       }
 
@@ -598,8 +711,7 @@ export function HalftoneHandsHero({
 
       const zone = armHoverZoneRef.current
       const inwardShift =
-        (cached.gapBridge + Math.min(INWARD_CLASP_SHIFT_PX, cssW * 0.085)) *
-        claspT
+        (cached.gapBridge + cached.inwardShiftMax) * claspT
       const hoverNudge = zone === 'center' ? 4 * openFactor : 0
 
       // y = 0 locked across every pose; only x shifts horizontally
@@ -729,7 +841,7 @@ export function HalftoneHandsHero({
       onPointerLeave={() => setArmHoverZone(null)}
       onClick={handleStageClick}
       className={cn(
-        'relative flex min-h-[calc(100dvh-52px)] flex-col justify-center overflow-x-clip bg-[#FFFFFF] py-8 text-[#0A0A0A] sm:py-12',
+        'relative flex min-h-[calc(100dvh-52px)] flex-col justify-center overflow-x-clip bg-[#FFFFFF] py-6 text-[#0A0A0A] sm:py-8',
         armHoverZone !== null && !isConnecting && 'cursor-pointer',
       )}
     >
@@ -854,7 +966,7 @@ export function HalftoneHandsHero({
       </div>
 
       {/* 2. Middle-Lower Hands Stage: Unclipped Sweet Spot Between Buttons and Viewport Bottom */}
-      <div className="relative mt-8 w-full overflow-visible pb-4 sm:mt-10 sm:pb-6 lg:mt-12">
+      <div className="relative mt-6 w-full overflow-visible pb-8 sm:mt-8 sm:pb-12">
         <div
           ref={handsStageRef}
           style={{ height: `${stageHeight}px` }}
