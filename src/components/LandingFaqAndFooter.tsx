@@ -248,7 +248,7 @@ export function LandingFaqAndFooter() {
         {/* Bottom Sub-Footer Legal Row */}
         <div className="border-t border-[#E5E5E5]">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-3 py-5 text-xs text-[#525252] min-[375px]:px-4 sm:flex-row md:px-6 lg:px-8">
-            <p>© 2026 Clubfolio · Navi Mumbai, Maharashtra, India</p>
+            <p>Clubfolio · Navi Mumbai, Maharashtra, India</p>
             <nav
               aria-label="Footer policies"
               className="flex flex-wrap items-center justify-center gap-4 sm:gap-6"
