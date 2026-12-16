@@ -30,6 +30,7 @@ interface SampledImageCache {
   cssW: number
   cssH: number
   centerX: number
+  gapBridge: number
   bandTop: number
   bandBottom: number
   leftOpen: SampledLayer
@@ -45,6 +46,7 @@ const LUMA_CONTRAST = 1.48
 const LUMA_BRIGHTNESS_OFFSET = -38.25
 const CENTER_ZONE_HALF_WIDTH_PX = 110
 const INWARD_CLASP_SHIFT_PX = 38
+const MAX_FULL_SPREAD_WIDTH_PX = 1454
 
 const CLASP_IN_DURATION_MS = 650
 const UNCLASP_DURATION_MS = 650
@@ -62,6 +64,12 @@ function lerp(a: number, b: number, t: number): number {
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1)
   return t * t * (3 - 2 * t)
+}
+
+function computeHandsStageHeight(cssW: number): number {
+  const effectiveW = Math.min(Math.max(320, cssW), MAX_FULL_SPREAD_WIDTH_PX)
+  const effectiveH = effectiveW * (756 / 1344)
+  return Math.max(112, Math.ceil(effectiveH * 0.475))
 }
 
 /**
@@ -109,10 +117,10 @@ function sampleLayerToHalftoneDots(
   cssH: number,
   bandTop: number,
   bandBottom: number,
+  drawX: number,
   drawY: number,
   drawW: number,
   drawH: number,
-  edgePadPx: number,
 ): SampledLayer {
   const bandHeight = Math.max(1, bandBottom - bandTop)
   if (offCanvas.width !== cssW || offCanvas.height !== cssH) {
@@ -122,13 +130,7 @@ function sampleLayerToHalftoneDots(
 
   offCtx.fillStyle = '#FFFFFF'
   offCtx.fillRect(0, 0, cssW, cssH)
-  offCtx.drawImage(
-    img,
-    -edgePadPx,
-    drawY,
-    drawW + edgePadPx * 2,
-    drawH,
-  )
+  offCtx.drawImage(img, drawX, drawY, drawW, drawH)
 
   const imgPixels = offCtx.getImageData(0, bandTop, cssW, bandHeight).data
   const lumaBuffer = new Uint8Array(cssW * bandHeight)
@@ -200,18 +202,21 @@ function sampleAllHandLayers(
       ? claspedImg.naturalHeight / claspedImg.naturalWidth
       : 756 / 1344
 
-  const drawW = cssW
-  const drawH = Math.min(cssW * imgAspect, cssH * 0.78)
-  const centerYTarget = cssH * 0.59
-  const drawY = Math.round(centerYTarget - drawH * 0.52)
+  const effectiveDrawW = Math.min(cssW, MAX_FULL_SPREAD_WIDTH_PX)
+  const effectiveDrawH = effectiveDrawW * imgAspect
+  const gapBridge = Math.max(0, (cssW - effectiveDrawW) * 0.5)
+
+  // Anchor bottom edge of the hands (y ≈ 0.651 * effectiveDrawH) flush with bottom of stage (cssH)
+  const drawY = Math.round(cssH - effectiveDrawH * 0.652)
 
   const bandTop = Math.max(0, Math.floor(drawY))
-  const bandBottom = Math.min(cssH, Math.ceil(drawY + drawH))
+  const bandBottom = cssH
 
   return {
     cssW,
     cssH,
     centerX: cssW * 0.5,
+    gapBridge,
     bandTop,
     bandBottom,
     leftOpen: sampleLayerToHalftoneDots(
@@ -222,10 +227,10 @@ function sampleAllHandLayers(
       cssH,
       bandTop,
       bandBottom,
+      -4,
       drawY,
-      drawW,
-      drawH,
-      4,
+      effectiveDrawW + 8,
+      effectiveDrawH,
     ),
     rightOpen: sampleLayerToHalftoneDots(
       rightImg,
@@ -235,10 +240,10 @@ function sampleAllHandLayers(
       cssH,
       bandTop,
       bandBottom,
+      cssW - effectiveDrawW - 4,
       drawY,
-      drawW,
-      drawH,
-      4,
+      effectiveDrawW + 8,
+      effectiveDrawH,
     ),
     clasped: sampleLayerToHalftoneDots(
       claspedImg,
@@ -248,10 +253,10 @@ function sampleAllHandLayers(
       cssH,
       bandTop,
       bandBottom,
+      Math.round((cssW - effectiveDrawW) * 0.5),
       drawY,
-      drawW,
-      drawH,
-      0,
+      effectiveDrawW,
+      effectiveDrawH,
     ),
   }
 }
@@ -267,9 +272,14 @@ export function HalftoneHandsHero({
   const [isHandshaking, setIsHandshaking] = useState(false)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
   const [startedWithIntro] = useState(() => !introReady)
+  const [stageHeight, setStageHeight] = useState<number>(() =>
+    typeof window !== 'undefined'
+      ? computeHandsStageHeight(window.innerWidth)
+      : 320,
+  )
 
-  const heroRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const handsStageRef = useRef<HTMLDivElement>(null)
   const isHandshakingRef = useRef(false)
   const armHoverZoneRef = useRef<ArmHitZone>(null)
   const redrawFrameRef = useRef<(() => void) | null>(null)
@@ -387,13 +397,15 @@ export function HalftoneHandsHero({
   }
 
   const sampleArmZoneAtPoint = (clientX: number, clientY: number): ArmHitZone => {
-    const heroEl = heroRef.current
+    const canvasEl = canvasRef.current
     const { cache, claspT, offsetXLeft, offsetXRight } = liveSampleRef.current
-    if (!heroEl || !cache) return null
+    if (!canvasEl || !cache) return null
 
-    const rect = heroEl.getBoundingClientRect()
+    const rect = canvasEl.getBoundingClientRect()
     const localX = clientX - rect.left
     const localY = clientY - rect.top
+    if (localY < 0 || localY > rect.height) return null
+
     const centerX = cache.centerX
 
     const checkLayerPixel = (
@@ -427,9 +439,9 @@ export function HalftoneHandsHero({
   }
 
   useEffect(() => {
-    const heroEl = heroRef.current
+    const stageEl = handsStageRef.current
     const displayCanvas = canvasRef.current
-    if (!heroEl || !displayCanvas) return
+    if (!stageEl || !displayCanvas) return
     const ctx2d = displayCanvas.getContext('2d')
     if (!ctx2d) return
 
@@ -479,11 +491,17 @@ export function HalftoneHandsHero({
       claspedImg = el
     })
 
+    const syncStageDimensions = () => {
+      const w = Math.max(320, Math.round(stageEl.clientWidth || window.innerWidth))
+      const nextH = computeHandsStageHeight(w)
+      setStageHeight((prev) => (prev === nextH ? prev : nextH))
+      return { cssW: w, cssH: nextH }
+    }
+
     const renderFrame = (now: number) => {
       if (disposed) return
 
-      const cssW = Math.max(320, Math.round(heroEl.clientWidth || window.innerWidth))
-      const cssH = Math.max(540, Math.round(heroEl.clientHeight || window.innerHeight))
+      const { cssW, cssH } = syncStageDimensions()
       const dpr = Math.max(1, window.devicePixelRatio || 1)
       const targetW = Math.round(cssW * dpr)
       const targetH = Math.round(cssH * dpr)
@@ -579,7 +597,9 @@ export function HalftoneHandsHero({
       const openFactor = 1 - claspT
 
       const zone = armHoverZoneRef.current
-      const inwardShift = Math.min(INWARD_CLASP_SHIFT_PX, cssW * 0.085) * claspT
+      const inwardShift =
+        (cached.gapBridge + Math.min(INWARD_CLASP_SHIFT_PX, cssW * 0.085)) *
+        claspT
       const hoverNudge = zone === 'center' ? 4 * openFactor : 0
 
       // y = 0 locked across every pose; only x shifts horizontally
@@ -651,7 +671,7 @@ export function HalftoneHandsHero({
         cached = null
         redrawFrameRef.current?.()
       })
-      resizeObserver.observe(heroEl)
+      resizeObserver.observe(stageEl)
     }
 
     return () => {
@@ -704,7 +724,6 @@ export function HalftoneHandsHero({
 
   return (
     <section
-      ref={heroRef}
       aria-label="Clubfolio Role Selection"
       onPointerMove={handleStagePointerMove}
       onPointerLeave={() => setArmHoverZone(null)}
@@ -714,32 +733,8 @@ export function HalftoneHandsHero({
         armHoverZone !== null && !isConnecting && 'cursor-pointer',
       )}
     >
-      {/* Horizontally Animated Halftone Hands Anchored Inside Hero (y = 0 locked, never position: fixed) */}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 h-full w-full"
-        style={{ transform: 'none' }}
-      />
-
-      {/* Keyboard-accessible horizontal clasp toggle */}
-      <button
-        type="button"
-        disabled={isConnecting || !introReady}
-        aria-pressed={isHandshaking}
-        onClick={toggleHandshake}
-        aria-label={
-          isHandshaking
-            ? 'Release clasped handshake back to separated ready posture'
-            : 'Clasp hands horizontally into a handshake'
-        }
-        className="sr-only focus:not-sr-only focus:absolute focus:left-1/2 focus:top-[60%] focus:z-20 focus:-translate-x-1/2 focus:-translate-y-1/2 focus:rounded-lg focus:bg-[#FFFFFF] focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-[#000000] focus:outline-2 focus:outline-[#0047FF]"
-      >
-        {isHandshaking ? 'Release Handshake' : 'Clasp Handshake'}
-      </button>
-
-      {/* Upper UI Layer Above Hands (relative z-10) */}
-      <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col items-center justify-start pt-5 sm:pt-7 md:pt-8">
+      {/* 1. Upper / Center Block with Generous Vertical Breathing Room */}
+      <div className="pointer-events-none relative z-10 flex w-full flex-col items-center pt-12 pb-8 sm:pt-16 lg:pt-20">
         {/* Step 1: ClubFolio Logo at Top-Center */}
         <motion.div
           animate={{ opacity: 1, y: 0 }}
@@ -856,6 +851,38 @@ export function HalftoneHandsHero({
             </button>
           </div>
         </motion.div>
+      </div>
+
+      {/* 2. Bottom Hands Stage: Flush at Bottom Edge with Zero White Gap Underneath */}
+      <div className="relative mt-auto w-full pt-6 sm:pt-10">
+        <div
+          ref={handsStageRef}
+          style={{ height: `${stageHeight}px` }}
+          className="relative w-full"
+        >
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="pointer-events-none block h-full w-full"
+            style={{ transform: 'none' }}
+          />
+
+          {/* Keyboard-accessible horizontal clasp toggle */}
+          <button
+            type="button"
+            disabled={isConnecting || !introReady}
+            aria-pressed={isHandshaking}
+            onClick={toggleHandshake}
+            aria-label={
+              isHandshaking
+                ? 'Release clasped handshake back to separated ready posture'
+                : 'Clasp hands horizontally into a handshake'
+            }
+            className="sr-only focus:not-sr-only focus:absolute focus:left-1/2 focus:top-1/2 focus:z-20 focus:-translate-x-1/2 focus:-translate-y-1/2 focus:rounded-lg focus:bg-[#FFFFFF] focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:text-[#000000] focus:outline-2 focus:outline-[#0047FF]"
+          >
+            {isHandshaking ? 'Release Handshake' : 'Clasp Handshake'}
+          </button>
+        </div>
       </div>
     </section>
   )
