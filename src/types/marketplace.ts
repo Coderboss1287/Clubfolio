@@ -15,6 +15,7 @@ export const CONTRIBUTION_TYPES = [
   'Cash Sponsorship',
   'Goodies, Vouchers & Merch',
   'Cash + Goodies Hybrid',
+  'Workshops',
   'Workshops & Internships',
   'Stall',
   'Food Truck',

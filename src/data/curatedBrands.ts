@@ -50,7 +50,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     brandName: 'CurioVentors',
     logoUrl: '/brands/curioventors.svg',
     category: 'EdTech & Learning',
-    contributionType: 'Workshops & Internships',
+    contributionType: 'Workshops',
     targetCities: ['Navi Mumbai', 'Mumbai'],
     contributionSummary:
       'Hands-on STEM & Robotics Workshops, DIY Electronics Kits (Arduino, Sensors & Robotics), and Practical Innovation Sessions',

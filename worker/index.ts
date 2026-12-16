@@ -4252,6 +4252,7 @@ async function handleBrandOffersApi(
       'Cash Sponsorship',
       'Goodies, Vouchers & Merch',
       'Cash + Goodies Hybrid',
+      'Workshops',
       'Workshops & Internships',
       'Stall',
       'Food Truck',
