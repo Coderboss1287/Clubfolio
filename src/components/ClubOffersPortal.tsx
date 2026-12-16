@@ -43,12 +43,18 @@ function BrandLogoSquare({
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
   const isAstraLogo = logoUrl === '/logos/astra-logo.svg'
+  const isTrinityLogo = logoUrl === '/logos/trinity-fashion-logo.svg'
+  const useContain = isAstraLogo || isTrinityLogo
 
   return (
     <span
       className={cn(
         'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] sm:h-14 sm:w-14',
-        isAstraLogo ? 'bg-[#F7F3EA]' : 'bg-[#FAFAFA]',
+        isAstraLogo
+          ? 'bg-[#F7F3EA]'
+          : isTrinityLogo
+            ? 'bg-black'
+            : 'bg-[#FAFAFA]',
       )}
     >
       {showImage && logoUrl ? (
@@ -61,7 +67,7 @@ function BrandLogoSquare({
           onError={() => setFailedSrc(logoUrl)}
           className={cn(
             'h-full w-full',
-            isAstraLogo ? 'object-contain' : 'object-cover',
+            useContain ? 'object-contain' : 'object-cover',
           )}
         />
       ) : (
