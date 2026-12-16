@@ -13,10 +13,7 @@ export interface CuratedBrandOffer {
   websiteUrl?: string
   instagramUrl?: string
   category: BrandCategory
-  contributionType:
-    | BrandContributionType
-    | 'Cash & Workshops'
-    | 'Stall & Merchandise'
+  contributionType: BrandContributionType | 'Cash & Workshops'
   targetCities: Array<'All Cities' | CollegeCity>
   areaLabel?: string
   contributionSummary: string
@@ -75,19 +72,5 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
       "Cash Sponsorship, Women's Safety & Self-Defense Workshops, and Smart Safety Pendant Showcases",
     deliverablesExpected:
       'Dedicated campus fest workshop slot, student community outreach, and event visibility',
-  },
-  {
-    id: 'brand-trinity-fashion',
-    brandName: 'TRINITY FASHION',
-    logoUrl: '/logos/trinity-fashion-logo.svg',
-    websiteUrl: 'https://www.trinityf.in',
-    instagramUrl: 'https://instagram.com/trinityfashionn.in',
-    category: 'Apparel & Lifestyle',
-    contributionType: 'Stall & Merchandise',
-    targetCities: ['All Cities', 'Mumbai', 'Navi Mumbai'],
-    contributionSummary:
-      'Campus Pop-Up Apparel Stall and Event Merchandise / Giveaways (Streetwear T-Shirts, Hoodies, Sweatpants & Linen Collection)',
-    deliverablesExpected:
-      'Dedicated high-footfall fest stall space, campus event visibility, and student community outreach',
   },
 ]
