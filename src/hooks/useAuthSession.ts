@@ -124,6 +124,8 @@ export function clearStoredBrandSession() {
   try {
     window.localStorage.removeItem(BRAND_SESSION_KEY)
     window.localStorage.removeItem(LEGACY_BRAND_SESSION_KEY)
+    window.localStorage.removeItem('clubfolio:brand_offers_local')
+    window.sessionStorage.removeItem('clubfolio:session_private_vault')
   } catch {
     // Ignore storage errors
   }
@@ -154,6 +156,8 @@ export function clearStoredClubSession() {
   try {
     window.localStorage.removeItem(CLUB_SESSION_KEY)
     window.localStorage.removeItem(LEGACY_CLUB_SESSION_KEY)
+    window.localStorage.removeItem('clubfolio:club_pitches_local')
+    window.sessionStorage.removeItem('clubfolio:session_private_vault')
   } catch {
     // Ignore storage errors
   }
