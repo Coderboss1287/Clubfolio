@@ -4153,6 +4153,39 @@ function rowToBrandOffer(
   }
 }
 
+function toPublicBrandOfferFromStored(
+  item: BrandOfferStored,
+): Omit<
+  BrandOfferStored,
+  'ownerEmail' | 'contactPhone' | 'contactEmail' | 'budgetRange' | 'websiteUrl' | 'instagramUrl'
+> {
+  const safeLogo =
+    typeof item.logoUrl === 'string' && isSafeBrandLogoValue(item.logoUrl.trim())
+      ? item.logoUrl.trim()
+      : undefined
+  const safeFounder =
+    typeof item.founder === 'string' && item.founder.trim()
+      ? item.founder.trim().slice(0, 140)
+      : undefined
+  const summary = item.contributionSummary ?? item.contributionDetails
+  const expected = item.deliverablesExpected ?? item.deliverables
+  return {
+    id: item.id,
+    brandName: item.brandName,
+    ...(safeFounder ? { founder: safeFounder } : {}),
+    ...(safeLogo ? { logoUrl: safeLogo } : {}),
+    category: item.category,
+    contributionType: item.contributionType,
+    targetCities: Array.isArray(item.targetCities) ? item.targetCities : [],
+    contributionSummary: summary,
+    deliverablesExpected: expected,
+    contributionDetails: item.contributionDetails,
+    deliverables: item.deliverables,
+    createdAt: Number(item.createdAt ?? item.updatedAt ?? 0),
+    updatedAt: Number(item.updatedAt ?? 0),
+  }
+}
+
 async function handleBrandOffersApi(
   request: Request,
   env: Env,
@@ -4187,24 +4220,7 @@ async function handleBrandOffersApi(
           (a, b) =>
             (a.createdAt ?? a.updatedAt ?? 0) - (b.createdAt ?? b.updatedAt ?? 0),
         )
-        .map(
-          ({
-            ownerEmail: _omit,
-            websiteUrl: _omitWebsite,
-            instagramUrl: _omitInstagram,
-            contactPhone: _omitPhone,
-            contactEmail: _omitEmail,
-            budgetRange: _omitBudget,
-            ...rest
-          }) => ({
-            ...rest,
-            contributionSummary:
-              rest.contributionSummary ?? rest.contributionDetails,
-            deliverablesExpected:
-              rest.deliverablesExpected ?? rest.deliverables,
-            createdAt: rest.createdAt ?? rest.updatedAt,
-          }),
-        )
+        .map(toPublicBrandOfferFromStored)
       return jsonResponse({ persisted: true, offers: publicOffers })
     }
 
@@ -4460,14 +4476,11 @@ async function handleBrandOffersApi(
           ...stored.filter((o) => normalizeName(o.ownerEmail) !== ownerEmail),
         ]),
       )
-      const {
-        ownerEmail: _omit,
-        contactPhone: _omitPhone,
-        contactEmail: _omitEmail,
-        budgetRange: _omitBudget,
-        ...publicOffer
-      } = saved
-      return jsonResponse({ persisted: true, ok: true, offer: publicOffer })
+      return jsonResponse({
+        persisted: true,
+        ok: true,
+        offer: toPublicBrandOfferFromStored(saved),
+      })
     }
 
     return jsonResponse({ persisted: false, ok: true })
