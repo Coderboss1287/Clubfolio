@@ -259,6 +259,39 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
+const FORBIDDEN_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+function stripUnsafeJsonKeys(value: unknown, depth = 0): unknown {
+  if (depth > 16) {
+    throw new Error('JSON nesting limit exceeded.')
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUnsafeJsonKeys(item, depth + 1))
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      if (FORBIDDEN_JSON_KEYS.has(key)) continue
+      out[key] = stripUnsafeJsonKeys(
+        (value as Record<string, unknown>)[key],
+        depth + 1,
+      )
+    }
+    return out
+  }
+  return value
+}
+
+async function readSafeJsonObject(
+  request: Request,
+): Promise<Record<string, unknown>> {
+  const parsed = JSON.parse(await request.text()) as unknown
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Expected JSON object body.')
+  }
+  return stripUnsafeJsonKeys(parsed) as Record<string, unknown>
+}
+
 function clampText(value: unknown, maxLen: number): string {
   return String(value ?? '').trim().slice(0, maxLen)
 }
@@ -1077,7 +1110,7 @@ async function handleClaimPortfolioEdit(
 
   let body: { id?: string } = {}
   try {
-    body = (await request.json()) as { id?: string }
+    body = (await readSafeJsonObject(request)) as { id?: string }
   } catch {
     return jsonResponse({ persisted: true, verified: false, error: 'Invalid JSON body.' }, 400)
   }
@@ -1244,7 +1277,7 @@ async function handlePortfoliosApi(
 
     let payload: Record<string, unknown>
     try {
-      payload = (await request.json()) as Record<string, unknown>
+      payload = await readSafeJsonObject(request)
     } catch {
       return jsonResponse({ error: 'Invalid JSON body.' }, 400)
     }
@@ -1530,7 +1563,7 @@ async function handlePortfoliosApi(
 
     let body: Record<string, unknown>
     try {
-      body = (await request.json()) as Record<string, unknown>
+      body = await readSafeJsonObject(request)
     } catch {
       return jsonResponse({ error: 'Invalid JSON body.' }, 400)
     }
@@ -3183,7 +3216,7 @@ async function handleAccountPreferences(request: Request, env: Env): Promise<Res
 
   let body: { marketingOptIn?: unknown }
   try {
-    body = (await request.json()) as { marketingOptIn?: unknown }
+    body = (await readSafeJsonObject(request)) as { marketingOptIn?: unknown }
   } catch {
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400)
   }
@@ -3530,7 +3563,7 @@ async function handleAdminVerifyChallenge(
 
   let body: { answer?: unknown } | null = null
   try {
-    body = (await request.json()) as { answer?: unknown }
+    body = (await readSafeJsonObject(request)) as { answer?: unknown }
   } catch {
     return jsonResponse({ error: 'Incorrect answer.' }, 401)
   }
@@ -4183,7 +4216,7 @@ async function handleSponsorshipInquiriesApi(
 
   let body: Record<string, unknown>
   try {
-    body = (await request.json()) as Record<string, unknown>
+    body = await readSafeJsonObject(request)
   } catch {
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
   }
@@ -4712,7 +4745,7 @@ async function handleBrandOffersApi(
 
     let body: Record<string, unknown>
     try {
-      body = (await request.json()) as Record<string, unknown>
+      body = await readSafeJsonObject(request)
     } catch {
       return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
     }
@@ -5089,7 +5122,7 @@ async function handleBrandPitchesApi(
 
   let body: Record<string, unknown>
   try {
-    body = (await request.json()) as Record<string, unknown>
+    body = await readSafeJsonObject(request)
   } catch {
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
   }
