@@ -125,7 +125,13 @@ const SESSION_PRIVATE_VAULT_KEY = 'clubfolio:session_private_vault'
 const memoryPrivateVault = new Map<string, ClubPortfolioPrivate>()
 
 function createSubmissionId(prefix: string): string {
-  const random = Math.random().toString(36).slice(2, 7).toUpperCase()
+  const bytes = new Uint8Array(4)
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes)
+  }
+  const random = Array.from(bytes, (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${random}`
 }
 

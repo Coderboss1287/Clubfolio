@@ -178,8 +178,8 @@ function resolveCollegeIdentity(
   }
 }
 
-const CSP_REPORT_ONLY =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://oauth2.googleapis.com https://www.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+const CSP_POLICY =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
 function applySecurityHeaders(
   headers: Headers,
@@ -189,8 +189,14 @@ function applySecurityHeaders(
   headers.set('X-Frame-Options', 'DENY')
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-  if (isHtml && !headers.has('Content-Security-Policy-Report-Only')) {
-    headers.set('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY)
+  headers.set('X-Permitted-Cross-Domain-Policies', 'none')
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin')
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+  if (isHtml) {
+    if (!headers.has('Content-Security-Policy')) {
+      headers.set('Content-Security-Policy', CSP_POLICY)
+    }
+    headers.set('Cache-Control', 'no-cache, must-revalidate')
   }
 }
 
@@ -256,13 +262,113 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
+const FORBIDDEN_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+function stripUnsafeJsonKeys(value: unknown, depth = 0): unknown {
+  if (depth > 16) {
+    throw new Error('JSON nesting limit exceeded.')
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUnsafeJsonKeys(item, depth + 1))
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      if (FORBIDDEN_JSON_KEYS.has(key)) continue
+      out[key] = stripUnsafeJsonKeys(
+        (value as Record<string, unknown>)[key],
+        depth + 1,
+      )
+    }
+    return out
+  }
+  return value
+}
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Request body too large.')
+  }
+}
+
+const DEFAULT_JSON_BODY_MAX_BYTES = 64 * 1024
+const BRAND_OFFER_JSON_BODY_MAX_BYTES = 256 * 1024
+
+async function readBoundedRequestText(
+  request: Request,
+  maxBytes: number,
+): Promise<string> {
+  const headerLen = Number(request.headers.get('Content-Length') || '')
+  if (Number.isFinite(headerLen) && headerLen > maxBytes) {
+    throw new PayloadTooLargeError()
+  }
+  if (!request.body) {
+    return ''
+  }
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value) {
+        total += value.byteLength
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {})
+          throw new PayloadTooLargeError()
+        }
+        chunks.push(value)
+      }
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const combined = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    combined.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return new TextDecoder().decode(combined)
+}
+
+async function readSafeJsonObject(
+  request: Request,
+  maxBytes = DEFAULT_JSON_BODY_MAX_BYTES,
+): Promise<Record<string, unknown>> {
+  const rawText = await readBoundedRequestText(request, maxBytes)
+  const parsed = JSON.parse(rawText) as unknown
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Expected JSON object body.')
+  }
+  return stripUnsafeJsonKeys(parsed) as Record<string, unknown>
+}
+
 function clampText(value: unknown, maxLen: number): string {
   return String(value ?? '').trim().slice(0, maxLen)
 }
 
+function generateSecureId(prefix: string): string {
+  const bytes = new Uint8Array(6)
+  crypto.getRandomValues(bytes)
+  let suffix = ''
+  for (let i = 0; i < bytes.length; i += 1) {
+    suffix += bytes[i].toString(16).padStart(2, '0')
+  }
+  return `${prefix}-${Date.now().toString(36).toUpperCase()}-${suffix.toUpperCase()}`
+}
+
 function parseEmailInput(value: unknown): string {
-  const clean = String(value ?? '').trim().toLowerCase()
+  if (typeof value !== 'string') return ''
+  const clean = value.normalize('NFC').trim().toLowerCase()
   if (!clean || clean.length > 254) return ''
+  // Reject compatibility-form homoglyphs or locale-unstable case folding (e.g. U+0130)
+  if (clean !== clean.normalize('NFKC').toLowerCase()) return ''
+  for (let i = 0; i < clean.length; i += 1) {
+    const code = clean.charCodeAt(i)
+    if (code < 32 || code >= 127) return ''
+  }
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean) ? clean : ''
 }
 
@@ -307,11 +413,82 @@ async function stampUserPolicyConsent(
   }
 }
 
+function isAllowedRequestOrigin(originStr: string): boolean {
+  if (!originStr || originStr === 'null') return false
+  if (CANONICAL_PUBLIC_ORIGINS.has(originStr)) return true
+  try {
+    const parsed = new URL(originStr)
+    return (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    )
+  } catch {
+    return false
+  }
+}
+
+function verifySameOriginApiMutation(request: Request, url: URL): Response | null {
+  const method = request.method.toUpperCase()
+  if (method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
+    return jsonResponse({ error: 'Cross-origin preflight is not allowed.' }, 403)
+  }
+  const isMutation =
+    method === 'POST' ||
+    method === 'PUT' ||
+    method === 'PATCH' ||
+    method === 'DELETE'
+  if (!isMutation || !url.pathname.startsWith('/api/')) {
+    return null
+  }
+  const fetchSite = (request.headers.get('Sec-Fetch-Site') || '').trim().toLowerCase()
+  if (fetchSite === 'cross-site') {
+    return jsonResponse({ error: 'Cross-origin request blocked.' }, 403)
+  }
+  const originHeader = request.headers.get('Origin')
+  if (originHeader !== null) {
+    if (!isAllowedRequestOrigin(originHeader.trim())) {
+      return jsonResponse({ error: 'Cross-origin request blocked.' }, 403)
+    }
+    return null
+  }
+  const refererHeader = request.headers.get('Referer')
+  if (refererHeader) {
+    try {
+      const refOrigin = new URL(refererHeader).origin
+      if (!isAllowedRequestOrigin(refOrigin)) {
+        return jsonResponse({ error: 'Cross-origin request blocked.' }, 403)
+      }
+    } catch {
+      return jsonResponse({ error: 'Cross-origin request blocked.' }, 403)
+    }
+  }
+  return null
+}
+
 function isLocalHttpOrigin(originOrUrl: string): boolean {
   return (
     originOrUrl.startsWith('http://localhost') ||
     originOrUrl.startsWith('http://127.0.0.1')
   )
+}
+
+const CANONICAL_PUBLIC_ORIGINS = new Set<string>([
+  'https://clubfolio.in',
+  'https://www.clubfolio.in',
+])
+
+function resolveAllowedOrigin(requestUrl: URL): string {
+  const origin = requestUrl.origin
+  if (CANONICAL_PUBLIC_ORIGINS.has(origin)) {
+    return origin
+  }
+  if (
+    requestUrl.protocol === 'http:' &&
+    (requestUrl.hostname === 'localhost' || requestUrl.hostname === '127.0.0.1')
+  ) {
+    return origin
+  }
+  return 'https://clubfolio.in'
 }
 
 function buildCookieString(
@@ -354,6 +531,97 @@ let authSchemaReady = false
 let inquirySchemaReady = false
 let marketplaceSchemaReady = false
 let rateLimitSchemaReady = false
+let revokedTokensSchemaReady = false
+
+async function ensureRevokedTokensTable(db: D1Database): Promise<void> {
+  if (revokedTokensSchemaReady) return
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS revoked_tokens (jti TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)',
+      )
+      .run()
+  } catch (err) {
+    console.warn('revoked_tokens create check:', err)
+  }
+  revokedTokensSchemaReady = true
+}
+
+async function revokeTokenJti(
+  env: Env,
+  jti: string | undefined,
+  expiresAtMs: number | undefined,
+): Promise<void> {
+  const cleanJti = clampText(jti, 128)
+  if (!cleanJti || !env.DB) return
+  const exp = Number.isFinite(Number(expiresAtMs))
+    ? Number(expiresAtMs)
+    : Date.now() + USER_SESSION_MAX_AGE_SEC * 1000
+  try {
+    await ensureRevokedTokensTable(env.DB)
+    await env.DB.prepare(
+      'INSERT OR REPLACE INTO revoked_tokens (jti, expires_at) VALUES (?, ?)',
+    )
+      .bind(cleanJti, exp)
+      .run()
+    await env.DB.prepare('DELETE FROM revoked_tokens WHERE expires_at < ?')
+      .bind(Date.now())
+      .run()
+  } catch (err) {
+    console.warn('revokeTokenJti failed:', err)
+  }
+}
+
+async function isTokenJtiRevoked(
+  env: Env,
+  jti: string | undefined,
+): Promise<boolean> {
+  const cleanJti = clampText(jti, 128)
+  if (!cleanJti || !env.DB) return false
+  try {
+    await ensureRevokedTokensTable(env.DB)
+    const { results } = await env.DB.prepare(
+      'SELECT jti FROM revoked_tokens WHERE jti = ? AND expires_at >= ? LIMIT 1',
+    )
+      .bind(cleanJti, Date.now())
+      .all<{ jti: string }>()
+    return results.length > 0
+  } catch {
+    return false
+  }
+}
+
+async function timingSafeEqualStrings(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder()
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ])
+  const bytesA = new Uint8Array(hashA)
+  const bytesB = new Uint8Array(hashB)
+  let diff = 0
+  for (let i = 0; i < bytesA.length; i += 1) {
+    diff |= bytesA[i] ^ bytesB[i]
+  }
+  return diff === 0
+}
+
+async function deriveDomainHmacKey(
+  rawSecret: string,
+  purpose: 'admin-session' | 'user-session' | 'oauth-state',
+): Promise<CryptoKey> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`${purpose}:${rawSecret}`),
+  )
+  return crypto.subtle.importKey(
+    'raw',
+    digest,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  )
+}
 
 async function checkRateLimit(
   request: Request,
@@ -361,6 +629,8 @@ async function checkRateLimit(
   bucket: string,
   maxRequests = 12,
   windowMs = 10 * 60 * 1000,
+  subjectKey?: string,
+  failClosedOnError = false,
 ): Promise<boolean> {
   if (!db) return true
   try {
@@ -372,48 +642,57 @@ async function checkRateLimit(
         .run()
       rateLimitSchemaReady = true
     }
-    const rawIp =
-      request.headers.get('CF-Connecting-IP') ||
-      request.headers.get('X-Forwarded-For')?.split(',')[0] ||
-      'unknown'
-    const ip = rawIp.trim().slice(0, 64) || 'unknown'
-    const key = `${bucket}:${ip}`
+    // Only trust edge-injected CF-Connecting-IP; ignore spoofable X-Forwarded-For.
+    const rawIp = request.headers.get('CF-Connecting-IP') || 'local'
+    const ip = rawIp.trim().slice(0, 64) || 'local'
+    const keys = [`${bucket}:ip:${ip}`]
+    const cleanSubject = (subjectKey || '').trim().toLowerCase().slice(0, 120)
+    if (cleanSubject) {
+      keys.push(`${bucket}:acct:${cleanSubject}`)
+    }
     const now = Date.now()
-    const { results } = await db
-      .prepare('SELECT count, reset_at FROM rate_limits WHERE rate_key = ? LIMIT 1')
-      .bind(key)
-      .all<{ count: number; reset_at: number }>()
-    const current = results[0]
-    if (!current || Number(current.reset_at) <= now) {
+    for (const key of keys) {
+      const { results } = await db
+        .prepare('SELECT count, reset_at FROM rate_limits WHERE rate_key = ? LIMIT 1')
+        .bind(key)
+        .all<{ count: number; reset_at: number }>()
+      const current = results[0]
+      if (!current || Number(current.reset_at) <= now) {
+        await db
+          .prepare(
+            'INSERT INTO rate_limits (rate_key, count, reset_at) VALUES (?, ?, ?) ON CONFLICT(rate_key) DO UPDATE SET count = excluded.count, reset_at = excluded.reset_at',
+          )
+          .bind(key, 1, now + windowMs)
+          .run()
+        continue
+      }
+      const nextCount = Number(current.count) + 1
+      if (nextCount > maxRequests) {
+        return false
+      }
       await db
-        .prepare(
-          'INSERT INTO rate_limits (rate_key, count, reset_at) VALUES (?, ?, ?) ON CONFLICT(rate_key) DO UPDATE SET count = excluded.count, reset_at = excluded.reset_at',
-        )
-        .bind(key, 1, now + windowMs)
+        .prepare('UPDATE rate_limits SET count = ? WHERE rate_key = ?')
+        .bind(nextCount, key)
         .run()
-      return true
     }
-    const nextCount = Number(current.count) + 1
-    if (nextCount > maxRequests) {
-      return false
+    if (Math.floor(now / 1000) % 25 === 0) {
+      await db.prepare('DELETE FROM rate_limits WHERE reset_at <= ?').bind(now).run()
     }
-    await db
-      .prepare('UPDATE rate_limits SET count = ? WHERE rate_key = ?')
-      .bind(nextCount, key)
-      .run()
     return true
   } catch (err) {
     console.warn('rate limit check skipped:', err)
-    return true
+    return !failClosedOnError
   }
 }
 
 function normalizeName(name: string): string {
-  return name.trim().toLowerCase()
+  return name.normalize('NFC').trim().toLowerCase()
 }
 
 function slugifyName(name: string): string {
   const slug = name
+    .normalize('NFC')
+    .slice(0, 160)
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
@@ -486,10 +765,11 @@ function toUnlockedPortfolio(item: PortfolioStored): PortfolioUnlocked {
 function canEmailEditClub(existing: PortfolioStored, email: string): boolean {
   const clean = normalizeName(email)
   if (!clean) return false
-  return (
-    normalizeName(existing.ownerEmail ?? '') === clean ||
-    normalizeName(existing.contactEmail ?? '') === clean
-  )
+  const owner = normalizeName(existing.ownerEmail ?? '')
+  if (owner) {
+    return owner === clean
+  }
+  return normalizeName(existing.contactEmail ?? '') === clean
 }
 
 async function ensureTable(db: D1Database): Promise<void> {
@@ -871,10 +1151,32 @@ async function handleClaimPortfolioEdit(
     )
   }
 
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'portfolios_claim_edit',
+    20,
+    10 * 60 * 1000,
+    session.email,
+  )
+  if (!allowed) {
+    return jsonResponse(
+      {
+        persisted: true,
+        verified: false,
+        error: 'Too many requests. Please wait a few minutes and try again.',
+      },
+      429,
+    )
+  }
+
   let body: { id?: string } = {}
   try {
-    body = (await request.json()) as { id?: string }
-  } catch {
+    body = (await readSafeJsonObject(request)) as { id?: string }
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return jsonResponse({ persisted: true, verified: false, error: 'Request payload too large.' }, 413)
+    }
     return jsonResponse({ persisted: true, verified: false, error: 'Invalid JSON body.' }, 400)
   }
 
@@ -969,9 +1271,9 @@ async function handlePortfoliosApi(
   ctx?: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url)
-  const college = url.searchParams.get('college')
-  const club = url.searchParams.get('club')
-  const deleteId = pathId || url.searchParams.get('id')
+  const college = clampText(url.searchParams.get('college'), 160) || null
+  const club = clampText(url.searchParams.get('club'), 160) || null
+  const deleteId = clampText(pathId || url.searchParams.get('id'), 160) || null
 
   if (request.method === 'GET') {
     if (env.DB) {
@@ -987,7 +1289,7 @@ async function handlePortfoliosApi(
           {
             persisted: false,
             portfolios: [],
-            error: 'Failed to read portfolios from D1 database.',
+            error: 'Failed to read portfolios.',
           },
           500,
         )
@@ -1008,7 +1310,7 @@ async function handlePortfoliosApi(
       {
         persisted: false,
         portfolios: [],
-        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+        error: 'Service storage is unavailable.',
       },
       500,
     )
@@ -1023,7 +1325,14 @@ async function handlePortfoliosApi(
       return jsonResponse({ error: 'Only Club Lead accounts can register a club portfolio.' }, 403)
     }
 
-    const allowed = await checkRateLimit(request, env.DB, 'portfolios_write', 12, 10 * 60 * 1000)
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'portfolios_write',
+      12,
+      10 * 60 * 1000,
+      userSession.email,
+    )
     if (!allowed) {
       return jsonResponse(
         { error: 'Too many requests. Please wait a few minutes and try again.' },
@@ -1033,8 +1342,11 @@ async function handlePortfoliosApi(
 
     let payload: Record<string, unknown>
     try {
-      payload = (await request.json()) as Record<string, unknown>
-    } catch {
+      payload = await readSafeJsonObject(request)
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return jsonResponse({ error: 'Request payload too large.' }, 413)
+      }
       return jsonResponse({ error: 'Invalid JSON body.' }, 400)
     }
 
@@ -1048,7 +1360,7 @@ async function handlePortfoliosApi(
       )
     }
 
-    const cleanId = clampText(payload.id, 120)
+    const cleanId = generateSecureId('PORT')
     const cleanClubName = clampText(payload.clubName, 160)
     const rawCollegeName = clampText(payload.collegeName, 200)
     const rawCity = normalizePortfolioCity(clampText(payload.city, 40))
@@ -1058,7 +1370,7 @@ async function handlePortfoliosApi(
       rawCollegeName,
       rawCity,
     )
-    if (!cleanId || !resolvedCollege.collegeName || resolvedCollege.collegeName.length < 2 || !cleanClubName) {
+    if (!resolvedCollege.collegeName || resolvedCollege.collegeName.length < 2 || !cleanClubName) {
       return jsonResponse({ error: 'Invalid portfolio payload.' }, 400)
     }
     if (!rawCity) {
@@ -1242,7 +1554,7 @@ async function handlePortfoliosApi(
         return jsonResponse(
           {
             persisted: false,
-            error: 'Failed to persist club portfolio in D1 database.',
+            error: 'Failed to save club portfolio.',
           },
           500,
         )
@@ -1287,7 +1599,7 @@ async function handlePortfoliosApi(
     return jsonResponse(
       {
         persisted: false,
-        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+        error: 'Service storage is unavailable.',
       },
       500,
     )
@@ -1302,7 +1614,14 @@ async function handlePortfoliosApi(
       return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
     }
 
-    const allowed = await checkRateLimit(request, env.DB, 'portfolios_write', 20, 10 * 60 * 1000)
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'portfolios_write',
+      20,
+      10 * 60 * 1000,
+      adminSession ? adminSession.email : userSession?.email,
+    )
     if (!allowed) {
       return jsonResponse(
         { error: 'Too many requests. Please wait a few minutes and try again.' },
@@ -1312,8 +1631,11 @@ async function handlePortfoliosApi(
 
     let body: Record<string, unknown>
     try {
-      body = (await request.json()) as Record<string, unknown>
-    } catch {
+      body = await readSafeJsonObject(request)
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return jsonResponse({ error: 'Request payload too large.' }, 413)
+      }
       return jsonResponse({ error: 'Invalid JSON body.' }, 400)
     }
 
@@ -1416,7 +1738,7 @@ async function handlePortfoliosApi(
         }
         const nextContactEmail = parsedContactEmail
         const nextOwnerEmail = normalizeName(
-          existing.ownerEmail || nextContactEmail || actorEmail,
+          existing.ownerEmail || (adminSession ? nextContactEmail : actorEmail) || nextContactEmail,
         )
         const nextEventName =
           body?.eventName !== undefined || body?.eventTitle !== undefined
@@ -1639,7 +1961,7 @@ async function handlePortfoliosApi(
         return jsonResponse(
           {
             persisted: false,
-            error: 'Failed to update club portfolio in D1 database.',
+            error: 'Failed to update club portfolio.',
           },
           500,
         )
@@ -1761,7 +2083,7 @@ async function handlePortfoliosApi(
     return jsonResponse(
       {
         persisted: false,
-        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+        error: 'Service storage is unavailable.',
       },
       500,
     )
@@ -1774,6 +2096,21 @@ async function handlePortfoliosApi(
       : await verifyUserSessionFromRequest(request, env)
     if (!adminSession && !userSession) {
       return jsonResponse({ error: 'Authentication required.' }, 401)
+    }
+
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'portfolios_delete',
+      20,
+      10 * 60 * 1000,
+      adminSession ? adminSession.email : userSession?.email,
+    )
+    if (!allowed) {
+      return jsonResponse(
+        { error: 'Too many requests. Please wait a few minutes and try again.' },
+        429,
+      )
     }
 
     if (env.DB) {
@@ -1839,6 +2176,11 @@ export default {
         resolvedDb && !env.DB ? { ...env, DB: resolvedDb } : env
       const url = new URL(request.url)
 
+      const csrfBlocked = verifySameOriginApiMutation(request, url)
+      if (csrfBlocked) {
+        return csrfBlocked
+      }
+
       if (url.pathname === '/api/admin/verify-challenge') {
         return handleAdminVerifyChallenge(request, effectiveEnv)
       }
@@ -1855,7 +2197,7 @@ export default {
         return handleAuthMe(request, effectiveEnv)
       }
       if (url.pathname === '/api/auth/logout') {
-        return handleAuthLogout(request)
+        return handleAuthLogout(request, effectiveEnv)
       }
       if (url.pathname === '/api/account') {
         return handleDeleteAccount(request, effectiveEnv)
@@ -1931,10 +2273,12 @@ export default {
       if (assetRes.status === 404 && request.method === 'GET') {
         const hasFileExtension = /\.[a-zA-Z0-9]+$/.test(url.pathname)
         if (!hasFileExtension) {
-          const indexRequest = new Request(new URL('/index.html', url.origin), {
-            method: 'GET',
-            headers: request.headers,
-          })
+          const indexRequest = new Request(
+            new URL('/index.html', resolveAllowedOrigin(url)),
+            {
+              method: 'GET',
+            },
+          )
           const indexRes = await env.ASSETS.fetch(indexRequest)
           if (indexRes.ok) {
             return withSecurityHeaders(
@@ -1961,6 +2305,7 @@ export default {
 
 interface AuthUserRecord {
   email: string
+  google_sub?: string | null
   name: string
   role: string
   provider: string
@@ -1971,6 +2316,12 @@ interface AuthUserRecord {
   brand_link: string | null
   account_type: string | null
   created_at: number
+}
+
+class OAuthSubMismatchError extends Error {
+  constructor() {
+    super('This email is already linked to a different Google account.')
+  }
 }
 
 type OAuthRole = 'brand' | 'club' | 'admin'
@@ -2048,14 +2399,25 @@ async function sendRegistrationAlertEmail(
   const apiKey = (env.RESEND_API_KEY || '').trim()
   if (!apiKey) return
 
+  const sanitizeEmailHeaderValue = (val: string): string => {
+    let out = ''
+    for (let i = 0; i < val.length; i += 1) {
+      const code = val.charCodeAt(i)
+      out += code < 32 || code === 127 ? ' ' : val[i]
+    }
+    return out.replace(/\s+/g, ' ').trim()
+  }
+  const safeSubjectName = sanitizeEmailHeaderValue(alert.subjectName).slice(0, 140)
+  const safeDetailLabel = sanitizeEmailHeaderValue(alert.detailLabel).slice(0, 160)
+
   const heading =
     alert.kind === 'club'
-      ? `New Club Registered: ${alert.subjectName}`
-      : `New Brand Signed Up: ${alert.subjectName}`
+      ? `New Club Registered: ${safeSubjectName}`
+      : `New Brand Signed Up: ${safeSubjectName}`
   const summaryLine =
     alert.kind === 'club'
-      ? `College ID: ${alert.detailLabel}`
-      : `Account Type: ${alert.detailLabel}`
+      ? `College ID: ${safeDetailLabel}`
+      : `Account Type: ${safeDetailLabel}`
 
   try {
     await fetch('https://api.resend.com/emails', {
@@ -2118,7 +2480,10 @@ function buildRedirectResponse(
   location: string,
   setCookies?: string | string[],
 ): Response {
-  const headers = new Headers({ Location: location })
+  const headers = new Headers({
+    Location: location,
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+  })
   applySecurityHeaders(headers, false)
   if (typeof setCookies === 'string' && setCookies) {
     headers.append('Set-Cookie', setCookies)
@@ -2147,43 +2512,27 @@ function buildLoginRedirect(
 }
 
 async function getAdminCookieKey(env: Env): Promise<CryptoKey> {
-  const secret =
-    (env.SESSION_SECRET || '').trim() ||
-    (env.GOOGLE_CLIENT_SECRET || '').trim() ||
-    (env.OAUTH_STATE_SECRET || '').trim()
+  const secret = (env.SESSION_SECRET || '').trim()
   if (!secret) {
     throw new MissingServerSecretError()
   }
-  return crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  )
+  return deriveDomainHmacKey(secret, 'admin-session')
 }
 
 async function getUserSessionKey(env: Env): Promise<CryptoKey> {
-  const secret =
-    (env.SESSION_SECRET || '').trim() ||
-    (env.GOOGLE_CLIENT_SECRET || '').trim() ||
-    (env.OAUTH_STATE_SECRET || '').trim()
+  const secret = (env.SESSION_SECRET || '').trim()
   if (!secret) {
     throw new MissingServerSecretError()
   }
-  return crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  )
+  return deriveDomainHmacKey(secret, 'user-session')
 }
 
 interface VerifiedUserSession {
   email: string
   name: string
   role: 'brand' | 'club'
+  jti?: string
+  exp?: number
 }
 
 async function signUserSessionToken(
@@ -2194,6 +2543,7 @@ async function signUserSessionToken(
     email: normalizeName(user.email),
     name: user.name.trim() || user.email,
     role: user.role,
+    jti: crypto.randomUUID(),
     exp: Date.now() + USER_SESSION_MAX_AGE_SEC * 1000,
   }
   const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
@@ -2228,19 +2578,27 @@ async function verifyUserSessionFromRequest(
       email?: string
       name?: string
       role?: string
+      jti?: string
       exp?: number
     }
     const email = parseEmailInput(parsed.email)
-    if (!email || !parsed.exp || Date.now() > Number(parsed.exp)) {
+    const exp = Number(parsed.exp)
+    if (!email || !exp || Date.now() > exp) {
       return null
     }
     if (parsed.role !== 'brand' && parsed.role !== 'club') {
+      return null
+    }
+    const jti = clampText(parsed.jti, 128) || undefined
+    if (jti && (await isTokenJtiRevoked(env, jti))) {
       return null
     }
     return {
       email,
       name: clampText(parsed.name, 120) || email,
       role: parsed.role,
+      jti,
+      exp,
     }
   } catch (err) {
     if (err instanceof MissingServerSecretError) {
@@ -2264,6 +2622,7 @@ async function signAdminSessionToken(
     email: email.trim().toLowerCase(),
     name: name.trim() || email.trim(),
     stage,
+    jti: crypto.randomUUID(),
     exp: Date.now() + ttlMs,
   }
   const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
@@ -2278,7 +2637,7 @@ async function verifyAdminSessionFromRequest(
   request: Request,
   env: Env,
   expectedStage: AdminTokenStage = 'verified',
-): Promise<{ email: string; name: string; stage: AdminTokenStage } | null> {
+): Promise<{ email: string; name: string; stage: AdminTokenStage; jti?: string; exp?: number } | null> {
   const authHeader = request.headers.get('Authorization') || ''
   const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim())
   const token = match ? match[1].trim() : ''
@@ -2300,10 +2659,12 @@ async function verifyAdminSessionFromRequest(
       email?: string
       name?: string
       stage?: string
+      jti?: string
       exp?: number
     }
     const email = (parsed.email ?? '').trim().toLowerCase()
-    if (!email || !parsed.exp || Date.now() > Number(parsed.exp)) {
+    const exp = Number(parsed.exp)
+    if (!email || !exp || Date.now() > exp) {
       return null
     }
     if (!isAuthorizedAdminEmail(email)) {
@@ -2312,12 +2673,21 @@ async function verifyAdminSessionFromRequest(
     if (parsed.stage !== expectedStage) {
       return null
     }
+    const jti = clampText(parsed.jti, 128) || undefined
+    if (jti && (await isTokenJtiRevoked(env, jti))) {
+      return null
+    }
     return {
       email: OWNER_ADMIN_EMAIL,
       name: (parsed.name ?? '').trim() || OWNER_ADMIN_EMAIL,
       stage: parsed.stage,
+      jti,
+      exp,
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof MissingServerSecretError) {
+      throw err
+    }
     return null
   }
 }
@@ -2325,18 +2695,11 @@ async function verifyAdminSessionFromRequest(
 async function getOAuthStateKey(env: Env): Promise<CryptoKey> {
   const secret =
     (env.OAUTH_STATE_SECRET || '').trim() ||
-    (env.SESSION_SECRET || '').trim() ||
-    (env.GOOGLE_CLIENT_SECRET || '').trim()
+    (env.SESSION_SECRET || '').trim()
   if (!secret) {
     throw new MissingServerSecretError()
   }
-  return crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  )
+  return deriveDomainHmacKey(secret, 'oauth-state')
 }
 
 async function signOAuthState(env: Env, payload: OAuthStatePayload): Promise<string> {
@@ -2432,6 +2795,7 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
     ['name', 'TEXT'],
     ['role', 'TEXT'],
     ['provider', "TEXT DEFAULT 'google'"],
+    ['google_sub', 'TEXT'],
     ['college_id', 'TEXT'],
     ['college_name', 'TEXT'],
     ['company_name', 'TEXT'],
@@ -2475,12 +2839,14 @@ async function upsertOAuthUser(
   env: Env,
   input: {
     email: string
+    sub: string
     name: string
     role: OAuthRole
     provider: OAuthProvider
   },
 ): Promise<{ user: AuthUserRecord; isNewBrand: boolean }> {
   const email = input.email.trim().toLowerCase()
+  const sub = input.sub.trim()
   const name = input.name.trim() || email.split('@')[0] || 'User'
   const createdAt = Date.now()
   const brandMeta =
@@ -2491,17 +2857,22 @@ async function upsertOAuthUser(
   if (env.DB) {
     await ensureAuthTables(env.DB)
     const { results: existingRows } = await env.DB.prepare(
-      'SELECT email, role FROM auth_users WHERE email = ? LIMIT 1',
+      'SELECT email, role, google_sub FROM auth_users WHERE email = ? LIMIT 1',
     )
       .bind(email)
-      .all<{ email: string; role: string }>()
+      .all<{ email: string; role: string; google_sub?: string | null }>()
+    const existingSub = (existingRows[0]?.google_sub || '').trim()
+    if (existingSub && sub && existingSub !== sub) {
+      throw new OAuthSubMismatchError()
+    }
     const isNewBrand = input.role === 'brand' && existingRows.length === 0
 
     await env.DB.prepare(
-      'INSERT INTO auth_users (email, name, role, provider, company_name, account_type, terms_accepted_at, policy_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, role = excluded.role, provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, \'\'), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, \'\'), excluded.account_type), terms_accepted_at = COALESCE(auth_users.terms_accepted_at, excluded.terms_accepted_at), policy_version = COALESCE(NULLIF(auth_users.policy_version, \'\'), excluded.policy_version), updated_at = excluded.updated_at',
+      "INSERT INTO auth_users (email, google_sub, name, role, provider, company_name, account_type, terms_accepted_at, policy_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET google_sub = COALESCE(NULLIF(auth_users.google_sub, ''), excluded.google_sub), name = excluded.name, role = excluded.role, provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, ''), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, ''), excluded.account_type), terms_accepted_at = COALESCE(auth_users.terms_accepted_at, excluded.terms_accepted_at), policy_version = COALESCE(NULLIF(auth_users.policy_version, ''), excluded.policy_version), updated_at = excluded.updated_at",
     )
       .bind(
         email,
+        sub || null,
         name,
         input.role,
         input.provider,
@@ -2527,9 +2898,14 @@ async function upsertOAuthUser(
       ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
       []
     const existing = users.find((u) => u.email === email)
+    const existingSub = (existing?.google_sub || '').trim()
+    if (existingSub && sub && existingSub !== sub) {
+      throw new OAuthSubMismatchError()
+    }
     const isNewBrand = input.role === 'brand' && !existing
     const record: AuthUserRecord = {
       email,
+      google_sub: existingSub || sub || null,
       name,
       role: input.role,
       provider: input.provider,
@@ -2549,6 +2925,7 @@ async function upsertOAuthUser(
   return {
     user: {
       email,
+      google_sub: sub || null,
       name,
       role: input.role,
       provider: input.provider,
@@ -2616,12 +2993,23 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
   })
 }
 
-async function handleAuthLogout(request: Request): Promise<Response> {
+async function handleAuthLogout(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
   const url = new URL(request.url)
-  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, url.origin)
+  const origin = resolveAllowedOrigin(url)
+  try {
+    const session = await verifyUserSessionFromRequest(request, env)
+    if (session?.jti) {
+      await revokeTokenJti(env, session.jti, session.exp)
+    }
+  } catch (err) {
+    if (err instanceof MissingServerSecretError) {
+      throw err
+    }
+  }
+  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, origin)
   return jsonResponse({ ok: true }, 200, undefined, [clearCookie])
 }
 
@@ -2634,9 +3022,26 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
     return jsonResponse({ error: 'Authentication required.' }, 401)
   }
 
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'account_delete',
+    5,
+    15 * 60 * 1000,
+    session.email,
+    true,
+  )
+  if (!allowed) {
+    return jsonResponse(
+      { error: 'Too many requests. Please wait a few minutes and try again.' },
+      429,
+    )
+  }
+
   const email = session.email
   const url = new URL(request.url)
-  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, url.origin)
+  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, resolveAllowedOrigin(url))
+  await revokeTokenJti(env, session.jti, session.exp)
 
   if (env.DB) {
     try {
@@ -2650,7 +3055,7 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
           .run()
       }
       await env.DB.prepare(
-        'DELETE FROM club_portfolios WHERE LOWER(owner_email) = ? OR LOWER(contact_email) = ?',
+        "DELETE FROM club_portfolios WHERE LOWER(owner_email) = ? OR (COALESCE(TRIM(owner_email), '') = '' AND LOWER(contact_email) = ?)",
       )
         .bind(email, email)
         .run()
@@ -2723,6 +3128,20 @@ async function handleExportAccountData(request: Request, env: Env): Promise<Resp
   const session = await verifyUserSessionFromRequest(request, env)
   if (!session) {
     return jsonResponse({ error: 'Authentication required.' }, 401)
+  }
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'account_export',
+    10,
+    10 * 60 * 1000,
+    session.email,
+  )
+  if (!allowed) {
+    return jsonResponse(
+      { error: 'Too many requests. Please wait a few minutes and try again.' },
+      429,
+    )
   }
   const email = session.email
 
@@ -2867,10 +3286,28 @@ async function handleAccountPreferences(request: Request, env: Env): Promise<Res
     return jsonResponse({ marketingOptIn: false, transactionalAlerts: true })
   }
 
+  const prefAllowed = await checkRateLimit(
+    request,
+    env.DB,
+    'account_preferences_write',
+    20,
+    10 * 60 * 1000,
+    email,
+  )
+  if (!prefAllowed) {
+    return jsonResponse(
+      { error: 'Too many requests. Please wait a few minutes and try again.' },
+      429,
+    )
+  }
+
   let body: { marketingOptIn?: unknown }
   try {
-    body = (await request.json()) as { marketingOptIn?: unknown }
-  } catch {
+    body = (await readSafeJsonObject(request)) as { marketingOptIn?: unknown }
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return jsonResponse({ error: 'Request payload too large.' }, 413)
+    }
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400)
   }
   const marketingOptIn = body.marketingOptIn === true
@@ -2923,13 +3360,21 @@ function redirectAfterOAuth(
 
 async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
+  const origin = resolveAllowedOrigin(url)
   const role = normalizeRoleParam(url.searchParams.get('role'))
-  const campus = url.searchParams.get('campus') || undefined
+  const campus = clampText(url.searchParams.get('campus'), 120) || undefined
+  const allowed = await checkRateLimit(request, env.DB, 'oauth_start', 30, 10 * 60 * 1000)
+  if (!allowed) {
+    return buildLoginRedirect(origin, role, {
+      error: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+      campus,
+    })
+  }
   const clientId = (env.GOOGLE_CLIENT_ID || '').trim()
 
   if (!clientId) {
-    return buildLoginRedirect(url.origin, role, {
-      error: 'Google OAuth secret not configured',
+    return buildLoginRedirect(origin, role, {
+      error: 'Google sign-in is temporarily unavailable.',
       campus,
     })
   }
@@ -2946,12 +3391,12 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
     OAUTH_STATE_COOKIE,
     nonce,
     OAUTH_STATE_MAX_AGE_SEC,
-    url.origin,
+    origin,
   )
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   authUrl.searchParams.set('client_id', clientId)
-  authUrl.searchParams.set('redirect_uri', `${url.origin}/api/auth/oauth/google/callback`)
+  authUrl.searchParams.set('redirect_uri', `${origin}/api/auth/oauth/google/callback`)
   authUrl.searchParams.set('response_type', 'code')
   authUrl.searchParams.set('scope', 'openid email profile')
   authUrl.searchParams.set('prompt', 'select_account')
@@ -2969,19 +3414,39 @@ async function handleGoogleOAuthCallback(
   ctx?: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url)
+  const origin = resolveAllowedOrigin(url)
   const cookies = parseCookies(request)
   const cookieNonce = (cookies[OAUTH_STATE_COOKIE] || '').trim()
-  const clearStateCookie = buildCookieString(OAUTH_STATE_COOKIE, '', 0, url.origin)
+  const clearStateCookie = buildCookieString(OAUTH_STATE_COOKIE, '', 0, origin)
 
   const rawState = url.searchParams.get('state')
   const stateData = await verifyOAuthState(env, rawState)
   const role: OAuthRole = stateData?.role ?? 'club'
   const campus = stateData?.campus
 
+  const callbackAllowed = await checkRateLimit(
+    request,
+    env.DB,
+    'oauth_callback',
+    30,
+    10 * 60 * 1000,
+  )
+  if (!callbackAllowed) {
+    return buildLoginRedirect(
+      origin,
+      role,
+      {
+        error: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+        campus,
+      },
+      [clearStateCookie],
+    )
+  }
+
   const oauthError = url.searchParams.get('error')
   if (oauthError) {
     return buildLoginRedirect(
-      url.origin,
+      origin,
       role,
       {
         error: 'Google sign-in was cancelled. Please try again.',
@@ -2994,21 +3459,23 @@ async function handleGoogleOAuthCallback(
   const code = url.searchParams.get('code')
   const clientId = (env.GOOGLE_CLIENT_ID || '').trim()
   const clientSecret = (env.GOOGLE_CLIENT_SECRET || '').trim()
+  const nonceMatched =
+    Boolean(stateData?.nonce && cookieNonce) &&
+    (await timingSafeEqualStrings(stateData?.nonce || '', cookieNonce))
   if (
     !stateData ||
-    !cookieNonce ||
-    stateData.nonce !== cookieNonce ||
+    !nonceMatched ||
     !code ||
     !clientId ||
     !clientSecret
   ) {
     return buildLoginRedirect(
-      url.origin,
+      origin,
       role,
       {
         error:
           !clientId || !clientSecret
-            ? 'Google OAuth secret not configured'
+            ? 'Google sign-in is temporarily unavailable.'
             : 'Google authentication could not be verified. Please try again.',
         campus,
       },
@@ -3024,7 +3491,7 @@ async function handleGoogleOAuthCallback(
         code,
         client_id: clientId,
         client_secret: clientSecret,
-        redirect_uri: `${url.origin}/api/auth/oauth/google/callback`,
+        redirect_uri: `${origin}/api/auth/oauth/google/callback`,
         grant_type: 'authorization_code',
       }).toString(),
     })
@@ -3035,7 +3502,7 @@ async function handleGoogleOAuthCallback(
     }
     if (!tokenRes.ok || !tokenJson.access_token) {
       return buildLoginRedirect(
-        url.origin,
+        origin,
         role,
         {
           error: 'Google token exchange failed. Please try again.',
@@ -3049,13 +3516,17 @@ async function handleGoogleOAuthCallback(
       headers: { Authorization: `Bearer ${tokenJson.access_token}` },
     })
     const profile = (await userInfoRes.json()) as {
+      sub?: string
       email?: string
+      email_verified?: boolean
       name?: string
     }
 
-    if (!userInfoRes.ok || !profile.email) {
+    const normalizedEmail = parseEmailInput(profile.email)
+    const googleSub = clampText(profile.sub, 128)
+    if (!userInfoRes.ok || !normalizedEmail || profile.email_verified !== true || !googleSub) {
       return buildLoginRedirect(
-        url.origin,
+        origin,
         role,
         {
           error: 'Unable to retrieve your verified email from Google.',
@@ -3065,12 +3536,11 @@ async function handleGoogleOAuthCallback(
       )
     }
 
-    const normalizedEmail = profile.email.trim().toLowerCase()
-    const displayName = (profile.name || normalizedEmail.split('@')[0] || 'User').trim()
+    const displayName = clampText(profile.name, 120) || normalizedEmail.split('@')[0] || 'User'
 
     if (role === 'admin') {
       if (!isAuthorizedAdminEmail(normalizedEmail)) {
-        const deniedUrl = new URL('/admin', url.origin)
+        const deniedUrl = new URL('/admin', origin)
         deniedUrl.searchParams.set('error', 'unauthorized')
         return buildRedirectResponse(deniedUrl.toString(), [clearStateCookie])
       }
@@ -3080,13 +3550,14 @@ async function handleGoogleOAuthCallback(
         displayName,
         'pending_challenge',
       )
-      const adminUrl = new URL('/admin', url.origin)
+      const adminUrl = new URL('/admin', origin)
       adminUrl.hash = `pending_token=${encodeURIComponent(pendingToken)}`
       return buildRedirectResponse(adminUrl.toString(), [clearStateCookie])
     }
 
     const { user, isNewBrand } = await upsertOAuthUser(env, {
       email: normalizedEmail,
+      sub: googleSub,
       name: displayName,
       role,
       provider: 'google',
@@ -3109,10 +3580,10 @@ async function handleGoogleOAuthCallback(
       USER_SESSION_COOKIE,
       sessionToken,
       USER_SESSION_MAX_AGE_SEC,
-      url.origin,
+      origin,
     )
 
-    return redirectAfterOAuth(url.origin, role, 'google', campus, [
+    return redirectAfterOAuth(origin, role, 'google', campus, [
       clearStateCookie,
       sessionCookie,
     ])
@@ -3120,9 +3591,20 @@ async function handleGoogleOAuthCallback(
     if (err instanceof MissingServerSecretError) {
       throw err
     }
+    if (err instanceof OAuthSubMismatchError) {
+      return buildLoginRedirect(
+        origin,
+        role,
+        {
+          error: err.message,
+          campus,
+        },
+        [clearStateCookie],
+      )
+    }
     console.error('Google OAuth callback error:', err)
     return buildLoginRedirect(
-      url.origin,
+      origin,
       role,
       {
         error: 'Unexpected error during Google authentication. Please try again.',
@@ -3153,9 +3635,25 @@ async function handleAdminVerifyChallenge(
     )
   }
 
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'admin_challenge',
+    5,
+    15 * 60 * 1000,
+    pendingSession.email,
+    true,
+  )
+  if (!allowed) {
+    return jsonResponse(
+      { error: 'Too many failed verification attempts. Please wait 15 minutes and try again.' },
+      429,
+    )
+  }
+
   let body: { answer?: unknown } | null = null
   try {
-    body = (await request.json()) as { answer?: unknown }
+    body = (await readSafeJsonObject(request)) as { answer?: unknown }
   } catch {
     return jsonResponse({ error: 'Incorrect answer.' }, 401)
   }
@@ -3165,9 +3663,15 @@ async function handleAdminVerifyChallenge(
     .toLowerCase()
     .replace(/\s+/g, ' ')
 
-  if (normalizedAnswer !== '9th december' && normalizedAnswer !== '9 december') {
+  const [matchesLong, matchesShort] = await Promise.all([
+    timingSafeEqualStrings(normalizedAnswer, '9th december'),
+    timingSafeEqualStrings(normalizedAnswer, '9 december'),
+  ])
+  if (!matchesLong && !matchesShort) {
     return jsonResponse({ error: 'Incorrect answer.' }, 401)
   }
+
+  await revokeTokenJti(env, pendingSession.jti, pendingSession.exp)
 
   const adminToken = await signAdminSessionToken(
     env,
@@ -3187,6 +3691,17 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
   const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
   if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
     return jsonResponse({ error: 'Admin access denied' }, 403)
+  }
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'admin_directory_read',
+    60,
+    10 * 60 * 1000,
+    adminSession.email,
+  )
+  if (!allowed) {
+    return jsonResponse({ error: 'Too many requests.' }, 429)
   }
   const adminEmail = OWNER_ADMIN_EMAIL
 
@@ -3394,7 +3909,7 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
       console.error('Admin D1 directory error:', err)
       return jsonResponse(
         {
-          error: 'Failed to load admin directory from D1.',
+          error: 'Failed to load admin directory.',
         },
         500,
       )
@@ -3482,6 +3997,19 @@ async function handleAdminDirectoryDelete(
     return jsonResponse({ error: 'Admin access denied' }, 403)
   }
 
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'admin_directory_delete',
+    60,
+    10 * 60 * 1000,
+    adminSession.email,
+    true,
+  )
+  if (!allowed) {
+    return jsonResponse({ error: 'Too many requests.' }, 429)
+  }
+
   const rest = url.pathname.slice('/api/admin/directory/'.length)
   const slashIndex = rest.indexOf('/')
   if (slashIndex <= 0) {
@@ -3504,7 +4032,7 @@ async function handleAdminDirectoryDelete(
   const db = env.DB
   if (!db) {
     return jsonResponse(
-      { error: 'Cloudflare D1 database binding (DB) is not configured.' },
+      { error: 'Service storage is unavailable.' },
       500,
     )
   }
@@ -3558,7 +4086,7 @@ async function handleAdminDirectoryDelete(
         }
       }
     } else {
-      return jsonResponse({ error: `Unsupported collection: ${collection}` }, 400)
+      return jsonResponse({ error: 'Unsupported collection.' }, 400)
     }
 
     return jsonResponse({ ok: true, collection, id, changes })
@@ -3566,7 +4094,7 @@ async function handleAdminDirectoryDelete(
     console.error(`Admin delete ${collection} error:`, err)
     return jsonResponse(
       {
-        error: `Failed to delete ${collection} record.`,
+        error: 'Failed to delete record.',
       },
       500,
     )
@@ -3778,8 +4306,11 @@ async function handleSponsorshipInquiriesApi(
 
   let body: Record<string, unknown>
   try {
-    body = (await request.json()) as Record<string, unknown>
-  } catch {
+    body = await readSafeJsonObject(request)
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return jsonResponse({ ok: false, error: 'Request payload too large.' }, 413)
+    }
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
   }
 
@@ -3844,10 +4375,7 @@ async function handleSponsorshipInquiriesApi(
 
   const nowMs = Date.now()
   const inquiry: SponsorshipInquiryRecord = {
-    ...record,
-    id:
-      clampText(record.id, 120) ||
-      `INQ-${nowMs.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    id: generateSecureId('INQ'),
     clubId: clampText(record.clubId, 120),
     clubName: clampText(record.clubName, 160),
     collegeName: clampText(record.collegeName, 200),
@@ -3894,7 +4422,7 @@ async function handleSponsorshipInquiriesApi(
       return jsonResponse(
         {
           ok: false,
-          error: 'Failed to save sponsorship inquiry to D1.',
+          error: 'Failed to save sponsorship inquiry.',
         },
         500,
       )
@@ -3915,7 +4443,7 @@ async function handleSponsorshipInquiriesApi(
   return jsonResponse(
     {
       ok: false,
-      error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+      error: 'Service storage is unavailable.',
     },
     500,
   )
@@ -3985,11 +4513,55 @@ const BRAND_LOGO_PATH_RE =
 const MAX_BRAND_LOGO_DATA_URL_LENGTH = 160000
 
 function isSafeBrandLogoValue(value: string): boolean {
+  if (
+    BRAND_LOGO_PATH_RE.test(value) &&
+    !value.includes('..')
+  ) {
+    return true
+  }
   return (
-    BRAND_LOGO_PATH_RE.test(value) ||
-    (value.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
-      BRAND_LOGO_DATA_URL_RE.test(value))
+    value.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
+    BRAND_LOGO_DATA_URL_RE.test(value)
   )
+}
+
+function hasExpectedImageMagicBytes(
+  mimeSubtype: 'png' | 'jpeg' | 'webp',
+  base64Body: string,
+): boolean {
+  try {
+    const headerChars = base64Body.slice(0, 32)
+    const padLen = (4 - (headerChars.length % 4)) % 4
+    const binary = atob(headerChars + '='.repeat(padLen))
+    if (mimeSubtype === 'png') {
+      return (
+        binary.length >= 8 &&
+        binary.charCodeAt(0) === 0x89 &&
+        binary.charCodeAt(1) === 0x50 &&
+        binary.charCodeAt(2) === 0x4e &&
+        binary.charCodeAt(3) === 0x47 &&
+        binary.charCodeAt(4) === 0x0d &&
+        binary.charCodeAt(5) === 0x0a &&
+        binary.charCodeAt(6) === 0x1a &&
+        binary.charCodeAt(7) === 0x0a
+      )
+    }
+    if (mimeSubtype === 'jpeg') {
+      return (
+        binary.length >= 3 &&
+        binary.charCodeAt(0) === 0xff &&
+        binary.charCodeAt(1) === 0xd8 &&
+        binary.charCodeAt(2) === 0xff
+      )
+    }
+    return (
+      binary.length >= 12 &&
+      binary.slice(0, 4) === 'RIFF' &&
+      binary.slice(8, 12) === 'WEBP'
+    )
+  } catch {
+    return false
+  }
 }
 const MAX_BRAND_LINK_URL_LENGTH = 300
 
@@ -4066,6 +4638,19 @@ function validateBrandLogoUrl(
         'Brand logo must be a base64 PNG, JPEG, or WebP image under 160,000 characters.',
     }
   }
+  const dataMatch = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(trimmed)
+  if (
+    dataMatch &&
+    !hasExpectedImageMagicBytes(
+      dataMatch[1] as 'png' | 'jpeg' | 'webp',
+      dataMatch[2],
+    )
+  ) {
+    return {
+      ok: false,
+      error: 'Brand logo image data does not match a valid PNG, JPEG, or WebP file.',
+    }
+  }
   return { ok: true, value: trimmed }
 }
 
@@ -4100,14 +4685,11 @@ function validateBrandContactPhone(
 function validateBrandContactEmail(
   raw: unknown,
 ): { ok: true; value: string } | { ok: false; error: string } {
-  if (typeof raw !== 'string') {
+  const normalized = parseEmailInput(raw)
+  if (!normalized || !BRAND_CONTACT_EMAIL_RE.test(normalized)) {
     return { ok: false, error: 'Please enter a valid contact email address.' }
   }
-  const trimmed = raw.trim().toLowerCase()
-  if (!trimmed || trimmed.length > 254 || !BRAND_CONTACT_EMAIL_RE.test(trimmed)) {
-    return { ok: false, error: 'Please enter a valid contact email address.' }
-  }
-  return { ok: true, value: trimmed }
+  return { ok: true, value: normalized }
 }
 
 function rowToBrandOffer(
@@ -4153,6 +4735,39 @@ function rowToBrandOffer(
   }
 }
 
+function toPublicBrandOfferFromStored(
+  item: BrandOfferStored,
+): Omit<
+  BrandOfferStored,
+  'ownerEmail' | 'contactPhone' | 'contactEmail' | 'budgetRange' | 'websiteUrl' | 'instagramUrl'
+> {
+  const safeLogo =
+    typeof item.logoUrl === 'string' && isSafeBrandLogoValue(item.logoUrl.trim())
+      ? item.logoUrl.trim()
+      : undefined
+  const safeFounder =
+    typeof item.founder === 'string' && item.founder.trim()
+      ? item.founder.trim().slice(0, 140)
+      : undefined
+  const summary = item.contributionSummary ?? item.contributionDetails
+  const expected = item.deliverablesExpected ?? item.deliverables
+  return {
+    id: item.id,
+    brandName: item.brandName,
+    ...(safeFounder ? { founder: safeFounder } : {}),
+    ...(safeLogo ? { logoUrl: safeLogo } : {}),
+    category: item.category,
+    contributionType: item.contributionType,
+    targetCities: Array.isArray(item.targetCities) ? item.targetCities : [],
+    contributionSummary: summary,
+    deliverablesExpected: expected,
+    contributionDetails: item.contributionDetails,
+    deliverables: item.deliverables,
+    createdAt: Number(item.createdAt ?? item.updatedAt ?? 0),
+    updatedAt: Number(item.updatedAt ?? 0),
+  }
+}
+
 async function handleBrandOffersApi(
   request: Request,
   env: Env,
@@ -4187,24 +4802,7 @@ async function handleBrandOffersApi(
           (a, b) =>
             (a.createdAt ?? a.updatedAt ?? 0) - (b.createdAt ?? b.updatedAt ?? 0),
         )
-        .map(
-          ({
-            ownerEmail: _omit,
-            websiteUrl: _omitWebsite,
-            instagramUrl: _omitInstagram,
-            contactPhone: _omitPhone,
-            contactEmail: _omitEmail,
-            budgetRange: _omitBudget,
-            ...rest
-          }) => ({
-            ...rest,
-            contributionSummary:
-              rest.contributionSummary ?? rest.contributionDetails,
-            deliverablesExpected:
-              rest.deliverablesExpected ?? rest.deliverables,
-            createdAt: rest.createdAt ?? rest.updatedAt,
-          }),
-        )
+        .map(toPublicBrandOfferFromStored)
       return jsonResponse({ persisted: true, offers: publicOffers })
     }
 
@@ -4220,7 +4818,14 @@ async function handleBrandOffersApi(
       return jsonResponse({ ok: false, error: 'Only Brand Partner accounts can publish brand offers.' }, 403)
     }
 
-    const allowed = await checkRateLimit(request, env.DB, 'brand_offers_write', 12, 10 * 60 * 1000)
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'brand_offers_write',
+      12,
+      10 * 60 * 1000,
+      userSession.email,
+    )
     if (!allowed) {
       return jsonResponse(
         { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' },
@@ -4230,8 +4835,11 @@ async function handleBrandOffersApi(
 
     let body: Record<string, unknown>
     try {
-      body = (await request.json()) as Record<string, unknown>
-    } catch {
+      body = await readSafeJsonObject(request, BRAND_OFFER_JSON_BODY_MAX_BYTES)
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return jsonResponse({ ok: false, error: 'Request payload too large.' }, 413)
+      }
       return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
     }
 
@@ -4330,7 +4938,7 @@ async function handleBrandOffersApi(
 
     const updatedAt = Date.now()
     const policyVersion = resolvePolicyVersion(body.policyVersion)
-    const newId = `BO-${updatedAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+    const newId = generateSecureId('BO')
 
     if (env.DB) {
       await ensureMarketplaceTables(env.DB)
@@ -4460,14 +5068,11 @@ async function handleBrandOffersApi(
           ...stored.filter((o) => normalizeName(o.ownerEmail) !== ownerEmail),
         ]),
       )
-      const {
-        ownerEmail: _omit,
-        contactPhone: _omitPhone,
-        contactEmail: _omitEmail,
-        budgetRange: _omitBudget,
-        ...publicOffer
-      } = saved
-      return jsonResponse({ persisted: true, ok: true, offer: publicOffer })
+      return jsonResponse({
+        persisted: true,
+        ok: true,
+        offer: toPublicBrandOfferFromStored(saved),
+      })
     }
 
     return jsonResponse({ persisted: false, ok: true })
@@ -4555,7 +5160,7 @@ async function handleMyPortfolios(request: Request, env: Env): Promise<Response>
         {
           persisted: false,
           clubs: [],
-          error: 'Failed to load your submitted portfolios from D1.',
+          error: 'Failed to load your submitted portfolios.',
         },
         500,
       )
@@ -4593,7 +5198,14 @@ async function handleBrandPitchesApi(
     return jsonResponse({ ok: false, error: 'Only Club Lead accounts can submit brand pitches.' }, 403)
   }
 
-  const allowed = await checkRateLimit(request, env.DB, 'brand_pitches_write', 12, 10 * 60 * 1000)
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'brand_pitches_write',
+    12,
+    10 * 60 * 1000,
+    session.email,
+  )
   if (!allowed) {
     return jsonResponse(
       { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' },
@@ -4603,8 +5215,11 @@ async function handleBrandPitchesApi(
 
   let body: Record<string, unknown>
   try {
-    body = (await request.json()) as Record<string, unknown>
-  } catch {
+    body = await readSafeJsonObject(request)
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return jsonResponse({ ok: false, error: 'Request payload too large.' }, 413)
+    }
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
   }
 
@@ -4673,7 +5288,7 @@ async function handleBrandPitchesApi(
   }
 
   const createdAt = Date.now()
-  const id = `PITCH-${createdAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+  const id = generateSecureId('PITCH')
   const pitch: ClubPitchStored = {
     id,
     brandOfferId,
