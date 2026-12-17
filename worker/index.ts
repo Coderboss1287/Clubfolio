@@ -1280,7 +1280,7 @@ async function handlePortfoliosApi(
           {
             persisted: false,
             portfolios: [],
-            error: 'Failed to read portfolios from D1 database.',
+            error: 'Failed to read portfolios.',
           },
           500,
         )
@@ -1301,7 +1301,7 @@ async function handlePortfoliosApi(
       {
         persisted: false,
         portfolios: [],
-        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+        error: 'Service storage is unavailable.',
       },
       500,
     )
@@ -1545,7 +1545,7 @@ async function handlePortfoliosApi(
         return jsonResponse(
           {
             persisted: false,
-            error: 'Failed to persist club portfolio in D1 database.',
+            error: 'Failed to save club portfolio.',
           },
           500,
         )
@@ -1590,7 +1590,7 @@ async function handlePortfoliosApi(
     return jsonResponse(
       {
         persisted: false,
-        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+        error: 'Service storage is unavailable.',
       },
       500,
     )
@@ -1952,7 +1952,7 @@ async function handlePortfoliosApi(
         return jsonResponse(
           {
             persisted: false,
-            error: 'Failed to update club portfolio in D1 database.',
+            error: 'Failed to update club portfolio.',
           },
           500,
         )
@@ -2074,7 +2074,7 @@ async function handlePortfoliosApi(
     return jsonResponse(
       {
         persisted: false,
-        error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+        error: 'Service storage is unavailable.',
       },
       500,
     )
@@ -3365,7 +3365,7 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
 
   if (!clientId) {
     return buildLoginRedirect(origin, role, {
-      error: 'Google OAuth secret not configured',
+      error: 'Google sign-in is temporarily unavailable.',
       campus,
     })
   }
@@ -3466,7 +3466,7 @@ async function handleGoogleOAuthCallback(
       {
         error:
           !clientId || !clientSecret
-            ? 'Google OAuth secret not configured'
+            ? 'Google sign-in is temporarily unavailable.'
             : 'Google authentication could not be verified. Please try again.',
         campus,
       },
@@ -3900,7 +3900,7 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
       console.error('Admin D1 directory error:', err)
       return jsonResponse(
         {
-          error: 'Failed to load admin directory from D1.',
+          error: 'Failed to load admin directory.',
         },
         500,
       )
@@ -4023,7 +4023,7 @@ async function handleAdminDirectoryDelete(
   const db = env.DB
   if (!db) {
     return jsonResponse(
-      { error: 'Cloudflare D1 database binding (DB) is not configured.' },
+      { error: 'Service storage is unavailable.' },
       500,
     )
   }
@@ -4077,7 +4077,7 @@ async function handleAdminDirectoryDelete(
         }
       }
     } else {
-      return jsonResponse({ error: `Unsupported collection: ${collection}` }, 400)
+      return jsonResponse({ error: 'Unsupported collection.' }, 400)
     }
 
     return jsonResponse({ ok: true, collection, id, changes })
@@ -4085,7 +4085,7 @@ async function handleAdminDirectoryDelete(
     console.error(`Admin delete ${collection} error:`, err)
     return jsonResponse(
       {
-        error: `Failed to delete ${collection} record.`,
+        error: 'Failed to delete record.',
       },
       500,
     )
@@ -4413,7 +4413,7 @@ async function handleSponsorshipInquiriesApi(
       return jsonResponse(
         {
           ok: false,
-          error: 'Failed to save sponsorship inquiry to D1.',
+          error: 'Failed to save sponsorship inquiry.',
         },
         500,
       )
@@ -4434,7 +4434,7 @@ async function handleSponsorshipInquiriesApi(
   return jsonResponse(
     {
       ok: false,
-      error: 'Cloudflare D1 database binding (DB) is not configured on the Worker.',
+      error: 'Service storage is unavailable.',
     },
     500,
   )
@@ -5154,7 +5154,7 @@ async function handleMyPortfolios(request: Request, env: Env): Promise<Response>
         {
           persisted: false,
           clubs: [],
-          error: 'Failed to load your submitted portfolios from D1.',
+          error: 'Failed to load your submitted portfolios.',
         },
         500,
       )
