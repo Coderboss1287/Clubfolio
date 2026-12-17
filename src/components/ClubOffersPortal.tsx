@@ -44,6 +44,8 @@ function BrandLogoSquare({
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
   const isAstraLogo = logoUrl === '/logos/astra-logo.svg'
   const isTrinityLogo = logoUrl === '/logos/trinity-fashion-logo.svg'
+  const isMrPopMomoLogo = logoUrl === '/logos/mr-popmomo-logo.png'
+  const isCleanWhiteContainLogo = isTrinityLogo || isMrPopMomoLogo
 
   return (
     <span
@@ -51,7 +53,7 @@ function BrandLogoSquare({
         'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] sm:h-14 sm:w-14',
         isAstraLogo
           ? 'bg-[#F7F3EA]'
-          : isTrinityLogo
+          : isCleanWhiteContainLogo
             ? 'bg-[#FFFFFF] p-1'
             : 'bg-[#FAFAFA]',
       )}
@@ -66,7 +68,9 @@ function BrandLogoSquare({
           onError={() => setFailedSrc(logoUrl)}
           className={cn(
             'h-full w-full',
-            isAstraLogo || isTrinityLogo ? 'object-contain' : 'object-cover',
+            isAstraLogo || isCleanWhiteContainLogo
+              ? 'object-contain'
+              : 'object-cover',
           )}
         />
       ) : (
@@ -163,19 +167,64 @@ export function ClubOffersPortal() {
   }, [])
 
   const mergedOffers = useMemo(() => {
-    const seenIds = new Set(curatedOffers.map((item) => item.id))
+    const normalizeKey = (value: string) =>
+      value.toLowerCase().replace(/[^a-z0-9]+/g, '')
+    const coreCurated = curatedOffers.filter(
+      (item) => item.id !== 'brand-mr-popmomo',
+    )
+    const mrPopMomoCurated = curatedOffers.find(
+      (item) => item.id === 'brand-mr-popmomo',
+    )
+    const seenIds = new Set(coreCurated.map((item) => item.id))
+    const seenNames = new Set(
+      coreCurated.map((item) => normalizeKey(item.brandName)),
+    )
+
     const liveOnly = offers
-      .filter((offer) => !seenIds.has(offer.id))
+      .filter(
+        (offer) =>
+          !seenIds.has(offer.id) &&
+          !seenNames.has(normalizeKey(offer.brandName)),
+      )
       .map((offer) => {
-        if (offer.brandName.trim().toLowerCase() === 'trinity fashion') {
+        const key = normalizeKey(offer.brandName)
+        if (key === 'trinityfashion') {
           return {
             ...offer,
             logoUrl: '/logos/trinity-fashion-logo.svg',
           }
         }
+        if (key === 'mrpopmomo') {
+          return {
+            ...offer,
+            logoUrl: '/logos/mr-popmomo-logo.png',
+          }
+        }
         return offer
       })
-    return [...curatedOffers, ...liveOnly]
+
+    const hasLiveMrPopMomo = liveOnly.some(
+      (offer) =>
+        offer.id === 'brand-mr-popmomo' ||
+        normalizeKey(offer.brandName) === 'mrpopmomo',
+    )
+
+    if (!mrPopMomoCurated || hasLiveMrPopMomo) {
+      return [...coreCurated, ...liveOnly]
+    }
+
+    const trinityIdx = liveOnly.findIndex(
+      (offer) => normalizeKey(offer.brandName) === 'trinityfashion',
+    )
+    if (trinityIdx >= 0) {
+      return [
+        ...coreCurated,
+        ...liveOnly.slice(0, trinityIdx + 1),
+        mrPopMomoCurated,
+        ...liveOnly.slice(trinityIdx + 1),
+      ]
+    }
+    return [...coreCurated, ...liveOnly, mrPopMomoCurated]
   }, [curatedOffers, offers])
 
   const filteredOffers = useMemo(() => {

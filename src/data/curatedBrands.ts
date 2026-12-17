@@ -69,4 +69,17 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     deliverablesExpected:
       'Dedicated campus fest workshop slot, student community outreach, and event visibility',
   },
+  {
+    id: 'brand-mr-popmomo',
+    brandName: 'Mr. PopMomo',
+    logoUrl: '/logos/mr-popmomo-logo.png',
+    category: 'Food & Beverage',
+    contributionType: 'Stall',
+    targetCities: ['Navi Mumbai'],
+    areaLabel: 'Kharghar, Navi Mumbai',
+    contributionSummary:
+      'Campus Food Stall / Pop-Up featuring Popcorn-Style Momos — Steamed, Fried, and Kurkure varieties (Veg, Paneer, Cheese Corn & Chicken Kurkure)',
+    deliverablesExpected:
+      'Dedicated high-footfall stall space at college fest/event, power point if required, and student outreach visibility',
+  },
 ]
