@@ -17,7 +17,7 @@ export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
     committeeSlug: 'gdg-on-campus-sies-gst',
     clubName: 'GDG on Campus SIES GST',
     domainTag: 'Tech & DevTools',
-    logoUrl: '/logos/gdg-siesgst.svg',
+    logoUrl: '/logos/gdg-siesgst.png',
     eventName: 'AI & Python Workshops · Solution Challenge',
     eventTitle: 'AI & Python Workshops · Solution Challenge',
     description:
@@ -41,7 +41,7 @@ export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
     committeeSlug: 'ieee-sies-gst',
     clubName: 'IEEE SIES GST',
     domainTag: 'Engineering & Innovation',
-    logoUrl: '/logos/ieee-siesgst.svg',
+    logoUrl: '/logos/ieee-siesgst.png',
     eventName: 'Techopedia & Epsilon Technical Symposiums',
     eventTitle: 'Techopedia & Epsilon Technical Symposiums',
     description:
@@ -65,7 +65,7 @@ export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
     committeeSlug: 'e-cell-sies-gst',
     clubName: 'E-Cell SIES GST',
     domainTag: 'Entrepreneurship & Business',
-    logoUrl: '/logos/ecell-siesgst.svg',
+    logoUrl: '/logos/ecell-siesgst.png',
     eventName: 'PitchCraft & Campus Entrepreneurship Drives',
     eventTitle: 'PitchCraft & Campus Entrepreneurship Drives',
     description:
