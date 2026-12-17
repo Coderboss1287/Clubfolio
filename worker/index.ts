@@ -4791,7 +4791,7 @@ async function handleBrandOffersApi(
 
     const updatedAt = Date.now()
     const policyVersion = resolvePolicyVersion(body.policyVersion)
-    const newId = `BO-${updatedAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+    const newId = generateSecureId('BO')
 
     if (env.DB) {
       await ensureMarketplaceTables(env.DB)
@@ -5138,7 +5138,7 @@ async function handleBrandPitchesApi(
   }
 
   const createdAt = Date.now()
-  const id = `PITCH-${createdAt.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+  const id = generateSecureId('PITCH')
   const pitch: ClubPitchStored = {
     id,
     brandOfferId,
