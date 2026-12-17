@@ -169,7 +169,11 @@ export function ClubOffersPortal() {
   const mergedOffers = useMemo(() => {
     const normalizeKey = (value: string) =>
       value.toLowerCase().replace(/[^a-z0-9]+/g, '')
-    const postTrinityIds = new Set(['brand-mr-popmomo', 'brand-wow-momo'])
+    const postTrinityIds = new Set([
+      'brand-mr-popmomo',
+      'brand-wow-momo',
+      'brand-wow-china',
+    ])
     const coreCurated = curatedOffers.filter(
       (item) => !postTrinityIds.has(item.id),
     )
@@ -205,6 +209,12 @@ export function ClubOffersPortal() {
           return {
             ...offer,
             logoUrl: '/logos/wow-momo-logo.png',
+          }
+        }
+        if (key === 'wowchina') {
+          return {
+            ...offer,
+            logoUrl: '/logos/wow-china-logo.png',
           }
         }
         return offer
