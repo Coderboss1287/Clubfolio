@@ -192,8 +192,11 @@ function applySecurityHeaders(
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   headers.set('Cross-Origin-Opener-Policy', 'same-origin')
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
-  if (isHtml && !headers.has('Content-Security-Policy')) {
-    headers.set('Content-Security-Policy', CSP_POLICY)
+  if (isHtml) {
+    if (!headers.has('Content-Security-Policy')) {
+      headers.set('Content-Security-Policy', CSP_POLICY)
+    }
+    headers.set('Cache-Control', 'no-cache, must-revalidate')
   }
 }
 
@@ -2261,10 +2264,12 @@ export default {
       if (assetRes.status === 404 && request.method === 'GET') {
         const hasFileExtension = /\.[a-zA-Z0-9]+$/.test(url.pathname)
         if (!hasFileExtension) {
-          const indexRequest = new Request(new URL('/index.html', url.origin), {
-            method: 'GET',
-            headers: request.headers,
-          })
+          const indexRequest = new Request(
+            new URL('/index.html', resolveAllowedOrigin(url)),
+            {
+              method: 'GET',
+            },
+          )
           const indexRes = await env.ASSETS.fetch(indexRequest)
           if (indexRes.ok) {
             return withSecurityHeaders(
@@ -2455,7 +2460,10 @@ function buildRedirectResponse(
   location: string,
   setCookies?: string | string[],
 ): Response {
-  const headers = new Headers({ Location: location })
+  const headers = new Headers({
+    Location: location,
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+  })
   applySecurityHeaders(headers, false)
   if (typeof setCookies === 'string' && setCookies) {
     headers.append('Set-Cookie', setCookies)
