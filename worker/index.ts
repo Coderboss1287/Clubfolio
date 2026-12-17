@@ -498,6 +498,21 @@ async function isTokenJtiRevoked(
   }
 }
 
+async function timingSafeEqualStrings(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder()
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ])
+  const bytesA = new Uint8Array(hashA)
+  const bytesB = new Uint8Array(hashB)
+  let diff = 0
+  for (let i = 0; i < bytesA.length; i += 1) {
+    diff |= bytesA[i] ^ bytesB[i]
+  }
+  return diff === 0
+}
+
 async function deriveDomainHmacKey(
   rawSecret: string,
   purpose: 'admin-session' | 'user-session' | 'oauth-state',
@@ -3321,10 +3336,12 @@ async function handleGoogleOAuthCallback(
   const code = url.searchParams.get('code')
   const clientId = (env.GOOGLE_CLIENT_ID || '').trim()
   const clientSecret = (env.GOOGLE_CLIENT_SECRET || '').trim()
+  const nonceMatched =
+    Boolean(stateData?.nonce && cookieNonce) &&
+    (await timingSafeEqualStrings(stateData?.nonce || '', cookieNonce))
   if (
     !stateData ||
-    !cookieNonce ||
-    stateData.nonce !== cookieNonce ||
+    !nonceMatched ||
     !code ||
     !clientId ||
     !clientSecret
@@ -3523,7 +3540,11 @@ async function handleAdminVerifyChallenge(
     .toLowerCase()
     .replace(/\s+/g, ' ')
 
-  if (normalizedAnswer !== '9th december' && normalizedAnswer !== '9 december') {
+  const [matchesLong, matchesShort] = await Promise.all([
+    timingSafeEqualStrings(normalizedAnswer, '9th december'),
+    timingSafeEqualStrings(normalizedAnswer, '9 december'),
+  ])
+  if (!matchesLong && !matchesShort) {
     return jsonResponse({ error: 'Incorrect answer.' }, 401)
   }
 
