@@ -4138,11 +4138,55 @@ const BRAND_LOGO_PATH_RE =
 const MAX_BRAND_LOGO_DATA_URL_LENGTH = 160000
 
 function isSafeBrandLogoValue(value: string): boolean {
+  if (
+    BRAND_LOGO_PATH_RE.test(value) &&
+    !value.includes('..')
+  ) {
+    return true
+  }
   return (
-    BRAND_LOGO_PATH_RE.test(value) ||
-    (value.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
-      BRAND_LOGO_DATA_URL_RE.test(value))
+    value.length <= MAX_BRAND_LOGO_DATA_URL_LENGTH &&
+    BRAND_LOGO_DATA_URL_RE.test(value)
   )
+}
+
+function hasExpectedImageMagicBytes(
+  mimeSubtype: 'png' | 'jpeg' | 'webp',
+  base64Body: string,
+): boolean {
+  try {
+    const headerChars = base64Body.slice(0, 32)
+    const padLen = (4 - (headerChars.length % 4)) % 4
+    const binary = atob(headerChars + '='.repeat(padLen))
+    if (mimeSubtype === 'png') {
+      return (
+        binary.length >= 8 &&
+        binary.charCodeAt(0) === 0x89 &&
+        binary.charCodeAt(1) === 0x50 &&
+        binary.charCodeAt(2) === 0x4e &&
+        binary.charCodeAt(3) === 0x47 &&
+        binary.charCodeAt(4) === 0x0d &&
+        binary.charCodeAt(5) === 0x0a &&
+        binary.charCodeAt(6) === 0x1a &&
+        binary.charCodeAt(7) === 0x0a
+      )
+    }
+    if (mimeSubtype === 'jpeg') {
+      return (
+        binary.length >= 3 &&
+        binary.charCodeAt(0) === 0xff &&
+        binary.charCodeAt(1) === 0xd8 &&
+        binary.charCodeAt(2) === 0xff
+      )
+    }
+    return (
+      binary.length >= 12 &&
+      binary.slice(0, 4) === 'RIFF' &&
+      binary.slice(8, 12) === 'WEBP'
+    )
+  } catch {
+    return false
+  }
 }
 const MAX_BRAND_LINK_URL_LENGTH = 300
 
@@ -4217,6 +4261,19 @@ function validateBrandLogoUrl(
       ok: false,
       error:
         'Brand logo must be a base64 PNG, JPEG, or WebP image under 160,000 characters.',
+    }
+  }
+  const dataMatch = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(trimmed)
+  if (
+    dataMatch &&
+    !hasExpectedImageMagicBytes(
+      dataMatch[1] as 'png' | 'jpeg' | 'webp',
+      dataMatch[2],
+    )
+  ) {
+    return {
+      ok: false,
+      error: 'Brand logo image data does not match a valid PNG, JPEG, or WebP file.',
     }
   }
   return { ok: true, value: trimmed }
