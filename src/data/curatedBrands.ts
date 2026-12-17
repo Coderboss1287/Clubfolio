@@ -82,4 +82,16 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     deliverablesExpected:
       'Dedicated high-footfall stall space at college fest/event, power point if required, and student outreach visibility',
   },
+  {
+    id: 'brand-wow-momo',
+    brandName: 'Wow! Momo',
+    logoUrl: '/logos/wow-momo-logo.png',
+    category: 'Food & Beverage',
+    contributionType: 'Stall',
+    targetCities: ['Navi Mumbai'],
+    contributionSummary:
+      'Campus Food Stall / QSR Pop-Up featuring Wow! Momo offerings for college fests and student events (subject to approved format and campus requirements)',
+    deliverablesExpected:
+      'Dedicated high-footfall stall space at college fest/event, required power/setup access, and student outreach visibility',
+  },
 ]

@@ -169,11 +169,12 @@ export function ClubOffersPortal() {
   const mergedOffers = useMemo(() => {
     const normalizeKey = (value: string) =>
       value.toLowerCase().replace(/[^a-z0-9]+/g, '')
+    const postTrinityIds = new Set(['brand-mr-popmomo', 'brand-wow-momo'])
     const coreCurated = curatedOffers.filter(
-      (item) => item.id !== 'brand-mr-popmomo',
+      (item) => !postTrinityIds.has(item.id),
     )
-    const mrPopMomoCurated = curatedOffers.find(
-      (item) => item.id === 'brand-mr-popmomo',
+    const postTrinityCurated = curatedOffers.filter((item) =>
+      postTrinityIds.has(item.id),
     )
     const seenIds = new Set(coreCurated.map((item) => item.id))
     const seenNames = new Set(
@@ -200,16 +201,23 @@ export function ClubOffersPortal() {
             logoUrl: '/logos/mr-popmomo-logo.png',
           }
         }
+        if (key === 'wowmomo') {
+          return {
+            ...offer,
+            logoUrl: '/logos/wow-momo-logo.png',
+          }
+        }
         return offer
       })
 
-    const hasLiveMrPopMomo = liveOnly.some(
-      (offer) =>
-        offer.id === 'brand-mr-popmomo' ||
-        normalizeKey(offer.brandName) === 'mrpopmomo',
+    const liveIds = new Set(liveOnly.map((o) => o.id))
+    const liveNames = new Set(liveOnly.map((o) => normalizeKey(o.brandName)))
+    const remainingPostTrinity = postTrinityCurated.filter(
+      (item) =>
+        !liveIds.has(item.id) && !liveNames.has(normalizeKey(item.brandName)),
     )
 
-    if (!mrPopMomoCurated || hasLiveMrPopMomo) {
+    if (remainingPostTrinity.length === 0) {
       return [...coreCurated, ...liveOnly]
     }
 
@@ -220,11 +228,11 @@ export function ClubOffersPortal() {
       return [
         ...coreCurated,
         ...liveOnly.slice(0, trinityIdx + 1),
-        mrPopMomoCurated,
+        ...remainingPostTrinity,
         ...liveOnly.slice(trinityIdx + 1),
       ]
     }
-    return [...coreCurated, ...liveOnly, mrPopMomoCurated]
+    return [...coreCurated, ...liveOnly, ...remainingPostTrinity]
   }, [curatedOffers, offers])
 
   const filteredOffers = useMemo(() => {
