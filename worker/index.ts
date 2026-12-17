@@ -260,6 +260,16 @@ function clampText(value: unknown, maxLen: number): string {
   return String(value ?? '').trim().slice(0, maxLen)
 }
 
+function generateSecureId(prefix: string): string {
+  const bytes = new Uint8Array(6)
+  crypto.getRandomValues(bytes)
+  let suffix = ''
+  for (let i = 0; i < bytes.length; i += 1) {
+    suffix += bytes[i].toString(16).padStart(2, '0')
+  }
+  return `${prefix}-${Date.now().toString(36).toUpperCase()}-${suffix.toUpperCase()}`
+}
+
 function parseEmailInput(value: unknown): string {
   const clean = String(value ?? '').trim().toLowerCase()
   if (!clean || clean.length > 254) return ''
@@ -486,10 +496,11 @@ function toUnlockedPortfolio(item: PortfolioStored): PortfolioUnlocked {
 function canEmailEditClub(existing: PortfolioStored, email: string): boolean {
   const clean = normalizeName(email)
   if (!clean) return false
-  return (
-    normalizeName(existing.ownerEmail ?? '') === clean ||
-    normalizeName(existing.contactEmail ?? '') === clean
-  )
+  const owner = normalizeName(existing.ownerEmail ?? '')
+  if (owner) {
+    return owner === clean
+  }
+  return normalizeName(existing.contactEmail ?? '') === clean
 }
 
 async function ensureTable(db: D1Database): Promise<void> {
@@ -1048,7 +1059,7 @@ async function handlePortfoliosApi(
       )
     }
 
-    const cleanId = clampText(payload.id, 120)
+    const cleanId = generateSecureId('PORT')
     const cleanClubName = clampText(payload.clubName, 160)
     const rawCollegeName = clampText(payload.collegeName, 200)
     const rawCity = normalizePortfolioCity(clampText(payload.city, 40))
@@ -1058,7 +1069,7 @@ async function handlePortfoliosApi(
       rawCollegeName,
       rawCity,
     )
-    if (!cleanId || !resolvedCollege.collegeName || resolvedCollege.collegeName.length < 2 || !cleanClubName) {
+    if (!resolvedCollege.collegeName || resolvedCollege.collegeName.length < 2 || !cleanClubName) {
       return jsonResponse({ error: 'Invalid portfolio payload.' }, 400)
     }
     if (!rawCity) {
@@ -1416,7 +1427,7 @@ async function handlePortfoliosApi(
         }
         const nextContactEmail = parsedContactEmail
         const nextOwnerEmail = normalizeName(
-          existing.ownerEmail || nextContactEmail || actorEmail,
+          existing.ownerEmail || (adminSession ? nextContactEmail : actorEmail) || nextContactEmail,
         )
         const nextEventName =
           body?.eventName !== undefined || body?.eventTitle !== undefined
@@ -2650,7 +2661,7 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
           .run()
       }
       await env.DB.prepare(
-        'DELETE FROM club_portfolios WHERE LOWER(owner_email) = ? OR LOWER(contact_email) = ?',
+        "DELETE FROM club_portfolios WHERE LOWER(owner_email) = ? OR (COALESCE(TRIM(owner_email), '') = '' AND LOWER(contact_email) = ?)",
       )
         .bind(email, email)
         .run()
@@ -3844,10 +3855,7 @@ async function handleSponsorshipInquiriesApi(
 
   const nowMs = Date.now()
   const inquiry: SponsorshipInquiryRecord = {
-    ...record,
-    id:
-      clampText(record.id, 120) ||
-      `INQ-${nowMs.toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    id: generateSecureId('INQ'),
     clubId: clampText(record.clubId, 120),
     clubName: clampText(record.clubName, 160),
     collegeName: clampText(record.collegeName, 200),
