@@ -205,13 +205,13 @@ export function ClubOffersPortal() {
             logoUrl: '/logos/mr-popmomo-logo.png',
           }
         }
-        if (key === 'wowmomo') {
+        if (key === 'wowmomo' || key === 'wowmomobelapurfranchise') {
           return {
             ...offer,
             logoUrl: '/logos/wow-momo-logo.png',
           }
         }
-        if (key === 'wowchina') {
+        if (key === 'wowchina' || key === 'wowchinabelapurfranchise') {
           return {
             ...offer,
             logoUrl: '/logos/wow-china-logo.png',
@@ -645,7 +645,7 @@ export function ClubOffersPortal() {
                         brandName={offer.brandName}
                         logoUrl={offer.logoUrl}
                       />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-lg">
                           {offer.brandName}
                         </h2>

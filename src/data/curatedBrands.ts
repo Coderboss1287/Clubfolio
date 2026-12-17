@@ -84,7 +84,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   },
   {
     id: 'brand-wow-momo',
-    brandName: 'Wow! Momo',
+    brandName: 'Wow! Momo (Belapur Franchise)',
     logoUrl: '/logos/wow-momo-logo.png',
     category: 'Food & Beverage',
     contributionType: 'Stall',
@@ -96,7 +96,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   },
   {
     id: 'brand-wow-china',
-    brandName: 'WOW! China',
+    brandName: 'WOW! China (Belapur Franchise)',
     logoUrl: '/logos/wow-china-logo.png',
     category: 'Food & Beverage',
     contributionType: 'Stall',
