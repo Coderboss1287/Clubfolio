@@ -28,7 +28,6 @@ export interface PartnerCollegesScrollShowcaseProps {
   hasLoaded?: boolean
   campusFilterSlug?: string | null
   onClearCampusFilter?: () => void
-  onConnectClub?: (club: ClubPortfolio) => void
 }
 
 type CityFilterValue = 'all' | CollegeCity
@@ -65,11 +64,9 @@ function ClubLogoSquare({
 function ClubDetailsModal({
   club,
   onClose,
-  onApplyToSponsor,
 }: {
   club: ClubPortfolio
   onClose: () => void
-  onApplyToSponsor?: (club: ClubPortfolio) => void
 }) {
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialogFocusTrap(true, onClose, dialogRef)
@@ -262,27 +259,14 @@ function ClubDetailsModal({
           )}
         </div>
 
-        <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-[#E5E5E5] pt-4 min-[375px]:flex-row sm:justify-end">
+        <div className="mt-6 flex justify-end border-t border-[#E5E5E5] pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A] min-[375px]:w-auto"
+            className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] min-[375px]:w-auto"
           >
             Close
           </button>
-          {onApplyToSponsor && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose()
-                onApplyToSponsor(club)
-              }}
-              className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] min-[375px]:w-auto sm:text-sm"
-            >
-              <span>Connect / Apply to Sponsor</span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </button>
-          )}
         </div>
       </div>
     </div>
@@ -377,7 +361,6 @@ export function PartnerCollegesScrollShowcase({
   hasLoaded: externalLoaded,
   campusFilterSlug = null,
   onClearCampusFilter,
-  onConnectClub,
 }: PartnerCollegesScrollShowcaseProps) {
   const [selectedCity, setSelectedCity] = useState<CityFilterValue>('all')
   const [selectedStream, setSelectedStream] =
@@ -644,7 +627,6 @@ export function PartnerCollegesScrollShowcase({
         <ClubDetailsModal
           club={inspectedClub}
           onClose={() => setInspectedClub(null)}
-          onApplyToSponsor={onConnectClub}
         />
       )}
     </section>
