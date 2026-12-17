@@ -521,6 +521,8 @@ async function checkRateLimit(
   bucket: string,
   maxRequests = 12,
   windowMs = 10 * 60 * 1000,
+  subjectKey?: string,
+  failClosedOnError = false,
 ): Promise<boolean> {
   if (!db) return true
   try {
@@ -532,39 +534,46 @@ async function checkRateLimit(
         .run()
       rateLimitSchemaReady = true
     }
-    const rawIp =
-      request.headers.get('CF-Connecting-IP') ||
-      request.headers.get('X-Forwarded-For')?.split(',')[0] ||
-      'unknown'
-    const ip = rawIp.trim().slice(0, 64) || 'unknown'
-    const key = `${bucket}:${ip}`
+    // Only trust edge-injected CF-Connecting-IP; ignore spoofable X-Forwarded-For.
+    const rawIp = request.headers.get('CF-Connecting-IP') || 'local'
+    const ip = rawIp.trim().slice(0, 64) || 'local'
+    const keys = [`${bucket}:ip:${ip}`]
+    const cleanSubject = (subjectKey || '').trim().toLowerCase().slice(0, 120)
+    if (cleanSubject) {
+      keys.push(`${bucket}:acct:${cleanSubject}`)
+    }
     const now = Date.now()
-    const { results } = await db
-      .prepare('SELECT count, reset_at FROM rate_limits WHERE rate_key = ? LIMIT 1')
-      .bind(key)
-      .all<{ count: number; reset_at: number }>()
-    const current = results[0]
-    if (!current || Number(current.reset_at) <= now) {
+    for (const key of keys) {
+      const { results } = await db
+        .prepare('SELECT count, reset_at FROM rate_limits WHERE rate_key = ? LIMIT 1')
+        .bind(key)
+        .all<{ count: number; reset_at: number }>()
+      const current = results[0]
+      if (!current || Number(current.reset_at) <= now) {
+        await db
+          .prepare(
+            'INSERT INTO rate_limits (rate_key, count, reset_at) VALUES (?, ?, ?) ON CONFLICT(rate_key) DO UPDATE SET count = excluded.count, reset_at = excluded.reset_at',
+          )
+          .bind(key, 1, now + windowMs)
+          .run()
+        continue
+      }
+      const nextCount = Number(current.count) + 1
+      if (nextCount > maxRequests) {
+        return false
+      }
       await db
-        .prepare(
-          'INSERT INTO rate_limits (rate_key, count, reset_at) VALUES (?, ?, ?) ON CONFLICT(rate_key) DO UPDATE SET count = excluded.count, reset_at = excluded.reset_at',
-        )
-        .bind(key, 1, now + windowMs)
+        .prepare('UPDATE rate_limits SET count = ? WHERE rate_key = ?')
+        .bind(nextCount, key)
         .run()
-      return true
     }
-    const nextCount = Number(current.count) + 1
-    if (nextCount > maxRequests) {
-      return false
+    if (Math.floor(now / 1000) % 25 === 0) {
+      await db.prepare('DELETE FROM rate_limits WHERE reset_at <= ?').bind(now).run()
     }
-    await db
-      .prepare('UPDATE rate_limits SET count = ? WHERE rate_key = ?')
-      .bind(nextCount, key)
-      .run()
     return true
   } catch (err) {
     console.warn('rate limit check skipped:', err)
-    return true
+    return !failClosedOnError
   }
 }
 
@@ -1032,6 +1041,25 @@ async function handleClaimPortfolioEdit(
     )
   }
 
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'portfolios_claim_edit',
+    20,
+    10 * 60 * 1000,
+    session.email,
+  )
+  if (!allowed) {
+    return jsonResponse(
+      {
+        persisted: true,
+        verified: false,
+        error: 'Too many requests. Please wait a few minutes and try again.',
+      },
+      429,
+    )
+  }
+
   let body: { id?: string } = {}
   try {
     body = (await request.json()) as { id?: string }
@@ -1184,7 +1212,14 @@ async function handlePortfoliosApi(
       return jsonResponse({ error: 'Only Club Lead accounts can register a club portfolio.' }, 403)
     }
 
-    const allowed = await checkRateLimit(request, env.DB, 'portfolios_write', 12, 10 * 60 * 1000)
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'portfolios_write',
+      12,
+      10 * 60 * 1000,
+      userSession.email,
+    )
     if (!allowed) {
       return jsonResponse(
         { error: 'Too many requests. Please wait a few minutes and try again.' },
@@ -1463,7 +1498,14 @@ async function handlePortfoliosApi(
       return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
     }
 
-    const allowed = await checkRateLimit(request, env.DB, 'portfolios_write', 20, 10 * 60 * 1000)
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'portfolios_write',
+      20,
+      10 * 60 * 1000,
+      adminSession ? adminSession.email : userSession?.email,
+    )
     if (!allowed) {
       return jsonResponse(
         { error: 'Too many requests. Please wait a few minutes and try again.' },
@@ -1935,6 +1977,21 @@ async function handlePortfoliosApi(
       : await verifyUserSessionFromRequest(request, env)
     if (!adminSession && !userSession) {
       return jsonResponse({ error: 'Authentication required.' }, 401)
+    }
+
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'portfolios_delete',
+      20,
+      10 * 60 * 1000,
+      adminSession ? adminSession.email : userSession?.email,
+    )
+    if (!allowed) {
+      return jsonResponse(
+        { error: 'Too many requests. Please wait a few minutes and try again.' },
+        429,
+      )
     }
 
     if (env.DB) {
@@ -2830,6 +2887,22 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
     return jsonResponse({ error: 'Authentication required.' }, 401)
   }
 
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'account_delete',
+    5,
+    15 * 60 * 1000,
+    session.email,
+    true,
+  )
+  if (!allowed) {
+    return jsonResponse(
+      { error: 'Too many requests. Please wait a few minutes and try again.' },
+      429,
+    )
+  }
+
   const email = session.email
   const url = new URL(request.url)
   const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, resolveAllowedOrigin(url))
@@ -2920,6 +2993,20 @@ async function handleExportAccountData(request: Request, env: Env): Promise<Resp
   const session = await verifyUserSessionFromRequest(request, env)
   if (!session) {
     return jsonResponse({ error: 'Authentication required.' }, 401)
+  }
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'account_export',
+    10,
+    10 * 60 * 1000,
+    session.email,
+  )
+  if (!allowed) {
+    return jsonResponse(
+      { error: 'Too many requests. Please wait a few minutes and try again.' },
+      429,
+    )
   }
   const email = session.email
 
@@ -3064,6 +3151,21 @@ async function handleAccountPreferences(request: Request, env: Env): Promise<Res
     return jsonResponse({ marketingOptIn: false, transactionalAlerts: true })
   }
 
+  const prefAllowed = await checkRateLimit(
+    request,
+    env.DB,
+    'account_preferences_write',
+    20,
+    10 * 60 * 1000,
+    email,
+  )
+  if (!prefAllowed) {
+    return jsonResponse(
+      { error: 'Too many requests. Please wait a few minutes and try again.' },
+      429,
+    )
+  }
+
   let body: { marketingOptIn?: unknown }
   try {
     body = (await request.json()) as { marketingOptIn?: unknown }
@@ -3123,6 +3225,13 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
   const origin = resolveAllowedOrigin(url)
   const role = normalizeRoleParam(url.searchParams.get('role'))
   const campus = clampText(url.searchParams.get('campus'), 120) || undefined
+  const allowed = await checkRateLimit(request, env.DB, 'oauth_start', 30, 10 * 60 * 1000)
+  if (!allowed) {
+    return buildLoginRedirect(origin, role, {
+      error: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+      campus,
+    })
+  }
   const clientId = (env.GOOGLE_CLIENT_ID || '').trim()
 
   if (!clientId) {
@@ -3176,6 +3285,25 @@ async function handleGoogleOAuthCallback(
   const stateData = await verifyOAuthState(env, rawState)
   const role: OAuthRole = stateData?.role ?? 'club'
   const campus = stateData?.campus
+
+  const callbackAllowed = await checkRateLimit(
+    request,
+    env.DB,
+    'oauth_callback',
+    30,
+    10 * 60 * 1000,
+  )
+  if (!callbackAllowed) {
+    return buildLoginRedirect(
+      origin,
+      role,
+      {
+        error: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+        campus,
+      },
+      [clearStateCookie],
+    )
+  }
 
   const oauthError = url.searchParams.get('error')
   if (oauthError) {
@@ -3367,6 +3495,22 @@ async function handleAdminVerifyChallenge(
     )
   }
 
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'admin_challenge',
+    5,
+    15 * 60 * 1000,
+    pendingSession.email,
+    true,
+  )
+  if (!allowed) {
+    return jsonResponse(
+      { error: 'Too many failed verification attempts. Please wait 15 minutes and try again.' },
+      429,
+    )
+  }
+
   let body: { answer?: unknown } | null = null
   try {
     body = (await request.json()) as { answer?: unknown }
@@ -3403,6 +3547,17 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
   const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
   if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
     return jsonResponse({ error: 'Admin access denied' }, 403)
+  }
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'admin_directory_read',
+    60,
+    10 * 60 * 1000,
+    adminSession.email,
+  )
+  if (!allowed) {
+    return jsonResponse({ error: 'Too many requests.' }, 429)
   }
   const adminEmail = OWNER_ADMIN_EMAIL
 
@@ -3696,6 +3851,19 @@ async function handleAdminDirectoryDelete(
   const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
   if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
     return jsonResponse({ error: 'Admin access denied' }, 403)
+  }
+
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'admin_directory_delete',
+    60,
+    10 * 60 * 1000,
+    adminSession.email,
+    true,
+  )
+  if (!allowed) {
+    return jsonResponse({ error: 'Too many requests.' }, 429)
   }
 
   const rest = url.pathname.slice('/api/admin/directory/'.length)
@@ -4506,7 +4674,14 @@ async function handleBrandOffersApi(
       return jsonResponse({ ok: false, error: 'Only Brand Partner accounts can publish brand offers.' }, 403)
     }
 
-    const allowed = await checkRateLimit(request, env.DB, 'brand_offers_write', 12, 10 * 60 * 1000)
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'brand_offers_write',
+      12,
+      10 * 60 * 1000,
+      userSession.email,
+    )
     if (!allowed) {
       return jsonResponse(
         { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' },
@@ -4876,7 +5051,14 @@ async function handleBrandPitchesApi(
     return jsonResponse({ ok: false, error: 'Only Club Lead accounts can submit brand pitches.' }, 403)
   }
 
-  const allowed = await checkRateLimit(request, env.DB, 'brand_pitches_write', 12, 10 * 60 * 1000)
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'brand_pitches_write',
+    12,
+    10 * 60 * 1000,
+    session.email,
+  )
   if (!allowed) {
     return jsonResponse(
       { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' },
