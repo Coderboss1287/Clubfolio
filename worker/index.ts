@@ -360,8 +360,15 @@ function generateSecureId(prefix: string): string {
 }
 
 function parseEmailInput(value: unknown): string {
-  const clean = String(value ?? '').trim().toLowerCase()
+  if (typeof value !== 'string') return ''
+  const clean = value.normalize('NFC').trim().toLowerCase()
   if (!clean || clean.length > 254) return ''
+  // Reject compatibility-form homoglyphs or locale-unstable case folding (e.g. U+0130)
+  if (clean !== clean.normalize('NFKC').toLowerCase()) return ''
+  for (let i = 0; i < clean.length; i += 1) {
+    const code = clean.charCodeAt(i)
+    if (code < 32 || code >= 127) return ''
+  }
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean) ? clean : ''
 }
 
@@ -679,11 +686,13 @@ async function checkRateLimit(
 }
 
 function normalizeName(name: string): string {
-  return name.trim().toLowerCase()
+  return name.normalize('NFC').trim().toLowerCase()
 }
 
 function slugifyName(name: string): string {
   const slug = name
+    .normalize('NFC')
+    .slice(0, 160)
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
@@ -4676,14 +4685,11 @@ function validateBrandContactPhone(
 function validateBrandContactEmail(
   raw: unknown,
 ): { ok: true; value: string } | { ok: false; error: string } {
-  if (typeof raw !== 'string') {
+  const normalized = parseEmailInput(raw)
+  if (!normalized || !BRAND_CONTACT_EMAIL_RE.test(normalized)) {
     return { ok: false, error: 'Please enter a valid contact email address.' }
   }
-  const trimmed = raw.trim().toLowerCase()
-  if (!trimmed || trimmed.length > 254 || !BRAND_CONTACT_EMAIL_RE.test(trimmed)) {
-    return { ok: false, error: 'Please enter a valid contact email address.' }
-  }
-  return { ok: true, value: trimmed }
+  return { ok: true, value: normalized }
 }
 
 function rowToBrandOffer(
