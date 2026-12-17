@@ -324,6 +324,25 @@ function isLocalHttpOrigin(originOrUrl: string): boolean {
   )
 }
 
+const CANONICAL_PUBLIC_ORIGINS = new Set<string>([
+  'https://clubfolio.in',
+  'https://www.clubfolio.in',
+])
+
+function resolveAllowedOrigin(requestUrl: URL): string {
+  const origin = requestUrl.origin
+  if (CANONICAL_PUBLIC_ORIGINS.has(origin)) {
+    return origin
+  }
+  if (
+    requestUrl.protocol === 'http:' &&
+    (requestUrl.hostname === 'localhost' || requestUrl.hostname === '127.0.0.1')
+  ) {
+    return origin
+  }
+  return 'https://clubfolio.in'
+}
+
 function buildCookieString(
   name: string,
   value: string,
@@ -1972,6 +1991,7 @@ export default {
 
 interface AuthUserRecord {
   email: string
+  google_sub?: string | null
   name: string
   role: string
   provider: string
@@ -1982,6 +2002,12 @@ interface AuthUserRecord {
   brand_link: string | null
   account_type: string | null
   created_at: number
+}
+
+class OAuthSubMismatchError extends Error {
+  constructor() {
+    super('This email is already linked to a different Google account.')
+  }
 }
 
 type OAuthRole = 'brand' | 'club' | 'admin'
@@ -2443,6 +2469,7 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
     ['name', 'TEXT'],
     ['role', 'TEXT'],
     ['provider', "TEXT DEFAULT 'google'"],
+    ['google_sub', 'TEXT'],
     ['college_id', 'TEXT'],
     ['college_name', 'TEXT'],
     ['company_name', 'TEXT'],
@@ -2486,12 +2513,14 @@ async function upsertOAuthUser(
   env: Env,
   input: {
     email: string
+    sub: string
     name: string
     role: OAuthRole
     provider: OAuthProvider
   },
 ): Promise<{ user: AuthUserRecord; isNewBrand: boolean }> {
   const email = input.email.trim().toLowerCase()
+  const sub = input.sub.trim()
   const name = input.name.trim() || email.split('@')[0] || 'User'
   const createdAt = Date.now()
   const brandMeta =
@@ -2502,17 +2531,22 @@ async function upsertOAuthUser(
   if (env.DB) {
     await ensureAuthTables(env.DB)
     const { results: existingRows } = await env.DB.prepare(
-      'SELECT email, role FROM auth_users WHERE email = ? LIMIT 1',
+      'SELECT email, role, google_sub FROM auth_users WHERE email = ? LIMIT 1',
     )
       .bind(email)
-      .all<{ email: string; role: string }>()
+      .all<{ email: string; role: string; google_sub?: string | null }>()
+    const existingSub = (existingRows[0]?.google_sub || '').trim()
+    if (existingSub && sub && existingSub !== sub) {
+      throw new OAuthSubMismatchError()
+    }
     const isNewBrand = input.role === 'brand' && existingRows.length === 0
 
     await env.DB.prepare(
-      'INSERT INTO auth_users (email, name, role, provider, company_name, account_type, terms_accepted_at, policy_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name = excluded.name, role = excluded.role, provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, \'\'), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, \'\'), excluded.account_type), terms_accepted_at = COALESCE(auth_users.terms_accepted_at, excluded.terms_accepted_at), policy_version = COALESCE(NULLIF(auth_users.policy_version, \'\'), excluded.policy_version), updated_at = excluded.updated_at',
+      "INSERT INTO auth_users (email, google_sub, name, role, provider, company_name, account_type, terms_accepted_at, policy_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET google_sub = COALESCE(NULLIF(auth_users.google_sub, ''), excluded.google_sub), name = excluded.name, role = excluded.role, provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, ''), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, ''), excluded.account_type), terms_accepted_at = COALESCE(auth_users.terms_accepted_at, excluded.terms_accepted_at), policy_version = COALESCE(NULLIF(auth_users.policy_version, ''), excluded.policy_version), updated_at = excluded.updated_at",
     )
       .bind(
         email,
+        sub || null,
         name,
         input.role,
         input.provider,
@@ -2538,9 +2572,14 @@ async function upsertOAuthUser(
       ((await env.PORTFOLIOS_KV.get(AUTH_USERS_KV_KEY, 'json')) as AuthUserRecord[] | null) ??
       []
     const existing = users.find((u) => u.email === email)
+    const existingSub = (existing?.google_sub || '').trim()
+    if (existingSub && sub && existingSub !== sub) {
+      throw new OAuthSubMismatchError()
+    }
     const isNewBrand = input.role === 'brand' && !existing
     const record: AuthUserRecord = {
       email,
+      google_sub: existingSub || sub || null,
       name,
       role: input.role,
       provider: input.provider,
@@ -2560,6 +2599,7 @@ async function upsertOAuthUser(
   return {
     user: {
       email,
+      google_sub: sub || null,
       name,
       role: input.role,
       provider: input.provider,
@@ -2934,12 +2974,13 @@ function redirectAfterOAuth(
 
 async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
+  const origin = resolveAllowedOrigin(url)
   const role = normalizeRoleParam(url.searchParams.get('role'))
-  const campus = url.searchParams.get('campus') || undefined
+  const campus = clampText(url.searchParams.get('campus'), 120) || undefined
   const clientId = (env.GOOGLE_CLIENT_ID || '').trim()
 
   if (!clientId) {
-    return buildLoginRedirect(url.origin, role, {
+    return buildLoginRedirect(origin, role, {
       error: 'Google OAuth secret not configured',
       campus,
     })
@@ -2957,12 +2998,12 @@ async function handleGoogleOAuthStart(request: Request, env: Env): Promise<Respo
     OAUTH_STATE_COOKIE,
     nonce,
     OAUTH_STATE_MAX_AGE_SEC,
-    url.origin,
+    origin,
   )
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   authUrl.searchParams.set('client_id', clientId)
-  authUrl.searchParams.set('redirect_uri', `${url.origin}/api/auth/oauth/google/callback`)
+  authUrl.searchParams.set('redirect_uri', `${origin}/api/auth/oauth/google/callback`)
   authUrl.searchParams.set('response_type', 'code')
   authUrl.searchParams.set('scope', 'openid email profile')
   authUrl.searchParams.set('prompt', 'select_account')
@@ -2980,9 +3021,10 @@ async function handleGoogleOAuthCallback(
   ctx?: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url)
+  const origin = resolveAllowedOrigin(url)
   const cookies = parseCookies(request)
   const cookieNonce = (cookies[OAUTH_STATE_COOKIE] || '').trim()
-  const clearStateCookie = buildCookieString(OAUTH_STATE_COOKIE, '', 0, url.origin)
+  const clearStateCookie = buildCookieString(OAUTH_STATE_COOKIE, '', 0, origin)
 
   const rawState = url.searchParams.get('state')
   const stateData = await verifyOAuthState(env, rawState)
@@ -2992,7 +3034,7 @@ async function handleGoogleOAuthCallback(
   const oauthError = url.searchParams.get('error')
   if (oauthError) {
     return buildLoginRedirect(
-      url.origin,
+      origin,
       role,
       {
         error: 'Google sign-in was cancelled. Please try again.',
@@ -3014,7 +3056,7 @@ async function handleGoogleOAuthCallback(
     !clientSecret
   ) {
     return buildLoginRedirect(
-      url.origin,
+      origin,
       role,
       {
         error:
@@ -3035,7 +3077,7 @@ async function handleGoogleOAuthCallback(
         code,
         client_id: clientId,
         client_secret: clientSecret,
-        redirect_uri: `${url.origin}/api/auth/oauth/google/callback`,
+        redirect_uri: `${origin}/api/auth/oauth/google/callback`,
         grant_type: 'authorization_code',
       }).toString(),
     })
@@ -3046,7 +3088,7 @@ async function handleGoogleOAuthCallback(
     }
     if (!tokenRes.ok || !tokenJson.access_token) {
       return buildLoginRedirect(
-        url.origin,
+        origin,
         role,
         {
           error: 'Google token exchange failed. Please try again.',
@@ -3060,13 +3102,17 @@ async function handleGoogleOAuthCallback(
       headers: { Authorization: `Bearer ${tokenJson.access_token}` },
     })
     const profile = (await userInfoRes.json()) as {
+      sub?: string
       email?: string
+      email_verified?: boolean
       name?: string
     }
 
-    if (!userInfoRes.ok || !profile.email) {
+    const normalizedEmail = parseEmailInput(profile.email)
+    const googleSub = clampText(profile.sub, 128)
+    if (!userInfoRes.ok || !normalizedEmail || profile.email_verified !== true || !googleSub) {
       return buildLoginRedirect(
-        url.origin,
+        origin,
         role,
         {
           error: 'Unable to retrieve your verified email from Google.',
@@ -3076,12 +3122,11 @@ async function handleGoogleOAuthCallback(
       )
     }
 
-    const normalizedEmail = profile.email.trim().toLowerCase()
-    const displayName = (profile.name || normalizedEmail.split('@')[0] || 'User').trim()
+    const displayName = clampText(profile.name, 120) || normalizedEmail.split('@')[0] || 'User'
 
     if (role === 'admin') {
       if (!isAuthorizedAdminEmail(normalizedEmail)) {
-        const deniedUrl = new URL('/admin', url.origin)
+        const deniedUrl = new URL('/admin', origin)
         deniedUrl.searchParams.set('error', 'unauthorized')
         return buildRedirectResponse(deniedUrl.toString(), [clearStateCookie])
       }
@@ -3091,13 +3136,14 @@ async function handleGoogleOAuthCallback(
         displayName,
         'pending_challenge',
       )
-      const adminUrl = new URL('/admin', url.origin)
+      const adminUrl = new URL('/admin', origin)
       adminUrl.hash = `pending_token=${encodeURIComponent(pendingToken)}`
       return buildRedirectResponse(adminUrl.toString(), [clearStateCookie])
     }
 
     const { user, isNewBrand } = await upsertOAuthUser(env, {
       email: normalizedEmail,
+      sub: googleSub,
       name: displayName,
       role,
       provider: 'google',
@@ -3120,10 +3166,10 @@ async function handleGoogleOAuthCallback(
       USER_SESSION_COOKIE,
       sessionToken,
       USER_SESSION_MAX_AGE_SEC,
-      url.origin,
+      origin,
     )
 
-    return redirectAfterOAuth(url.origin, role, 'google', campus, [
+    return redirectAfterOAuth(origin, role, 'google', campus, [
       clearStateCookie,
       sessionCookie,
     ])
@@ -3131,9 +3177,20 @@ async function handleGoogleOAuthCallback(
     if (err instanceof MissingServerSecretError) {
       throw err
     }
+    if (err instanceof OAuthSubMismatchError) {
+      return buildLoginRedirect(
+        origin,
+        role,
+        {
+          error: err.message,
+          campus,
+        },
+        [clearStateCookie],
+      )
+    }
     console.error('Google OAuth callback error:', err)
     return buildLoginRedirect(
-      url.origin,
+      origin,
       role,
       {
         error: 'Unexpected error during Google authentication. Please try again.',
