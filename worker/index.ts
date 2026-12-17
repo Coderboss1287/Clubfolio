@@ -2390,14 +2390,25 @@ async function sendRegistrationAlertEmail(
   const apiKey = (env.RESEND_API_KEY || '').trim()
   if (!apiKey) return
 
+  const sanitizeEmailHeaderValue = (val: string): string => {
+    let out = ''
+    for (let i = 0; i < val.length; i += 1) {
+      const code = val.charCodeAt(i)
+      out += code < 32 || code === 127 ? ' ' : val[i]
+    }
+    return out.replace(/\s+/g, ' ').trim()
+  }
+  const safeSubjectName = sanitizeEmailHeaderValue(alert.subjectName).slice(0, 140)
+  const safeDetailLabel = sanitizeEmailHeaderValue(alert.detailLabel).slice(0, 160)
+
   const heading =
     alert.kind === 'club'
-      ? `New Club Registered: ${alert.subjectName}`
-      : `New Brand Signed Up: ${alert.subjectName}`
+      ? `New Club Registered: ${safeSubjectName}`
+      : `New Brand Signed Up: ${safeSubjectName}`
   const summaryLine =
     alert.kind === 'club'
-      ? `College ID: ${alert.detailLabel}`
-      : `Account Type: ${alert.detailLabel}`
+      ? `College ID: ${safeDetailLabel}`
+      : `Account Type: ${safeDetailLabel}`
 
   try {
     await fetch('https://api.resend.com/emails', {
