@@ -383,6 +383,82 @@ let authSchemaReady = false
 let inquirySchemaReady = false
 let marketplaceSchemaReady = false
 let rateLimitSchemaReady = false
+let revokedTokensSchemaReady = false
+
+async function ensureRevokedTokensTable(db: D1Database): Promise<void> {
+  if (revokedTokensSchemaReady) return
+  try {
+    await db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS revoked_tokens (jti TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)',
+      )
+      .run()
+  } catch (err) {
+    console.warn('revoked_tokens create check:', err)
+  }
+  revokedTokensSchemaReady = true
+}
+
+async function revokeTokenJti(
+  env: Env,
+  jti: string | undefined,
+  expiresAtMs: number | undefined,
+): Promise<void> {
+  const cleanJti = clampText(jti, 128)
+  if (!cleanJti || !env.DB) return
+  const exp = Number.isFinite(Number(expiresAtMs))
+    ? Number(expiresAtMs)
+    : Date.now() + USER_SESSION_MAX_AGE_SEC * 1000
+  try {
+    await ensureRevokedTokensTable(env.DB)
+    await env.DB.prepare(
+      'INSERT OR REPLACE INTO revoked_tokens (jti, expires_at) VALUES (?, ?)',
+    )
+      .bind(cleanJti, exp)
+      .run()
+    await env.DB.prepare('DELETE FROM revoked_tokens WHERE expires_at < ?')
+      .bind(Date.now())
+      .run()
+  } catch (err) {
+    console.warn('revokeTokenJti failed:', err)
+  }
+}
+
+async function isTokenJtiRevoked(
+  env: Env,
+  jti: string | undefined,
+): Promise<boolean> {
+  const cleanJti = clampText(jti, 128)
+  if (!cleanJti || !env.DB) return false
+  try {
+    await ensureRevokedTokensTable(env.DB)
+    const { results } = await env.DB.prepare(
+      'SELECT jti FROM revoked_tokens WHERE jti = ? AND expires_at >= ? LIMIT 1',
+    )
+      .bind(cleanJti, Date.now())
+      .all<{ jti: string }>()
+    return results.length > 0
+  } catch {
+    return false
+  }
+}
+
+async function deriveDomainHmacKey(
+  rawSecret: string,
+  purpose: 'admin-session' | 'user-session' | 'oauth-state',
+): Promise<CryptoKey> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`${purpose}:${rawSecret}`),
+  )
+  return crypto.subtle.importKey(
+    'raw',
+    digest,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  )
+}
 
 async function checkRateLimit(
   request: Request,
@@ -1885,7 +1961,7 @@ export default {
         return handleAuthMe(request, effectiveEnv)
       }
       if (url.pathname === '/api/auth/logout') {
-        return handleAuthLogout(request)
+        return handleAuthLogout(request, effectiveEnv)
       }
       if (url.pathname === '/api/account') {
         return handleDeleteAccount(request, effectiveEnv)
@@ -2184,43 +2260,27 @@ function buildLoginRedirect(
 }
 
 async function getAdminCookieKey(env: Env): Promise<CryptoKey> {
-  const secret =
-    (env.SESSION_SECRET || '').trim() ||
-    (env.GOOGLE_CLIENT_SECRET || '').trim() ||
-    (env.OAUTH_STATE_SECRET || '').trim()
+  const secret = (env.SESSION_SECRET || '').trim()
   if (!secret) {
     throw new MissingServerSecretError()
   }
-  return crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  )
+  return deriveDomainHmacKey(secret, 'admin-session')
 }
 
 async function getUserSessionKey(env: Env): Promise<CryptoKey> {
-  const secret =
-    (env.SESSION_SECRET || '').trim() ||
-    (env.GOOGLE_CLIENT_SECRET || '').trim() ||
-    (env.OAUTH_STATE_SECRET || '').trim()
+  const secret = (env.SESSION_SECRET || '').trim()
   if (!secret) {
     throw new MissingServerSecretError()
   }
-  return crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  )
+  return deriveDomainHmacKey(secret, 'user-session')
 }
 
 interface VerifiedUserSession {
   email: string
   name: string
   role: 'brand' | 'club'
+  jti?: string
+  exp?: number
 }
 
 async function signUserSessionToken(
@@ -2231,6 +2291,7 @@ async function signUserSessionToken(
     email: normalizeName(user.email),
     name: user.name.trim() || user.email,
     role: user.role,
+    jti: crypto.randomUUID(),
     exp: Date.now() + USER_SESSION_MAX_AGE_SEC * 1000,
   }
   const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
@@ -2265,19 +2326,27 @@ async function verifyUserSessionFromRequest(
       email?: string
       name?: string
       role?: string
+      jti?: string
       exp?: number
     }
     const email = parseEmailInput(parsed.email)
-    if (!email || !parsed.exp || Date.now() > Number(parsed.exp)) {
+    const exp = Number(parsed.exp)
+    if (!email || !exp || Date.now() > exp) {
       return null
     }
     if (parsed.role !== 'brand' && parsed.role !== 'club') {
+      return null
+    }
+    const jti = clampText(parsed.jti, 128) || undefined
+    if (jti && (await isTokenJtiRevoked(env, jti))) {
       return null
     }
     return {
       email,
       name: clampText(parsed.name, 120) || email,
       role: parsed.role,
+      jti,
+      exp,
     }
   } catch (err) {
     if (err instanceof MissingServerSecretError) {
@@ -2301,6 +2370,7 @@ async function signAdminSessionToken(
     email: email.trim().toLowerCase(),
     name: name.trim() || email.trim(),
     stage,
+    jti: crypto.randomUUID(),
     exp: Date.now() + ttlMs,
   }
   const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
@@ -2315,7 +2385,7 @@ async function verifyAdminSessionFromRequest(
   request: Request,
   env: Env,
   expectedStage: AdminTokenStage = 'verified',
-): Promise<{ email: string; name: string; stage: AdminTokenStage } | null> {
+): Promise<{ email: string; name: string; stage: AdminTokenStage; jti?: string; exp?: number } | null> {
   const authHeader = request.headers.get('Authorization') || ''
   const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim())
   const token = match ? match[1].trim() : ''
@@ -2337,10 +2407,12 @@ async function verifyAdminSessionFromRequest(
       email?: string
       name?: string
       stage?: string
+      jti?: string
       exp?: number
     }
     const email = (parsed.email ?? '').trim().toLowerCase()
-    if (!email || !parsed.exp || Date.now() > Number(parsed.exp)) {
+    const exp = Number(parsed.exp)
+    if (!email || !exp || Date.now() > exp) {
       return null
     }
     if (!isAuthorizedAdminEmail(email)) {
@@ -2349,12 +2421,21 @@ async function verifyAdminSessionFromRequest(
     if (parsed.stage !== expectedStage) {
       return null
     }
+    const jti = clampText(parsed.jti, 128) || undefined
+    if (jti && (await isTokenJtiRevoked(env, jti))) {
+      return null
+    }
     return {
       email: OWNER_ADMIN_EMAIL,
       name: (parsed.name ?? '').trim() || OWNER_ADMIN_EMAIL,
       stage: parsed.stage,
+      jti,
+      exp,
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof MissingServerSecretError) {
+      throw err
+    }
     return null
   }
 }
@@ -2362,18 +2443,11 @@ async function verifyAdminSessionFromRequest(
 async function getOAuthStateKey(env: Env): Promise<CryptoKey> {
   const secret =
     (env.OAUTH_STATE_SECRET || '').trim() ||
-    (env.SESSION_SECRET || '').trim() ||
-    (env.GOOGLE_CLIENT_SECRET || '').trim()
+    (env.SESSION_SECRET || '').trim()
   if (!secret) {
     throw new MissingServerSecretError()
   }
-  return crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  )
+  return deriveDomainHmacKey(secret, 'oauth-state')
 }
 
 async function signOAuthState(env: Env, payload: OAuthStatePayload): Promise<string> {
@@ -2667,12 +2741,23 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
   })
 }
 
-async function handleAuthLogout(request: Request): Promise<Response> {
+async function handleAuthLogout(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405)
   }
   const url = new URL(request.url)
-  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, url.origin)
+  const origin = resolveAllowedOrigin(url)
+  try {
+    const session = await verifyUserSessionFromRequest(request, env)
+    if (session?.jti) {
+      await revokeTokenJti(env, session.jti, session.exp)
+    }
+  } catch (err) {
+    if (err instanceof MissingServerSecretError) {
+      throw err
+    }
+  }
+  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, origin)
   return jsonResponse({ ok: true }, 200, undefined, [clearCookie])
 }
 
@@ -2687,7 +2772,8 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
 
   const email = session.email
   const url = new URL(request.url)
-  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, url.origin)
+  const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, resolveAllowedOrigin(url))
+  await revokeTokenJti(env, session.jti, session.exp)
 
   if (env.DB) {
     try {
@@ -3236,6 +3322,8 @@ async function handleAdminVerifyChallenge(
   if (normalizedAnswer !== '9th december' && normalizedAnswer !== '9 december') {
     return jsonResponse({ error: 'Incorrect answer.' }, 401)
   }
+
+  await revokeTokenJti(env, pendingSession.jti, pendingSession.exp)
 
   const adminToken = await signAdminSessionToken(
     env,
