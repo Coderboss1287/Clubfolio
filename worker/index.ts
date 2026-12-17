@@ -282,10 +282,60 @@ function stripUnsafeJsonKeys(value: unknown, depth = 0): unknown {
   return value
 }
 
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Request body too large.')
+  }
+}
+
+const DEFAULT_JSON_BODY_MAX_BYTES = 64 * 1024
+const BRAND_OFFER_JSON_BODY_MAX_BYTES = 256 * 1024
+
+async function readBoundedRequestText(
+  request: Request,
+  maxBytes: number,
+): Promise<string> {
+  const headerLen = Number(request.headers.get('Content-Length') || '')
+  if (Number.isFinite(headerLen) && headerLen > maxBytes) {
+    throw new PayloadTooLargeError()
+  }
+  if (!request.body) {
+    return ''
+  }
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value) {
+        total += value.byteLength
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {})
+          throw new PayloadTooLargeError()
+        }
+        chunks.push(value)
+      }
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const combined = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    combined.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return new TextDecoder().decode(combined)
+}
+
 async function readSafeJsonObject(
   request: Request,
+  maxBytes = DEFAULT_JSON_BODY_MAX_BYTES,
 ): Promise<Record<string, unknown>> {
-  const parsed = JSON.parse(await request.text()) as unknown
+  const rawText = await readBoundedRequestText(request, maxBytes)
+  const parsed = JSON.parse(rawText) as unknown
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Expected JSON object body.')
   }
@@ -1111,7 +1161,10 @@ async function handleClaimPortfolioEdit(
   let body: { id?: string } = {}
   try {
     body = (await readSafeJsonObject(request)) as { id?: string }
-  } catch {
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return jsonResponse({ persisted: true, verified: false, error: 'Request payload too large.' }, 413)
+    }
     return jsonResponse({ persisted: true, verified: false, error: 'Invalid JSON body.' }, 400)
   }
 
@@ -1206,9 +1259,9 @@ async function handlePortfoliosApi(
   ctx?: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url)
-  const college = url.searchParams.get('college')
-  const club = url.searchParams.get('club')
-  const deleteId = pathId || url.searchParams.get('id')
+  const college = clampText(url.searchParams.get('college'), 160) || null
+  const club = clampText(url.searchParams.get('club'), 160) || null
+  const deleteId = clampText(pathId || url.searchParams.get('id'), 160) || null
 
   if (request.method === 'GET') {
     if (env.DB) {
@@ -1278,7 +1331,10 @@ async function handlePortfoliosApi(
     let payload: Record<string, unknown>
     try {
       payload = await readSafeJsonObject(request)
-    } catch {
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return jsonResponse({ error: 'Request payload too large.' }, 413)
+      }
       return jsonResponse({ error: 'Invalid JSON body.' }, 400)
     }
 
@@ -1564,7 +1620,10 @@ async function handlePortfoliosApi(
     let body: Record<string, unknown>
     try {
       body = await readSafeJsonObject(request)
-    } catch {
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return jsonResponse({ error: 'Request payload too large.' }, 413)
+      }
       return jsonResponse({ error: 'Invalid JSON body.' }, 400)
     }
 
@@ -3217,7 +3276,10 @@ async function handleAccountPreferences(request: Request, env: Env): Promise<Res
   let body: { marketingOptIn?: unknown }
   try {
     body = (await readSafeJsonObject(request)) as { marketingOptIn?: unknown }
-  } catch {
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return jsonResponse({ error: 'Request payload too large.' }, 413)
+    }
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400)
   }
   const marketingOptIn = body.marketingOptIn === true
@@ -4217,7 +4279,10 @@ async function handleSponsorshipInquiriesApi(
   let body: Record<string, unknown>
   try {
     body = await readSafeJsonObject(request)
-  } catch {
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return jsonResponse({ ok: false, error: 'Request payload too large.' }, 413)
+    }
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
   }
 
@@ -4745,8 +4810,11 @@ async function handleBrandOffersApi(
 
     let body: Record<string, unknown>
     try {
-      body = await readSafeJsonObject(request)
-    } catch {
+      body = await readSafeJsonObject(request, BRAND_OFFER_JSON_BODY_MAX_BYTES)
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return jsonResponse({ ok: false, error: 'Request payload too large.' }, 413)
+      }
       return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
     }
 
@@ -5123,7 +5191,10 @@ async function handleBrandPitchesApi(
   let body: Record<string, unknown>
   try {
     body = await readSafeJsonObject(request)
-  } catch {
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return jsonResponse({ ok: false, error: 'Request payload too large.' }, 413)
+    }
     return jsonResponse({ ok: false, error: 'Invalid JSON request body.' }, 400)
   }
 

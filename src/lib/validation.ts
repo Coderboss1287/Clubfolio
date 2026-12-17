@@ -57,6 +57,7 @@ export const associateClubSchema = z.object({
   socialOrWebsite: z
     .string()
     .trim()
+    .max(500, 'Link must be 500 characters or fewer.')
     .refine((val) => URL_OR_DOMAIN_REGEX.test(val), {
       message: 'Please enter a valid domain or link.',
     }),
@@ -78,6 +79,7 @@ export const brandNetworkSchema = z.object({
   website: z
     .string()
     .trim()
+    .max(500, 'Link must be 500 characters or fewer.')
     .refine((val) => URL_OR_DOMAIN_REGEX.test(val), {
       message: 'Please enter a valid company website.',
     }),
