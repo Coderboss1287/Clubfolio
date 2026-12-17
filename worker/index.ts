@@ -178,8 +178,8 @@ function resolveCollegeIdentity(
   }
 }
 
-const CSP_REPORT_ONLY =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://oauth2.googleapis.com https://www.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+const CSP_POLICY =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
 function applySecurityHeaders(
   headers: Headers,
@@ -189,8 +189,11 @@ function applySecurityHeaders(
   headers.set('X-Frame-Options', 'DENY')
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-  if (isHtml && !headers.has('Content-Security-Policy-Report-Only')) {
-    headers.set('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY)
+  headers.set('X-Permitted-Cross-Domain-Policies', 'none')
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin')
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+  if (isHtml && !headers.has('Content-Security-Policy')) {
+    headers.set('Content-Security-Policy', CSP_POLICY)
   }
 }
 
@@ -315,6 +318,58 @@ async function stampUserPolicyConsent(
   } catch {
     // Non-blocking consent audit update
   }
+}
+
+function isAllowedRequestOrigin(originStr: string): boolean {
+  if (!originStr || originStr === 'null') return false
+  if (CANONICAL_PUBLIC_ORIGINS.has(originStr)) return true
+  try {
+    const parsed = new URL(originStr)
+    return (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    )
+  } catch {
+    return false
+  }
+}
+
+function verifySameOriginApiMutation(request: Request, url: URL): Response | null {
+  const method = request.method.toUpperCase()
+  if (method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
+    return jsonResponse({ error: 'Cross-origin preflight is not allowed.' }, 403)
+  }
+  const isMutation =
+    method === 'POST' ||
+    method === 'PUT' ||
+    method === 'PATCH' ||
+    method === 'DELETE'
+  if (!isMutation || !url.pathname.startsWith('/api/')) {
+    return null
+  }
+  const fetchSite = (request.headers.get('Sec-Fetch-Site') || '').trim().toLowerCase()
+  if (fetchSite === 'cross-site') {
+    return jsonResponse({ error: 'Cross-origin request blocked.' }, 403)
+  }
+  const originHeader = request.headers.get('Origin')
+  if (originHeader !== null) {
+    if (!isAllowedRequestOrigin(originHeader.trim())) {
+      return jsonResponse({ error: 'Cross-origin request blocked.' }, 403)
+    }
+    return null
+  }
+  const refererHeader = request.headers.get('Referer')
+  if (refererHeader) {
+    try {
+      const refOrigin = new URL(refererHeader).origin
+      if (!isAllowedRequestOrigin(refOrigin)) {
+        return jsonResponse({ error: 'Cross-origin request blocked.' }, 403)
+      }
+    } catch {
+      return jsonResponse({ error: 'Cross-origin request blocked.' }, 403)
+    }
+  }
+  return null
 }
 
 function isLocalHttpOrigin(originOrUrl: string): boolean {
@@ -1944,6 +1999,11 @@ export default {
       const effectiveEnv: Env =
         resolvedDb && !env.DB ? { ...env, DB: resolvedDb } : env
       const url = new URL(request.url)
+
+      const csrfBlocked = verifySameOriginApiMutation(request, url)
+      if (csrfBlocked) {
+        return csrfBlocked
+      }
 
       if (url.pathname === '/api/admin/verify-challenge') {
         return handleAdminVerifyChallenge(request, effectiveEnv)
