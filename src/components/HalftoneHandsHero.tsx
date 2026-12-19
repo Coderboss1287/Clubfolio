@@ -13,8 +13,7 @@ export interface HalftoneHandsHeroProps {
   introReady?: boolean
 }
 
-const ARM_NAV_DELAY_MS = 240
-const MAX_PARALLAX_PX = 8
+const ARM_NAV_DELAY_MS = 180
 
 export function HalftoneHandsHero({
   onSelectRole,
@@ -27,7 +26,6 @@ export function HalftoneHandsHero({
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
   const [startedWithIntro] = useState(() => !introReady)
 
-  const parallaxRef = useRef<HTMLDivElement>(null)
   const onSelectRoleRef = useRef(onSelectRole)
   const onHoverSideRef = useRef(onHoverSide)
   const isRoutingRef = useRef(false)
@@ -68,25 +66,6 @@ export function HalftoneHandsHero({
     connectingRole === 'club' ||
     (!isConnecting && (hoveredRole === 'club' || armHoverSide === 'club'))
 
-  // Apply gentle button-hover directional shift/tilt via CSS variables
-  useEffect(() => {
-    const el = parallaxRef.current
-    if (!el || reduced) return
-    if (isBrandHighlighted && !isClubHighlighted) {
-      el.style.setProperty('--hx', '-6px')
-      el.style.setProperty('--hy', '0px')
-      el.style.setProperty('--hrot', '-0.4deg')
-    } else if (isClubHighlighted && !isBrandHighlighted) {
-      el.style.setProperty('--hx', '6px')
-      el.style.setProperty('--hy', '0px')
-      el.style.setProperty('--hrot', '0.4deg')
-    } else {
-      el.style.setProperty('--hx', '0px')
-      el.style.setProperty('--hy', '0px')
-      el.style.setProperty('--hrot', '0deg')
-    }
-  }, [isBrandHighlighted, isClubHighlighted, reduced])
-
   const triggerConnect = (role: AudienceSide, campusId?: string) => {
     if (isRoutingRef.current || !introReady) return
     isRoutingRef.current = true
@@ -98,60 +77,9 @@ export function HalftoneHandsHero({
     }, ARM_NAV_DELAY_MS)
   }
 
-  const handleSectionPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (reduced || e.pointerType !== 'mouse' || isConnecting || !introReady) {
-      return
-    }
-    const el = parallaxRef.current
-    if (!el || hoveredRole !== null) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2
-    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2
-    const px = Math.max(-1, Math.min(1, nx)) * MAX_PARALLAX_PX
-    const py = Math.max(-1, Math.min(1, ny)) * (MAX_PARALLAX_PX * 0.75)
-    el.style.setProperty('--hx', `${px.toFixed(1)}px`)
-    el.style.setProperty('--hy', `${py.toFixed(1)}px`)
-    el.style.setProperty('--hrot', `${(nx * 0.25).toFixed(2)}deg`)
-  }
-
-  const handleSectionPointerLeave = () => {
-    setArmHoverSide(null)
-    const el = parallaxRef.current
-    if (el && hoveredRole === null) {
-      el.style.setProperty('--hx', '0px')
-      el.style.setProperty('--hy', '0px')
-      el.style.setProperty('--hrot', '0deg')
-    }
-  }
-
-  const handleImagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isConnecting || !introReady) {
-      if (armHoverSide !== null) setArmHoverSide(null)
-      return
-    }
-    const rect = e.currentTarget.getBoundingClientRect()
-    const relX = e.clientX - rect.left
-    const center = rect.width * 0.5
-    const nextSide: AudienceSide | null =
-      Math.abs(relX - center) < 24 ? null : relX < center ? 'brand' : 'club'
-    if (nextSide !== armHoverSide) {
-      setArmHoverSide(nextSide)
-    }
-  }
-
-  const handleImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isConnecting || !introReady) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const relX = e.clientX - rect.left
-    const side: AudienceSide = relX < rect.width * 0.5 ? 'brand' : 'club'
-    triggerConnect(side)
-  }
-
   return (
     <section
       aria-label="Clubfolio Role Selection"
-      onPointerMove={handleSectionPointerMove}
-      onPointerLeave={handleSectionPointerLeave}
       className="relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-6 pb-4 text-[#0A0A0A] sm:pt-8 sm:pb-5 lg:pt-9 lg:pb-6"
     >
       {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
@@ -274,38 +202,79 @@ export function HalftoneHandsHero({
         </motion.div>
       </div>
 
-      {/* 2. Compact, Unclipped Unified 45-Degree Halftone Handshake */}
-      <div
-        onPointerMove={handleImagePointerMove}
-        onPointerLeave={() => setArmHoverSide(null)}
-        onClick={handleImageClick}
-        className={cn(
-          'relative mt-4 flex w-full flex-1 items-center justify-center overflow-hidden bg-[#FFFFFF] sm:mt-6',
-          armHoverSide !== null && !isConnecting && introReady && 'cursor-pointer',
-        )}
-      >
+      {/* 2. Two Independent Split Halftone Hands With Real Physical Center Gap */}
+      <div className="relative mt-4 flex w-full flex-1 items-center justify-center gap-[clamp(14px,3vw,42px)] overflow-x-clip bg-[#FFFFFF] sm:mt-6">
+        {/* Left Arm & Back of Hand (Brand) */}
         <div
+          onPointerEnter={() => {
+            if (!isConnecting && introReady) setArmHoverSide('brand')
+          }}
+          onPointerLeave={() => setArmHoverSide(null)}
+          onClick={() => triggerConnect('brand')}
           className={cn(
-            'flex w-full items-center justify-center',
+            'flex min-w-0 max-w-[calc(50%-clamp(7px,1.5vw,21px))] justify-end',
+            !isConnecting && introReady && 'cursor-pointer',
             introReady
               ? reduced
                 ? 'opacity-100'
-                : 'cf-handshake-enter'
+                : 'cf-hand-left-enter'
               : 'opacity-0',
           )}
         >
-          <div className={cn('w-full', introReady && !reduced && 'cf-handshake-float')}>
-            <div ref={parallaxRef} className="cf-handshake-parallax w-full">
-              <img
-                src={`${import.meta.env.BASE_URL}handshake-halftone.png`}
-                alt="Two hands clasping in a halftone handshake connecting brands and college clubs"
-                width={2400}
-                height={763}
-                decoding="async"
-                draggable={false}
-                className="cf-handshake-mask mx-auto block h-auto max-h-[clamp(170px,31svh,300px)] w-auto max-w-full select-none object-contain object-center mix-blend-multiply"
-              />
-            </div>
+          <div className={cn(introReady && !reduced && 'cf-hand-left-float')}>
+            <img
+              src={`${import.meta.env.BASE_URL}handshake-left.png`}
+              alt="Left hand reaching toward the center representing brands"
+              width={1102}
+              height={451}
+              decoding="async"
+              draggable={false}
+              style={{
+                transform:
+                  !reduced && isBrandHighlighted
+                    ? 'translate3d(14px, 0, 0)'
+                    : 'translate3d(0, 0, 0)',
+                opacity: isClubHighlighted && !isBrandHighlighted ? 0.78 : 1,
+              }}
+              className="cf-hand-reach block h-auto max-h-[clamp(150px,28svh,260px)] w-auto max-w-full select-none object-contain object-right mix-blend-multiply"
+            />
+          </div>
+        </div>
+
+        {/* Right Arm & Open Palm (Club) */}
+        <div
+          onPointerEnter={() => {
+            if (!isConnecting && introReady) setArmHoverSide('club')
+          }}
+          onPointerLeave={() => setArmHoverSide(null)}
+          onClick={() => triggerConnect('club')}
+          className={cn(
+            'flex min-w-0 max-w-[calc(50%-clamp(7px,1.5vw,21px))] justify-start',
+            !isConnecting && introReady && 'cursor-pointer',
+            introReady
+              ? reduced
+                ? 'opacity-100'
+                : 'cf-hand-right-enter'
+              : 'opacity-0',
+          )}
+        >
+          <div className={cn(introReady && !reduced && 'cf-hand-right-float')}>
+            <img
+              src={`${import.meta.env.BASE_URL}handshake-right.png`}
+              alt="Right open hand reaching toward the center representing college clubs"
+              width={1102}
+              height={451}
+              decoding="async"
+              draggable={false}
+              style={{
+                transform:
+                  !reduced && isClubHighlighted
+                    ? 'translate3d(-14px, 0, 0)'
+                    : 'translate3d(0, 0, 0)',
+                opacity: isBrandHighlighted && !isClubHighlighted ? 0.78 : 1,
+              }}
+              className="cf-hand-reach block h-auto max-h-[clamp(150px,28svh,260px)] w-auto max-w-full select-none object-contain object-left mix-blend-multiply"
+            />
           </div>
         </div>
       </div>
