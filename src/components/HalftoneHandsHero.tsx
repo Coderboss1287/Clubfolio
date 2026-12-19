@@ -13,7 +13,8 @@ export interface HalftoneHandsHeroProps {
   introReady?: boolean
 }
 
-const ARM_NAV_DELAY_MS = 220
+const ARM_NAV_DELAY_MS = 240
+const MAX_PARALLAX_PX = 8
 
 export function HalftoneHandsHero({
   onSelectRole,
@@ -26,6 +27,7 @@ export function HalftoneHandsHero({
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
   const [startedWithIntro] = useState(() => !introReady)
 
+  const parallaxRef = useRef<HTMLDivElement>(null)
   const onSelectRoleRef = useRef(onSelectRole)
   const onHoverSideRef = useRef(onHoverSide)
   const isRoutingRef = useRef(false)
@@ -58,6 +60,33 @@ export function HalftoneHandsHero({
     }
   }, [])
 
+  const isConnecting = connectingRole !== null
+  const isBrandHighlighted =
+    connectingRole === 'brand' ||
+    (!isConnecting && (hoveredRole === 'brand' || armHoverSide === 'brand'))
+  const isClubHighlighted =
+    connectingRole === 'club' ||
+    (!isConnecting && (hoveredRole === 'club' || armHoverSide === 'club'))
+
+  // Apply gentle button-hover directional shift/tilt via CSS variables
+  useEffect(() => {
+    const el = parallaxRef.current
+    if (!el || reduced) return
+    if (isBrandHighlighted && !isClubHighlighted) {
+      el.style.setProperty('--hx', '-6px')
+      el.style.setProperty('--hy', '0px')
+      el.style.setProperty('--hrot', '-0.4deg')
+    } else if (isClubHighlighted && !isBrandHighlighted) {
+      el.style.setProperty('--hx', '6px')
+      el.style.setProperty('--hy', '0px')
+      el.style.setProperty('--hrot', '0.4deg')
+    } else {
+      el.style.setProperty('--hx', '0px')
+      el.style.setProperty('--hy', '0px')
+      el.style.setProperty('--hrot', '0deg')
+    }
+  }, [isBrandHighlighted, isClubHighlighted, reduced])
+
   const triggerConnect = (role: AudienceSide, campusId?: string) => {
     if (isRoutingRef.current || !introReady) return
     isRoutingRef.current = true
@@ -67,6 +96,32 @@ export function HalftoneHandsHero({
       routeTimerRef.current = null
       onSelectRoleRef.current(role, campusId)
     }, ARM_NAV_DELAY_MS)
+  }
+
+  const handleSectionPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduced || e.pointerType !== 'mouse' || isConnecting || !introReady) {
+      return
+    }
+    const el = parallaxRef.current
+    if (!el || hoveredRole !== null) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2
+    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2
+    const px = Math.max(-1, Math.min(1, nx)) * MAX_PARALLAX_PX
+    const py = Math.max(-1, Math.min(1, ny)) * (MAX_PARALLAX_PX * 0.75)
+    el.style.setProperty('--hx', `${px.toFixed(1)}px`)
+    el.style.setProperty('--hy', `${py.toFixed(1)}px`)
+    el.style.setProperty('--hrot', `${(nx * 0.25).toFixed(2)}deg`)
+  }
+
+  const handleSectionPointerLeave = () => {
+    setArmHoverSide(null)
+    const el = parallaxRef.current
+    if (el && hoveredRole === null) {
+      el.style.setProperty('--hx', '0px')
+      el.style.setProperty('--hy', '0px')
+      el.style.setProperty('--hrot', '0deg')
+    }
   }
 
   const handleImagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -92,21 +147,15 @@ export function HalftoneHandsHero({
     triggerConnect(side)
   }
 
-  const isConnecting = connectingRole !== null
-  const isBrandHighlighted =
-    connectingRole === 'brand' ||
-    (!isConnecting && (hoveredRole === 'brand' || armHoverSide === 'brand'))
-  const isClubHighlighted =
-    connectingRole === 'club' ||
-    (!isConnecting && (hoveredRole === 'club' || armHoverSide === 'club'))
-
   return (
     <section
       aria-label="Clubfolio Role Selection"
-      className="relative flex min-h-[calc(100dvh-52px)] flex-col justify-between overflow-x-clip bg-[#FFFFFF] pt-8 pb-6 text-[#0A0A0A] sm:pt-10 lg:pt-12"
+      onPointerMove={handleSectionPointerMove}
+      onPointerLeave={handleSectionPointerLeave}
+      className="relative flex h-[100svh] max-h-[100dvh] min-h-[540px] flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-7 pb-5 text-[#0A0A0A] sm:pt-9 sm:pb-6 lg:pt-10 lg:pb-7"
     >
       {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
-      <div className="pointer-events-none relative z-10 flex w-full flex-col items-center">
+      <div className="pointer-events-none relative z-10 flex w-full shrink-0 flex-col items-center">
         {/* Step 1: ClubFolio Logo at Top-Center */}
         <motion.div
           animate={{ opacity: 1, y: 0 }}
@@ -225,42 +274,41 @@ export function HalftoneHandsHero({
         </motion.div>
       </div>
 
-      {/* 2. Single Unified Edge-to-Edge 45-Degree Halftone Handshake */}
-      <motion.div
-        initial={
-          reduced || !startedWithIntro
-            ? { opacity: introReady ? 1 : 0 }
-            : { opacity: 0 }
-        }
-        animate={introReady ? { opacity: 1 } : { opacity: 0 }}
-        transition={{
-          duration: reduced ? 0.16 : 0.62,
-          delay:
-            !introReady || reduced
-              ? 0
-              : startedWithIntro
-                ? 0.72
-                : 0.08,
-          ease: [0.22, 1, 0.36, 1],
-        }}
+      {/* 2. Compact, Unclipped Unified 45-Degree Halftone Handshake */}
+      <div
         onPointerMove={handleImagePointerMove}
         onPointerLeave={() => setArmHoverSide(null)}
         onClick={handleImageClick}
         className={cn(
-          'relative mt-6 w-full overflow-hidden bg-[#FFFFFF] pb-4 sm:mt-8 sm:pb-6 lg:mt-10',
+          'relative mt-4 flex w-full flex-1 items-center justify-center overflow-hidden bg-[#FFFFFF] sm:mt-6',
           armHoverSide !== null && !isConnecting && introReady && 'cursor-pointer',
         )}
       >
-        <img
-          src={`${import.meta.env.BASE_URL}handshake-halftone.png`}
-          alt="Two hands clasping in a halftone handshake connecting brands and college clubs"
-          width={2400}
-          height={689}
-          decoding="async"
-          draggable={false}
-          className="block h-[160px] w-full select-none object-cover object-center mix-blend-multiply min-[390px]:h-[190px] sm:h-[240px] md:h-auto md:object-contain"
-        />
-      </motion.div>
+        <div
+          className={cn(
+            'flex w-full items-center justify-center',
+            introReady
+              ? reduced
+                ? 'opacity-100'
+                : 'cf-handshake-enter'
+              : 'opacity-0',
+          )}
+        >
+          <div className={cn('w-full', introReady && !reduced && 'cf-handshake-float')}>
+            <div ref={parallaxRef} className="cf-handshake-parallax w-full">
+              <img
+                src={`${import.meta.env.BASE_URL}handshake-halftone.png`}
+                alt="Two hands clasping in a halftone handshake connecting brands and college clubs"
+                width={2400}
+                height={689}
+                decoding="async"
+                draggable={false}
+                className="cf-handshake-mask mx-auto block h-auto max-h-[clamp(170px,30svh,290px)] w-auto max-w-full select-none object-contain object-center mix-blend-multiply"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   )
 }

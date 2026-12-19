@@ -313,3 +313,78 @@
     will-change: auto;
   }
 }
+
+/* Unified halftone handshake hero animations (GPU-composited, CSP-safe) */
+.cf-handshake-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 10%,
+    #000000 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 10%,
+    #000000 90%,
+    transparent 100%
+  );
+}
+
+@keyframes cfHandshakeEntrance {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(1.04);
+    clip-path: inset(0 18% 0 18%);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: inset(0 0% 0 0%);
+  }
+}
+
+@keyframes cfHandshakeFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.015);
+  }
+}
+
+.cf-handshake-enter {
+  animation: cfHandshakeEntrance 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity, clip-path;
+}
+
+.cf-handshake-float {
+  animation: cfHandshakeFloat 6s ease-in-out 0.85s infinite;
+  will-change: transform;
+}
+
+.cf-handshake-parallax {
+  transform: translate3d(var(--hx, 0px), var(--hy, 0px), 0)
+    rotate(var(--hrot, 0deg));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-handshake-enter,
+  .cf-handshake-float {
+    animation: none !important;
+    opacity: 1 !important;
+    clip-path: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+
+  .cf-handshake-parallax {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
