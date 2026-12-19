@@ -152,7 +152,7 @@ export function HalftoneHandsHero({
       aria-label="Clubfolio Role Selection"
       onPointerMove={handleSectionPointerMove}
       onPointerLeave={handleSectionPointerLeave}
-      className="relative flex h-[100svh] max-h-[100dvh] min-h-[540px] flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-7 pb-5 text-[#0A0A0A] sm:pt-9 sm:pb-6 lg:pt-10 lg:pb-7"
+      className="relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-6 pb-4 text-[#0A0A0A] sm:pt-8 sm:pb-5 lg:pt-9 lg:pb-6"
     >
       {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
       <div className="pointer-events-none relative z-10 flex w-full shrink-0 flex-col items-center">
@@ -300,10 +300,10 @@ export function HalftoneHandsHero({
                 src={`${import.meta.env.BASE_URL}handshake-halftone.png`}
                 alt="Two hands clasping in a halftone handshake connecting brands and college clubs"
                 width={2400}
-                height={689}
+                height={763}
                 decoding="async"
                 draggable={false}
-                className="cf-handshake-mask mx-auto block h-auto max-h-[clamp(170px,30svh,290px)] w-auto max-w-full select-none object-contain object-center mix-blend-multiply"
+                className="cf-handshake-mask mx-auto block h-auto max-h-[clamp(170px,31svh,300px)] w-auto max-w-full select-none object-contain object-center mix-blend-multiply"
               />
             </div>
           </div>
