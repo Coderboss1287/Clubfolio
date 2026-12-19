@@ -42,6 +42,7 @@ export interface BrandOfferPublic {
   id: string
   brandName: string
   founder?: string
+  location?: string
   category: string
   contributionType: BrandContributionType | string
   budgetRange?: string

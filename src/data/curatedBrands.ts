@@ -10,6 +10,7 @@ export interface CuratedBrandOffer {
   id: string
   brandName: string
   founder?: string
+  location?: string
   logoUrl?: string
   category: BrandCategory
   contributionType: BrandContributionType | 'Cash & Workshops'
@@ -23,6 +24,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
     id: 'brand-dominos-nerul',
     brandName: "Domino's Pizza (Nerul)",
+    location: 'Nerul, Navi Mumbai',
     logoUrl: '/logos/dominos-nerul-logo.png',
     category: 'Food & Beverage',
     contributionType: 'Stall',
@@ -35,6 +37,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
     id: 'brand-wow-momo',
     brandName: 'Wow! Momo (Belapur Franchise)',
+    location: 'Belapur, Navi Mumbai',
     logoUrl: '/logos/wow-momo-logo.png',
     category: 'Food & Beverage',
     contributionType: 'Stall',
@@ -47,6 +50,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
     id: 'brand-wow-china',
     brandName: 'WOW! China (Belapur Franchise)',
+    location: 'Belapur, Navi Mumbai',
     logoUrl: '/logos/wow-china-logo.png',
     category: 'Food & Beverage',
     contributionType: 'Stall',

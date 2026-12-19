@@ -4126,6 +4126,7 @@ interface BrandOfferStored {
   ownerEmail: string
   brandName: string
   founder?: string
+  location?: string
   logoUrl?: string
   websiteUrl?: string
   instagramUrl?: string
@@ -4749,12 +4750,17 @@ function toPublicBrandOfferFromStored(
     typeof item.founder === 'string' && item.founder.trim()
       ? item.founder.trim().slice(0, 140)
       : undefined
+  const safeLocation =
+    typeof item.location === 'string' && item.location.trim()
+      ? item.location.trim().slice(0, 80)
+      : undefined
   const summary = item.contributionSummary ?? item.contributionDetails
   const expected = item.deliverablesExpected ?? item.deliverables
   return {
     id: item.id,
     brandName: item.brandName,
     ...(safeFounder ? { founder: safeFounder } : {}),
+    ...(safeLocation ? { location: safeLocation } : {}),
     ...(safeLogo ? { logoUrl: safeLogo } : {}),
     category: item.category,
     contributionType: item.contributionType,

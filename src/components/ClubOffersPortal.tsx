@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   HelpCircle,
   LogOut,
+  MapPin,
   Plus,
   Shield,
 } from 'lucide-react'
@@ -154,6 +155,7 @@ export function ClubOffersPortal() {
       id: partner.id,
       brandName: partner.brandName,
       ...(partner.founder?.trim() ? { founder: partner.founder.trim() } : {}),
+      ...(partner.location?.trim() ? { location: partner.location.trim() } : {}),
       category: partner.category,
       contributionType: partner.contributionType,
       targetCities: [...partner.targetCities],
@@ -212,6 +214,7 @@ export function ClubOffersPortal() {
         return {
           ...offer,
           brandName: "Domino's Pizza (Nerul)",
+          location: 'Nerul, Navi Mumbai',
           logoUrl: '/logos/dominos-nerul-logo.png',
         }
       }
@@ -219,6 +222,7 @@ export function ClubOffersPortal() {
         return {
           ...offer,
           brandName: 'Wow! Momo (Belapur Franchise)',
+          location: 'Belapur, Navi Mumbai',
           logoUrl: '/logos/wow-momo-logo.png',
         }
       }
@@ -226,6 +230,7 @@ export function ClubOffersPortal() {
         return {
           ...offer,
           brandName: 'WOW! China (Belapur Franchise)',
+          location: 'Belapur, Navi Mumbai',
           logoUrl: '/logos/wow-china-logo.png',
         }
       }
@@ -710,6 +715,18 @@ export function ClubOffersPortal() {
                         ) : null}
                       </div>
                     </div>
+
+                    {offer.location?.trim() ? (
+                      <p className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#525252]">
+                        <MapPin
+                          className="h-3.5 w-3.5 shrink-0 text-[#525252]"
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 truncate">
+                          {offer.location.trim()}
+                        </span>
+                      </p>
+                    ) : null}
 
                     <div className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-3.5">
                       <div>
