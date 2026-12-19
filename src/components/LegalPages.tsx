@@ -97,10 +97,10 @@ function LegalShell({
             <p className="cf-wrap-anywhere mt-0.5">
               Support &amp; Legal Contact:{' '}
               <a
-                href="mailto:clubfolio01@gmail.com"
+                href="mailto:contact@clubfolio.in"
                 className="font-semibold text-[#1D4ED8] hover:underline"
               >
-                clubfolio01@gmail.com
+                contact@clubfolio.in
               </a>
             </p>
           </div>
@@ -533,10 +533,10 @@ export function SponsorshipPolicyPage() {
           To report unfulfilled commitments or misleading listings for platform
           moderation review, write to{' '}
           <a
-            href="mailto:clubfolio01@gmail.com"
+            href="mailto:contact@clubfolio.in"
             className="font-semibold text-[#1D4ED8] hover:underline"
           >
-            clubfolio01@gmail.com
+            contact@clubfolio.in
           </a>{' '}
           (ClubFolio, Navi Mumbai, Maharashtra, India).
         </p>

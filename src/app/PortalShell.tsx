@@ -471,10 +471,10 @@ export function PortalShell({
               <div className="space-y-2 text-sm">
                 <p>
                   <a
-                    href="mailto:clubfolio01@gmail.com"
+                    href="mailto:contact@clubfolio.in"
                     className="cf-link-underline py-0.5"
                   >
-                    clubfolio01@gmail.com
+                    contact@clubfolio.in
                   </a>
                   <span
                     className={cn(

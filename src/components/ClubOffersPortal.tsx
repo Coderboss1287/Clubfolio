@@ -697,10 +697,10 @@ export function ClubOffersPortal() {
           <p className="cf-wrap-anywhere min-w-0">
             ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a
-              href="mailto:clubfolio01@gmail.com"
+              href="mailto:contact@clubfolio.in"
               className="font-semibold text-[#1D4ED8] hover:underline"
             >
-              clubfolio01@gmail.com
+              contact@clubfolio.in
             </a>
           </p>
           <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">

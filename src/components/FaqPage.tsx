@@ -208,10 +208,10 @@ export function FaqPage() {
             <p className="cf-wrap-anywhere mt-0.5">
               Support &amp; Legal Contact:{' '}
               <a
-                href="mailto:clubfolio01@gmail.com"
+                href="mailto:contact@clubfolio.in"
                 className="font-semibold text-[#1D4ED8] hover:underline"
               >
-                clubfolio01@gmail.com
+                contact@clubfolio.in
               </a>
             </p>
           </div>

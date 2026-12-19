@@ -2430,7 +2430,7 @@ async function sendRegistrationAlertEmail(
         from: 'ClubFolio <onboarding@resend.dev>',
         to: ['clubfolio01@gmail.com'],
         subject: heading.slice(0, 200),
-        html: `<p><strong>${escapeHtml(heading)}</strong></p><p>${escapeHtml(summaryLine)}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p><hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" /><p style="color:#64748b;font-size:12px;">ClubFolio &middot; Navi Mumbai, Maharashtra, India &middot; Transactional partnership alert. Manage notification preferences in your portal settings or contact clubfolio01@gmail.com to unsubscribe from optional alerts.</p>`,
+        html: `<p><strong>${escapeHtml(heading)}</strong></p><p>${escapeHtml(summaryLine)}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p><hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" /><p style="color:#64748b;font-size:12px;">ClubFolio &middot; Navi Mumbai, Maharashtra, India &middot; Transactional partnership alert. Manage notification preferences in your portal settings or contact contact@clubfolio.in to unsubscribe from optional alerts.</p>`,
       }),
     })
   } catch {

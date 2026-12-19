@@ -277,10 +277,10 @@ export function LandingFaqAndFooter() {
               <li>Thane &amp; MMR</li>
               <li>
                 <a
-                  href="mailto:clubfolio01@gmail.com"
+                  href="mailto:contact@clubfolio.in"
                   className="text-[#1D4ED8] hover:underline"
                 >
-                  clubfolio01@gmail.com
+                  contact@clubfolio.in
                 </a>
               </li>
             </ul>
