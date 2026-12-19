@@ -21,66 +21,16 @@ export interface CuratedBrandOffer {
 
 export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
-    id: 'brand-sip-eat-up',
-    brandName: 'SIP EAT UP',
-    logoUrl: '/brands/sip-eat-up.svg',
+    id: 'brand-dominos-nerul',
+    brandName: "Domino's Pizza (Nerul)",
+    logoUrl: '/logos/dominos-nerul-logo.png',
     category: 'Food & Beverage',
     contributionType: 'Stall',
     targetCities: ['Navi Mumbai'],
-    areaLabel: 'Ghansoli, Navi Mumbai',
     contributionSummary:
-      'Campus Food Stall / Pop-Up, Shakes, Burgers, Fried Chicken & Event Vouchers',
+      'Campus Pizza Pop-Up / Stall and student event food collaboration options from the Nerul outlet (subject to approved format and fest setup requirements)',
     deliverablesExpected:
-      'Dedicated high-footfall stall space at college fest/event and student outreach visibility',
-  },
-  {
-    id: 'brand-town-of-momos',
-    brandName: 'TOWN OF MOMOS',
-    logoUrl: '/brands/town-of-momos.svg',
-    category: 'Food & Beverage',
-    contributionType: 'Food Truck',
-    targetCities: ['Navi Mumbai'],
-    contributionSummary:
-      'Campus Food Truck Pop-Up, Steamed & Fried Momos, Corndogs, Loaded Fries & Beverages',
-    deliverablesExpected:
-      'Dedicated campus fest food-truck parking spot, power hookup, and student social shoutouts',
-  },
-  {
-    id: 'brand-curioventors',
-    brandName: 'CurioVentors',
-    logoUrl: '/brands/curioventors.svg',
-    category: 'EdTech & Learning',
-    contributionType: 'Workshops',
-    targetCities: ['Navi Mumbai', 'Mumbai'],
-    contributionSummary:
-      'Hands-on STEM & Robotics Workshops, DIY Electronics Kits (Arduino, Sensors & Robotics), and Practical Innovation Sessions',
-    deliverablesExpected:
-      'Campus workshop venue, student participant registrations, event visibility, and social media shoutouts',
-  },
-  {
-    id: 'brand-astra',
-    brandName: 'Astra',
-    logoUrl: '/logos/astra-logo.svg',
-    category: 'Apparel & Lifestyle',
-    contributionType: 'Cash & Workshops',
-    targetCities: ['All Cities', 'Mumbai', 'Navi Mumbai'],
-    contributionSummary:
-      "Cash Sponsorship, Women's Safety & Self-Defense Workshops, and Smart Safety Pendant Showcases",
-    deliverablesExpected:
-      'Dedicated campus fest workshop slot, student community outreach, and event visibility',
-  },
-  {
-    id: 'brand-mr-popmomo',
-    brandName: 'Mr. PopMomo',
-    logoUrl: '/logos/mr-popmomo-logo.png',
-    category: 'Food & Beverage',
-    contributionType: 'Stall',
-    targetCities: ['Navi Mumbai'],
-    areaLabel: 'Kharghar, Navi Mumbai',
-    contributionSummary:
-      'Campus Food Stall / Pop-Up featuring Popcorn-Style Momos — Steamed, Fried, and Kurkure varieties (Veg, Paneer, Cheese Corn & Chicken Kurkure)',
-    deliverablesExpected:
-      'Dedicated high-footfall stall space at college fest/event, power point if required, and student outreach visibility',
+      'Dedicated high-footfall stall space at college fest/event, required power/setup access, and student outreach visibility',
   },
   {
     id: 'brand-wow-momo',
@@ -105,5 +55,67 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
       'Campus Food Stall / QSR Pop-Up featuring WOW! China Desi-Chinese offerings for college fests and student events (subject to approved format and campus setup requirements)',
     deliverablesExpected:
       'Dedicated high-footfall stall space at college fest/event, required power/setup access, and student outreach visibility',
+  },
+  {
+    id: 'brand-astra',
+    brandName: 'Astra',
+    logoUrl: '/logos/astra-logo.svg',
+    category: 'Apparel & Lifestyle',
+    contributionType: 'Cash & Workshops',
+    targetCities: ['All Cities', 'Mumbai', 'Navi Mumbai'],
+    contributionSummary:
+      "Cash Sponsorship, Women's Safety & Self-Defense Workshops, and Smart Safety Pendant Showcases",
+    deliverablesExpected:
+      'Dedicated campus fest workshop slot, student community outreach, and event visibility',
+  },
+  {
+    id: 'brand-curioventors',
+    brandName: 'CurioVentors',
+    logoUrl: '/brands/curioventors.svg',
+    category: 'EdTech & Learning',
+    contributionType: 'Workshops',
+    targetCities: ['Navi Mumbai', 'Mumbai'],
+    contributionSummary:
+      'Hands-on STEM & Robotics Workshops, DIY Electronics Kits (Arduino, Sensors & Robotics), and Practical Innovation Sessions',
+    deliverablesExpected:
+      'Campus workshop venue, student participant registrations, event visibility, and social media shoutouts',
+  },
+  {
+    id: 'brand-mr-popmomo',
+    brandName: 'Mr. PopMomo',
+    logoUrl: '/logos/mr-popmomo-logo.png',
+    category: 'Food & Beverage',
+    contributionType: 'Stall',
+    targetCities: ['Navi Mumbai'],
+    areaLabel: 'Kharghar, Navi Mumbai',
+    contributionSummary:
+      'Campus Food Stall / Pop-Up featuring Popcorn-Style Momos — Steamed, Fried, and Kurkure varieties (Veg, Paneer, Cheese Corn & Chicken Kurkure)',
+    deliverablesExpected:
+      'Dedicated high-footfall stall space at college fest/event, power point if required, and student outreach visibility',
+  },
+  {
+    id: 'brand-sip-eat-up',
+    brandName: 'SIP EAT UP',
+    logoUrl: '/brands/sip-eat-up.svg',
+    category: 'Food & Beverage',
+    contributionType: 'Stall',
+    targetCities: ['Navi Mumbai'],
+    areaLabel: 'Ghansoli, Navi Mumbai',
+    contributionSummary:
+      'Campus Food Stall / Pop-Up, Shakes, Burgers, Fried Chicken & Event Vouchers',
+    deliverablesExpected:
+      'Dedicated high-footfall stall space at college fest/event and student outreach visibility',
+  },
+  {
+    id: 'brand-town-of-momos',
+    brandName: 'TOWN OF MOMOS',
+    logoUrl: '/brands/town-of-momos.svg',
+    category: 'Food & Beverage',
+    contributionType: 'Food Truck',
+    targetCities: ['Navi Mumbai'],
+    contributionSummary:
+      'Campus Food Truck Pop-Up, Steamed & Fried Momos, Corndogs, Loaded Fries & Beverages',
+    deliverablesExpected:
+      'Dedicated campus fest food-truck parking spot, power hookup, and student social shoutouts',
   },
 ]

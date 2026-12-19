@@ -45,7 +45,9 @@ function BrandLogoSquare({
   const isAstraLogo = logoUrl === '/logos/astra-logo.svg'
   const isTrinityLogo = logoUrl === '/logos/trinity-fashion-logo.svg'
   const isMrPopMomoLogo = logoUrl === '/logos/mr-popmomo-logo.png'
-  const isCleanWhiteContainLogo = isTrinityLogo || isMrPopMomoLogo
+  const isDominosLogo = logoUrl === '/logos/dominos-nerul-logo.png'
+  const isCleanWhiteContainLogo =
+    isTrinityLogo || isMrPopMomoLogo || isDominosLogo
 
   return (
     <span
@@ -169,80 +171,132 @@ export function ClubOffersPortal() {
   const mergedOffers = useMemo(() => {
     const normalizeKey = (value: string) =>
       value.toLowerCase().replace(/[^a-z0-9]+/g, '')
-    const postTrinityIds = new Set([
-      'brand-mr-popmomo',
-      'brand-wow-momo',
-      'brand-wow-china',
+
+    const resolveCanonicalBrandKey = (value: string): string => {
+      const key = normalizeKey(value)
+      if (
+        key === 'dominos' ||
+        key === 'dominospizza' ||
+        key === 'dominosnerul' ||
+        key === 'dominospizzanerul'
+      ) {
+        return 'dominospizzanerul'
+      }
+      if (key === 'wowmomo' || key === 'wowmomobelapurfranchise') {
+        return 'wowmomobelapurfranchise'
+      }
+      if (key === 'wowchina' || key === 'wowchinabelapurfranchise') {
+        return 'wowchinabelapurfranchise'
+      }
+      return key
+    }
+
+    const BRAND_PRIORITY_ORDER: readonly string[] = [
+      'dominospizzanerul',
+      'wowmomobelapurfranchise',
+      'wowchinabelapurfranchise',
+      'astra',
+      'curioventors',
+      'mrpopmomo',
+      'sipeatup',
+      'townofmomos',
+      'trinityfashion',
+    ]
+    const priorityRank = new Map(
+      BRAND_PRIORITY_ORDER.map((key, index) => [key, index]),
+    )
+
+    const normalizeLiveOffer = (offer: BrandOfferPublic): BrandOfferPublic => {
+      const key = resolveCanonicalBrandKey(offer.brandName)
+      if (key === 'dominospizzanerul') {
+        return {
+          ...offer,
+          brandName: "Domino's Pizza (Nerul)",
+          logoUrl: '/logos/dominos-nerul-logo.png',
+        }
+      }
+      if (key === 'wowmomobelapurfranchise') {
+        return {
+          ...offer,
+          brandName: 'Wow! Momo (Belapur Franchise)',
+          logoUrl: '/logos/wow-momo-logo.png',
+        }
+      }
+      if (key === 'wowchinabelapurfranchise') {
+        return {
+          ...offer,
+          brandName: 'WOW! China (Belapur Franchise)',
+          logoUrl: '/logos/wow-china-logo.png',
+        }
+      }
+      if (key === 'curioventors') {
+        return {
+          ...offer,
+          contributionType: 'Workshops',
+          logoUrl: '/brands/curioventors.svg',
+        }
+      }
+      if (key === 'mrpopmomo') {
+        return {
+          ...offer,
+          logoUrl: '/logos/mr-popmomo-logo.png',
+        }
+      }
+      if (key === 'trinityfashion') {
+        return {
+          ...offer,
+          logoUrl: '/logos/trinity-fashion-logo.svg',
+        }
+      }
+      return offer
+    }
+
+    const normalizedLive = offers.map(normalizeLiveOffer)
+    const byId = new Set<string>()
+    const byKey = new Set<string>()
+    const combined: BrandOfferPublic[] = []
+
+    // Prefer dynamic KV/D1 records when a curated partner also exists dynamically,
+    // preventing duplicate cards while normalizing official names and logos above.
+    const preferLiveCanonicalKeys = new Set([
+      'dominospizzanerul',
+      'wowmomobelapurfranchise',
+      'wowchinabelapurfranchise',
+      'mrpopmomo',
     ])
-    const coreCurated = curatedOffers.filter(
-      (item) => !postTrinityIds.has(item.id),
-    )
-    const postTrinityCurated = curatedOffers.filter((item) =>
-      postTrinityIds.has(item.id),
-    )
-    const seenIds = new Set(coreCurated.map((item) => item.id))
-    const seenNames = new Set(
-      coreCurated.map((item) => normalizeKey(item.brandName)),
+
+    const curatedByKey = new Map(
+      curatedOffers.map((item) => [resolveCanonicalBrandKey(item.brandName), item]),
     )
 
-    const liveOnly = offers
-      .filter(
-        (offer) =>
-          !seenIds.has(offer.id) &&
-          !seenNames.has(normalizeKey(offer.brandName)),
-      )
-      .map((offer) => {
-        const key = normalizeKey(offer.brandName)
-        if (key === 'trinityfashion') {
-          return {
-            ...offer,
-            logoUrl: '/logos/trinity-fashion-logo.svg',
-          }
-        }
-        if (key === 'mrpopmomo') {
-          return {
-            ...offer,
-            logoUrl: '/logos/mr-popmomo-logo.png',
-          }
-        }
-        if (key === 'wowmomo' || key === 'wowmomobelapurfranchise') {
-          return {
-            ...offer,
-            logoUrl: '/logos/wow-momo-logo.png',
-          }
-        }
-        if (key === 'wowchina' || key === 'wowchinabelapurfranchise') {
-          return {
-            ...offer,
-            logoUrl: '/logos/wow-china-logo.png',
-          }
-        }
-        return offer
-      })
-
-    const liveIds = new Set(liveOnly.map((o) => o.id))
-    const liveNames = new Set(liveOnly.map((o) => normalizeKey(o.brandName)))
-    const remainingPostTrinity = postTrinityCurated.filter(
-      (item) =>
-        !liveIds.has(item.id) && !liveNames.has(normalizeKey(item.brandName)),
-    )
-
-    if (remainingPostTrinity.length === 0) {
-      return [...coreCurated, ...liveOnly]
+    for (const offer of normalizedLive) {
+      const key = resolveCanonicalBrandKey(offer.brandName)
+      if (byId.has(offer.id) || byKey.has(key)) continue
+      if (preferLiveCanonicalKeys.has(key) || !curatedByKey.has(key)) {
+        byId.add(offer.id)
+        byKey.add(key)
+        combined.push(offer)
+      }
     }
 
-    const trinityIdx = liveOnly.findIndex(
-      (offer) => normalizeKey(offer.brandName) === 'trinityfashion',
-    )
-    if (trinityIdx >= 0) {
-      return [
-        ...coreCurated,
-        ...liveOnly.slice(0, trinityIdx + 1),
-        ...remainingPostTrinity,
-        ...liveOnly.slice(trinityIdx + 1),
-      ]
+    for (const curated of curatedOffers) {
+      const key = resolveCanonicalBrandKey(curated.brandName)
+      if (byId.has(curated.id) || byKey.has(key)) continue
+      byId.add(curated.id)
+      byKey.add(key)
+      combined.push(curated)
     }
-    return [...coreCurated, ...liveOnly, ...remainingPostTrinity]
+
+    return combined
+      .map((item, originalIndex) => ({
+        item,
+        originalIndex,
+        rank:
+          priorityRank.get(resolveCanonicalBrandKey(item.brandName)) ??
+          BRAND_PRIORITY_ORDER.length,
+      }))
+      .sort((a, b) => a.rank - b.rank || a.originalIndex - b.originalIndex)
+      .map((entry) => entry.item)
   }, [curatedOffers, offers])
 
   const filteredOffers = useMemo(() => {
