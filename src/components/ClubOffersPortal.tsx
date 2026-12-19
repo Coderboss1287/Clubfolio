@@ -213,7 +213,7 @@ export function ClubOffersPortal() {
       if (key === 'dominospizzanerul') {
         return {
           ...offer,
-          brandName: "Domino's Pizza (Nerul)",
+          brandName: "Domino's Pizza",
           location: 'Nerul, Navi Mumbai',
           logoUrl: '/logos/dominos-nerul-logo.png',
         }
@@ -221,7 +221,7 @@ export function ClubOffersPortal() {
       if (key === 'wowmomobelapurfranchise') {
         return {
           ...offer,
-          brandName: 'Wow! Momo (Belapur Franchise)',
+          brandName: 'Wow! Momo',
           location: 'Belapur, Navi Mumbai',
           logoUrl: '/logos/wow-momo-logo.png',
         }
@@ -229,7 +229,7 @@ export function ClubOffersPortal() {
       if (key === 'wowchinabelapurfranchise') {
         return {
           ...offer,
-          brandName: 'WOW! China (Belapur Franchise)',
+          brandName: 'WOW! China',
           location: 'Belapur, Navi Mumbai',
           logoUrl: '/logos/wow-china-logo.png',
         }

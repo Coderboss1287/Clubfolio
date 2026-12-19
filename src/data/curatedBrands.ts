@@ -23,7 +23,7 @@ export interface CuratedBrandOffer {
 export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
     id: 'brand-dominos-nerul',
-    brandName: "Domino's Pizza (Nerul)",
+    brandName: "Domino's Pizza",
     location: 'Nerul, Navi Mumbai',
     logoUrl: '/logos/dominos-nerul-logo.png',
     category: 'Food & Beverage',
@@ -36,7 +36,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   },
   {
     id: 'brand-wow-momo',
-    brandName: 'Wow! Momo (Belapur Franchise)',
+    brandName: 'Wow! Momo',
     location: 'Belapur, Navi Mumbai',
     logoUrl: '/logos/wow-momo-logo.png',
     category: 'Food & Beverage',
@@ -49,7 +49,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   },
   {
     id: 'brand-wow-china',
-    brandName: 'WOW! China (Belapur Franchise)',
+    brandName: 'WOW! China',
     location: 'Belapur, Navi Mumbai',
     logoUrl: '/logos/wow-china-logo.png',
     category: 'Food & Beverage',
