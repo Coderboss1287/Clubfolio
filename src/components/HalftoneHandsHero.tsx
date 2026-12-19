@@ -135,6 +135,269 @@ function easeOutQuinticCurve(t: number): number {
   return sampleY(u)
 }
 
+const PROFILE_SAMPLES = 96
+
+function detectEdgeSpan(
+  pixels: Uint8ClampedArray,
+  sampleW: number,
+  bandHeight: number,
+  col: number,
+): { top: number; bot: number } | null {
+  let top = -1
+  let bot = -1
+  for (let row = 0; row < bandHeight; row += 1) {
+    const idx = (row * sampleW + col) * 4
+    const alpha = pixels[idx + 3]
+    if (alpha < 16) continue
+    const luma =
+      0.299 * pixels[idx] +
+      0.587 * pixels[idx + 1] +
+      0.114 * pixels[idx + 2]
+    if (luma <= WHITE_CUTOFF) {
+      if (top === -1) top = row
+      bot = row
+    }
+  }
+  if (top === -1 || bot - top < 12) return null
+  return { top, bot }
+}
+
+function fitLinearEdge(
+  points: Array<{ d: number; y: number }>,
+): { intercept: number; slope: number } {
+  const n = points.length
+  if (n === 0) return { intercept: 0, slope: 0 }
+  if (n === 1) return { intercept: points[0].y, slope: 0 }
+  let sumD = 0
+  let sumY = 0
+  let sumDD = 0
+  let sumDY = 0
+  for (let i = 0; i < n; i += 1) {
+    const { d, y } = points[i]
+    sumD += d
+    sumY += y
+    sumDD += d * d
+    sumDY += d * y
+  }
+  const denom = n * sumDD - sumD * sumD
+  if (Math.abs(denom) < 1e-6) {
+    return { intercept: sumY / n, slope: 0 }
+  }
+  const slope = (n * sumDY - sumD * sumY) / denom
+  const intercept = (sumY - slope * sumD) / n
+  return { intercept, slope }
+}
+
+function sampleNormalizedColumnLuma(
+  pixels: Uint8ClampedArray,
+  sampleW: number,
+  bandHeight: number,
+  col: number,
+  top: number,
+  bot: number,
+  outProfile: Float32Array,
+) {
+  const h = Math.max(1, bot - top)
+  for (let i = 0; i < PROFILE_SAMPLES; i += 1) {
+    const v = i / (PROFILE_SAMPLES - 1)
+    const yf = clamp(top + v * h, 0, bandHeight - 1)
+    const y0 = Math.floor(yf)
+    const y1 = Math.min(bandHeight - 1, y0 + 1)
+    const fy = yf - y0
+    const idx0 = (y0 * sampleW + col) * 4
+    const idx1 = (y1 * sampleW + col) * 4
+    const l0 =
+      0.299 * pixels[idx0] +
+      0.587 * pixels[idx0 + 1] +
+      0.114 * pixels[idx0 + 2]
+    const l1 =
+      0.299 * pixels[idx1] +
+      0.587 * pixels[idx1 + 1] +
+      0.114 * pixels[idx1 + 2]
+    outProfile[i] = lerp(l0, l1, fy)
+  }
+}
+
+function smoothProfile(src: Float32Array, radius: number): Float32Array {
+  const out = new Float32Array(src.length)
+  for (let i = 0; i < src.length; i += 1) {
+    let sum = 0
+    let wSum = 0
+    for (let k = -radius; k <= radius; k += 1) {
+      const idx = clamp(i + k, 0, src.length - 1)
+      const w = radius + 1 - Math.abs(k)
+      sum += src[idx] * w
+      wSum += w
+    }
+    out[i] = sum / wSum
+  }
+  return out
+}
+
+function sampleProfileAt(profile: Float32Array, v: number): number {
+  const f = clamp(v, 0, 1) * (profile.length - 1)
+  const i0 = Math.floor(f)
+  const i1 = Math.min(profile.length - 1, i0 + 1)
+  return lerp(profile[i0], profile[i1], f - i0)
+}
+
+function extendSingleForearmSide(
+  pixels: Uint8ClampedArray,
+  sampleW: number,
+  bandHeight: number,
+  edgeCol: number,
+  direction: -1 | 1, // -1 = extend left, +1 = extend right
+  drawW: number,
+) {
+  const slopeSpan = clamp(Math.round(drawW * 0.08), 24, 96)
+  const edgeBlendSpan = clamp(Math.round(drawW * 0.02), 10, 26)
+  const inwardStep = -direction
+
+  const topPts: Array<{ d: number; y: number }> = []
+  const botPts: Array<{ d: number; y: number }> = []
+  const colProfiles: Float32Array[] = []
+  const colTops: number[] = []
+  const colBots: number[] = []
+
+  // Collect forearm silhouette & normalized grayscale texture inward from edgeCol
+  for (let d = 0; d <= slopeSpan; d += 1) {
+    const col = edgeCol + d * inwardStep
+    if (col < 0 || col >= sampleW) break
+    const span = detectEdgeSpan(pixels, sampleW, bandHeight, col)
+    if (!span) continue
+    topPts.push({ d, y: span.top })
+    botPts.push({ d, y: span.bot })
+
+    const prof = new Float32Array(PROFILE_SAMPLES)
+    sampleNormalizedColumnLuma(
+      pixels,
+      sampleW,
+      bandHeight,
+      col,
+      span.top,
+      span.bot,
+      prof,
+    )
+    colProfiles.push(prof)
+    colTops.push(span.top)
+    colBots.push(span.bot)
+  }
+
+  if (topPts.length < 4 || colProfiles.length < 4) return
+
+  // Compute exact outward forearm slope (moving away from wrist toward shoulder)
+  const topFit = fitLinearEdge(topPts)
+  const botFit = fitLinearEdge(botPts)
+  const rawAnchorTop = colTops[0]
+  const rawAnchorBot = colBots[0]
+  // Since d increases inward, moving outward flips the sign of slope
+  const outwardSlopeTop = clamp(-topFit.slope, -0.26, 0.06)
+  const outwardSlopeBot = clamp(-botFit.slope, -0.14, 0.14)
+
+  // Average clean cross-sectional cylindrical lighting profile (zero noise striping)
+  const meanProfileRaw = new Float32Array(PROFILE_SAMPLES)
+  const profileAvgCount = Math.min(colProfiles.length, edgeBlendSpan)
+  for (let i = 0; i < PROFILE_SAMPLES; i += 1) {
+    let sum = 0
+    for (let c = 0; c < profileAvgCount; c += 1) {
+      sum += colProfiles[c][i]
+    }
+    meanProfileRaw[i] = sum / profileAvgCount
+  }
+  const smoothCylProfile = smoothProfile(meanProfileRaw, 4)
+  const edgeProfile = smoothProfile(colProfiles[0], 1)
+
+  // Also capture a soft low-frequency mirror-folded forearm texture window for organic skin continuity
+  const mirrorPeriod = Math.max(24, Math.min(colProfiles.length - 1, Math.round(drawW * 0.075)))
+  const mirrorFiltered: Float32Array[] = colProfiles.slice(0, mirrorPeriod + 1).map((p) =>
+    smoothProfile(p, 2),
+  )
+
+  const decayPx = Math.max(240, drawW * 0.42)
+  const fadeInSpan = clamp(Math.round(drawW * 0.045), 24, 64)
+  const outStart = direction === -1 ? edgeCol - 1 : edgeCol + 1
+  const outEnd = direction === -1 ? 0 : sampleW - 1
+  const totalOutDist = Math.abs(outEnd - edgeCol)
+
+  for (let step = 1; step <= totalOutDist; step += 1) {
+    const col = outStart + (step - 1) * direction
+    if (col < 0 || col >= sampleW) break
+
+    // C1-continuous exponential slope easing toward shoulder (zero kink at edgeCol)
+    const curveFactor = decayPx * (1 - Math.exp(-step / decayPx))
+    let extTop = rawAnchorTop + outwardSlopeTop * curveFactor
+    let extBot = rawAnchorBot + outwardSlopeBot * curveFactor
+    if (extBot - extTop < 24) {
+      const mid = (extTop + extBot) * 0.5
+      extTop = mid - 12
+      extBot = mid + 12
+    }
+    const extH = extBot - extTop
+
+    // Gentle mirrored forearm texture sample (cosine ping-pong fold avoids seam creases)
+    const mirrorPhase = step / mirrorPeriod
+    const cycle = Math.floor(mirrorPhase)
+    const frac = mirrorPhase - cycle
+    const pingPong = cycle % 2 === 0 ? frac : 1 - frac
+    const easedMirror = smoothstep(0, 1, pingPong)
+    const mIdxFloat = easedMirror * (mirrorFiltered.length - 1)
+    const m0 = Math.floor(mIdxFloat)
+    const m1 = Math.min(mirrorFiltered.length - 1, m0 + 1)
+    const mFrac = mIdxFloat - m0
+
+    const anchorMix = smoothstep(0, fadeInSpan, step)
+    const textureMix = smoothstep(6, fadeInSpan, step) * 0.38
+    // Gently ease deep underside shadow as forearm recedes toward edge/shoulder
+    const undersideEase = smoothstep(0, decayPx * 1.4, step) * 0.16
+
+    for (let row = 0; row < bandHeight; row += 1) {
+      const dstIdx = (row * sampleW + col) * 4
+      // Soft ~1.6px anti-aliased edge feathering to pure #FFFFFF background
+      const distTop = row - extTop
+      const distBot = extBot - row
+      if (distTop < -1.5 || distBot < -1.5) {
+        pixels[dstIdx] = 255
+        pixels[dstIdx + 1] = 255
+        pixels[dstIdx + 2] = 255
+        pixels[dstIdx + 3] = 255
+        continue
+      }
+
+      const v = clamp((row - extTop) / extH, 0, 1)
+      const edgeSample = sampleProfileAt(edgeProfile, v)
+      const cylSample = sampleProfileAt(smoothCylProfile, v)
+      const mirrorSample = lerp(
+        sampleProfileAt(mirrorFiltered[m0], v),
+        sampleProfileAt(mirrorFiltered[m1], v),
+        mFrac,
+      )
+
+      const baseLuma = lerp(
+        edgeSample,
+        lerp(cylSample, mirrorSample, textureMix),
+        anchorMix,
+      )
+      // Subtle relief on the very darkest underside band far from the wrist
+      const bottomShadowWeight = smoothstep(0.68, 1.0, v)
+      const liftedLuma = lerp(
+        baseLuma,
+        Math.max(baseLuma, 148),
+        bottomShadowWeight * undersideEase,
+      )
+
+      // Smooth silhouette feathering into pure white page ground
+      const edgeAlpha =
+        clamp((distTop + 1.5) / 3.0, 0, 1) * clamp((distBot + 1.5) / 3.0, 0, 1)
+      const finalLuma = Math.round(clamp(lerp(255, liftedLuma, edgeAlpha), 0, 255))
+
+      pixels[dstIdx] = finalLuma
+      pixels[dstIdx + 1] = finalLuma
+      pixels[dstIdx + 2] = finalLuma
+      pixels[dstIdx + 3] = 255
+    }
+  }
+}
+
 function extendForearmSmooth(
   pixels: Uint8ClampedArray,
   sampleW: number,
@@ -143,111 +406,13 @@ function extendForearmSmooth(
   imgRightEdgeCol: number,
   extendLeft: boolean,
   extendRight: boolean,
+  drawW: number,
 ) {
-  const avgWindow = 22
-
-  for (let row = 0; row < bandHeight; row += 1) {
-    const rowBase = row * sampleW * 4
-
-    if (extendLeft && imgLeftEdgeCol > 0) {
-      let sumR = 0
-      let sumG = 0
-      let sumB = 0
-      let sumA = 0
-      let count = 0
-      const endCol = Math.min(sampleW - 1, imgLeftEdgeCol + avgWindow)
-      for (let c = imgLeftEdgeCol; c <= endCol; c += 1) {
-        const idx = rowBase + c * 4
-        sumR += pixels[idx]
-        sumG += pixels[idx + 1]
-        sumB += pixels[idx + 2]
-        sumA += pixels[idx + 3]
-        count += 1
-      }
-      const avgR = sumR / count
-      const avgG = sumG / count
-      const avgB = sumB / count
-      const avgA = Math.round(sumA / count)
-      const avgLuma = 0.299 * avgR + 0.587 * avgG + 0.114 * avgB
-      const seamIdx = rowBase + imgLeftEdgeCol * 4
-
-      for (let col = 0; col < imgLeftEdgeCol; col += 1) {
-        const dist = imgLeftEdgeCol - col
-        const seamBlend = dist < 16 ? dist / 16 : 1
-        const grain =
-          avgLuma <= WHITE_CUTOFF
-            ? (((col * 73856093) ^ (row * 19349663)) & 7) - 3.5
-            : 0
-        const dstIdx = rowBase + col * 4
-        pixels[dstIdx] = clamp(
-          Math.round(lerp(pixels[seamIdx], avgR, seamBlend) + grain),
-          0,
-          255,
-        )
-        pixels[dstIdx + 1] = clamp(
-          Math.round(lerp(pixels[seamIdx + 1], avgG, seamBlend) + grain),
-          0,
-          255,
-        )
-        pixels[dstIdx + 2] = clamp(
-          Math.round(lerp(pixels[seamIdx + 2], avgB, seamBlend) + grain),
-          0,
-          255,
-        )
-        pixels[dstIdx + 3] =
-          dist < 16 ? Math.round(lerp(pixels[seamIdx + 3], avgA, seamBlend)) : avgA
-      }
-    }
-
-    if (extendRight && imgRightEdgeCol < sampleW - 1) {
-      let sumR = 0
-      let sumG = 0
-      let sumB = 0
-      let sumA = 0
-      let count = 0
-      const startCol = Math.max(0, imgRightEdgeCol - avgWindow)
-      for (let c = startCol; c <= imgRightEdgeCol; c += 1) {
-        const idx = rowBase + c * 4
-        sumR += pixels[idx]
-        sumG += pixels[idx + 1]
-        sumB += pixels[idx + 2]
-        sumA += pixels[idx + 3]
-        count += 1
-      }
-      const avgR = sumR / count
-      const avgG = sumG / count
-      const avgB = sumB / count
-      const avgA = Math.round(sumA / count)
-      const avgLuma = 0.299 * avgR + 0.587 * avgG + 0.114 * avgB
-      const seamIdx = rowBase + imgRightEdgeCol * 4
-
-      for (let col = imgRightEdgeCol + 1; col < sampleW; col += 1) {
-        const dist = col - imgRightEdgeCol
-        const seamBlend = dist < 16 ? dist / 16 : 1
-        const grain =
-          avgLuma <= WHITE_CUTOFF
-            ? (((col * 73856093) ^ (row * 19349663)) & 7) - 3.5
-            : 0
-        const dstIdx = rowBase + col * 4
-        pixels[dstIdx] = clamp(
-          Math.round(lerp(pixels[seamIdx], avgR, seamBlend) + grain),
-          0,
-          255,
-        )
-        pixels[dstIdx + 1] = clamp(
-          Math.round(lerp(pixels[seamIdx + 1], avgG, seamBlend) + grain),
-          0,
-          255,
-        )
-        pixels[dstIdx + 2] = clamp(
-          Math.round(lerp(pixels[seamIdx + 2], avgB, seamBlend) + grain),
-          0,
-          255,
-        )
-        pixels[dstIdx + 3] =
-          dist < 16 ? Math.round(lerp(pixels[seamIdx + 3], avgA, seamBlend)) : avgA
-      }
-    }
+  if (extendLeft && imgLeftEdgeCol > 0) {
+    extendSingleForearmSide(pixels, sampleW, bandHeight, imgLeftEdgeCol, -1, drawW)
+  }
+  if (extendRight && imgRightEdgeCol < sampleW - 1) {
+    extendSingleForearmSide(pixels, sampleW, bandHeight, imgRightEdgeCol, 1, drawW)
   }
 }
 
@@ -295,6 +460,7 @@ function sampleLayerToHalftoneDots(
     imgRightEdgeCol,
     extendLeft,
     extendRight,
+    drawW,
   )
 
   const lumaBuffer = new Uint8Array(sampleW * bandHeight)
