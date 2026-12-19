@@ -80,7 +80,7 @@ export function HalftoneHandsHero({
   return (
     <section
       aria-label="Clubfolio Role Selection"
-      className="relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-6 pb-4 text-[#0A0A0A] sm:pt-8 sm:pb-5 lg:pt-9 lg:pb-6"
+      className="relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-5 pb-3 text-[#0A0A0A] sm:pt-7 sm:pb-4 lg:pt-8 lg:pb-5"
     >
       {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
       <div className="pointer-events-none relative z-10 flex w-full shrink-0 flex-col items-center">
@@ -225,7 +225,7 @@ export function HalftoneHandsHero({
             <img
               src={`${import.meta.env.BASE_URL}handshake-left.png`}
               alt="Left hand reaching toward the center representing brands"
-              width={1102}
+              width={1378}
               height={451}
               decoding="async"
               draggable={false}
@@ -236,7 +236,7 @@ export function HalftoneHandsHero({
                     : 'translate3d(0, 0, 0)',
                 opacity: isClubHighlighted && !isBrandHighlighted ? 0.78 : 1,
               }}
-              className="cf-hand-reach block h-auto max-h-[clamp(150px,28svh,260px)] w-auto max-w-full select-none object-contain object-right mix-blend-multiply"
+              className="cf-hand-reach block h-auto max-h-[clamp(145px,27svh,252px)] w-auto max-w-full select-none object-contain object-right mix-blend-multiply"
             />
           </div>
         </div>
@@ -262,7 +262,7 @@ export function HalftoneHandsHero({
             <img
               src={`${import.meta.env.BASE_URL}handshake-right.png`}
               alt="Right open hand reaching toward the center representing college clubs"
-              width={1102}
+              width={1378}
               height={451}
               decoding="async"
               draggable={false}
@@ -273,7 +273,7 @@ export function HalftoneHandsHero({
                     : 'translate3d(0, 0, 0)',
                 opacity: isBrandHighlighted && !isClubHighlighted ? 0.78 : 1,
               }}
-              className="cf-hand-reach block h-auto max-h-[clamp(150px,28svh,260px)] w-auto max-w-full select-none object-contain object-left mix-blend-multiply"
+              className="cf-hand-reach block h-auto max-h-[clamp(145px,27svh,252px)] w-auto max-w-full select-none object-contain object-left mix-blend-multiply"
             />
           </div>
         </div>
