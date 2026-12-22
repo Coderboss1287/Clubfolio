@@ -102,6 +102,7 @@ interface PortfolioPublic {
   clubName: string
   domainTag?: string
   eventName: string
+  eventDescription: string
 }
 
 interface PortfolioUnlocked extends PortfolioStored {
@@ -681,6 +682,66 @@ function slugifyName(name: string): string {
   return slug || 'student-club'
 }
 
+const PUBLIC_DESCRIPTION_BLOCKED_PATTERN =
+  /₹|\brs\.?\b|\binr\b|\brupees?\b|\$|\busd\b|\blakhs?\b|\bcrores?\b|\bthousands?\b|\bsponsorship\s+(?:tier|tiers|amount|fee|fees|budget|cost|price|pricing|package|packages|deck|ask)\b|\b(?:tier\s+(?:pricing|details|amounts?|benefits)|title\s+sponsor|associate\s+partner|gold\s+partner|silver\s+partner|platinum\s+partner|bronze\s+partner|cash\s+ask|target\s+amount|powered\s+by\b)|\b(?:budget|fee|fees|cost|price|pricing|amount)\s*[:=-]\s*\d|\S+@\S+\.\S+|https?:\/\/\S+|www\.\S+|(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/i
+
+function sanitizePublicEventDescription(raw?: string | null): string {
+  const text = String(raw ?? '').trim()
+  if (!text) return ''
+
+  const keptLines: string[] = []
+  for (const rawLine of text.split(/\r?\n+/)) {
+    const line = rawLine.trim()
+    if (!line) continue
+    const sentences = line.split(/(?<=[.!?])\s+/)
+    const safeSentences = sentences
+      .map((s) => s.trim())
+      .filter((s) => s && !PUBLIC_DESCRIPTION_BLOCKED_PATTERN.test(s))
+    if (safeSentences.length > 0) {
+      keptLines.push(safeSentences.join(' '))
+    }
+  }
+
+  const joined = keptLines.join('\n').replace(/[ \t]{2,}/g, ' ').trim()
+  if (!joined) return ''
+  if (joined.length <= 1200) return joined
+  const sliced = joined.slice(0, 1200)
+  const lastSpace = sliced.lastIndexOf(' ')
+  return `${(lastSpace > 800 ? sliced.slice(0, lastSpace) : sliced).trim()}…`
+}
+
+function selectLatestPortfoliosPerClub(
+  items: PortfolioStored[],
+): PortfolioStored[] {
+  const sorted = [...items].sort((a, b) => {
+    const aUpdated = Math.max(timestampToMs(a.updatedAt), timestampToMs(a.createdAt))
+    const bUpdated = Math.max(timestampToMs(b.updatedAt), timestampToMs(b.createdAt))
+    if (bUpdated !== aUpdated) return bUpdated - aUpdated
+    return timestampToMs(b.createdAt) - timestampToMs(a.createdAt)
+  })
+
+  const seen = new Set<string>()
+  const latest: PortfolioStored[] = []
+  for (const item of sorted) {
+    const college = resolveCollegeIdentity(
+      item.collegeId || item.collegeSlug,
+      item.collegeName,
+      item.city,
+    )
+    const collegeKey = normalizeName(
+      college.collegeId || college.collegeSlug || college.collegeName,
+    )
+    const clubKey = normalizeName(
+      item.clubName || item.clubSlug || item.committeeSlug,
+    )
+    const dedupeKey = `${collegeKey}::${clubKey}`
+    if (collegeKey && clubKey && seen.has(dedupeKey)) continue
+    if (collegeKey && clubKey) seen.add(dedupeKey)
+    latest.push(item)
+  }
+  return latest
+}
+
 function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
   const college = resolveCollegeIdentity(
     item.collegeId || item.collegeSlug,
@@ -700,6 +761,7 @@ function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
     clubName: item.clubName,
     domainTag: item.domainTag,
     eventName: resolvedEventName,
+    eventDescription: sanitizePublicEventDescription(item.description),
   }
 }
 
@@ -1245,7 +1307,9 @@ async function handlePortfoliosApi(
         const allItems = await readAllPortfoliosFromD1(env.DB)
         return jsonResponse({
           persisted: true,
-          portfolios: filterList(allItems, college, club).map(toPublicPortfolio),
+          portfolios: selectLatestPortfoliosPerClub(
+            filterList(allItems, college, club),
+          ).map(toPublicPortfolio),
         })
       } catch (err) {
         console.error('GET /api/portfolios D1 error:', err)
@@ -1266,7 +1330,9 @@ async function handlePortfoliosApi(
         []
       return jsonResponse({
         persisted: true,
-        portfolios: filterList(stored, college, club).map(toPublicPortfolio),
+        portfolios: selectLatestPortfoliosPerClub(
+          filterList(stored, college, club),
+        ).map(toPublicPortfolio),
       })
     }
 

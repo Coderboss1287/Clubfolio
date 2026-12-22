@@ -210,6 +210,34 @@ function summarizeDeliverablesList(
   return summary || undefined
 }
 
+const PUBLIC_DESCRIPTION_BLOCKED_PATTERN =
+  /₹|\brs\.?\b|\binr\b|\brupees?\b|\$|\busd\b|\blakhs?\b|\bcrores?\b|\bthousands?\b|\bsponsorship\s+(?:tier|tiers|amount|fee|fees|budget|cost|price|pricing|package|packages|deck|ask)\b|\b(?:tier\s+(?:pricing|details|amounts?|benefits)|title\s+sponsor|associate\s+partner|gold\s+partner|silver\s+partner|platinum\s+partner|bronze\s+partner|cash\s+ask|target\s+amount|powered\s+by\b)|\b(?:budget|fee|fees|cost|price|pricing|amount)\s*[:=-]\s*\d|\S+@\S+\.\S+|https?:\/\/\S+|www\.\S+|(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/i
+
+function sanitizePublicEventDescription(raw?: unknown): string {
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  if (!text) return ''
+
+  const keptLines: string[] = []
+  for (const rawLine of text.split(/\r?\n+/)) {
+    const line = rawLine.trim()
+    if (!line) continue
+    const sentences = line.split(/(?<=[.!?])\s+/)
+    const safeSentences = sentences
+      .map((s) => s.trim())
+      .filter((s) => s && !PUBLIC_DESCRIPTION_BLOCKED_PATTERN.test(s))
+    if (safeSentences.length > 0) {
+      keptLines.push(safeSentences.join(' '))
+    }
+  }
+
+  const joined = keptLines.join('\n').replace(/[ \t]{2,}/g, ' ').trim()
+  if (!joined) return ''
+  if (joined.length <= 1200) return joined
+  const sliced = joined.slice(0, 1200)
+  const lastSpace = sliced.lastIndexOf(' ')
+  return `${(lastSpace > 800 ? sliced.slice(0, lastSpace) : sliced).trim()}…`
+}
+
 function sanitizeToPublic(rawItem: object): ClubPortfolio {
   const item = rawItem as Record<string, unknown>
   const clubName = typeof item.clubName === 'string' ? item.clubName : ''
@@ -232,6 +260,11 @@ function sanitizeToPublic(rawItem: object): ClubPortfolio {
       : typeof item.eventTitle === 'string'
         ? item.eventTitle.trim()
         : ''
+  const rawEventDescription = sanitizePublicEventDescription(
+    typeof item.eventDescription === 'string' && item.eventDescription.trim()
+      ? item.eventDescription
+      : item.description,
+  )
 
   return {
     id,
@@ -249,6 +282,7 @@ function sanitizeToPublic(rawItem: object): ClubPortfolio {
         ? item.logoUrl.trim()
         : undefined,
     eventName: rawEventName,
+    eventDescription: rawEventDescription || undefined,
   }
 }
 

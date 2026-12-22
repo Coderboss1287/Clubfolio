@@ -3,8 +3,8 @@ import type { ClubPortfolio } from '../types/portfolio'
 /**
  * Curated student chapters verified for discovery in the Brand portal.
  * Privacy invariant: NEVER include sponsorship tiers, pricing, deliverables,
- * event overviews, footfall counts, personal phone numbers, personal emails,
- * WhatsApp links, social handles, or brochure links here.
+ * footfall counts, personal phone numbers, personal emails, WhatsApp links,
+ * social handles, or brochure links here.
  */
 export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
   {
@@ -20,6 +20,8 @@ export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
     domainTag: 'Tech & DevTools',
     logoUrl: '/logos/gdg-siesgst.png',
     eventName: 'AI & Python Workshops · Solution Challenge',
+    eventDescription:
+      'Official Google Developer Groups on Campus chapter at SIES GST, Nerul, organizing hands-on AI & Python workshops, Solution Challenge bootcamps, developer speaker sessions, and coding sprints for engineering students.',
   },
   {
     id: 'curated-ieee-sies-gst',
@@ -34,6 +36,8 @@ export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
     domainTag: 'Engineering & Innovation',
     logoUrl: '/logos/ieee-siesgst.png',
     eventName: 'Techopedia & Epsilon Technical Symposiums',
+    eventDescription:
+      'Active IEEE Student Branch at SIES GST (encompassing Computer Society, MTT-S, and Women in Engineering chapters), hosting flagship technical fests and symposiums including Techopedia, Epsilon, Cognition sessions, and AI/IoT/robotics workshops.',
   },
   {
     id: 'curated-ecell-sies-gst',
@@ -48,6 +52,8 @@ export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
     domainTag: 'Entrepreneurship & Business',
     logoUrl: '/logos/ecell-siesgst.png',
     eventName: 'PitchCraft & Campus Entrepreneurship Drives',
+    eventDescription:
+      'Entrepreneurship Cell at SIES Graduate School of Technology, Nerul, fostering student startups and innovation through PitchCraft startup pitching competitions, founder fireside chats, business-plan challenges, and campus entrepreneurship drives.',
   },
 ] as const
 

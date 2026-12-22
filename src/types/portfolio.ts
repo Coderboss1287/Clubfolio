@@ -35,9 +35,10 @@ export interface ClubPortfolioInput {
 
 /**
  * Sanitized public metadata returned by GET /api/club-portfolios & GET /api/portfolios.
- * Allowlist ONLY basic card identity fields and the event/fest name.
- * Never exposes sponsorship tiers, prices, deliverables, event overviews,
- * footfall counts, audiences, schedules, brochures, or contact details.
+ * Allowlist ONLY basic card identity fields, the latest event/fest name,
+ * and its sanitized event description.
+ * Never exposes sponsorship tiers, prices, deliverables, footfall counts,
+ * audiences, schedules, brochures, or contact details.
  */
 export interface ClubPortfolio {
   id: string
@@ -52,6 +53,7 @@ export interface ClubPortfolio {
   domainTag?: string
   logoUrl?: string
   eventName: string
+  eventDescription?: string
 }
 
 /**
