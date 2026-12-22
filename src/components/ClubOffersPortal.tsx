@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { COLLEGE_CITIES, type CollegeCity } from '../data/colleges'
 import { CURATED_BRAND_PARTNERS } from '../data/curatedBrands'
+import { useAudience } from '../hooks/useAudience'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
@@ -91,8 +92,13 @@ function BrandLogoSquare({
 
 export function ClubOffersPortal() {
   const navigate = useNavigate()
+  const { clearAudience } = useAudience()
   const { clubSession, brandSession, signOutClub, signOutBrand, deleteAccount } =
     useAuthSession()
+  const handleBackToSelect = () => {
+    clearAudience()
+    navigate('/')
+  }
   const [accountModalOpen, setAccountModalOpen] = useState(false)
 
   const [offers, setOffers] = useState<BrandOfferPublic[]>([])
@@ -351,7 +357,7 @@ export function ClubOffersPortal() {
         {
           label: '← Back to Role Select',
           icon: <ArrowLeft className="h-4 w-4" />,
-          onSelect: () => navigate('/'),
+          onSelect: handleBackToSelect,
         },
         {
           label: 'Account & Privacy',
@@ -384,7 +390,7 @@ export function ClubOffersPortal() {
         {
           label: '← Back to Role Select',
           icon: <ArrowLeft className="h-4 w-4" />,
-          onSelect: () => navigate('/'),
+          onSelect: handleBackToSelect,
         },
         {
           label: 'Account & Privacy',
@@ -473,10 +479,12 @@ export function ClubOffersPortal() {
             >
               FAQs
             </Link>
-            <span className="inline-flex max-w-full items-center rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
-              <span className="max-w-[210px] truncate sm:max-w-xs">
+            <span className="inline-flex min-w-0 max-w-[160px] items-center rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] 2xl:max-w-[280px]">
+              <span className="truncate">
                 {userName}
-                {userEmail ? ` · ${userEmail}` : ''}
+                {userEmail ? (
+                  <span className="hidden 2xl:inline">{` · ${userEmail}`}</span>
+                ) : null}
               </span>
             </span>
 
@@ -521,6 +529,15 @@ export function ClubOffersPortal() {
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Sign Out</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleBackToSelect}
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Back to Role Select</span>
             </button>
           </div>
         </div>
