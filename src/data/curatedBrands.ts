@@ -73,6 +73,18 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
       'Dedicated campus fest workshop slot, student community outreach, and event visibility',
   },
   {
+    id: 'brand-advent-outdoor',
+    brandName: 'Advent Outdoor',
+    logoUrl: '/logos/advent-outdoor-logo.png',
+    category: 'Consumer Goods',
+    contributionType: 'Stall',
+    targetCities: [],
+    contributionSummary:
+      'Instant barbeque grilling experiences and product partnerships (Go Grill kits, Sizzle Box, and instant charcoal collaborations) for college fests and outdoor student events (subject to approved format and campus safety guidelines)',
+    deliverablesExpected:
+      'Dedicated outdoor/open-air fest space compliant with campus safety norms, official BBQ/event partner branding visibility, and student audience outreach',
+  },
+  {
     id: 'brand-curioventors',
     brandName: 'CurioVentors',
     logoUrl: '/brands/curioventors.svg',

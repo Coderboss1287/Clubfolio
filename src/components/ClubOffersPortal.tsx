@@ -47,8 +47,9 @@ function BrandLogoSquare({
   const isTrinityLogo = logoUrl === '/logos/trinity-fashion-logo.svg'
   const isMrPopMomoLogo = logoUrl === '/logos/mr-popmomo-logo.png'
   const isDominosLogo = logoUrl === '/logos/dominos-nerul-logo.png'
+  const isAdventOutdoorLogo = logoUrl === '/logos/advent-outdoor-logo.png'
   const isCleanWhiteContainLogo =
-    isTrinityLogo || isMrPopMomoLogo || isDominosLogo
+    isTrinityLogo || isMrPopMomoLogo || isDominosLogo || isAdventOutdoorLogo
 
   return (
     <span
@@ -198,6 +199,7 @@ export function ClubOffersPortal() {
       'wowmomobelapurfranchise',
       'wowchinabelapurfranchise',
       'astra',
+      'adventoutdoor',
       'curioventors',
       'mrpopmomo',
       'sipeatup',
@@ -232,6 +234,13 @@ export function ClubOffersPortal() {
           brandName: 'WOW! China',
           location: 'Belapur, Navi Mumbai',
           logoUrl: '/logos/wow-china-logo.png',
+        }
+      }
+      if (key === 'adventoutdoor') {
+        return {
+          ...offer,
+          brandName: 'Advent Outdoor',
+          logoUrl: '/logos/advent-outdoor-logo.png',
         }
       }
       if (key === 'curioventors') {
