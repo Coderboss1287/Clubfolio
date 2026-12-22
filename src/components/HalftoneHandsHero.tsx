@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AudienceSide } from '../hooks/useAudience'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -13,7 +13,24 @@ export interface HalftoneHandsHeroProps {
   introReady?: boolean
 }
 
-const HANDSHAKE_NAV_DELAY_MS = 500
+type HandshakePhase = 'idle' | 'clasp' | 'pump' | 'release'
+
+// Measured read-only from public/handshake-left.png & public/handshake-right.png (1378×451 RGBA):
+// - Left inner fingertip ink ends 10px from right edge (0.73%)
+// - Right inner fingertip ink starts 10px from left edge (0.73%)
+// - Right palm/thumb-web center sits ~22–29% from left edge
+// Shifting each hand inward by (trueGap / 2 + 0.13 * renderedImgWidth) produces a
+// ~26% image-width palm overlap (~38–42% of palm+fingers length) so fingers clasp unmistakably.
+const LEFT_INNER_PAD_RATIO = 0.0073
+const RIGHT_INNER_PAD_RATIO = 0.0073
+const PER_HAND_PALM_OVERLAP_RATIO = 0.13
+
+const LOAD_SETTLE_DELAY_MS = 200
+const CLASP_GLIDE_MS = 360
+const PUMP_DURATION_MS = 550
+const RELEASE_DURATION_MS = 480
+const NAV_CLASP_MS = 320
+const NAV_TOTAL_MS = 850
 
 export function HalftoneHandsHero({
   onSelectRole,
@@ -24,12 +41,19 @@ export function HalftoneHandsHero({
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
   const [armHoverSide, setArmHoverSide] = useState<AudienceSide | null>(null)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
+  const [phase, setPhase] = useState<HandshakePhase>('idle')
+  const [rippleKey, setRippleKey] = useState(0)
+  const [claspTravelPx, setClaspTravelPx] = useState(110)
   const [startedWithIntro] = useState(() => !introReady)
 
+  const leftImgRef = useRef<HTMLImageElement>(null)
+  const rightImgRef = useRef<HTMLImageElement>(null)
   const onSelectRoleRef = useRef(onSelectRole)
   const onHoverSideRef = useRef(onHoverSide)
+  const phaseRef = useRef<HandshakePhase>('idle')
   const isRoutingRef = useRef(false)
-  const routeTimerRef = useRef<number | null>(null)
+  const didAutoPlayRef = useRef(false)
+  const timersRef = useRef<number[]>([])
 
   useDocumentMeta({
     title: 'CLUBFOLIO — Make the connection stronger.',
@@ -37,6 +61,10 @@ export function HalftoneHandsHero({
       'Fund college fests or sponsor Mumbai & Navi Mumbai campuses. Pick Brand or Club to connect directly.',
     themeColor: '#FFFFFF',
   })
+
+  useEffect(() => {
+    phaseRef.current = phase
+  }, [phase])
 
   useEffect(() => {
     onSelectRoleRef.current = onSelectRole
@@ -50,15 +78,104 @@ export function HalftoneHandsHero({
     onHoverSideRef.current?.(armHoverSide)
   }, [armHoverSide])
 
-  useEffect(() => {
-    return () => {
-      if (routeTimerRef.current !== null) {
-        window.clearTimeout(routeTimerRef.current)
-      }
+  const clearScheduledTimers = useCallback(() => {
+    for (const id of timersRef.current) {
+      window.clearTimeout(id)
+    }
+    timersRef.current = []
+  }, [])
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id)
+      fn()
+    }, ms)
+    timersRef.current.push(id)
+  }, [])
+
+  const measureClaspTravel = useCallback(() => {
+    if (phaseRef.current !== 'idle') return
+    const leftImg = leftImgRef.current
+    const rightImg = rightImgRef.current
+    if (!leftImg || !rightImg) return
+
+    const leftRect = leftImg.getBoundingClientRect()
+    const rightRect = rightImg.getBoundingClientRect()
+    if (leftRect.width < 20 || rightRect.width < 20) return
+
+    const leftTipX = leftRect.right - leftRect.width * LEFT_INNER_PAD_RATIO
+    const rightTipX = rightRect.left + rightRect.width * RIGHT_INNER_PAD_RATIO
+    const trueGapPx = Math.max(0, rightTipX - leftTipX)
+    const avgImgWidth = (leftRect.width + rightRect.width) / 2
+    const nextTravel = Math.round(
+      trueGapPx / 2 + avgImgWidth * PER_HAND_PALM_OVERLAP_RATIO,
+    )
+    if (Number.isFinite(nextTravel) && nextTravel > 12) {
+      setClaspTravelPx((prev) => (Math.abs(prev - nextTravel) >= 2 ? nextTravel : prev))
     }
   }, [])
 
+  // Measure on mount, image load, and viewport resize (only when idle/at rest).
+  useLayoutEffect(() => {
+    if (!introReady) return
+    measureClaspTravel()
+    const handleResize = () => measureClaspTravel()
+    window.addEventListener('resize', handleResize)
+
+    let observer: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => measureClaspTravel())
+      if (leftImgRef.current) observer.observe(leftImgRef.current)
+      if (rightImgRef.current) observer.observe(rightImgRef.current)
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      observer?.disconnect()
+    }
+  }, [introReady, measureClaspTravel])
+
+  const playHandshakeCycle = useCallback(() => {
+    if (reduced || isRoutingRef.current) return
+    clearScheduledTimers()
+    measureClaspTravel()
+
+    setPhase('clasp')
+    scheduleTimer(() => {
+      setRippleKey((k) => k + 1)
+      setPhase('pump')
+    }, CLASP_GLIDE_MS)
+    scheduleTimer(() => {
+      setPhase('release')
+    }, CLASP_GLIDE_MS + PUMP_DURATION_MS)
+    scheduleTimer(() => {
+      setPhase('idle')
+    }, CLASP_GLIDE_MS + PUMP_DURATION_MS + RELEASE_DURATION_MS)
+  }, [clearScheduledTimers, measureClaspTravel, reduced, scheduleTimer])
+
+  // Auto-play one clean welcome handshake once after hero settles in (~200ms).
+  useEffect(() => {
+    if (!introReady || reduced || didAutoPlayRef.current) return
+    didAutoPlayRef.current = true
+
+    scheduleTimer(() => {
+      if (!isRoutingRef.current) {
+        playHandshakeCycle()
+      }
+    }, LOAD_SETTLE_DELAY_MS)
+  }, [introReady, playHandshakeCycle, reduced, scheduleTimer])
+
+  useEffect(() => {
+    return () => {
+      clearScheduledTimers()
+    }
+  }, [clearScheduledTimers])
+
   const isConnecting = connectingRole !== null
+  const isClasped = phase === 'clasp' || phase === 'pump'
+  const isPumping = phase === 'pump'
+  const isIdle = phase === 'idle' && introReady && !reduced
+
   const isBrandHighlighted =
     connectingRole === 'brand' ||
     (!isConnecting && (hoveredRole === 'brand' || armHoverSide === 'brand'))
@@ -66,46 +183,65 @@ export function HalftoneHandsHero({
     connectingRole === 'club' ||
     (!isConnecting && (hoveredRole === 'club' || armHoverSide === 'club'))
 
+  const handleStageClick = () => {
+    if (reduced || !introReady || isRoutingRef.current) return
+    if (phase === 'clasp' || phase === 'pump') return
+    playHandshakeCycle()
+  }
+
   const triggerConnect = (
     role: AudienceSide,
-    event?: React.MouseEvent<HTMLElement>,
+    event?: React.MouseEvent<HTMLButtonElement>,
     campusId?: string,
   ) => {
+    if (event) event.preventDefault()
     if (isRoutingRef.current || !introReady) return
+
     const isModifiedClick = Boolean(
       event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey),
     )
+
     isRoutingRef.current = true
+    clearScheduledTimers()
 
     if (reduced || isModifiedClick) {
       onSelectRoleRef.current(role, campusId)
       return
     }
 
+    if (phaseRef.current === 'idle') {
+      measureClaspTravel()
+    }
     setConnectingRole(role)
-    routeTimerRef.current = window.setTimeout(() => {
-      routeTimerRef.current = null
+    setPhase('clasp')
+
+    scheduleTimer(() => {
+      setRippleKey((k) => k + 1)
+      setPhase('pump')
+    }, NAV_CLASP_MS)
+
+    scheduleTimer(() => {
       onSelectRoleRef.current(role, campusId)
-    }, HANDSHAKE_NAV_DELAY_MS)
+    }, NAV_TOTAL_MS)
   }
 
-  const leftHoverTransform =
-    reduced || isConnecting
-      ? 'translate3d(0, 0, 0) rotate(0deg)'
-      : isBrandHighlighted
-        ? 'translate3d(calc(var(--cf-half-gap) * 0.62), 0, 0) rotate(-1deg)'
-        : isClubHighlighted
-          ? 'translate3d(calc(var(--cf-half-gap) * 0.28), 0, 0) rotate(-0.45deg)'
-          : 'translate3d(0, 0, 0) rotate(0deg)'
-
-  const rightHoverTransform =
-    reduced || isConnecting
-      ? 'translate3d(0, 0, 0) rotate(0deg)'
-      : isClubHighlighted
-        ? 'translate3d(calc(var(--cf-half-gap) * -0.62), 0, 0) rotate(1deg)'
-        : isBrandHighlighted
-          ? 'translate3d(calc(var(--cf-half-gap) * -0.28), 0, 0) rotate(0.45deg)'
-          : 'translate3d(0, 0, 0) rotate(0deg)'
+  // Single source of truth for Outer Wrapper horizontal clasp/hover transform.
+  let leftX = 0
+  let rightX = 0
+  if (!reduced) {
+    if (isClasped) {
+      leftX = claspTravelPx
+      rightX = -claspTravelPx
+    } else if (phase === 'idle' && !isConnecting) {
+      if (isBrandHighlighted) {
+        leftX = Math.round(claspTravelPx * 0.35)
+        rightX = -Math.round(claspTravelPx * 0.2)
+      } else if (isClubHighlighted) {
+        rightX = -Math.round(claspTravelPx * 0.35)
+        leftX = Math.round(claspTravelPx * 0.2)
+      }
+    }
+  }
 
   return (
     <section
@@ -113,7 +249,7 @@ export function HalftoneHandsHero({
       className="relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-4 pb-2 text-[#0A0A0A] sm:pt-6 sm:pb-3 lg:pt-7 lg:pb-3"
     >
       {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
-      <div className="pointer-events-none relative z-10 flex w-full shrink-0 flex-col items-center">
+      <div className="pointer-events-none relative z-20 flex w-full shrink-0 flex-col items-center">
         {/* Step 1: ClubFolio Logo at Top-Center */}
         <motion.div
           animate={{ opacity: 1, y: 0 }}
@@ -148,9 +284,7 @@ export function HalftoneHandsHero({
               ? { opacity: introReady ? 1 : 0, y: 0 }
               : { opacity: 0, y: 20 }
           }
-          animate={
-            introReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }
-          }
+          animate={introReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
           transition={{
             duration: reduced ? 0.16 : 0.52,
             delay:
@@ -232,110 +366,87 @@ export function HalftoneHandsHero({
         </motion.div>
       </div>
 
-      {/* 2. Two Independent Split Halftone Hands With Real Physical Center Gap */}
-      <div className="cf-hands-stage relative mt-3 flex w-full flex-1 items-center justify-center gap-[var(--cf-hand-gap)] overflow-x-clip bg-[#FFFFFF] sm:mt-4">
-        {/* Radial contact ripple ring centered between fingertips */}
-        {introReady && !reduced && (
+      {/* 2. Two Independent Split Halftone Hands (3 Nested Wrappers, Zero Transform Conflicts) */}
+      <div
+        onClick={handleStageClick}
+        className={cn(
+          'cf-hands-stage relative mt-3 flex w-full flex-1 items-center justify-center gap-[var(--cf-hand-gap)] overflow-x-clip bg-[#FFFFFF] sm:mt-4',
+          introReady && !isConnecting && !reduced && 'cursor-pointer',
+          introReady ? 'opacity-100' : 'opacity-0',
+        )}
+      >
+        {/* Expanding radial pulse ring triggered at clasped center on every pump */}
+        {rippleKey > 0 && !reduced && (
           <span
-            key={isConnecting ? 'ripple-connect' : 'ripple-intro'}
+            key={rippleKey}
             aria-hidden="true"
-            className={cn(
-              'cf-handshake-ripple',
-              isConnecting
-                ? 'cf-handshake-ripple-connect'
-                : 'cf-handshake-ripple-intro',
-            )}
+            className="cf-handshake-ripple z-20"
           />
         )}
 
-        {/* Layer 1 (Welcome) -> Layer 2 (Idle) -> Layer 3 (Click Connect) -> Layer 4 (Hover Reach) */}
-        {/* Left Arm & Back of Hand (Brand) */}
+        {/* LEFT HAND (Back of Hand — Brand): Outer z-10 mix-blend-multiply -> Middle Pump -> Inner Idle <img> */}
         <div
           onPointerEnter={() => {
             if (!isConnecting && introReady) setArmHoverSide('brand')
           }}
           onPointerLeave={() => setArmHoverSide(null)}
-          onClick={(e) => triggerConnect('brand', e)}
+          style={{
+            transform: `translate3d(${leftX}px, 0, 0)`,
+          }}
           className={cn(
-            'flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-end mix-blend-multiply',
-            !isConnecting && introReady && 'cursor-pointer',
-            introReady
-              ? reduced
-                ? 'opacity-100'
-                : 'cf-hand-left-welcome'
-              : 'opacity-0',
+            'relative z-10 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-end mix-blend-multiply',
+            phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
           )}
         >
-          <div
-            className={cn(
-              introReady && !reduced && 'cf-hand-left-idle',
-              isConnecting && 'cf-hand-idle-paused',
-            )}
-          >
-            <div className={cn(isConnecting && !reduced && 'cf-hand-left-connect')}>
-              <img
-                src={`${import.meta.env.BASE_URL}handshake-left.png`}
-                alt="Left hand reaching toward the center representing brands"
-                width={1378}
-                height={451}
-                decoding="async"
-                draggable={false}
-                style={{
-                  transform: leftHoverTransform,
-                  transformOrigin: 'left center',
-                  opacity:
-                    !isConnecting && isClubHighlighted && !isBrandHighlighted
-                      ? 0.82
-                      : 1,
-                }}
-                className="cf-hand-reach block h-auto max-h-[clamp(140px,25svh,240px)] w-auto max-w-full select-none object-contain object-right"
-              />
-            </div>
+          <div className={cn(isPumping && !reduced && 'cf-hand-pump')}>
+            <img
+              ref={leftImgRef}
+              src={`${import.meta.env.BASE_URL}handshake-left.png`}
+              alt="Left hand reaching toward the center representing brands"
+              width={1378}
+              height={451}
+              decoding="async"
+              draggable={false}
+              onLoad={() => measureClaspTravel()}
+              className={cn(
+                'block h-auto max-h-[clamp(140px,26svh,248px)] w-auto max-w-full select-none object-contain object-right',
+                introReady && !reduced && 'cf-hand-left-idle',
+                !isIdle && 'cf-hand-idle-paused',
+              )}
+            />
           </div>
         </div>
 
-        {/* Right Arm & Open Palm (Club) */}
+        {/* RIGHT HAND (Open Palm — Club): Outer z-0 mix-blend-multiply -> Middle Pump -> Inner Idle <img> */}
         <div
           onPointerEnter={() => {
             if (!isConnecting && introReady) setArmHoverSide('club')
           }}
           onPointerLeave={() => setArmHoverSide(null)}
-          onClick={(e) => triggerConnect('club', e)}
+          style={{
+            transform: `translate3d(${rightX}px, 0, 0)`,
+          }}
           className={cn(
-            'flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-start mix-blend-multiply',
-            !isConnecting && introReady && 'cursor-pointer',
-            introReady
-              ? reduced
-                ? 'opacity-100'
-                : 'cf-hand-right-welcome'
-              : 'opacity-0',
+            'relative z-0 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-start mix-blend-multiply',
+            phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
           )}
         >
-          <div
-            className={cn(
-              introReady && !reduced && 'cf-hand-right-idle',
-              isConnecting && 'cf-hand-idle-paused',
-            )}
-          >
-            <div className={cn(isConnecting && !reduced && 'cf-hand-right-connect')}>
-              <img
-                src={`${import.meta.env.BASE_URL}handshake-right.png`}
-                alt="Right open hand reaching toward the center representing college clubs"
-                width={1378}
-                height={451}
-                decoding="async"
-                draggable={false}
-                style={{
-                  transform: rightHoverTransform,
-                  transformOrigin: 'right center',
-                  opacity:
-                    !isConnecting && isBrandHighlighted && !isClubHighlighted
-                      ? 0.82
-                      : 1,
-                }}
-                className="cf-hand-reach block h-auto max-h-[clamp(140px,25svh,240px)] w-auto max-w-full select-none object-contain object-left"
-              />
-            </div>
+          <div className={cn(isPumping && !reduced && 'cf-hand-pump')}>
+            <img
+              ref={rightImgRef}
+              src={`${import.meta.env.BASE_URL}handshake-right.png`}
+              alt="Right open hand reaching toward the center representing college clubs"
+              width={1378}
+              height={451}
+              decoding="async"
+              draggable={false}
+              onLoad={() => measureClaspTravel()}
+              className={cn(
+                'block h-auto max-h-[clamp(140px,26svh,248px)] w-auto max-w-full select-none object-contain object-left',
+                introReady && !reduced && 'cf-hand-right-idle',
+                !isIdle && 'cf-hand-idle-paused',
+              )}
+            />
           </div>
         </div>
       </div>
