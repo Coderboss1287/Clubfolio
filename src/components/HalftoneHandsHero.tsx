@@ -410,7 +410,7 @@ export function HalftoneHandsHero({
             isPumping && !reduced && 'cf-shared-handshake-pump',
           )}
         >
-          {/* LEFT HAND (Back of Hand — Brand): Outer Glide (z-10 mix-blend-multiply) -> Inner Idle <img> */}
+          {/* LEFT HAND (Back of Hand — Brand): Outer Glide (z-10 mix-blend-normal, solid opaque) -> Inner Idle <img> */}
           <div
             onPointerEnter={() => {
               if (!isConnecting && introReady) setArmHoverSide('brand')
@@ -420,7 +420,7 @@ export function HalftoneHandsHero({
               transform: `translate3d(${leftX}px, 0, 0)`,
             }}
             className={cn(
-              'relative z-10 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-end mix-blend-multiply',
+              'relative z-10 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-end opacity-100 mix-blend-normal',
               phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
             )}
           >
@@ -441,7 +441,7 @@ export function HalftoneHandsHero({
             />
           </div>
 
-          {/* RIGHT HAND (Open Palm — Club): Outer Glide (z-0 mix-blend-multiply) -> Inner Idle <img> */}
+          {/* RIGHT HAND (Open Palm — Club): Outer Glide (z-0 mix-blend-normal, solid opaque) -> Inner Idle <img> */}
           <div
             onPointerEnter={() => {
               if (!isConnecting && introReady) setArmHoverSide('club')
@@ -451,7 +451,7 @@ export function HalftoneHandsHero({
               transform: `translate3d(${rightX}px, 0, 0)`,
             }}
             className={cn(
-              'relative z-0 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-start mix-blend-multiply',
+              'relative z-0 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-start opacity-100 mix-blend-normal',
               phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
             )}
           >
