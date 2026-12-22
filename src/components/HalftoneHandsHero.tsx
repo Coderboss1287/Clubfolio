@@ -13,7 +13,7 @@ export interface HalftoneHandsHeroProps {
   introReady?: boolean
 }
 
-const ARM_NAV_DELAY_MS = 180
+const HANDSHAKE_NAV_DELAY_MS = 500
 
 export function HalftoneHandsHero({
   onSelectRole,
@@ -66,21 +66,51 @@ export function HalftoneHandsHero({
     connectingRole === 'club' ||
     (!isConnecting && (hoveredRole === 'club' || armHoverSide === 'club'))
 
-  const triggerConnect = (role: AudienceSide, campusId?: string) => {
+  const triggerConnect = (
+    role: AudienceSide,
+    event?: React.MouseEvent<HTMLElement>,
+    campusId?: string,
+  ) => {
     if (isRoutingRef.current || !introReady) return
+    const isModifiedClick = Boolean(
+      event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey),
+    )
     isRoutingRef.current = true
-    setConnectingRole(role)
 
+    if (reduced || isModifiedClick) {
+      onSelectRoleRef.current(role, campusId)
+      return
+    }
+
+    setConnectingRole(role)
     routeTimerRef.current = window.setTimeout(() => {
       routeTimerRef.current = null
       onSelectRoleRef.current(role, campusId)
-    }, ARM_NAV_DELAY_MS)
+    }, HANDSHAKE_NAV_DELAY_MS)
   }
+
+  const leftHoverTransform =
+    reduced || isConnecting
+      ? 'translate3d(0, 0, 0) rotate(0deg)'
+      : isBrandHighlighted
+        ? 'translate3d(calc(var(--cf-half-gap) * 0.62), 0, 0) rotate(-1deg)'
+        : isClubHighlighted
+          ? 'translate3d(calc(var(--cf-half-gap) * 0.28), 0, 0) rotate(-0.45deg)'
+          : 'translate3d(0, 0, 0) rotate(0deg)'
+
+  const rightHoverTransform =
+    reduced || isConnecting
+      ? 'translate3d(0, 0, 0) rotate(0deg)'
+      : isClubHighlighted
+        ? 'translate3d(calc(var(--cf-half-gap) * -0.62), 0, 0) rotate(1deg)'
+        : isBrandHighlighted
+          ? 'translate3d(calc(var(--cf-half-gap) * -0.28), 0, 0) rotate(0.45deg)'
+          : 'translate3d(0, 0, 0) rotate(0deg)'
 
   return (
     <section
       aria-label="Clubfolio Role Selection"
-      className="relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-5 pb-3 text-[#0A0A0A] sm:pt-7 sm:pb-4 lg:pt-8 lg:pb-5"
+      className="relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-4 pb-2 text-[#0A0A0A] sm:pt-6 sm:pb-3 lg:pt-7 lg:pb-3"
     >
       {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
       <div className="pointer-events-none relative z-10 flex w-full shrink-0 flex-col items-center">
@@ -144,7 +174,7 @@ export function HalftoneHandsHero({
             <button
               type="button"
               disabled={isConnecting || !introReady}
-              onClick={() => triggerConnect('brand')}
+              onClick={(e) => triggerConnect('brand', e)}
               onMouseEnter={() => {
                 if (!isConnecting && introReady) setHoveredRole('brand')
               }}
@@ -173,7 +203,7 @@ export function HalftoneHandsHero({
             <button
               type="button"
               disabled={isConnecting || !introReady}
-              onClick={() => triggerConnect('club')}
+              onClick={(e) => triggerConnect('club', e)}
               onMouseEnter={() => {
                 if (!isConnecting && introReady) setHoveredRole('club')
               }}
@@ -203,41 +233,64 @@ export function HalftoneHandsHero({
       </div>
 
       {/* 2. Two Independent Split Halftone Hands With Real Physical Center Gap */}
-      <div className="relative mt-4 flex w-full flex-1 items-center justify-center gap-[clamp(14px,3vw,42px)] overflow-x-clip bg-[#FFFFFF] sm:mt-6">
+      <div className="cf-hands-stage relative mt-3 flex w-full flex-1 items-center justify-center gap-[var(--cf-hand-gap)] overflow-x-clip bg-[#FFFFFF] sm:mt-4">
+        {/* Radial contact ripple ring centered between fingertips */}
+        {introReady && !reduced && (
+          <span
+            key={isConnecting ? 'ripple-connect' : 'ripple-intro'}
+            aria-hidden="true"
+            className={cn(
+              'cf-handshake-ripple',
+              isConnecting
+                ? 'cf-handshake-ripple-connect'
+                : 'cf-handshake-ripple-intro',
+            )}
+          />
+        )}
+
+        {/* Layer 1 (Welcome) -> Layer 2 (Idle) -> Layer 3 (Click Connect) -> Layer 4 (Hover Reach) */}
         {/* Left Arm & Back of Hand (Brand) */}
         <div
           onPointerEnter={() => {
             if (!isConnecting && introReady) setArmHoverSide('brand')
           }}
           onPointerLeave={() => setArmHoverSide(null)}
-          onClick={() => triggerConnect('brand')}
+          onClick={(e) => triggerConnect('brand', e)}
           className={cn(
-            'flex min-w-0 max-w-[calc(50%-clamp(7px,1.5vw,21px))] justify-end',
+            'flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-end mix-blend-multiply',
             !isConnecting && introReady && 'cursor-pointer',
             introReady
               ? reduced
                 ? 'opacity-100'
-                : 'cf-hand-left-enter'
+                : 'cf-hand-left-welcome'
               : 'opacity-0',
           )}
         >
-          <div className={cn(introReady && !reduced && 'cf-hand-left-float')}>
-            <img
-              src={`${import.meta.env.BASE_URL}handshake-left.png`}
-              alt="Left hand reaching toward the center representing brands"
-              width={1378}
-              height={451}
-              decoding="async"
-              draggable={false}
-              style={{
-                transform:
-                  !reduced && isBrandHighlighted
-                    ? 'translate3d(14px, 0, 0)'
-                    : 'translate3d(0, 0, 0)',
-                opacity: isClubHighlighted && !isBrandHighlighted ? 0.78 : 1,
-              }}
-              className="cf-hand-reach block h-auto max-h-[clamp(145px,27svh,252px)] w-auto max-w-full select-none object-contain object-right mix-blend-multiply"
-            />
+          <div
+            className={cn(
+              introReady && !reduced && 'cf-hand-left-idle',
+              isConnecting && 'cf-hand-idle-paused',
+            )}
+          >
+            <div className={cn(isConnecting && !reduced && 'cf-hand-left-connect')}>
+              <img
+                src={`${import.meta.env.BASE_URL}handshake-left.png`}
+                alt="Left hand reaching toward the center representing brands"
+                width={1378}
+                height={451}
+                decoding="async"
+                draggable={false}
+                style={{
+                  transform: leftHoverTransform,
+                  transformOrigin: 'left center',
+                  opacity:
+                    !isConnecting && isClubHighlighted && !isBrandHighlighted
+                      ? 0.82
+                      : 1,
+                }}
+                className="cf-hand-reach block h-auto max-h-[clamp(140px,25svh,240px)] w-auto max-w-full select-none object-contain object-right"
+              />
+            </div>
           </div>
         </div>
 
@@ -247,34 +300,42 @@ export function HalftoneHandsHero({
             if (!isConnecting && introReady) setArmHoverSide('club')
           }}
           onPointerLeave={() => setArmHoverSide(null)}
-          onClick={() => triggerConnect('club')}
+          onClick={(e) => triggerConnect('club', e)}
           className={cn(
-            'flex min-w-0 max-w-[calc(50%-clamp(7px,1.5vw,21px))] justify-start',
+            'flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-start mix-blend-multiply',
             !isConnecting && introReady && 'cursor-pointer',
             introReady
               ? reduced
                 ? 'opacity-100'
-                : 'cf-hand-right-enter'
+                : 'cf-hand-right-welcome'
               : 'opacity-0',
           )}
         >
-          <div className={cn(introReady && !reduced && 'cf-hand-right-float')}>
-            <img
-              src={`${import.meta.env.BASE_URL}handshake-right.png`}
-              alt="Right open hand reaching toward the center representing college clubs"
-              width={1378}
-              height={451}
-              decoding="async"
-              draggable={false}
-              style={{
-                transform:
-                  !reduced && isClubHighlighted
-                    ? 'translate3d(-14px, 0, 0)'
-                    : 'translate3d(0, 0, 0)',
-                opacity: isBrandHighlighted && !isClubHighlighted ? 0.78 : 1,
-              }}
-              className="cf-hand-reach block h-auto max-h-[clamp(145px,27svh,252px)] w-auto max-w-full select-none object-contain object-left mix-blend-multiply"
-            />
+          <div
+            className={cn(
+              introReady && !reduced && 'cf-hand-right-idle',
+              isConnecting && 'cf-hand-idle-paused',
+            )}
+          >
+            <div className={cn(isConnecting && !reduced && 'cf-hand-right-connect')}>
+              <img
+                src={`${import.meta.env.BASE_URL}handshake-right.png`}
+                alt="Right open hand reaching toward the center representing college clubs"
+                width={1378}
+                height={451}
+                decoding="async"
+                draggable={false}
+                style={{
+                  transform: rightHoverTransform,
+                  transformOrigin: 'right center',
+                  opacity:
+                    !isConnecting && isBrandHighlighted && !isClubHighlighted
+                      ? 0.82
+                      : 1,
+                }}
+                className="cf-hand-reach block h-auto max-h-[clamp(140px,25svh,240px)] w-auto max-w-full select-none object-contain object-left"
+              />
+            </div>
           </div>
         </div>
       </div>

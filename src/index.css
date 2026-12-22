@@ -315,10 +315,32 @@
 }
 
 /* Split two-hand halftone hero animations (GPU-composited, CSP-safe) */
-@keyframes cfHandLeftEnter {
+.cf-hands-stage {
+  --cf-hand-gap: clamp(18px, 3.2vw, 44px);
+  --cf-half-gap: calc(var(--cf-hand-gap) / 2);
+  --cf-contact-travel: calc(var(--cf-half-gap) + 2px);
+}
+
+@keyframes cfHandLeftWelcome {
   0% {
     opacity: 0;
-    transform: translate3d(-28px, 0, 0);
+    transform: translate3d(-36px, 0, 0);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(var(--cf-contact-travel), 0, 0);
+  }
+  54% {
+    opacity: 1;
+    transform: translate3d(var(--cf-contact-travel), 6px, 0);
+  }
+  66% {
+    opacity: 1;
+    transform: translate3d(var(--cf-contact-travel), -2px, 0);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(var(--cf-contact-travel), 0, 0);
   }
   100% {
     opacity: 1;
@@ -326,10 +348,26 @@
   }
 }
 
-@keyframes cfHandRightEnter {
+@keyframes cfHandRightWelcome {
   0% {
     opacity: 0;
-    transform: translate3d(28px, 0, 0);
+    transform: translate3d(36px, 0, 0);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(calc(var(--cf-contact-travel) * -1), 0, 0);
+  }
+  54% {
+    opacity: 1;
+    transform: translate3d(calc(var(--cf-contact-travel) * -1), 6px, 0);
+  }
+  66% {
+    opacity: 1;
+    transform: translate3d(calc(var(--cf-contact-travel) * -1), -2px, 0);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(calc(var(--cf-contact-travel) * -1), 0, 0);
   }
   100% {
     opacity: 1;
@@ -337,62 +375,161 @@
   }
 }
 
-@keyframes cfHandLeftFloat {
+@keyframes cfHandLeftIdle {
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(3px, -3px, 0);
+    transform: translate3d(4px, -2px, 0);
   }
 }
 
-@keyframes cfHandRightFloat {
+@keyframes cfHandRightIdle {
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(-3px, 3px, 0);
+    transform: translate3d(-4px, 2px, 0);
   }
 }
 
-.cf-hand-left-enter {
-  animation: cfHandLeftEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes cfHandLeftConnect {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  44% {
+    transform: translate3d(var(--cf-contact-travel), 0, 0);
+  }
+  64% {
+    transform: translate3d(var(--cf-contact-travel), 7px, 0);
+  }
+  82% {
+    transform: translate3d(var(--cf-contact-travel), -2px, 0);
+  }
+  100% {
+    transform: translate3d(var(--cf-contact-travel), 0, 0);
+  }
+}
+
+@keyframes cfHandRightConnect {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  44% {
+    transform: translate3d(calc(var(--cf-contact-travel) * -1), 0, 0);
+  }
+  64% {
+    transform: translate3d(calc(var(--cf-contact-travel) * -1), 7px, 0);
+  }
+  82% {
+    transform: translate3d(calc(var(--cf-contact-travel) * -1), -2px, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--cf-contact-travel) * -1), 0, 0);
+  }
+}
+
+@keyframes cfHandshakeRipple {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.35);
+  }
+  15% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(2.2);
+  }
+}
+
+.cf-hand-left-welcome {
+  animation: cfHandLeftWelcome 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
-.cf-hand-right-enter {
-  animation: cfHandRightEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.cf-hand-right-welcome {
+  animation: cfHandRightWelcome 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
-.cf-hand-left-float {
-  animation: cfHandLeftFloat 6s ease-in-out 0.85s infinite;
+.cf-hand-left-idle {
+  animation: cfHandLeftIdle 5.5s ease-in-out 1.5s infinite;
   will-change: transform;
 }
 
-.cf-hand-right-float {
-  animation: cfHandRightFloat 6s ease-in-out 0.85s infinite;
+.cf-hand-right-idle {
+  animation: cfHandRightIdle 5.5s ease-in-out 1.5s infinite;
   will-change: transform;
+}
+
+.cf-hand-idle-paused {
+  animation-play-state: paused;
+}
+
+.cf-hand-left-connect {
+  animation: cfHandLeftConnect 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.cf-hand-right-connect {
+  animation: cfHandRightConnect 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.cf-handshake-ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  border: 2px solid #0044ff;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, -50%, 0) scale(0.35);
+  will-change: transform, opacity;
+}
+
+.cf-handshake-ripple-intro {
+  animation: cfHandshakeRipple 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.63s forwards;
+}
+
+.cf-handshake-ripple-connect {
+  animation: cfHandshakeRipple 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
 }
 
 .cf-hand-reach {
   transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s ease;
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease;
   will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cf-hand-left-enter,
-  .cf-hand-right-enter,
-  .cf-hand-left-float,
-  .cf-hand-right-float {
+  .cf-hand-left-welcome,
+  .cf-hand-right-welcome,
+  .cf-hand-left-idle,
+  .cf-hand-right-idle,
+  .cf-hand-left-connect,
+  .cf-hand-right-connect,
+  .cf-handshake-ripple,
+  .cf-handshake-ripple-intro,
+  .cf-handshake-ripple-connect {
     animation: none !important;
+    will-change: auto;
+  }
+
+  .cf-hand-left-welcome,
+  .cf-hand-right-welcome {
     opacity: 1 !important;
     transform: none !important;
-    will-change: auto;
+  }
+
+  .cf-handshake-ripple {
+    display: none !important;
   }
 
   .cf-hand-reach {
