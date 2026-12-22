@@ -321,7 +321,7 @@
 }
 
 .cf-hand-outer {
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -330,29 +330,33 @@
   will-change: transform;
 }
 
-@keyframes cfHandshakePump {
+@keyframes cfSharedHandshakePump {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
-  22% {
-    transform: translate3d(0, 12px, 0);
+  16% {
+    transform: translate3d(0, 14px, 0) scale(1.02);
   }
-  44% {
-    transform: translate3d(0, -8px, 0);
+  33% {
+    transform: translate3d(0, -11px, 0) scale(1.015);
   }
-  66% {
-    transform: translate3d(0, 10px, 0);
+  50% {
+    transform: translate3d(0, 13px, 0) scale(1.02);
+  }
+  67% {
+    transform: translate3d(0, -9px, 0) scale(1.01);
   }
   84% {
-    transform: translate3d(0, -4px, 0);
+    transform: translate3d(0, 6px, 0) scale(1.005);
   }
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-.cf-hand-pump {
-  animation: cfHandshakePump 0.55s ease-in-out forwards;
+.cf-shared-handshake-pump {
+  animation: cfSharedHandshakePump 0.75s ease-in-out forwards;
+  transform-origin: center center;
   will-change: transform;
 }
 
@@ -396,11 +400,11 @@
     transform: translate3d(-50%, -50%, 0) scale(0.35);
   }
   18% {
-    opacity: 0.5;
+    opacity: 0.48;
   }
   100% {
     opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(2.4);
+    transform: translate3d(-50%, -50%, 0) scale(2.6);
   }
 }
 
@@ -408,14 +412,14 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 72px;
-  height: 72px;
+  width: 80px;
+  height: 80px;
   border-radius: 9999px;
   border: 2.5px solid #0044ff;
   pointer-events: none;
   opacity: 0;
   transform: translate3d(-50%, -50%, 0) scale(0.35);
-  animation: cfHandshakePulseRing 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: cfHandshakePulseRing 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
@@ -427,7 +431,7 @@
     will-change: auto;
   }
 
-  .cf-hand-pump,
+  .cf-shared-handshake-pump,
   .cf-hand-left-idle,
   .cf-hand-right-idle,
   .cf-handshake-ripple {

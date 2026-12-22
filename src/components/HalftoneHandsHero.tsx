@@ -15,22 +15,25 @@ export interface HalftoneHandsHeroProps {
 
 type HandshakePhase = 'idle' | 'clasp' | 'pump' | 'release'
 
-// Measured read-only from public/handshake-left.png & public/handshake-right.png (1378×451 RGBA):
-// - Left inner fingertip ink ends 10px from right edge (0.73%)
-// - Right inner fingertip ink starts 10px from left edge (0.73%)
-// - Right palm/thumb-web center sits ~22–29% from left edge
-// Shifting each hand inward by (trueGap / 2 + 0.13 * renderedImgWidth) produces a
-// ~26% image-width palm overlap (~38–42% of palm+fingers length) so fingers clasp unmistakably.
+// Single-value clasp tuning constants (adjust here to deepen or loosen the clasp):
+const HANDSHAKE_OVERLAP_RATIO = 0.58 // fraction of visible palm width overlapped past fingertip touch
+const HANDSHAKE_EXTRA_OFFSET_PX = 0 // optional fine pixel tweak per hand (+ deeper, - looser)
+
+// Read-only pixel measurements from public/handshake-left.png & public/handshake-right.png (1378×451 RGBA):
+// - Left inner fingertip ink ends 10px from right edge (0.73%); visible palm x≈870..1367 (36.1% of img width)
+// - Right inner fingertip ink starts 10px from left edge (0.73%); visible palm x≈10..500 (35.6% of img width)
 const LEFT_INNER_PAD_RATIO = 0.0073
 const RIGHT_INNER_PAD_RATIO = 0.0073
-const PER_HAND_PALM_OVERLAP_RATIO = 0.13
+const LEFT_PALM_WIDTH_RATIO = 0.361
+const RIGHT_PALM_WIDTH_RATIO = 0.356
 
+// Synchronized 4-phase timings (ms):
 const LOAD_SETTLE_DELAY_MS = 200
-const CLASP_GLIDE_MS = 360
-const PUMP_DURATION_MS = 550
-const RELEASE_DURATION_MS = 480
-const NAV_CLASP_MS = 320
-const NAV_TOTAL_MS = 850
+const CLASP_GLIDE_MS = 420 // matches .cf-hand-outer transition (0.42s)
+const PUMP_DURATION_MS = 750 // matches .cf-shared-handshake-pump animation (0.75s)
+const HOLD_AFTER_PUMP_MS = 100
+const RELEASE_DURATION_MS = 480 // matches .cf-hand-outer-release transition (0.48s)
+const NAV_TOTAL_MS = CLASP_GLIDE_MS + PUMP_DURATION_MS + HOLD_AFTER_PUMP_MS // 1270ms
 
 export function HalftoneHandsHero({
   onSelectRole,
@@ -43,7 +46,7 @@ export function HalftoneHandsHero({
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
   const [phase, setPhase] = useState<HandshakePhase>('idle')
   const [rippleKey, setRippleKey] = useState(0)
-  const [claspTravelPx, setClaspTravelPx] = useState(110)
+  const [claspTravelPx, setClaspTravelPx] = useState(105)
   const [startedWithIntro] = useState(() => !introReady)
 
   const leftImgRef = useRef<HTMLImageElement>(null)
@@ -51,6 +54,7 @@ export function HalftoneHandsHero({
   const onSelectRoleRef = useRef(onSelectRole)
   const onHoverSideRef = useRef(onHoverSide)
   const phaseRef = useRef<HandshakePhase>('idle')
+  const isHoveringRef = useRef(false)
   const isRoutingRef = useRef(false)
   const didAutoPlayRef = useRef(false)
   const timersRef = useRef<number[]>([])
@@ -65,6 +69,10 @@ export function HalftoneHandsHero({
   useEffect(() => {
     phaseRef.current = phase
   }, [phase])
+
+  useEffect(() => {
+    isHoveringRef.current = hoveredRole !== null || armHoverSide !== null
+  }, [hoveredRole, armHoverSide])
 
   useEffect(() => {
     onSelectRoleRef.current = onSelectRole
@@ -93,8 +101,9 @@ export function HalftoneHandsHero({
     timersRef.current.push(id)
   }, [])
 
+  // Measures true rendered fingertip-to-fingertip gap + visible palm width with zero pixel cap.
   const measureClaspTravel = useCallback(() => {
-    if (phaseRef.current !== 'idle') return
+    if (phaseRef.current !== 'idle' || isHoveringRef.current) return
     const leftImg = leftImgRef.current
     const rightImg = rightImgRef.current
     if (!leftImg || !rightImg) return
@@ -106,16 +115,24 @@ export function HalftoneHandsHero({
     const leftTipX = leftRect.right - leftRect.width * LEFT_INNER_PAD_RATIO
     const rightTipX = rightRect.left + rightRect.width * RIGHT_INNER_PAD_RATIO
     const trueGapPx = Math.max(0, rightTipX - leftTipX)
-    const avgImgWidth = (leftRect.width + rightRect.width) / 2
+
+    const avgPalmWidthPx =
+      (leftRect.width * LEFT_PALM_WIDTH_RATIO +
+        rightRect.width * RIGHT_PALM_WIDTH_RATIO) /
+      2
+    const overlapTotalPx = avgPalmWidthPx * HANDSHAKE_OVERLAP_RATIO
     const nextTravel = Math.round(
-      trueGapPx / 2 + avgImgWidth * PER_HAND_PALM_OVERLAP_RATIO,
+      trueGapPx / 2 + overlapTotalPx / 2 + HANDSHAKE_EXTRA_OFFSET_PX,
     )
-    if (Number.isFinite(nextTravel) && nextTravel > 12) {
-      setClaspTravelPx((prev) => (Math.abs(prev - nextTravel) >= 2 ? nextTravel : prev))
+
+    if (Number.isFinite(nextTravel) && nextTravel > 0) {
+      setClaspTravelPx((prev) =>
+        Math.abs(prev - nextTravel) >= 2 ? nextTravel : prev,
+      )
     }
   }, [])
 
-  // Measure on mount, image load, and viewport resize (only when idle/at rest).
+  // Measure on mount, image decode, and viewport resize (only when cleanly at rest).
   useLayoutEffect(() => {
     if (!introReady) return
     measureClaspTravel()
@@ -135,6 +152,7 @@ export function HalftoneHandsHero({
     }
   }, [introReady, measureClaspTravel])
 
+  // Full Phase A (clasp) -> Phase B (3-beat pump + grip pulse + blue ring) -> Phase C (release).
   const playHandshakeCycle = useCallback(() => {
     if (reduced || isRoutingRef.current) return
     clearScheduledTimers()
@@ -153,7 +171,7 @@ export function HalftoneHandsHero({
     }, CLASP_GLIDE_MS + PUMP_DURATION_MS + RELEASE_DURATION_MS)
   }, [clearScheduledTimers, measureClaspTravel, reduced, scheduleTimer])
 
-  // Auto-play one clean welcome handshake once after hero settles in (~200ms).
+  // Auto-play full handshake once on load (~200ms after hero settles).
   useEffect(() => {
     if (!introReady || reduced || didAutoPlayRef.current) return
     didAutoPlayRef.current = true
@@ -189,6 +207,7 @@ export function HalftoneHandsHero({
     playHandshakeCycle()
   }
 
+  // Phase D: Button click runs full Phase A + full Phase B + hold before navigating.
   const triggerConnect = (
     role: AudienceSide,
     event?: React.MouseEvent<HTMLButtonElement>,
@@ -209,7 +228,7 @@ export function HalftoneHandsHero({
       return
     }
 
-    if (phaseRef.current === 'idle') {
+    if (phaseRef.current === 'idle' && !isHoveringRef.current) {
       measureClaspTravel()
     }
     setConnectingRole(role)
@@ -218,14 +237,14 @@ export function HalftoneHandsHero({
     scheduleTimer(() => {
       setRippleKey((k) => k + 1)
       setPhase('pump')
-    }, NAV_CLASP_MS)
+    }, CLASP_GLIDE_MS)
 
     scheduleTimer(() => {
       onSelectRoleRef.current(role, campusId)
     }, NAV_TOTAL_MS)
   }
 
-  // Single source of truth for Outer Wrapper horizontal clasp/hover transform.
+  // Single source of truth for Outer Wrapper horizontal clasp/hover glide.
   let leftX = 0
   let rightX = 0
   if (!reduced) {
@@ -234,11 +253,11 @@ export function HalftoneHandsHero({
       rightX = -claspTravelPx
     } else if (phase === 'idle' && !isConnecting) {
       if (isBrandHighlighted) {
-        leftX = Math.round(claspTravelPx * 0.35)
-        rightX = -Math.round(claspTravelPx * 0.2)
+        leftX = Math.round(claspTravelPx * 0.4)
+        rightX = -Math.round(claspTravelPx * 0.25)
       } else if (isClubHighlighted) {
-        rightX = -Math.round(claspTravelPx * 0.35)
-        leftX = Math.round(claspTravelPx * 0.2)
+        rightX = -Math.round(claspTravelPx * 0.4)
+        leftX = Math.round(claspTravelPx * 0.25)
       }
     }
   }
@@ -366,39 +385,45 @@ export function HalftoneHandsHero({
         </motion.div>
       </div>
 
-      {/* 2. Two Independent Split Halftone Hands (3 Nested Wrappers, Zero Transform Conflicts) */}
+      {/* 2. Two Independent Split Halftone Hands (Shared Locked Pump Layer) */}
       <div
         onClick={handleStageClick}
         className={cn(
-          'cf-hands-stage relative mt-3 flex w-full flex-1 items-center justify-center gap-[var(--cf-hand-gap)] overflow-x-clip bg-[#FFFFFF] sm:mt-4',
+          'cf-hands-stage relative mt-3 flex w-full flex-1 items-center justify-center overflow-x-clip bg-[#FFFFFF] sm:mt-4',
           introReady && !isConnecting && !reduced && 'cursor-pointer',
           introReady ? 'opacity-100' : 'opacity-0',
         )}
       >
-        {/* Expanding radial pulse ring triggered at clasped center on every pump */}
+        {/* Expanding radial blue contact ring right behind clasped palms */}
         {rippleKey > 0 && !reduced && (
           <span
             key={rippleKey}
             aria-hidden="true"
-            className="cf-handshake-ripple z-20"
+            className="cf-handshake-ripple z-0"
           />
         )}
 
-        {/* LEFT HAND (Back of Hand — Brand): Outer z-10 mix-blend-multiply -> Middle Pump -> Inner Idle <img> */}
+        {/* Shared Vertical Pump + Tactile Grip Pulse Wrapper (Locks Both Palms Together) */}
         <div
-          onPointerEnter={() => {
-            if (!isConnecting && introReady) setArmHoverSide('brand')
-          }}
-          onPointerLeave={() => setArmHoverSide(null)}
-          style={{
-            transform: `translate3d(${leftX}px, 0, 0)`,
-          }}
           className={cn(
-            'relative z-10 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-end mix-blend-multiply',
-            phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
+            'relative z-10 flex w-full items-center justify-center gap-[var(--cf-hand-gap)]',
+            isPumping && !reduced && 'cf-shared-handshake-pump',
           )}
         >
-          <div className={cn(isPumping && !reduced && 'cf-hand-pump')}>
+          {/* LEFT HAND (Back of Hand — Brand): Outer Glide (z-10 mix-blend-multiply) -> Inner Idle <img> */}
+          <div
+            onPointerEnter={() => {
+              if (!isConnecting && introReady) setArmHoverSide('brand')
+            }}
+            onPointerLeave={() => setArmHoverSide(null)}
+            style={{
+              transform: `translate3d(${leftX}px, 0, 0)`,
+            }}
+            className={cn(
+              'relative z-10 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-end mix-blend-multiply',
+              phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
+            )}
+          >
             <img
               ref={leftImgRef}
               src={`${import.meta.env.BASE_URL}handshake-left.png`}
@@ -415,23 +440,21 @@ export function HalftoneHandsHero({
               )}
             />
           </div>
-        </div>
 
-        {/* RIGHT HAND (Open Palm — Club): Outer z-0 mix-blend-multiply -> Middle Pump -> Inner Idle <img> */}
-        <div
-          onPointerEnter={() => {
-            if (!isConnecting && introReady) setArmHoverSide('club')
-          }}
-          onPointerLeave={() => setArmHoverSide(null)}
-          style={{
-            transform: `translate3d(${rightX}px, 0, 0)`,
-          }}
-          className={cn(
-            'relative z-0 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-start mix-blend-multiply',
-            phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
-          )}
-        >
-          <div className={cn(isPumping && !reduced && 'cf-hand-pump')}>
+          {/* RIGHT HAND (Open Palm — Club): Outer Glide (z-0 mix-blend-multiply) -> Inner Idle <img> */}
+          <div
+            onPointerEnter={() => {
+              if (!isConnecting && introReady) setArmHoverSide('club')
+            }}
+            onPointerLeave={() => setArmHoverSide(null)}
+            style={{
+              transform: `translate3d(${rightX}px, 0, 0)`,
+            }}
+            className={cn(
+              'relative z-0 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-start mix-blend-multiply',
+              phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
+            )}
+          >
             <img
               ref={rightImgRef}
               src={`${import.meta.env.BASE_URL}handshake-right.png`}
