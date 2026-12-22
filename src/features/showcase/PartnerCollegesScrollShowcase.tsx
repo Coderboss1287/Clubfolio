@@ -1,13 +1,6 @@
 import { motion } from 'framer-motion'
-import {
-  ArrowRight,
-  Calendar,
-  ExternalLink,
-  MapPin,
-  Users,
-  X,
-} from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { MapPin } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   COLLEGE_CITIES,
   COLLEGE_STREAMS,
@@ -16,12 +9,9 @@ import {
   type CollegeStreamOption,
 } from '../../data/colleges'
 import { mergeWithCuratedClubs } from '../../data/curatedClubs'
-import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap'
 import { cn } from '../../lib/cn'
-import { toSafeExternalUrl } from '../../lib/url'
 import { clubfolioService } from '../../services/api'
 import type { ClubPortfolio } from '../../types/portfolio'
-import { formatMiddleTruncate } from '../../utils/formatMiddleTruncate'
 
 export interface PartnerCollegesScrollShowcaseProps {
   portfolios?: ClubPortfolio[]
@@ -31,10 +21,6 @@ export interface PartnerCollegesScrollShowcaseProps {
 }
 
 type CityFilterValue = 'all' | CollegeCity
-
-function formatInr(amount: number): string {
-  return `₹${amount.toLocaleString('en-IN')}`
-}
 
 function ClubLogoSquare({
   clubName,
@@ -61,237 +47,23 @@ function ClubLogoSquare({
   )
 }
 
-function ClubDetailsModal({
-  club,
-  onClose,
-}: {
-  club: ClubPortfolio
-  onClose: () => void
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null)
-  useDialogFocusTrap(true, onClose, dialogRef)
-
-  const cityLabel = (normalizeCityName(club.city) || club.city || '').trim()
-  const eventTitle = (club.eventName || club.eventTitle || '').trim()
-  const footfall = Number(club.footfall ?? club.expectedFootfall ?? 0)
-  const brochureUrl = toSafeExternalUrl(club.brochureUrl || club.deckUrl)
-  const tiers = Array.isArray(club.sponsorshipTiers) ? club.sponsorshipTiers : []
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-2 min-[375px]:p-3 sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="club-details-modal-title"
-        tabIndex={-1}
-        className="isolate max-h-[90dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-[#0A0A0A] min-[375px]:w-[calc(100%-1.5rem)] min-[375px]:p-5 sm:max-w-lg md:max-w-2xl md:p-6"
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              {cityLabel && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">
-                  <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>{cityLabel.toUpperCase()}</span>
-                </span>
-              )}
-              {club.stream && (
-                <span className="rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[11px] font-semibold text-[#404040]">
-                  {club.stream}
-                </span>
-              )}
-              {club.domainTag && (
-                <span className="rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[11px] font-semibold text-[#525252]">
-                  {club.domainTag}
-                </span>
-              )}
-            </div>
-
-            <h2
-              id="club-details-modal-title"
-              className="cf-wrap-anywhere mt-2.5 font-sf-display text-xl font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-2xl"
-            >
-              {club.collegeName}
-            </h2>
-            <div className="mt-2 flex items-center gap-3">
-              <ClubLogoSquare clubName={club.clubName} logoUrl={club.logoUrl} />
-              <p className="cf-wrap-anywhere font-sf-rounded text-sm font-semibold text-[#1D4ED8]">
-                {club.clubName}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="mt-5 space-y-5">
-          <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 sm:grid-cols-2">
-            <div className="min-w-0">
-              <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                Event / Fest Name
-              </p>
-              <p className="cf-wrap-anywhere mt-1 font-sf-display text-base font-bold text-[#0A0A0A]">
-                {eventTitle || 'Upcoming Campus Event'}
-              </p>
-              {club.eventSchedule && (
-                <p className="cf-tabular-code mt-1 flex items-center gap-1.5 text-xs text-[#525252]">
-                  <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{club.eventSchedule}</span>
-                </p>
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                Expected Footfall &amp; Audience
-              </p>
-              <p className="cf-tabular-code mt-1 flex items-center gap-1.5 font-sf-rounded text-base font-bold text-[#0A0A0A]">
-                <Users className="h-4 w-4 shrink-0 text-[#1D4ED8]" aria-hidden="true" />
-                <span>
-                  {footfall > 0
-                    ? `${footfall.toLocaleString('en-IN')} Students`
-                    : 'Campus Audience'}
-                </span>
-              </p>
-              {club.targetAudience && (
-                <p className="cf-wrap-anywhere mt-1 text-xs text-[#525252]">
-                  {club.targetAudience}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {club.description && (
-            <div>
-              <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                Event Overview
-              </p>
-              <p className="cf-wrap-anywhere mt-1.5 font-sf-text text-sm leading-relaxed text-[#0A0A0A]">
-                {club.description}
-              </p>
-            </div>
-          )}
-
-          {(tiers.length > 0 || club.deliverables) && (
-            <div>
-              <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                {tiers.length > 0
-                  ? 'Sponsorship Tiers & Deliverables'
-                  : 'Collaboration & Sponsorship Opportunities'}
-              </p>
-              {tiers.length > 0 ? (
-                <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {tiers.map((tier, idx) => (
-                    <div
-                      key={`${club.id}-tier-${idx}`}
-                      className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3.5"
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-sf-display text-sm font-bold text-[#0A0A0A]">
-                          {tier.tierName}
-                        </span>
-                        {Number(tier.amountInr ?? 0) > 0 && (
-                          <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
-                            {formatInr(Number(tier.amountInr))}
-                          </span>
-                        )}
-                      </div>
-                      <p className="cf-wrap-anywhere mt-1.5 font-sf-text text-xs leading-relaxed text-[#525252]">
-                        {tier.deliverables}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="cf-wrap-anywhere mt-1.5 font-sf-text text-sm leading-relaxed text-[#0A0A0A]">
-                  {club.deliverables}
-                </p>
-              )}
-            </div>
-          )}
-
-          {(club.pastTrackRecord || brochureUrl) && (
-            <div className="grid grid-cols-1 gap-4 border-t border-[#E5E5E5] pt-4 sm:grid-cols-2">
-              {club.pastTrackRecord && (
-                <div className="min-w-0">
-                  <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                    Past Sponsors / Track Record
-                  </p>
-                  <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#0A0A0A]">
-                    {club.pastTrackRecord}
-                  </p>
-                </div>
-              )}
-
-              {brochureUrl && (
-                <div className="min-w-0">
-                  <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
-                    Brochure / Deck
-                  </p>
-                  <a
-                    href={brochureUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={brochureUrl}
-                    className="mt-1 inline-flex max-w-full items-center gap-1.5 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline"
-                  >
-                    <span className="truncate">
-                      {formatMiddleTruncate(brochureUrl, 34)}
-                    </span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  </a>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-6 flex justify-end border-t border-[#E5E5E5] pt-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] min-[375px]:w-auto"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function DynamicClubPortfolioCard({
   club,
   index,
-  onViewDetails,
 }: {
   club: ClubPortfolio
   index: number
-  onViewDetails: (club: ClubPortfolio) => void
 }) {
   const cityLabel = (normalizeCityName(club.city) || club.city || '').trim()
-  const eventLabel = (club.eventName || club.eventTitle || '').trim()
+  const eventLabel = (club.eventName || '').trim()
 
   return (
     <motion.article
       whileHover={{ y: -3 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="isolate flex h-full w-full min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-5"
+      className="isolate flex h-full w-full min-w-0 flex-col rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-5"
     >
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* 1. City Pill + Stream Badge */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -312,7 +84,7 @@ function DynamicClubPortfolioCard({
           </span>
         </div>
 
-        {/* 2. College + Club Header with Optional Transparent SVG Logo */}
+        {/* 2. College + Club Header with Optional Logo */}
         <div className="mt-3.5 flex items-start gap-3">
           <ClubLogoSquare clubName={club.clubName} logoUrl={club.logoUrl} />
           <div className="min-w-0 flex-1">
@@ -330,27 +102,17 @@ function DynamicClubPortfolioCard({
           </div>
         </div>
 
-        {/* 4. Event / Fest Name */}
-        <div className="mt-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2.5">
-          <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#525252]">
-            Event / Fest
-          </p>
-          <p className="cf-wrap-anywhere mt-0.5 font-sf-text text-xs font-semibold text-[#0A0A0A] sm:text-sm">
-            {eventLabel || 'Campus Event Partnership'}
-          </p>
+        {/* 3. Event / Fest Name */}
+        <div className="mt-auto pt-4">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2.5">
+            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#525252]">
+              Event / Fest
+            </p>
+            <p className="cf-wrap-anywhere mt-0.5 font-sf-text text-xs font-semibold text-[#0A0A0A] sm:text-sm">
+              {eventLabel || 'Campus Event Partnership'}
+            </p>
+          </div>
         </div>
-      </div>
-
-      {/* 5. Bottom View Club & Event Details Action */}
-      <div className="mt-4 border-t border-[#E5E5E5] pt-3.5">
-        <button
-          type="button"
-          onClick={() => onViewDetails(club)}
-          className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2 whitespace-nowrap rounded-xl bg-[#0A0A0A] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1D4ED8] sm:text-sm"
-        >
-          <span>View Club &amp; Event Details →</span>
-          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-        </button>
       </div>
     </motion.article>
   )
@@ -369,7 +131,6 @@ export function PartnerCollegesScrollShowcase({
     () => clubfolioService.getCachedPortfolios(),
   )
   const [internalLoaded, setInternalLoaded] = useState<boolean>(false)
-  const [inspectedClub, setInspectedClub] = useState<ClubPortfolio | null>(null)
 
   const usesExternal = externalPortfolios !== undefined
 
@@ -617,18 +378,10 @@ export function PartnerCollegesScrollShowcase({
               key={club.id}
               club={club}
               index={idx}
-              onViewDetails={(selected) => setInspectedClub(selected)}
             />
           ))
         )}
       </div>
-
-      {inspectedClub && (
-        <ClubDetailsModal
-          club={inspectedClub}
-          onClose={() => setInspectedClub(null)}
-        />
-      )}
     </section>
   )
 }

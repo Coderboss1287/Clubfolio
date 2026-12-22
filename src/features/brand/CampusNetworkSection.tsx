@@ -132,17 +132,13 @@ export function CampusNetworkSection() {
                   </div>
                 </div>
 
-                <p className="mt-3 text-xs leading-relaxed text-[#B5B3AC]">
-                  {club.description}
-                </p>
-
-                {club.deliverables && (
+                {club.eventName && (
                   <div className="mt-4 border-t border-[rgba(246,244,239,0.1)] pt-3">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-[#F2B84B]">
-                      Collaboration Opportunities
+                      Event / Fest
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[#F6F4EF]/90">
-                      {club.deliverables}
+                      {club.eventName}
                     </p>
                   </div>
                 )}

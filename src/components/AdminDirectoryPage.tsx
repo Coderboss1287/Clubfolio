@@ -38,8 +38,10 @@ interface AdminClubRecord {
   headPhone: string
   eventTitle: string
   eventDates: string
+  description?: string
   expectedFootfall: number
   targetAudience?: string
+  deliverables?: string
   sponsorshipTiers: AdminTier[]
   pastSponsors: string
   brochureUrl: string
@@ -1456,30 +1458,55 @@ export function AdminDirectoryPage() {
                     </div>
                   </div>
 
-                  {club.sponsorshipTiers.length > 0 && (
-                    <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-[#E5E5E5] pt-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {club.sponsorshipTiers.map((tier, idx) => (
-                        <div
-                          key={`${club.id}-tier-${idx}`}
-                          className="min-w-0 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3"
-                        >
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="font-sf-display text-xs font-bold text-[#0A0A0A]">
-                              {tier.tierName || 'Tier'}
-                            </span>
-                            <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
-                              ₹{Number(tier.amountInr ?? 0).toLocaleString('en-IN')}
-                            </span>
-                          </div>
-                          {tier.deliverables && (
-                            <p className="cf-wrap-anywhere mt-1 text-xs text-[#525252]">
-                              {tier.deliverables}
-                            </p>
-                          )}
-                        </div>
-                      ))}
+                  {club.description && (
+                    <div className="mt-4 border-t border-[#E5E5E5] pt-4">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
+                        Event Overview
+                      </p>
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
+                        {club.description}
+                      </p>
                     </div>
                   )}
+
+                  {club.sponsorshipTiers.length > 0 ? (
+                    <div className="mt-4 border-t border-[#E5E5E5] pt-4">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
+                        Sponsorship Tiers &amp; Deliverables
+                      </p>
+                      <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                        {club.sponsorshipTiers.map((tier, idx) => (
+                          <div
+                            key={`${club.id}-tier-${idx}`}
+                            className="min-w-0 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3"
+                          >
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="font-sf-display text-xs font-bold text-[#0A0A0A]">
+                                {tier.tierName || 'Tier'}
+                              </span>
+                              <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
+                                ₹{Number(tier.amountInr ?? 0).toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                            {tier.deliverables && (
+                              <p className="cf-wrap-anywhere mt-1 text-xs text-[#525252]">
+                                {tier.deliverables}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : club.deliverables ? (
+                    <div className="mt-4 border-t border-[#E5E5E5] pt-4">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
+                        Collaboration &amp; Sponsorship Opportunities
+                      </p>
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
+                        {club.deliverables}
+                      </p>
+                    </div>
+                  ) : null}
                 </article>
               ))
             )}

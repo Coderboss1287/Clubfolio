@@ -102,25 +102,6 @@ interface PortfolioPublic {
   clubName: string
   domainTag?: string
   eventName: string
-  eventTitle: string
-  eventSchedule?: string
-  eventStartDate?: string
-  eventEndDate?: string
-  description?: string
-  footfall: number
-  expectedFootfall: number
-  targetAudience?: string
-  deliverables?: string
-  sponsorshipTiers?: Array<{
-    tierName: string
-    amountInr: number
-    deliverables: string
-  }>
-  pastTrackRecord?: string
-  brochureUrl?: string
-  deckUrl?: string
-  createdAt: string
-  updatedAt: string
 }
 
 interface PortfolioUnlocked extends PortfolioStored {
@@ -707,8 +688,6 @@ function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
     item.city,
   )
   const resolvedEventName = item.eventName || item.eventTitle || ''
-  const resolvedFootfall = Number(item.footfall ?? item.expectedFootfall ?? 0)
-  const resolvedBrochure = item.brochureUrl || item.deckUrl
   return {
     id: item.id,
     collegeId: college.collegeId,
@@ -721,21 +700,6 @@ function toPublicPortfolio(item: PortfolioStored): PortfolioPublic {
     clubName: item.clubName,
     domainTag: item.domainTag,
     eventName: resolvedEventName,
-    eventTitle: item.eventTitle || resolvedEventName,
-    eventSchedule: item.eventSchedule || undefined,
-    eventStartDate: item.eventStartDate,
-    eventEndDate: item.eventEndDate,
-    description: item.description,
-    footfall: resolvedFootfall,
-    expectedFootfall: Number(item.expectedFootfall ?? resolvedFootfall),
-    targetAudience: item.targetAudience || undefined,
-    deliverables: summarizeDeliverables(item.sponsorshipTiers, item.deliverables),
-    sponsorshipTiers: item.sponsorshipTiers,
-    pastTrackRecord: item.pastTrackRecord,
-    brochureUrl: resolvedBrochure,
-    deckUrl: resolvedBrochure,
-    createdAt: item.createdAt,
-    updatedAt: item.updatedAt,
   }
 }
 
@@ -3736,8 +3700,10 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
           eventDates: item.eventSchedule,
           eventStartDate: item.eventStartDate ?? '',
           eventEndDate: item.eventEndDate ?? '',
+          description: item.description ?? '',
           expectedFootfall: item.expectedFootfall,
           targetAudience: item.targetAudience,
+          deliverables: item.deliverables ?? '',
           sponsorshipTiers: item.sponsorshipTiers,
           pastSponsors: item.pastTrackRecord ?? '',
           brochureUrl: item.deckUrl ?? '',
@@ -3934,8 +3900,10 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
         headPhone: item.contactPhone,
         eventTitle: item.eventTitle,
         eventDates: item.eventSchedule,
+        description: item.description ?? '',
         expectedFootfall: item.expectedFootfall,
         targetAudience: item.targetAudience,
+        deliverables: item.deliverables ?? '',
         sponsorshipTiers: item.sponsorshipTiers,
         pastSponsors: item.pastTrackRecord ?? '',
         brochureUrl: item.deckUrl ?? '',

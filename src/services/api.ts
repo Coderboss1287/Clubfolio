@@ -232,24 +232,6 @@ function sanitizeToPublic(rawItem: object): ClubPortfolio {
       : typeof item.eventTitle === 'string'
         ? item.eventTitle.trim()
         : ''
-  const rawFootfall = Number(item.footfall ?? item.expectedFootfall ?? 0)
-  const resolvedFootfall = Number.isFinite(rawFootfall) ? rawFootfall : 0
-  const rawBrochure =
-    typeof item.brochureUrl === 'string' && item.brochureUrl.trim()
-      ? item.brochureUrl.trim()
-      : typeof item.deckUrl === 'string' && item.deckUrl.trim()
-        ? item.deckUrl.trim()
-        : undefined
-  const rawTiers = Array.isArray(item.sponsorshipTiers)
-    ? item.sponsorshipTiers
-        .filter((t): t is Record<string, unknown> => Boolean(t) && typeof t === 'object')
-        .map((t) => ({
-          tierName: typeof t.tierName === 'string' ? t.tierName : '',
-          amountInr: Number(t.amountInr ?? 0),
-          deliverables:
-            typeof t.deliverables === 'string' ? t.deliverables : '',
-        }))
-    : undefined
 
   return {
     id,
@@ -262,50 +244,11 @@ function sanitizeToPublic(rawItem: object): ClubPortfolio {
     committeeSlug: rawCommitteeSlug || resolvedSlug,
     clubName,
     domainTag: typeof item.domainTag === 'string' ? item.domainTag : undefined,
+    logoUrl:
+      typeof item.logoUrl === 'string' && item.logoUrl.trim()
+        ? item.logoUrl.trim()
+        : undefined,
     eventName: rawEventName,
-    eventTitle: rawEventName,
-    eventSchedule:
-      typeof item.eventSchedule === 'string' && item.eventSchedule.trim()
-        ? item.eventSchedule.trim()
-        : typeof item.eventDates === 'string' && item.eventDates.trim()
-          ? item.eventDates.trim()
-          : undefined,
-    eventStartDate:
-      typeof item.eventStartDate === 'string' && item.eventStartDate.trim()
-        ? item.eventStartDate.trim()
-        : undefined,
-    eventEndDate:
-      typeof item.eventEndDate === 'string' && item.eventEndDate.trim()
-        ? item.eventEndDate.trim()
-        : undefined,
-    description:
-      typeof item.description === 'string' && item.description.trim()
-        ? item.description.trim()
-        : undefined,
-    footfall: resolvedFootfall,
-    expectedFootfall: resolvedFootfall,
-    targetAudience:
-      typeof item.targetAudience === 'string' && item.targetAudience.trim()
-        ? item.targetAudience.trim()
-        : undefined,
-    deliverables: summarizeDeliverablesList(rawTiers, item.deliverables),
-    sponsorshipTiers: rawTiers,
-    pastTrackRecord:
-      typeof item.pastTrackRecord === 'string' && item.pastTrackRecord.trim()
-        ? item.pastTrackRecord.trim()
-        : typeof item.pastSponsors === 'string' && item.pastSponsors.trim()
-          ? item.pastSponsors.trim()
-          : undefined,
-    brochureUrl: rawBrochure,
-    deckUrl: rawBrochure,
-    createdAt:
-      typeof item.createdAt === 'string'
-        ? item.createdAt
-        : new Date().toISOString(),
-    updatedAt:
-      typeof item.updatedAt === 'string'
-        ? item.updatedAt
-        : new Date().toISOString(),
   }
 }
 

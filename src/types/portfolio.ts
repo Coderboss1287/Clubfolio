@@ -35,7 +35,9 @@ export interface ClubPortfolioInput {
 
 /**
  * Sanitized public metadata returned by GET /api/club-portfolios & GET /api/portfolios.
- * Never exposes head contact details, owner emails, or private contact phone numbers.
+ * Allowlist ONLY basic card identity fields and the event/fest name.
+ * Never exposes sponsorship tiers, prices, deliverables, event overviews,
+ * footfall counts, audiences, schedules, brochures, or contact details.
  */
 export interface ClubPortfolio {
   id: string
@@ -50,21 +52,6 @@ export interface ClubPortfolio {
   domainTag?: string
   logoUrl?: string
   eventName: string
-  eventTitle: string
-  eventSchedule?: string
-  eventStartDate?: string
-  eventEndDate?: string
-  description?: string
-  footfall: number
-  expectedFootfall: number
-  targetAudience?: string
-  deliverables?: string
-  sponsorshipTiers?: SponsorshipTier[]
-  pastTrackRecord?: string
-  brochureUrl?: string
-  deckUrl?: string
-  createdAt: string
-  updatedAt: string
 }
 
 /**
@@ -78,15 +65,23 @@ export interface ClubPortfolioPrivate extends ClubPortfolio {
   leadName: string
   contactEmail: string
   contactPhone: string
+  eventTitle: string
   eventDates?: string
   eventSchedule: string
+  eventStartDate?: string
+  eventEndDate?: string
+  description?: string
+  footfall: number
   expectedFootfall: number
   targetAudience: string
+  deliverables?: string
   sponsorshipTiers: SponsorshipTier[]
   pastSponsors?: string
   pastTrackRecord?: string
   brochureUrl?: string
   deckUrl?: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface ClubPortfolioUpdateInput {
