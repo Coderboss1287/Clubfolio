@@ -1,9 +1,8 @@
-import { motion } from 'framer-motion'
 import { ArrowRight, MapPin, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { SearchInput } from '../../components/SearchInput'
 import { normalizeCityName } from '../../data/colleges'
 import { mergeWithCuratedClubs } from '../../data/curatedClubs'
-import { SearchInput } from '../../components/SearchInput'
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap'
 import { cn } from '../../lib/cn'
 import { clubfolioService } from '../../services/api'
@@ -16,27 +15,72 @@ export interface PartnerCollegesScrollShowcaseProps {
   onClearCampusFilter?: () => void
 }
 
+function getClubInitials(clubName: string): string {
+  const words = clubName
+    .replace(/[^A-Za-z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase()
+  }
+  return (words[0] ?? 'CF').slice(0, 2).toUpperCase()
+}
+
+function getPublicTags(club: ClubPortfolio): string[] {
+  const raw = [club.stream?.trim(), club.domainTag?.trim()].filter(
+    (item): item is string => Boolean(item),
+  )
+  const seen = new Set<string>()
+  const unique: string[] = []
+  for (const tag of raw) {
+    const key = tag.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(tag)
+  }
+  return unique
+}
+
 function ClubLogoSquare({
   clubName,
   logoUrl,
+  size = 'card',
 }: {
   clubName: string
   logoUrl?: string
+  size?: 'card' | 'modal'
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  if (!logoUrl || failedSrc === logoUrl) return null
+  const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
 
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-1 sm:h-14 sm:w-14">
-      <img
-        src={logoUrl}
-        alt={`${clubName} logo`}
-        width={56}
-        height={56}
-        decoding="async"
-        onError={() => setFailedSrc(logoUrl)}
-        className="h-full w-full object-contain"
-      />
+    <span
+      className={cn(
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]',
+        size === 'card'
+          ? 'h-12 w-12 sm:h-[72px] sm:w-[72px]'
+          : 'h-12 w-12 sm:h-14 sm:w-14',
+      )}
+    >
+      {showImage && logoUrl ? (
+        <img
+          src={logoUrl}
+          alt={`${clubName} logo`}
+          width={72}
+          height={72}
+          decoding="async"
+          onError={() => setFailedSrc(logoUrl)}
+          className="h-full w-full object-contain"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="font-sf-display text-xs font-bold tracking-tight text-gray-800 sm:text-sm"
+        >
+          {getClubInitials(clubName)}
+        </span>
+      )}
     </span>
   )
 }
@@ -51,8 +95,10 @@ function EventDetailsModal({
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialogFocusTrap(true, onClose, dialogRef)
 
-  const eventTitle = (club.eventName || '').trim()
+  const cityLabel = (normalizeCityName(club.city) || club.city || '').trim()
+  const eventTitle = (club.eventName || '').trim() || 'Upcoming Campus Event'
   const eventDescription = (club.eventDescription || '').trim()
+  const tags = getPublicTags(club)
 
   return (
     <div
@@ -67,20 +113,24 @@ function EventDetailsModal({
         aria-modal="true"
         aria-labelledby="event-details-modal-title"
         tabIndex={-1}
-        className="isolate flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl"
+        className="isolate flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white text-gray-900 shadow-xl"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E5E5E5] px-4 py-3.5 sm:px-6 sm:py-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-start gap-3">
-            <ClubLogoSquare clubName={club.clubName} logoUrl={club.logoUrl} />
+            <ClubLogoSquare
+              clubName={club.clubName}
+              logoUrl={club.logoUrl}
+              size="modal"
+            />
             <div className="min-w-0">
               <h2
                 id="event-details-modal-title"
-                className="cf-wrap-anywhere font-sf-display text-lg font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-xl"
+                className="break-words font-sf-display text-base font-semibold leading-snug tracking-[-0.02em] text-gray-900 sm:text-lg"
               >
-                {club.collegeName}
+                {eventTitle}
               </h2>
-              <p className="cf-wrap-anywhere mt-0.5 font-sf-rounded text-sm font-semibold text-[#1D4ED8]">
-                {club.clubName}
+              <p className="mt-1 break-words text-sm text-gray-600">
+                {club.clubName} · {club.collegeName}
               </p>
             </div>
           </div>
@@ -89,30 +139,40 @@ function EventDetailsModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
-          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3">
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#525252]">
-              Event / Fest Name
-            </p>
-            <p className="cf-wrap-anywhere mt-1 font-sf-display text-base font-bold text-[#0A0A0A]">
-              {eventTitle || 'Upcoming Campus Event'}
-            </p>
-          </div>
+          {(cityLabel || tags.length > 0) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {cityLabel && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-[#1D4ED8]">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{cityLabel}</span>
+                </span>
+              )}
+              {tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div>
-            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#525252]">
+            <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-gray-500">
               Event Description
             </p>
             <p
               className={cn(
-                'cf-wrap-anywhere mt-1.5 whitespace-pre-line font-sf-text text-sm leading-relaxed',
-                eventDescription ? 'text-[#0A0A0A]' : 'text-[#737373]',
+                'mt-1.5 whitespace-pre-line break-words font-sf-text text-sm leading-relaxed',
+                eventDescription ? 'text-gray-800' : 'text-gray-500',
               )}
             >
               {eventDescription || 'Event description will be updated soon.'}
@@ -120,11 +180,11 @@ function EventDetailsModal({
           </div>
         </div>
 
-        <div className="flex shrink-0 justify-end border-t border-[#E5E5E5] px-4 py-3 sm:px-6 sm:py-3.5">
+        <div className="flex shrink-0 justify-end border-t border-gray-100 px-4 py-3 sm:px-6 sm:py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[42px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] sm:w-auto"
+            className="min-h-[40px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-gray-200 bg-white px-5 py-2 font-sf-rounded text-xs font-semibold text-gray-700 transition-colors hover:border-gray-900 hover:text-gray-900 sm:w-auto"
           >
             Close
           </button>
@@ -144,76 +204,98 @@ function DynamicClubPortfolioCard({
   onViewDetails: (club: ClubPortfolio) => void
 }) {
   const cityLabel = (normalizeCityName(club.city) || club.city || '').trim()
-  const eventLabel = (club.eventName || '').trim()
+  const eventLabel = (club.eventName || '').trim() || 'Upcoming Campus Event'
+  const eventDescription = (club.eventDescription || '').trim()
+  const allTags = getPublicTags(club)
+  const visibleTags = allTags.slice(0, 3)
+  const extraTagCount = Math.max(0, allTags.length - visibleTags.length)
 
   return (
-    <motion.article
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="isolate flex h-full w-full min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-5"
+    <article
+      role="button"
+      tabIndex={0}
+      aria-label={`View event details for ${eventLabel} by ${club.clubName}`}
+      onClick={() => onViewDetails(club)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onViewDetails(club)
+        }
+      }}
+      className="group isolate min-w-0 cursor-pointer rounded-2xl border border-gray-200/80 bg-white p-4 transition hover:border-blue-200 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 sm:p-5"
     >
-      <div className="min-w-0">
-        {/* 1. City Pill + Stream Badge */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {cityLabel && (
-              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">
-                <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>{cityLabel.toUpperCase()}</span>
-              </span>
-            )}
-            {club.stream && (
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[11px] font-semibold text-[#525252]">
-                {club.stream}
-              </span>
-            )}
-          </div>
-          <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#525252]">
-            # {String(index + 1).padStart(2, '0')}
-          </span>
-        </div>
+      {/* Top Row: Left Event Info + Right Square Logo */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="break-words font-sf-display text-base font-semibold leading-snug tracking-[-0.015em] text-gray-900 sm:text-lg">
+            {eventLabel}
+          </h2>
 
-        {/* 2. College + Club Header with Optional Logo */}
-        <div className="mt-3.5 flex items-start gap-3">
-          <ClubLogoSquare clubName={club.clubName} logoUrl={club.logoUrl} />
-          <div className="min-w-0 flex-1">
-            <h2 className="cf-wrap-anywhere font-sf-display text-lg font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A]">
-              {club.collegeName}
-            </h2>
-            <p className="cf-wrap-anywhere mt-1 font-sf-rounded text-sm font-semibold text-[#1D4ED8]">
-              {club.clubName}
+          <p className="mt-1 break-words font-sf-text text-sm text-gray-600">
+            {club.clubName} · {club.collegeName}
+          </p>
+
+          {cityLabel && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 sm:text-sm">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-hidden="true" />
+                <span>{cityLabel}</span>
+              </span>
+            </div>
+          )}
+
+          {visibleTags.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {visibleTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700"
+                >
+                  {tag}
+                </span>
+              ))}
+              {extraTagCount > 0 && (
+                <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                  +{extraTagCount}
+                </span>
+              )}
+            </div>
+          )}
+
+          {eventDescription && (
+            <p className="mt-2.5 line-clamp-2 break-words font-sf-text text-xs leading-relaxed text-gray-500 sm:text-sm">
+              {eventDescription}
             </p>
-            {club.domainTag && (
-              <span className="mt-1.5 inline-block rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[11px] font-semibold text-[#404040]">
-                {club.domainTag}
-              </span>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* 3. Event / Fest Name */}
-        <div className="mt-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2.5">
-          <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#525252]">
-            Event / Fest
-          </p>
-          <p className="cf-wrap-anywhere mt-0.5 font-sf-text text-xs font-semibold text-[#0A0A0A] sm:text-sm">
-            {eventLabel || 'Campus Event Partnership'}
-          </p>
-        </div>
+        <ClubLogoSquare
+          clubName={club.clubName}
+          logoUrl={club.logoUrl}
+          size="card"
+        />
       </div>
 
-      {/* 4. Compact View Event Details Button */}
-      <div className="mt-4 border-t border-[#E5E5E5] pt-3.5">
+      {/* Bottom Footer Bar: Minimal Real Index + View Event Details */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
+        <span className="cf-tabular-code font-sf-rounded text-xs font-medium text-gray-500">
+          # {String(index + 1).padStart(2, '0')}
+        </span>
+
         <button
           type="button"
-          onClick={() => onViewDetails(club)}
-          className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2 whitespace-nowrap rounded-xl bg-[#0A0A0A] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1D4ED8] sm:text-sm"
+          onClick={(e) => {
+            e.stopPropagation()
+            onViewDetails(club)
+          }}
+          className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0A0A0A] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] group-hover:bg-[#1D4ED8]"
         >
-          <span>View Event Details →</span>
-          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>View Event Details</span>
+          <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </button>
       </div>
-    </motion.article>
+    </article>
   )
 }
 
@@ -336,19 +418,19 @@ export function PartnerCollegesScrollShowcase({
       )}
 
       {/* Search Bar */}
-      <div className="mx-auto mt-5 flex max-w-2xl flex-col items-center gap-2">
+      <div className="mx-auto mt-6 flex max-w-4xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder="Search colleges, clubs, events, or cities..."
           ariaLabel="Search colleges, clubs, events, or cities"
-          className="w-full max-w-md"
+          className="w-full sm:max-w-md"
         />
         {normalizedQuery && scopedPortfolios.length > 0 && (
           <p
             role="status"
             aria-live="polite"
-            className="cf-tabular-code font-sf-rounded text-xs font-medium text-[#525252]"
+            className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-medium text-gray-500"
           >
             Showing {filteredPortfolios.length} of {scopedPortfolios.length}{' '}
             {scopedPortfolios.length === 1 ? 'club' : 'clubs'}
@@ -356,32 +438,32 @@ export function PartnerCollegesScrollShowcase({
         )}
       </div>
 
-      {/* Dynamic Submitted Colleges & Clubs 3-Column Grid */}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+      {/* Stacked Horizontal Event Card Feed */}
+      <div className="mx-auto mt-5 flex max-w-4xl flex-col gap-4">
         {!isLoaded && mergedPortfolios.length === 0 ? (
-          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252] sm:col-span-2 lg:col-span-3">
+          <div className="rounded-2xl border border-gray-200/80 bg-[#FAFAFA] p-8 text-center text-sm text-gray-500">
             Loading submitted college club portfolios...
           </div>
         ) : scopedPortfolios.length === 0 ? (
-          <div className="mx-auto w-full max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center sm:col-span-2 sm:p-10 lg:col-span-3">
-            <p className="font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
+          <div className="w-full rounded-2xl border border-gray-200/80 bg-[#FAFAFA] p-8 text-center sm:p-10">
+            <p className="font-sf-text text-sm leading-relaxed text-gray-600 sm:text-base">
               No college clubs listed yet in Mumbai &amp; Navi Mumbai. Once a
               student club submits their portfolio, their college, club, and
               event will appear here.
             </p>
           </div>
         ) : filteredPortfolios.length === 0 ? (
-          <div className="mx-auto w-full max-w-lg rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center sm:col-span-2 lg:col-span-3">
-            <p className="font-sf-display text-base font-bold text-[#0A0A0A]">
+          <div className="w-full rounded-2xl border border-gray-200/80 bg-[#FAFAFA] p-8 text-center">
+            <p className="font-sf-display text-base font-bold text-gray-900">
               No matching clubs or events found
             </p>
-            <p className="mt-1.5 font-sf-text text-xs leading-relaxed text-[#525252] sm:text-sm">
+            <p className="mt-1.5 font-sf-text text-xs leading-relaxed text-gray-500 sm:text-sm">
               Try a different keyword to browse all registered clubs.
             </p>
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+              className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-gray-200 bg-white px-4 py-2 font-sf-rounded text-xs font-semibold text-gray-900 transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
             >
               Clear search
             </button>
