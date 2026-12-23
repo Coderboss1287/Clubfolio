@@ -464,8 +464,8 @@
 }
 
 .cf-filter-scroll-mask {
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
   -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
 }
 
 /* Short landscape phones (e.g., 667x375, 844x390): allow gentle scroll instead of clipping */
