@@ -69,8 +69,9 @@ export function PortalSidebar({
   }, [drawerOpen])
 
   const trimmedName = (userName ?? '').trim()
-  const trimmedEmail = (userEmail ?? '').trim()
-  const hasAccountSection = Boolean(trimmedName || trimmedEmail || signOut)
+  const hasUserIdentity = Boolean(trimmedName || (userEmail ?? '').trim())
+  const displayName = trimmedName || (hasUserIdentity ? 'Account' : '')
+  const hasAccountSection = Boolean(displayName || signOut)
 
   const renderLogo = (onNavigate?: () => void) => {
     const cls =
@@ -191,25 +192,14 @@ export function PortalSidebar({
 
         {hasAccountSection && (
           <div className="mt-auto flex flex-col gap-2 border-t border-gray-100 pt-4">
-            {(trimmedName || trimmedEmail) && (
+            {displayName && (
               <div
-                title={
-                  trimmedName && trimmedEmail
-                    ? `${trimmedName} · ${trimmedEmail}`
-                    : trimmedName || trimmedEmail
-                }
-                className="min-w-0 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-2"
+                title={displayName}
+                className="min-w-0 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-2.5"
               >
-                {trimmedName && (
-                  <p className="max-w-full truncate font-sf-rounded text-xs font-bold text-[#1D4ED8]">
-                    {trimmedName}
-                  </p>
-                )}
-                {trimmedEmail && (
-                  <p className="mt-0.5 max-w-full truncate font-sf-text text-[11px] text-[#525252]">
-                    {trimmedEmail}
-                  </p>
-                )}
+                <p className="max-w-full truncate font-sf-rounded text-xs font-bold text-[#1D4ED8]">
+                  {displayName}
+                </p>
               </div>
             )}
 
