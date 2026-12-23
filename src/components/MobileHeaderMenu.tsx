@@ -79,7 +79,7 @@ export function MobileHeaderMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-2 shadow-lg"
+          className="absolute right-0 z-50 mt-2 max-h-[80dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-2 shadow-lg"
         >
           {(userName || trimmedEmail) && (
             <div className="mb-1 border-b border-[#E5E5E5] px-3 py-2">

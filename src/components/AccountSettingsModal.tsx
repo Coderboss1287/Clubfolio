@@ -151,7 +151,7 @@ export function AccountSettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 min-[375px]:p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -162,16 +162,16 @@ export function AccountSettingsModal({
         aria-modal="true"
         aria-labelledby="account-settings-title"
         tabIndex={-1}
-        className="isolate max-h-[90dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-2xl border border-[#D4D4D4] bg-[#FFFFFF] p-4 text-[#0A0A0A] shadow-lg min-[375px]:w-[calc(100%-1.5rem)] min-[375px]:p-5 sm:max-w-lg md:max-w-xl md:p-6 lg:max-w-2xl"
+        className="isolate flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#D4D4D4] bg-[#FFFFFF] text-[#0A0A0A] shadow-lg md:max-w-xl lg:max-w-2xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E5E5E5] px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="min-w-0">
             <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               {roleLabel} · Account &amp; Privacy
             </p>
             <h2
               id="account-settings-title"
-              className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]"
+              className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#0A0A0A] sm:text-2xl"
             >
               Privacy &amp; Notifications
             </h2>
@@ -185,13 +185,13 @@ export function AccountSettingsModal({
             type="button"
             onClick={onClose}
             aria-label="Close account and privacy settings"
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#D4D4D4] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#D4D4D4] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-5 space-y-5">
+        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {errorMsg && (
             <p
               role="alert"

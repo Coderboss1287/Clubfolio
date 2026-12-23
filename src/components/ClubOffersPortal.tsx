@@ -417,8 +417,8 @@ export function ClubOffersPortal() {
 
   return (
     <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
-      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 min-[375px]:px-4 md:px-6 lg:px-8">
+      <header className="cf-safe-top sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
           <Link
             to="/"
             aria-label="Clubfolio Home"
@@ -543,12 +543,12 @@ export function ClubOffersPortal() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-3 py-8 min-[375px]:px-4 md:px-6 md:py-10 lg:px-8 lg:py-12">
+      <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 md:py-10 lg:px-8 lg:py-12">
         <div className="border-b border-[#E5E5E5] pb-6">
           <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
             For College Clubs &amp; Committees
           </p>
-          <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
+          <h1 className="mt-2 font-sf-display text-[clamp(1.5rem,4vw,2.25rem)] font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A]">
             Partner Brand Offers
           </h1>
           <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
@@ -559,39 +559,92 @@ export function ClubOffersPortal() {
 
         {/* City & Category Filters */}
         <div className="mt-6">
-          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:hidden">
-            <select
+          {/* Mobile (< 768px): clean single-row horizontal scroll strips with fade cue */}
+          <div className="space-y-2 md:hidden">
+            <div
+              role="tablist"
               aria-label="Filter offers by city"
-              value={cityFilter}
-              onChange={(e) =>
-                setCityFilter(e.target.value as 'all' | CollegeCity)
-              }
-              className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
+              className="cf-no-scrollbar cf-filter-scroll-mask flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 pr-6 snap-x"
             >
-              <option value="all">All Cities</option>
-              {COLLEGE_CITIES.map((city) => (
-                <option key={city} value={city}>
-                  {city}
-                </option>
-              ))}
-            </select>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={cityFilter === 'all'}
+                onClick={() => setCityFilter('all')}
+                className={cn(
+                  'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
+                  cityFilter === 'all'
+                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
+                    : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252]',
+                )}
+              >
+                All Cities
+              </button>
+              {COLLEGE_CITIES.map((city) => {
+                const active = cityFilter === city
+                return (
+                  <button
+                    key={city}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setCityFilter(city)}
+                    className={cn(
+                      'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
+                      active
+                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
+                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252]',
+                    )}
+                  >
+                    {city}
+                  </button>
+                )
+              })}
+            </div>
 
-            <select
+            <div
+              role="tablist"
               aria-label="Filter offers by brand category"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
+              className="cf-no-scrollbar cf-filter-scroll-mask flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 pr-6 snap-x"
             >
-              <option value="all">All Categories</option>
-              {BRAND_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={categoryFilter === 'all'}
+                onClick={() => setCategoryFilter('all')}
+                className={cn(
+                  'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
+                  categoryFilter === 'all'
+                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
+                    : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252]',
+                )}
+              >
+                All Categories
+              </button>
+              {BRAND_CATEGORIES.map((category) => {
+                const active = categoryFilter === category
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setCategoryFilter(category)}
+                    className={cn(
+                      'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
+                      active
+                        ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
+                        : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252]',
+                    )}
+                  >
+                    {category}
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
-          <div className="hidden space-y-3 lg:flex lg:flex-col">
+          <div className="hidden space-y-3 md:flex md:flex-col">
             <div
               role="tablist"
               aria-label="Filter offers by city"
@@ -704,7 +757,7 @@ export function ClubOffersPortal() {
               No brand offers match the selected city or category filter.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
               {filteredOffers.map((offer, idx) => (
                 <article
                   key={offer.id}
@@ -789,8 +842,8 @@ export function ClubOffersPortal() {
         onDeleted={() => navigate('/', { replace: true })}
       />
 
-      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-6 min-[375px]:px-4 md:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA]">
+        <div className="mx-auto flex max-w-[1400px] flex-col items-center gap-3 px-4 py-6 text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
           <p className="cf-wrap-anywhere min-w-0">
             ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a
@@ -800,7 +853,7 @@ export function ClubOffersPortal() {
               contact@clubfolio.in
             </a>
           </p>
-          <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
+          <nav aria-label="Footer policies" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-end">
             <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               FAQs
             </Link>

@@ -356,7 +356,7 @@ export function BrandOfferModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-2 min-[375px]:p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleModalClose()
       }}
@@ -367,16 +367,16 @@ export function BrandOfferModal({
         aria-modal="true"
         aria-labelledby="brand-offer-modal-title"
         tabIndex={-1}
-        className="isolate max-h-[90dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-[#0A0A0A] min-[375px]:w-[calc(100%-1.5rem)] min-[375px]:p-5 sm:max-w-lg md:max-w-xl md:p-6 lg:max-w-2xl"
+        className="isolate flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl md:max-w-xl lg:max-w-2xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-3.5">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E5E5E5] px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="min-w-0">
             <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               Brand Sponsorship Offer
             </p>
             <h2
               id="brand-offer-modal-title"
-              className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]"
+              className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#0A0A0A] sm:text-2xl"
             >
               {existingOffer ? 'Edit Active Brand Offer' : 'Post Brand Offer'}
             </h2>
@@ -386,13 +386,13 @@ export function BrandOfferModal({
             type="button"
             onClick={handleModalClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3.5">
+        <form onSubmit={handleSubmit} noValidate className="flex-1 space-y-3.5 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {errorMsg && (
             <p
               role="alert"

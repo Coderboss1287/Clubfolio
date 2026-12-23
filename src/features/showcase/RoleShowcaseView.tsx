@@ -239,9 +239,9 @@ export function RoleShowcaseView({
     >
       {/* Top Header with Logo, Session Sign Out & Context-Aware Back Button */}
       <header
-        className="fixed inset-x-0 top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF] py-3"
+        className="cf-safe-top fixed inset-x-0 top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]"
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 min-[375px]:px-4 md:px-6 lg:px-8 xl:max-w-7xl">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={onBackToSelect}
@@ -305,12 +305,12 @@ export function RoleShowcaseView({
           <div className="hidden min-w-0 items-center gap-2 xl:flex">
             <Link
               to="/faq"
-              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
             >
               FAQs
             </Link>
             {activeAccountLabel && (
-              <span className="hidden max-w-[200px] truncate rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1 font-sf-rounded text-xs font-semibold text-[#0A0A0A] md:inline-flex">
+              <span className="hidden max-w-[140px] truncate rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1 font-sf-rounded text-xs font-semibold text-[#0A0A0A] md:inline-flex 2xl:max-w-[220px]">
                 {activeAccountLabel}
               </span>
             )}
@@ -320,7 +320,7 @@ export function RoleShowcaseView({
                 <button
                   type="button"
                   onClick={() => setAccountModalOpen(true)}
-                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
                 >
                   <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Account &amp; Privacy</span>
@@ -329,7 +329,7 @@ export function RoleShowcaseView({
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
                 >
                   <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Sign Out / Switch Account</span>
@@ -340,7 +340,7 @@ export function RoleShowcaseView({
             {isClub ? (
               <Link
                 to={clubSession ? '/club/portfolio' : '/club/login'}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:px-4"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:px-4"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Manage Club Portfolio</span>
@@ -350,7 +350,7 @@ export function RoleShowcaseView({
                 <button
                   type="button"
                   onClick={() => setOfferModalOpen(true)}
-                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:px-4"
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:px-4"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{myBrandOffer ? 'Edit Brand Offer' : 'Post Brand Offer'}</span>
@@ -361,7 +361,7 @@ export function RoleShowcaseView({
             <button
               type="button"
               onClick={handleBackClick}
-              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{backButtonLabel}</span>
@@ -526,8 +526,8 @@ export function RoleShowcaseView({
         onDeleted={() => navigate('/', { replace: true })}
       />
 
-      <footer className="mt-auto border-t border-[#E5E5E5] bg-[#FFFFFF] px-4 py-6 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="cf-safe-bottom mt-auto border-t border-[#E5E5E5] bg-[#FFFFFF]">
+        <div className="mx-auto flex max-w-[1400px] flex-col items-center gap-3 px-4 py-6 text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
           <p className="cf-wrap-anywhere min-w-0">
             ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a
@@ -537,7 +537,7 @@ export function RoleShowcaseView({
               contact@clubfolio.in
             </a>
           </p>
-          <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
+          <nav aria-label="Footer policies" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-end">
             <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               FAQs
             </Link>

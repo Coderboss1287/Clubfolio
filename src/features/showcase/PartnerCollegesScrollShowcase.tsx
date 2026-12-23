@@ -63,7 +63,7 @@ function EventDetailsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-2 min-[375px]:p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -74,9 +74,9 @@ function EventDetailsModal({
         aria-modal="true"
         aria-labelledby="event-details-modal-title"
         tabIndex={-1}
-        className="isolate max-h-[90dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-[#0A0A0A] min-[375px]:w-[calc(100%-1.5rem)] min-[375px]:p-5 sm:max-w-lg md:p-6"
+        className="isolate flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E5E5E5] px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-start gap-3">
             <ClubLogoSquare clubName={club.clubName} logoUrl={club.logoUrl} />
             <div className="min-w-0">
@@ -96,13 +96,13 @@ function EventDetailsModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-4 space-y-4">
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3">
             <p className="font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#525252]">
               Event / Fest Name
@@ -127,11 +127,11 @@ function EventDetailsModal({
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end border-t border-[#E5E5E5] pt-4">
+        <div className="flex shrink-0 justify-end border-t border-[#E5E5E5] px-4 py-3 sm:px-6 sm:py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[42px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] min-[375px]:w-auto"
+            className="min-h-[42px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] sm:w-auto"
           >
             Close
           </button>
@@ -323,14 +323,14 @@ export function PartnerCollegesScrollShowcase({
   return (
     <section
       aria-label="Registered Colleges and Student Clubs"
-      className="mx-auto w-full max-w-7xl px-3 pt-24 pb-12 min-[375px]:px-4 md:px-6 lg:px-8"
+      className="mx-auto w-full max-w-[1400px] px-4 pt-24 pb-12 sm:px-6 lg:px-8"
     >
       {/* Page Heading */}
       <div className="text-center">
         <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
           FOR BRANDS &amp; MARKETING TEAMS
         </p>
-        <h1 className="mt-1.5 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
+        <h1 className="mt-1.5 font-sf-display text-[clamp(1.5rem,4vw,2.25rem)] font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A]">
           Registered Colleges &amp; Student Clubs
         </h1>
         <p className="mt-1.5 text-sm text-[#525252] md:text-base">
@@ -357,40 +357,79 @@ export function PartnerCollegesScrollShowcase({
         </div>
       )}
 
-      {/* Mobile & Tablet Filter Dropdowns (< 1024px) */}
-      <div className="mt-5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:hidden">
-        <select
+      {/* Mobile Filter Pills (< 768px): clean single-row horizontal scroll strips with fade cue */}
+      <div className="mt-5 space-y-2 md:hidden">
+        <div
+          role="tablist"
           aria-label="Filter clubs by city"
-          value={selectedCity}
-          onChange={(e) => setSelectedCity(e.target.value as CityFilterValue)}
-          className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
+          className="cf-no-scrollbar cf-filter-scroll-mask flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 pr-6 snap-x"
         >
-          <option value="all">All Cities ({scopedPortfolios.length})</option>
-          {COLLEGE_CITIES.map((city) => (
-            <option key={city} value={city}>
-              {city} ({cityCounts[city]})
-            </option>
-          ))}
-        </select>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedCity === 'all'}
+            onClick={() => setSelectedCity('all')}
+            className={cn(
+              'cf-tabular-code min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+              selectedCity === 'all'
+                ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
+                : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252]',
+            )}
+          >
+            All Cities ({scopedPortfolios.length})
+          </button>
+          {COLLEGE_CITIES.map((city) => {
+            const active = selectedCity === city
+            return (
+              <button
+                key={city}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedCity(city)}
+                className={cn(
+                  'cf-tabular-code min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+                  active
+                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
+                    : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252]',
+                )}
+              >
+                {city} ({cityCounts[city]})
+              </button>
+            )
+          })}
+        </div>
 
-        <select
+        <div
+          role="tablist"
           aria-label="Filter clubs by stream"
-          value={selectedStream}
-          onChange={(e) =>
-            setSelectedStream(e.target.value as CollegeStreamOption)
-          }
-          className="min-h-[42px] w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-text text-base text-[#0A0A0A] sm:text-sm"
+          className="cf-no-scrollbar cf-filter-scroll-mask flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 pr-6 snap-x"
         >
-          {COLLEGE_STREAMS.map((stream) => (
-            <option key={stream} value={stream}>
-              {stream}
-            </option>
-          ))}
-        </select>
+          {COLLEGE_STREAMS.map((stream) => {
+            const active = selectedStream === stream
+            return (
+              <button
+                key={stream}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedStream(stream)}
+                className={cn(
+                  'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
+                  active
+                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
+                    : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252]',
+                )}
+              >
+                {stream}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
-      {/* Laptop & Desktop Horizontal Filter Pills (>= 1024px) */}
-      <div className="mt-5 hidden flex-col items-center gap-2.5 lg:flex">
+      {/* Tablet & Desktop Horizontal Filter Pills (>= 768px) */}
+      <div className="mt-5 hidden flex-col items-center gap-2.5 md:flex">
         <div
           role="tablist"
           aria-label="Filter clubs by city"
@@ -462,13 +501,13 @@ export function PartnerCollegesScrollShowcase({
       </div>
 
       {/* Dynamic Submitted Colleges & Clubs 3-Column Grid */}
-      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
         {!isLoaded && mergedPortfolios.length === 0 ? (
-          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252] md:col-span-2 lg:col-span-3">
+          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252] sm:col-span-2 lg:col-span-3">
             Loading submitted college club portfolios...
           </div>
         ) : scopedPortfolios.length === 0 ? (
-          <div className="mx-auto w-full max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center md:col-span-2 lg:col-span-3 sm:p-10">
+          <div className="mx-auto w-full max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center sm:col-span-2 sm:p-10 lg:col-span-3">
             <p className="font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
               No college clubs listed yet in Mumbai &amp; Navi Mumbai. Once a
               student club submits their portfolio, their college, club, and
@@ -476,7 +515,7 @@ export function PartnerCollegesScrollShowcase({
             </p>
           </div>
         ) : filteredPortfolios.length === 0 ? (
-          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252] md:col-span-2 lg:col-span-3">
+          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252] sm:col-span-2 lg:col-span-3">
             No submitted clubs match the selected city and stream.
           </div>
         ) : (

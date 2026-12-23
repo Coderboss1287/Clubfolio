@@ -443,3 +443,43 @@
     display: none !important;
   }
 }
+
+/* Safe-area padding helpers for notched phones */
+.cf-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.cf-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Clean horizontal-scroll filter strip chrome hiding */
+.cf-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.cf-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.cf-filter-scroll-mask {
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
+
+/* Short landscape phones (e.g., 667x375, 844x390): allow gentle scroll instead of clipping */
+@media (max-height: 460px) and (orientation: landscape) {
+  .cf-hero-section {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100svh;
+    overflow-y: visible !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+
+  .cf-hand-img {
+    max-height: 128px !important;
+  }
+}

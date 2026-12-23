@@ -135,8 +135,8 @@ export function LandingFaqAndFooter() {
         </div>
       </section>
 
-      <footer className="relative z-10 border-t border-[#E5E5E5] bg-white">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-3 py-12 min-[375px]:px-4 sm:grid-cols-2 sm:py-16 md:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
+      <footer className="cf-safe-bottom relative z-10 border-t border-[#E5E5E5] bg-white">
+        <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8">
           {/* Column 1 — Brand Summary */}
           <div className="lg:col-span-4">
             <Link
@@ -289,7 +289,7 @@ export function LandingFaqAndFooter() {
 
         {/* Bottom Sub-Footer Legal Row */}
         <div className="border-t border-[#E5E5E5]">
-          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-3 py-5 text-xs text-[#525252] min-[375px]:px-4 sm:flex-row md:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-5 text-center text-xs text-[#525252] sm:flex-row sm:px-6 sm:text-left lg:px-8">
             <p>Clubfolio · Navi Mumbai, Maharashtra, India</p>
             <nav
               aria-label="Footer policies"

@@ -265,7 +265,7 @@ export function HalftoneHandsHero({
   return (
     <section
       aria-label="Clubfolio Role Selection"
-      className="relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-hidden bg-[#FFFFFF] pt-4 pb-2 text-[#0A0A0A] sm:pt-6 sm:pb-3 lg:pt-7 lg:pb-3"
+      className="cf-hero-section cf-safe-top cf-safe-bottom relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-x-clip overflow-y-hidden bg-[#FFFFFF] pt-[clamp(16px,3svh,32px)] pb-[clamp(8px,2svh,18px)] text-[#0A0A0A]"
     >
       {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
       <div className="pointer-events-none relative z-20 flex w-full shrink-0 flex-col items-center">
@@ -273,7 +273,7 @@ export function HalftoneHandsHero({
         <motion.div
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto flex w-full max-w-6xl shrink-0 justify-center px-3 text-center min-[375px]:px-4 md:px-6 lg:px-8 xl:max-w-7xl"
+          className="mx-auto flex w-full max-w-[1400px] shrink-0 justify-center px-4 text-center sm:px-6 lg:px-8"
         >
           {introReady ? (
             <motion.div
@@ -284,14 +284,14 @@ export function HalftoneHandsHero({
                   ease: [0.22, 1, 0.36, 1],
                 },
               }}
-              className="mx-auto w-[156px] max-w-[58vw] sm:w-[205px] md:w-[225px]"
+              className="mx-auto w-[clamp(148px,22vw,225px)] max-w-[56vw]"
             >
               <ClubfolioLogo showTagline={true} animateCArrow={false} />
             </motion.div>
           ) : (
             <div
               aria-hidden="true"
-              className="mx-auto aspect-[234/122] w-[156px] max-w-[58vw] opacity-0 sm:w-[205px] md:w-[225px]"
+              className="mx-auto aspect-[234/122] w-[clamp(148px,22vw,225px)] max-w-[56vw] opacity-0"
             />
           )}
         </motion.div>
@@ -315,7 +315,7 @@ export function HalftoneHandsHero({
             ease: [0.22, 1, 0.36, 1],
           }}
           className={cn(
-            'pointer-events-auto isolate mx-auto mt-5 w-full max-w-6xl shrink-0 px-3 min-[375px]:mt-6 min-[375px]:px-4 md:mt-8 md:px-6 lg:px-8 xl:max-w-7xl',
+            'pointer-events-auto isolate mx-auto mt-[clamp(14px,3svh,30px)] w-full max-w-[1400px] shrink-0 px-4 sm:px-6 lg:px-8',
             (!introReady || isConnecting) && 'pointer-events-none',
           )}
         >
@@ -323,7 +323,7 @@ export function HalftoneHandsHero({
             Are you entering as a Brand or a Club?
           </p>
 
-          <div className="mx-auto grid w-full max-w-md grid-cols-1 gap-4 px-4 md:max-w-xl md:grid-cols-2 md:gap-6 md:px-0">
+          <div className="mx-auto grid w-full max-w-[300px] grid-cols-1 gap-3 sm:max-w-xl sm:grid-cols-2 sm:gap-5">
             <button
               type="button"
               disabled={isConnecting || !introReady}
@@ -337,7 +337,7 @@ export function HalftoneHandsHero({
               }}
               onBlur={() => setHoveredRole(null)}
               className={cn(
-                'group inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-2xl border-2 border-[#0A0A0A] px-6 py-3 font-sf-rounded text-base font-bold transition-colors duration-200 md:min-h-[60px] md:px-10 md:py-4 disabled:cursor-default',
+                'group inline-flex min-h-[46px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl border-2 border-[#0A0A0A] px-6 py-2.5 font-sf-rounded text-base font-bold transition-colors duration-200 sm:min-h-[56px] sm:gap-3 sm:px-9 sm:py-3.5 disabled:cursor-default',
                 isBrandHighlighted
                   ? 'bg-[#171717] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(10,10,10,0.22)] ring-2 ring-[#1D4ED8]/35'
                   : 'bg-[#0A0A0A] text-[#FFFFFF] hover:bg-[#171717] hover:shadow-[0_10px_24px_-6px_rgba(10,10,10,0.18)]',
@@ -366,7 +366,7 @@ export function HalftoneHandsHero({
               }}
               onBlur={() => setHoveredRole(null)}
               className={cn(
-                'group inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-2xl border-2 border-[#1D4ED8] px-6 py-3 font-sf-rounded text-base font-bold transition-colors duration-200 md:min-h-[60px] md:px-10 md:py-4 disabled:cursor-default',
+                'group inline-flex min-h-[46px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl border-2 border-[#1D4ED8] px-6 py-2.5 font-sf-rounded text-base font-bold transition-colors duration-200 sm:min-h-[56px] sm:gap-3 sm:px-9 sm:py-3.5 disabled:cursor-default',
                 isClubHighlighted
                   ? 'bg-[#1E40AF] text-[#FFFFFF] shadow-[0_12px_28px_-6px_rgba(29,78,216,0.38)] ring-2 ring-[#1D4ED8]/30'
                   : 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF]',
@@ -434,7 +434,7 @@ export function HalftoneHandsHero({
               draggable={false}
               onLoad={() => measureClaspTravel()}
               className={cn(
-                'block h-auto max-h-[clamp(140px,26svh,248px)] w-auto max-w-full select-none object-contain object-right',
+                'cf-hand-img block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none object-contain object-right',
                 introReady && !reduced && 'cf-hand-left-idle',
                 !isIdle && 'cf-hand-idle-paused',
               )}
@@ -465,7 +465,7 @@ export function HalftoneHandsHero({
               draggable={false}
               onLoad={() => measureClaspTravel()}
               className={cn(
-                'block h-auto max-h-[clamp(140px,26svh,248px)] w-auto max-w-full select-none object-contain object-left',
+                'cf-hand-img block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none object-contain object-left',
                 introReady && !reduced && 'cf-hand-right-idle',
                 !isIdle && 'cf-hand-idle-paused',
               )}
