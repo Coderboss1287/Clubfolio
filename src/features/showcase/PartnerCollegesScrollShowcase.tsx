@@ -1,13 +1,7 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, MapPin, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  COLLEGE_CITIES,
-  COLLEGE_STREAMS,
-  normalizeCityName,
-  type CollegeCity,
-  type CollegeStreamOption,
-} from '../../data/colleges'
+import { normalizeCityName } from '../../data/colleges'
 import { mergeWithCuratedClubs } from '../../data/curatedClubs'
 import { SearchInput } from '../../components/SearchInput'
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap'
@@ -21,8 +15,6 @@ export interface PartnerCollegesScrollShowcaseProps {
   campusFilterSlug?: string | null
   onClearCampusFilter?: () => void
 }
-
-type CityFilterValue = 'all' | CollegeCity
 
 function ClubLogoSquare({
   clubName,
@@ -231,9 +223,6 @@ export function PartnerCollegesScrollShowcase({
   campusFilterSlug = null,
   onClearCampusFilter,
 }: PartnerCollegesScrollShowcaseProps) {
-  const [selectedCity, setSelectedCity] = useState<CityFilterValue>('all')
-  const [selectedStream, setSelectedStream] =
-    useState<CollegeStreamOption>('All Streams')
   const [searchQuery, setSearchQuery] = useState('')
   const [internalPortfolios, setInternalPortfolios] = useState<ClubPortfolio[]>(
     () => clubfolioService.getCachedPortfolios(),
@@ -289,64 +278,25 @@ export function PartnerCollegesScrollShowcase({
     })
   }, [mergedPortfolios, campusFilterSlug])
 
-  const cityCounts = useMemo<Record<CollegeCity, number>>(
-    () => ({
-      Mumbai: scopedPortfolios.filter(
-        (c) => normalizeCityName(c.city) === 'Mumbai',
-      ).length,
-      'Navi Mumbai': scopedPortfolios.filter(
-        (c) => normalizeCityName(c.city) === 'Navi Mumbai',
-      ).length,
-    }),
-    [scopedPortfolios],
-  )
-
   const normalizedQuery = searchQuery.trim().toLowerCase()
-  const hasActiveFilters =
-    Boolean(normalizedQuery) ||
-    selectedCity !== 'all' ||
-    selectedStream !== 'All Streams'
 
-  const filteredPortfolios = useMemo(
-    () =>
-      scopedPortfolios.filter((club) => {
-        if (
-          selectedCity !== 'all' &&
-          normalizeCityName(club.city) !== selectedCity
-        ) {
-          return false
-        }
-        if (
-          selectedStream !== 'All Streams' &&
-          (club.stream || '').trim().toLowerCase() !==
-            selectedStream.toLowerCase()
-        ) {
-          return false
-        }
-        if (normalizedQuery) {
-          const searchable = [
-            club.collegeName,
-            club.clubName,
-            club.city,
-            club.stream,
-            club.domainTag ?? '',
-            club.eventName,
-            club.eventDescription ?? '',
-          ]
-            .join(' ')
-            .toLowerCase()
-          if (!searchable.includes(normalizedQuery)) return false
-        }
-        return true
-      }),
-    [scopedPortfolios, selectedCity, selectedStream, normalizedQuery],
-  )
-
-  const resetSearchAndFilters = () => {
-    setSearchQuery('')
-    setSelectedCity('all')
-    setSelectedStream('All Streams')
-  }
+  const filteredPortfolios = useMemo(() => {
+    if (!normalizedQuery) return scopedPortfolios
+    return scopedPortfolios.filter((club) => {
+      const searchable = [
+        club.collegeName,
+        club.clubName,
+        club.city,
+        club.stream,
+        club.domainTag ?? '',
+        club.eventName,
+        club.eventDescription ?? '',
+      ]
+        .join(' ')
+        .toLowerCase()
+      return searchable.includes(normalizedQuery)
+    })
+  }, [scopedPortfolios, normalizedQuery])
 
   return (
     <section
@@ -385,7 +335,7 @@ export function PartnerCollegesScrollShowcase({
         </div>
       )}
 
-      {/* Search Bar (above filter pills) */}
+      {/* Search Bar */}
       <div className="mx-auto mt-5 flex max-w-2xl flex-col items-center gap-2">
         <SearchInput
           value={searchQuery}
@@ -394,7 +344,7 @@ export function PartnerCollegesScrollShowcase({
           ariaLabel="Search colleges, clubs, events, or cities"
           className="w-full max-w-md"
         />
-        {hasActiveFilters && scopedPortfolios.length > 0 && (
+        {normalizedQuery && scopedPortfolios.length > 0 && (
           <p
             role="status"
             aria-live="polite"
@@ -404,149 +354,6 @@ export function PartnerCollegesScrollShowcase({
             {scopedPortfolios.length === 1 ? 'club' : 'clubs'}
           </p>
         )}
-      </div>
-
-      {/* Mobile Filter Pills (< 768px): clean single-row horizontal scroll strips with fade cue */}
-      <div className="mt-3 space-y-2 md:hidden">
-        <div
-          role="tablist"
-          aria-label="Filter clubs by city"
-          className="cf-no-scrollbar cf-filter-scroll-mask flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 pr-6 snap-x"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedCity === 'all'}
-            onClick={() => setSelectedCity('all')}
-            className={cn(
-              'cf-tabular-code min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-              selectedCity === 'all'
-                ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
-                : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252]',
-            )}
-          >
-            All Cities ({scopedPortfolios.length})
-          </button>
-          {COLLEGE_CITIES.map((city) => {
-            const active = selectedCity === city
-            return (
-              <button
-                key={city}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSelectedCity(city)}
-                className={cn(
-                  'cf-tabular-code min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                  active
-                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
-                    : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252]',
-                )}
-              >
-                {city} ({cityCounts[city]})
-              </button>
-            )
-          })}
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Filter clubs by stream"
-          className="cf-no-scrollbar cf-filter-scroll-mask flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 pr-6 snap-x"
-        >
-          {COLLEGE_STREAMS.map((stream) => {
-            const active = selectedStream === stream
-            return (
-              <button
-                key={stream}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSelectedStream(stream)}
-                className={cn(
-                  'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                  active
-                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
-                    : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252]',
-                )}
-              >
-                {stream}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Tablet & Desktop Horizontal Filter Pills (>= 768px) */}
-      <div className="mt-3.5 hidden flex-col items-center gap-2.5 md:flex">
-        <div
-          role="tablist"
-          aria-label="Filter clubs by city"
-          className="flex flex-wrap items-center justify-center gap-2"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedCity === 'all'}
-            onClick={() => setSelectedCity('all')}
-            className={cn(
-              'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-              selectedCity === 'all'
-                ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
-            )}
-          >
-            All Cities ({scopedPortfolios.length})
-          </button>
-
-          {COLLEGE_CITIES.map((city) => {
-            const active = selectedCity === city
-            return (
-              <button
-                key={city}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSelectedCity(city)}
-                className={cn(
-                  'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                  active
-                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                    : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
-                )}
-              >
-                {city} ({cityCounts[city]})
-              </button>
-            )
-          })}
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Filter clubs by stream"
-          className="flex flex-wrap items-center justify-center gap-2"
-        >
-          {COLLEGE_STREAMS.map((stream) => {
-            const active = selectedStream === stream
-            return (
-              <button
-                key={stream}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSelectedStream(stream)}
-                className={cn(
-                  'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors duration-150',
-                  active
-                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
-                    : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
-                )}
-              >
-                {stream}
-              </button>
-            )
-          })}
-        </div>
       </div>
 
       {/* Dynamic Submitted Colleges & Clubs 3-Column Grid */}
@@ -569,14 +376,14 @@ export function PartnerCollegesScrollShowcase({
               No matching clubs or events found
             </p>
             <p className="mt-1.5 font-sf-text text-xs leading-relaxed text-[#525252] sm:text-sm">
-              Try a different keyword or clear your active filters to browse all registered clubs.
+              Try a different keyword to browse all registered clubs.
             </p>
             <button
               type="button"
-              onClick={resetSearchAndFilters}
+              onClick={() => setSearchQuery('')}
               className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
             >
-              Reset search &amp; filters
+              Clear search
             </button>
           </div>
         ) : (

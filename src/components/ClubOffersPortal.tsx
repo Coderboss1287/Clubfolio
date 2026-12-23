@@ -8,17 +8,13 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { COLLEGE_CITIES, type CollegeCity } from '../data/colleges'
 import { CURATED_BRAND_PARTNERS } from '../data/curatedBrands'
 import { useAudience } from '../hooks/useAudience'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
 import { clubfolioService } from '../services/api'
-import {
-  BRAND_CATEGORIES,
-  type BrandOfferPublic,
-} from '../types/marketplace'
+import type { BrandOfferPublic } from '../types/marketplace'
 import { AccountSettingsModal } from './AccountSettingsModal'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { MobileHeaderMenu, type MobileMenuItem } from './MobileHeaderMenu'
@@ -104,8 +100,6 @@ export function ClubOffersPortal() {
 
   const [offers, setOffers] = useState<BrandOfferPublic[]>([])
   const [hasLoadedOffers, setHasLoadedOffers] = useState(false)
-  const [cityFilter, setCityFilter] = useState<'all' | CollegeCity>('all')
-  const [categoryFilter, setCategoryFilter] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
 
   const isBrandPreview = !clubSession && Boolean(brandSession)
@@ -322,45 +316,24 @@ export function ClubOffersPortal() {
   }, [curatedOffers, offers])
 
   const normalizedQuery = searchQuery.trim().toLowerCase()
-  const hasActiveFilters =
-    Boolean(normalizedQuery) || cityFilter !== 'all' || categoryFilter !== 'all'
 
   const filteredOffers = useMemo(() => {
+    if (!normalizedQuery) return mergedOffers
     return mergedOffers.filter((offer) => {
-      if (categoryFilter !== 'all' && offer.category !== categoryFilter) {
-        return false
-      }
-      if (cityFilter !== 'all') {
-        const targetLower = cityFilter.toLowerCase()
-        const cities = Array.isArray(offer.targetCities) ? offer.targetCities : []
-        const matchesCity = cities.some((city) => {
-          const normalized = city.trim().toLowerCase()
-          return normalized === 'all cities' || normalized === targetLower
-        })
-        if (!matchesCity) return false
-      }
-      if (normalizedQuery) {
-        const searchable = [
-          offer.brandName,
-          offer.category,
-          offer.location?.trim() || '',
-          offer.contributionType,
-          offer.contributionSummary ?? offer.contributionDetails ?? '',
-          offer.deliverablesExpected ?? offer.deliverables ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-        if (!searchable.includes(normalizedQuery)) return false
-      }
-      return true
+      const searchable = [
+        offer.brandName,
+        offer.category,
+        offer.location?.trim() || '',
+        ...(Array.isArray(offer.targetCities) ? offer.targetCities : []),
+        offer.contributionType,
+        offer.contributionSummary ?? offer.contributionDetails ?? '',
+        offer.deliverablesExpected ?? offer.deliverables ?? '',
+      ]
+        .join(' ')
+        .toLowerCase()
+      return searchable.includes(normalizedQuery)
     })
-  }, [mergedOffers, cityFilter, categoryFilter, normalizedQuery])
-
-  const resetSearchAndFilters = () => {
-    setSearchQuery('')
-    setCityFilter('all')
-    setCategoryFilter('all')
-  }
+  }, [mergedOffers, normalizedQuery])
 
   if (!clubSession && !brandSession) {
     return <Navigate to="/club/login" replace />
@@ -582,200 +555,29 @@ export function ClubOffersPortal() {
           </p>
         </div>
 
-        {/* City & Category Filters */}
-        <div className="mt-6">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search brands, categories, or offers..."
-              ariaLabel="Search partner brand offers"
-              className="sm:max-w-md"
-            />
-            {hasActiveFilters && mergedOffers.length > 0 && (
-              <p
-                role="status"
-                aria-live="polite"
-                className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-medium text-[#525252]"
-              >
-                Showing {filteredOffers.length} of {mergedOffers.length}{' '}
-                {mergedOffers.length === 1 ? 'brand' : 'brands'}
-              </p>
-            )}
-          </div>
-
-          {/* Mobile (< 768px): clean single-row horizontal scroll strips with fade cue */}
-          <div className="space-y-2 md:hidden">
-            <div
-              role="tablist"
-              aria-label="Filter offers by city"
-              className="cf-no-scrollbar cf-filter-scroll-mask flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 pr-6 snap-x"
+        {/* Search Bar */}
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search brands, categories, or offers..."
+            ariaLabel="Search partner brand offers"
+            className="sm:max-w-md"
+          />
+          {normalizedQuery && mergedOffers.length > 0 && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-medium text-[#525252]"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={cityFilter === 'all'}
-                onClick={() => setCityFilter('all')}
-                className={cn(
-                  'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
-                  cityFilter === 'all'
-                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
-                    : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252]',
-                )}
-              >
-                All Cities
-              </button>
-              {COLLEGE_CITIES.map((city) => {
-                const active = cityFilter === city
-                return (
-                  <button
-                    key={city}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setCityFilter(city)}
-                    className={cn(
-                      'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
-                      active
-                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
-                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252]',
-                    )}
-                  >
-                    {city}
-                  </button>
-                )
-              })}
-            </div>
-
-            <div
-              role="tablist"
-              aria-label="Filter offers by brand category"
-              className="cf-no-scrollbar cf-filter-scroll-mask flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 pr-6 snap-x"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={categoryFilter === 'all'}
-                onClick={() => setCategoryFilter('all')}
-                className={cn(
-                  'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
-                  categoryFilter === 'all'
-                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
-                    : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252]',
-                )}
-              >
-                All Categories
-              </button>
-              {BRAND_CATEGORIES.map((category) => {
-                const active = categoryFilter === category
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setCategoryFilter(category)}
-                    className={cn(
-                      'min-h-[36px] shrink-0 snap-start cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
-                      active
-                        ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
-                        : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252]',
-                    )}
-                  >
-                    {category}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="hidden space-y-3 md:flex md:flex-col">
-            <div
-              role="tablist"
-              aria-label="Filter offers by city"
-              className="flex flex-wrap items-center gap-2"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={cityFilter === 'all'}
-                onClick={() => setCityFilter('all')}
-                className={cn(
-                  'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border font-sf-rounded text-xs font-semibold transition-colors',
-                  cityFilter === 'all'
-                    ? 'border-[#1D4ED8] bg-[#1D4ED8] px-3.5 py-1.5 text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                    : 'border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
-                )}
-              >
-                All Cities
-              </button>
-              {COLLEGE_CITIES.map((city) => {
-                const active = cityFilter === city
-                return (
-                  <button
-                    key={city}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setCityFilter(city)}
-                    className={cn(
-                      'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3.5 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
-                      active
-                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
-                    )}
-                  >
-                    {city}
-                  </button>
-                )
-              })}
-            </div>
-
-            <div
-              role="tablist"
-              aria-label="Filter offers by brand category"
-              className="flex flex-wrap items-center gap-2"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={categoryFilter === 'all'}
-                onClick={() => setCategoryFilter('all')}
-                className={cn(
-                  'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors',
-                  categoryFilter === 'all'
-                    ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
-                    : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
-                )}
-              >
-                All Categories
-              </button>
-              {BRAND_CATEGORIES.map((category) => {
-                const active = categoryFilter === category
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setCategoryFilter(category)}
-                    className={cn(
-                      'shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1 font-sf-rounded text-xs font-semibold transition-colors',
-                      active
-                        ? 'border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]'
-                        : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
-                    )}
-                  >
-                    {category}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+              Showing {filteredOffers.length} of {mergedOffers.length}{' '}
+              {mergedOffers.length === 1 ? 'brand' : 'brands'}
+            </p>
+          )}
         </div>
 
         {/* Brand Offers Grid or Clean Empty State */}
-        <section className="mt-8">
+        <section className="mt-6">
           {!hasLoadedOffers && mergedOffers.length === 0 ? (
             <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
               Loading active brand sponsorship offers...
@@ -803,14 +605,14 @@ export function ClubOffersPortal() {
                 No matching brands found
               </p>
               <p className="mt-1.5 font-sf-text text-xs leading-relaxed text-[#525252] sm:text-sm">
-                Try a different keyword or clear your active filters to see all partner brand offers.
+                Try a different keyword to browse all partner brand offers.
               </p>
               <button
                 type="button"
-                onClick={resetSearchAndFilters}
+                onClick={() => setSearchQuery('')}
                 className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
               >
-                Reset search &amp; filters
+                Clear search
               </button>
             </div>
           ) : (
