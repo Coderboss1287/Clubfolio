@@ -9,6 +9,7 @@ import {
   type CollegeStreamOption,
 } from '../../data/colleges'
 import { mergeWithCuratedClubs } from '../../data/curatedClubs'
+import { SearchInput } from '../../components/SearchInput'
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap'
 import { cn } from '../../lib/cn'
 import { clubfolioService } from '../../services/api'
@@ -233,6 +234,7 @@ export function PartnerCollegesScrollShowcase({
   const [selectedCity, setSelectedCity] = useState<CityFilterValue>('all')
   const [selectedStream, setSelectedStream] =
     useState<CollegeStreamOption>('All Streams')
+  const [searchQuery, setSearchQuery] = useState('')
   const [internalPortfolios, setInternalPortfolios] = useState<ClubPortfolio[]>(
     () => clubfolioService.getCachedPortfolios(),
   )
@@ -299,6 +301,12 @@ export function PartnerCollegesScrollShowcase({
     [scopedPortfolios],
   )
 
+  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const hasActiveFilters =
+    Boolean(normalizedQuery) ||
+    selectedCity !== 'all' ||
+    selectedStream !== 'All Streams'
+
   const filteredPortfolios = useMemo(
     () =>
       scopedPortfolios.filter((club) => {
@@ -315,10 +323,30 @@ export function PartnerCollegesScrollShowcase({
         ) {
           return false
         }
+        if (normalizedQuery) {
+          const searchable = [
+            club.collegeName,
+            club.clubName,
+            club.city,
+            club.stream,
+            club.domainTag ?? '',
+            club.eventName,
+            club.eventDescription ?? '',
+          ]
+            .join(' ')
+            .toLowerCase()
+          if (!searchable.includes(normalizedQuery)) return false
+        }
         return true
       }),
-    [scopedPortfolios, selectedCity, selectedStream],
+    [scopedPortfolios, selectedCity, selectedStream, normalizedQuery],
   )
+
+  const resetSearchAndFilters = () => {
+    setSearchQuery('')
+    setSelectedCity('all')
+    setSelectedStream('All Streams')
+  }
 
   return (
     <section
@@ -357,8 +385,29 @@ export function PartnerCollegesScrollShowcase({
         </div>
       )}
 
+      {/* Search Bar (above filter pills) */}
+      <div className="mx-auto mt-5 flex max-w-2xl flex-col items-center gap-2">
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Search colleges, clubs, events, or cities..."
+          ariaLabel="Search colleges, clubs, events, or cities"
+          className="w-full max-w-md"
+        />
+        {hasActiveFilters && scopedPortfolios.length > 0 && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="cf-tabular-code font-sf-rounded text-xs font-medium text-[#525252]"
+          >
+            Showing {filteredPortfolios.length} of {scopedPortfolios.length}{' '}
+            {scopedPortfolios.length === 1 ? 'club' : 'clubs'}
+          </p>
+        )}
+      </div>
+
       {/* Mobile Filter Pills (< 768px): clean single-row horizontal scroll strips with fade cue */}
-      <div className="mt-5 space-y-2 md:hidden">
+      <div className="mt-3 space-y-2 md:hidden">
         <div
           role="tablist"
           aria-label="Filter clubs by city"
@@ -429,7 +478,7 @@ export function PartnerCollegesScrollShowcase({
       </div>
 
       {/* Tablet & Desktop Horizontal Filter Pills (>= 768px) */}
-      <div className="mt-5 hidden flex-col items-center gap-2.5 md:flex">
+      <div className="mt-3.5 hidden flex-col items-center gap-2.5 md:flex">
         <div
           role="tablist"
           aria-label="Filter clubs by city"
@@ -515,8 +564,20 @@ export function PartnerCollegesScrollShowcase({
             </p>
           </div>
         ) : filteredPortfolios.length === 0 ? (
-          <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252] sm:col-span-2 lg:col-span-3">
-            No submitted clubs match the selected city and stream.
+          <div className="mx-auto w-full max-w-lg rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center sm:col-span-2 lg:col-span-3">
+            <p className="font-sf-display text-base font-bold text-[#0A0A0A]">
+              No matching clubs or events found
+            </p>
+            <p className="mt-1.5 font-sf-text text-xs leading-relaxed text-[#525252] sm:text-sm">
+              Try a different keyword or clear your active filters to browse all registered clubs.
+            </p>
+            <button
+              type="button"
+              onClick={resetSearchAndFilters}
+              className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+            >
+              Reset search &amp; filters
+            </button>
           </div>
         ) : (
           filteredPortfolios.map((club, idx) => (

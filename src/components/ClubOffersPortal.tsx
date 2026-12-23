@@ -22,6 +22,7 @@ import {
 import { AccountSettingsModal } from './AccountSettingsModal'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { MobileHeaderMenu, type MobileMenuItem } from './MobileHeaderMenu'
+import { SearchInput } from './SearchInput'
 
 function getBrandInitials(brandName: string): string {
   const words = brandName
@@ -105,6 +106,7 @@ export function ClubOffersPortal() {
   const [hasLoadedOffers, setHasLoadedOffers] = useState(false)
   const [cityFilter, setCityFilter] = useState<'all' | CollegeCity>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
+  const [searchQuery, setSearchQuery] = useState('')
 
   const isBrandPreview = !clubSession && Boolean(brandSession)
   const userEmail = (
@@ -319,6 +321,10 @@ export function ClubOffersPortal() {
       .map((entry) => entry.item)
   }, [curatedOffers, offers])
 
+  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const hasActiveFilters =
+    Boolean(normalizedQuery) || cityFilter !== 'all' || categoryFilter !== 'all'
+
   const filteredOffers = useMemo(() => {
     return mergedOffers.filter((offer) => {
       if (categoryFilter !== 'all' && offer.category !== categoryFilter) {
@@ -333,9 +339,28 @@ export function ClubOffersPortal() {
         })
         if (!matchesCity) return false
       }
+      if (normalizedQuery) {
+        const searchable = [
+          offer.brandName,
+          offer.category,
+          offer.location?.trim() || '',
+          offer.contributionType,
+          offer.contributionSummary ?? offer.contributionDetails ?? '',
+          offer.deliverablesExpected ?? offer.deliverables ?? '',
+        ]
+          .join(' ')
+          .toLowerCase()
+        if (!searchable.includes(normalizedQuery)) return false
+      }
       return true
     })
-  }, [mergedOffers, cityFilter, categoryFilter])
+  }, [mergedOffers, cityFilter, categoryFilter, normalizedQuery])
+
+  const resetSearchAndFilters = () => {
+    setSearchQuery('')
+    setCityFilter('all')
+    setCategoryFilter('all')
+  }
 
   if (!clubSession && !brandSession) {
     return <Navigate to="/club/login" replace />
@@ -559,6 +584,26 @@ export function ClubOffersPortal() {
 
         {/* City & Category Filters */}
         <div className="mt-6">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search brands, categories, or offers..."
+              ariaLabel="Search partner brand offers"
+              className="sm:max-w-md"
+            />
+            {hasActiveFilters && mergedOffers.length > 0 && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-medium text-[#525252]"
+              >
+                Showing {filteredOffers.length} of {mergedOffers.length}{' '}
+                {mergedOffers.length === 1 ? 'brand' : 'brands'}
+              </p>
+            )}
+          </div>
+
           {/* Mobile (< 768px): clean single-row horizontal scroll strips with fade cue */}
           <div className="space-y-2 md:hidden">
             <div
@@ -753,8 +798,20 @@ export function ClubOffersPortal() {
               </Link>
             </div>
           ) : filteredOffers.length === 0 ? (
-            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
-              No brand offers match the selected city or category filter.
+            <div className="mx-auto max-w-lg rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center">
+              <p className="font-sf-display text-base font-bold text-[#0A0A0A]">
+                No matching brands found
+              </p>
+              <p className="mt-1.5 font-sf-text text-xs leading-relaxed text-[#525252] sm:text-sm">
+                Try a different keyword or clear your active filters to see all partner brand offers.
+              </p>
+              <button
+                type="button"
+                onClick={resetSearchAndFilters}
+                className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+              >
+                Reset search &amp; filters
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
