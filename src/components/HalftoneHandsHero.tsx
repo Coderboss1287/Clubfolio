@@ -54,6 +54,7 @@ export function HalftoneHandsHero({
   const onSelectRoleRef = useRef(onSelectRole)
   const onHoverSideRef = useRef(onHoverSide)
   const phaseRef = useRef<HandshakePhase>('idle')
+  const isAnimatingRef = useRef(false)
   const isHoveringRef = useRef(false)
   const isRoutingRef = useRef(false)
   const didAutoPlayRef = useRef(false)
@@ -83,8 +84,8 @@ export function HalftoneHandsHero({
   }, [onHoverSide])
 
   useEffect(() => {
-    onHoverSideRef.current?.(armHoverSide)
-  }, [armHoverSide])
+    onHoverSideRef.current?.(armHoverSide ?? hoveredRole)
+  }, [armHoverSide, hoveredRole])
 
   const clearScheduledTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -154,7 +155,8 @@ export function HalftoneHandsHero({
 
   // Full Phase A (clasp) -> Phase B (3-beat pump + grip pulse + blue ring) -> Phase C (release).
   const playHandshakeCycle = useCallback(() => {
-    if (reduced || isRoutingRef.current) return
+    if (reduced || isRoutingRef.current || isAnimatingRef.current) return
+    isAnimatingRef.current = true
     clearScheduledTimers()
     measureClaspTravel()
 
@@ -167,6 +169,7 @@ export function HalftoneHandsHero({
       setPhase('release')
     }, CLASP_GLIDE_MS + PUMP_DURATION_MS)
     scheduleTimer(() => {
+      isAnimatingRef.current = false
       setPhase('idle')
     }, CLASP_GLIDE_MS + PUMP_DURATION_MS + RELEASE_DURATION_MS)
   }, [clearScheduledTimers, measureClaspTravel, reduced, scheduleTimer])
@@ -174,18 +177,24 @@ export function HalftoneHandsHero({
   // Auto-play full handshake once on load (~200ms after hero settles).
   useEffect(() => {
     if (!introReady || reduced || didAutoPlayRef.current) return
-    didAutoPlayRef.current = true
-
-    scheduleTimer(() => {
+    const timerId = window.setTimeout(() => {
       if (!isRoutingRef.current) {
+        didAutoPlayRef.current = true
         playHandshakeCycle()
       }
     }, LOAD_SETTLE_DELAY_MS)
-  }, [introReady, playHandshakeCycle, reduced, scheduleTimer])
+    timersRef.current.push(timerId)
+
+    return () => {
+      window.clearTimeout(timerId)
+      timersRef.current = timersRef.current.filter((t) => t !== timerId)
+    }
+  }, [introReady, playHandshakeCycle, reduced])
 
   useEffect(() => {
     return () => {
       clearScheduledTimers()
+      isAnimatingRef.current = false
     }
   }, [clearScheduledTimers])
 
@@ -201,12 +210,6 @@ export function HalftoneHandsHero({
     connectingRole === 'club' ||
     (!isConnecting && (hoveredRole === 'club' || armHoverSide === 'club'))
 
-  const handleStageClick = () => {
-    if (reduced || !introReady || isRoutingRef.current) return
-    if (phase === 'clasp' || phase === 'pump') return
-    playHandshakeCycle()
-  }
-
   // Phase D: Button click runs full Phase A + full Phase B + hold before navigating.
   const triggerConnect = (
     role: AudienceSide,
@@ -221,6 +224,7 @@ export function HalftoneHandsHero({
     )
 
     isRoutingRef.current = true
+    isAnimatingRef.current = true
     clearScheduledTimers()
 
     if (reduced || isModifiedClick) {
@@ -385,12 +389,10 @@ export function HalftoneHandsHero({
         </motion.div>
       </div>
 
-      {/* 2. Two Independent Split Halftone Hands (Shared Locked Pump Layer) */}
+      {/* 2. Interactive Split Halftone Hands (Left Hand -> Brand, Right Hand -> Club) */}
       <div
-        onClick={handleStageClick}
         className={cn(
-          'cf-hands-stage relative mt-3 flex w-full flex-1 items-center justify-center overflow-x-clip bg-[#FFFFFF] sm:mt-4',
-          introReady && !isConnecting && !reduced && 'cursor-pointer',
+          'cf-hands-stage relative z-10 mt-3 flex w-full flex-1 items-center justify-center overflow-x-clip bg-[#FFFFFF] sm:mt-4',
           introReady ? 'opacity-100' : 'opacity-0',
         )}
       >
@@ -410,17 +412,26 @@ export function HalftoneHandsHero({
             isPumping && !reduced && 'cf-shared-handshake-pump',
           )}
         >
-          {/* LEFT HAND (Back of Hand — Brand): Outer Glide (z-10 mix-blend-normal, solid opaque) -> Inner Idle <img> */}
-          <div
-            onPointerEnter={() => {
+          {/* LEFT HAND (Back of Hand -> Brand): Outer Glide (z-10 mix-blend-normal, solid opaque) -> Inner Idle <img> */}
+          <button
+            type="button"
+            aria-label="Enter as a Brand"
+            disabled={isConnecting || !introReady}
+            onClick={(e) => triggerConnect('brand', e)}
+            onMouseEnter={() => {
               if (!isConnecting && introReady) setArmHoverSide('brand')
             }}
-            onPointerLeave={() => setArmHoverSide(null)}
+            onMouseLeave={() => setArmHoverSide(null)}
+            onFocus={() => {
+              if (!isConnecting && introReady) setArmHoverSide('brand')
+            }}
+            onBlur={() => setArmHoverSide(null)}
             style={{
               transform: `translate3d(${leftX}px, 0, 0)`,
             }}
             className={cn(
-              'relative z-10 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-end opacity-100 mix-blend-normal',
+              'pointer-events-auto relative z-10 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] appearance-none touch-manipulation select-none justify-end rounded-2xl border-0 bg-transparent p-0 opacity-100 mix-blend-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/45 focus-visible:ring-offset-4',
+              introReady && !isConnecting ? 'cursor-pointer' : 'cursor-default',
               phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
             )}
           >
@@ -434,24 +445,34 @@ export function HalftoneHandsHero({
               draggable={false}
               onLoad={() => measureClaspTravel()}
               className={cn(
-                'cf-hand-img block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none object-contain object-right',
+                'cf-hand-img pointer-events-auto block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none touch-manipulation object-contain object-right',
+                introReady && !isConnecting ? 'cursor-pointer' : 'cursor-default',
                 introReady && !reduced && 'cf-hand-left-idle',
                 !isIdle && 'cf-hand-idle-paused',
               )}
             />
-          </div>
+          </button>
 
-          {/* RIGHT HAND (Open Palm — Club): Outer Glide (z-0 mix-blend-normal, solid opaque) -> Inner Idle <img> */}
-          <div
-            onPointerEnter={() => {
+          {/* RIGHT HAND (Open Palm -> Club): Outer Glide (z-0 mix-blend-normal, solid opaque) -> Inner Idle <img> */}
+          <button
+            type="button"
+            aria-label="Enter as a Club"
+            disabled={isConnecting || !introReady}
+            onClick={(e) => triggerConnect('club', e)}
+            onMouseEnter={() => {
               if (!isConnecting && introReady) setArmHoverSide('club')
             }}
-            onPointerLeave={() => setArmHoverSide(null)}
+            onMouseLeave={() => setArmHoverSide(null)}
+            onFocus={() => {
+              if (!isConnecting && introReady) setArmHoverSide('club')
+            }}
+            onBlur={() => setArmHoverSide(null)}
             style={{
               transform: `translate3d(${rightX}px, 0, 0)`,
             }}
             className={cn(
-              'relative z-0 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] justify-start opacity-100 mix-blend-normal',
+              'pointer-events-auto relative z-0 flex min-w-0 max-w-[calc(50%-var(--cf-half-gap))] appearance-none touch-manipulation select-none justify-start rounded-2xl border-0 bg-transparent p-0 opacity-100 mix-blend-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/45 focus-visible:ring-offset-4',
+              introReady && !isConnecting ? 'cursor-pointer' : 'cursor-default',
               phase === 'release' ? 'cf-hand-outer-release' : 'cf-hand-outer',
             )}
           >
@@ -465,12 +486,13 @@ export function HalftoneHandsHero({
               draggable={false}
               onLoad={() => measureClaspTravel()}
               className={cn(
-                'cf-hand-img block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none object-contain object-left',
+                'cf-hand-img pointer-events-auto block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none touch-manipulation object-contain object-left',
+                introReady && !isConnecting ? 'cursor-pointer' : 'cursor-default',
                 introReady && !reduced && 'cf-hand-right-idle',
                 !isIdle && 'cf-hand-idle-paused',
               )}
             />
-          </div>
+          </button>
         </div>
       </div>
     </section>
