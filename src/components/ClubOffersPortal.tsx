@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   HelpCircle,
-  LogOut,
   MapPin,
   Plus,
   Shield,
@@ -17,7 +16,11 @@ import { clubfolioService } from '../services/api'
 import type { BrandOfferPublic } from '../types/marketplace'
 import { AccountSettingsModal } from './AccountSettingsModal'
 import { ClubfolioLogo } from './ClubfolioLogo'
-import { MobileHeaderMenu, type MobileMenuItem } from './MobileHeaderMenu'
+import {
+  PortalSidebar,
+  type PortalSidebarAction,
+  type PortalSidebarNavItem,
+} from './PortalSidebar'
 import { SearchInput } from './SearchInput'
 
 function getBrandInitials(brandName: string): string {
@@ -339,221 +342,112 @@ export function ClubOffersPortal() {
     return <Navigate to="/club/login" replace />
   }
 
-  const mobileMenuItems: MobileMenuItem[] = isBrandPreview
-    ? [
-        {
-          label: '← Back to Brand Portal',
-          icon: <ArrowLeft className="h-4 w-4" />,
-          tone: 'primary',
-          onSelect: () => navigate('/?role=brand'),
-        },
-        {
-          label: 'FAQs',
-          icon: <HelpCircle className="h-4 w-4" />,
-          onSelect: () => navigate('/faq'),
-        },
-        {
-          label: '← Back to Role Select',
-          icon: <ArrowLeft className="h-4 w-4" />,
-          onSelect: handleBackToSelect,
-        },
-        {
-          label: 'Account & Privacy',
-          icon: <Shield className="h-4 w-4" />,
-          onSelect: () => setAccountModalOpen(true),
-        },
-        {
-          label: 'Sign Out',
-          icon: <LogOut className="h-4 w-4" />,
-          tone: 'danger',
-          dividerBefore: true,
-          onSelect: () => {
-            signOutBrand()
-            navigate('/brand/login', { replace: true })
-          },
-        },
-      ]
-    : [
-        {
-          label: '+ Add / Manage Club Portfolio',
-          icon: <Plus className="h-4 w-4" />,
-          tone: 'primary',
-          onSelect: () => navigate('/club/portfolio'),
-        },
-        {
-          label: 'FAQs',
-          icon: <HelpCircle className="h-4 w-4" />,
-          onSelect: () => navigate('/faq'),
-        },
-        {
-          label: '← Back to Role Select',
-          icon: <ArrowLeft className="h-4 w-4" />,
-          onSelect: handleBackToSelect,
-        },
-        {
-          label: 'Account & Privacy',
-          icon: <Shield className="h-4 w-4" />,
-          onSelect: () => setAccountModalOpen(true),
-        },
-        {
-          label: 'Sign Out',
-          icon: <LogOut className="h-4 w-4" />,
-          tone: 'danger',
-          dividerBefore: true,
-          onSelect: () => {
-            signOutClub()
-            navigate('/club/login', { replace: true })
-          },
-        },
-      ]
+  const primaryAction: PortalSidebarAction = isBrandPreview
+    ? {
+        label: 'Back to Brand Portal',
+        icon: <ArrowLeft className="h-4 w-4" />,
+        to: '/?role=brand',
+      }
+    : {
+        label: 'Add / Manage Club Portfolio',
+        icon: <Plus className="h-4 w-4" />,
+        to: '/club/portfolio',
+      }
 
-  const laptopDropdownItems: MobileMenuItem[] = mobileMenuItems.filter(
-    (item) =>
-      item.label !== '+ Add / Manage Club Portfolio' &&
-      item.label !== '← Back to Brand Portal',
+  const navItems: PortalSidebarNavItem[] = [
+    {
+      label: 'Back to Role Select',
+      icon: <ArrowLeft className="h-4 w-4" />,
+      onClick: handleBackToSelect,
+    },
+    {
+      label: 'FAQs',
+      icon: <HelpCircle className="h-4 w-4" />,
+      to: '/faq',
+    },
+    {
+      label: 'Account & Privacy',
+      icon: <Shield className="h-4 w-4" />,
+      onClick: () => setAccountModalOpen(true),
+    },
+  ]
+
+  const footer = (
+    <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA]">
+      <div className="mx-auto flex max-w-[1400px] flex-col items-center gap-3 px-4 py-6 text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
+        <p className="cf-wrap-anywhere min-w-0">
+          ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
+          <a
+            href="mailto:contact@clubfolio.in"
+            className="font-semibold text-[#1D4ED8] hover:underline"
+          >
+            contact@clubfolio.in
+          </a>
+        </p>
+        <nav aria-label="Footer policies" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-end">
+          <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+            FAQs
+          </Link>
+          <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+            Privacy Policy
+          </Link>
+          <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+            Terms of Service
+          </Link>
+          <Link
+            to="/sponsorship-policy"
+            className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+          >
+            Sponsorship Policy
+          </Link>
+        </nav>
+      </div>
+    </footer>
   )
 
   return (
-    <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
-      <header className="cf-safe-top sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
-          <Link
-            to="/"
-            aria-label="Clubfolio Home"
-            className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg md:min-h-[44px]"
-          >
-            <ClubfolioLogo
-              className="h-7 w-auto min-[375px]:h-8 lg:h-9 xl:h-11"
-              decorative
-            />
-          </Link>
-
-          <MobileHeaderMenu
-            userName={userName}
-            userEmail={userEmail}
-            items={mobileMenuItems}
-            triggerLabel="Menu"
-            containerClassName="lg:hidden"
+    <>
+      <PortalSidebar
+        logo={
+          <ClubfolioLogo
+            className="h-7 w-auto min-[375px]:h-8 lg:h-9"
+            decorative
           />
-
-          {/* Laptop header (1024px - 1279px): compact FAQs link + primary role CTA + Account / Menu dropdown */}
-          <div className="hidden items-center gap-2.5 lg:flex xl:hidden">
-            <Link
-              to="/faq"
-              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
-            >
-              FAQs
-            </Link>
-            {isBrandPreview ? (
-              <Link
-                to="/?role=brand"
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
-              >
-                <span>Back to Brand Portal</span>
-              </Link>
-            ) : (
-              <Link
-                to="/club/portfolio"
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
-              >
-                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Add / Manage Club Portfolio</span>
-              </Link>
-            )}
-
-            <MobileHeaderMenu
-              userName={userName}
-              userEmail={userEmail}
-              items={laptopDropdownItems}
-              triggerLabel="Account / Menu"
-              containerClassName="hidden lg:block xl:hidden"
-            />
+        }
+        logoTo="/"
+        logoAriaLabel="Clubfolio Home"
+        primaryAction={primaryAction}
+        navItems={navItems}
+        userName={userName}
+        userEmail={userEmail}
+        signOut={{
+          label: 'Sign Out / Switch Account',
+          onClick: () => {
+            if (isBrandPreview) {
+              signOutBrand()
+              navigate('/brand/login', { replace: true })
+            } else {
+              signOutClub()
+              navigate('/club/login', { replace: true })
+            }
+          },
+        }}
+        shellClassName="bg-[#FFFFFF]"
+        footer={footer}
+      >
+        <div className="mx-auto w-full max-w-[1400px]">
+          <div className="border-b border-[#E5E5E5] pb-6">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
+              For College Clubs &amp; Committees
+            </p>
+            <h1 className="mt-2 font-sf-display text-[clamp(1.5rem,4vw,2.25rem)] font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A]">
+              Partner Brand Offers
+            </h1>
+            <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
+              Compare brand cash budgets and goodies offers, then pitch your club
+              for event funding.
+            </p>
           </div>
-
-          <div className="hidden min-w-0 items-center gap-2 xl:flex">
-            <Link
-              to="/faq"
-              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
-            >
-              FAQs
-            </Link>
-            <span className="inline-flex min-w-0 max-w-[160px] items-center rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] 2xl:max-w-[280px]">
-              <span className="truncate">
-                {userName}
-                {userEmail ? (
-                  <span className="hidden 2xl:inline">{` · ${userEmail}`}</span>
-                ) : null}
-              </span>
-            </span>
-
-            {isBrandPreview ? (
-              <Link
-                to="/?role=brand"
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
-              >
-                <span>Back to Brand Portal</span>
-              </Link>
-            ) : (
-              <Link
-                to="/club/portfolio"
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
-              >
-                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Add / Manage Club Portfolio</span>
-              </Link>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setAccountModalOpen(true)}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-            >
-              <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Account &amp; Privacy</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (isBrandPreview) {
-                  signOutBrand()
-                  navigate('/brand/login', { replace: true })
-                } else {
-                  signOutClub()
-                  navigate('/club/login', { replace: true })
-                }
-              }}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
-            >
-              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Sign Out</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleBackToSelect}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Back to Role Select</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 md:py-10 lg:px-8 lg:py-12">
-        <div className="border-b border-[#E5E5E5] pb-6">
-          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
-            For College Clubs &amp; Committees
-          </p>
-          <h1 className="mt-2 font-sf-display text-[clamp(1.5rem,4vw,2.25rem)] font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A]">
-            Partner Brand Offers
-          </h1>
-          <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
-            Compare brand cash budgets and goodies offers, then pitch your club
-            for event funding.
-          </p>
-        </div>
 
         {/* Search Bar */}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -690,7 +584,8 @@ export function ClubOffersPortal() {
             </div>
           )}
         </section>
-      </main>
+        </div>
+      </PortalSidebar>
 
       <AccountSettingsModal
         open={accountModalOpen}
@@ -700,37 +595,6 @@ export function ClubOffersPortal() {
         onDeleteAccount={deleteAccount}
         onDeleted={() => navigate('/', { replace: true })}
       />
-
-      <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA]">
-        <div className="mx-auto flex max-w-[1400px] flex-col items-center gap-3 px-4 py-6 text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
-          <p className="cf-wrap-anywhere min-w-0">
-            ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
-            <a
-              href="mailto:contact@clubfolio.in"
-              className="font-semibold text-[#1D4ED8] hover:underline"
-            >
-              contact@clubfolio.in
-            </a>
-          </p>
-          <nav aria-label="Footer policies" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-end">
-            <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
-              FAQs
-            </Link>
-            <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
-              Privacy Policy
-            </Link>
-            <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
-              Terms of Service
-            </Link>
-            <Link
-              to="/sponsorship-policy"
-              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
-            >
-              Sponsorship Policy
-            </Link>
-          </nav>
-        </div>
-      </footer>
-    </div>
+    </>
   )
 }

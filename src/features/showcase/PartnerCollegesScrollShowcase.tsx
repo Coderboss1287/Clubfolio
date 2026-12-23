@@ -383,10 +383,10 @@ export function PartnerCollegesScrollShowcase({
   return (
     <section
       aria-label="Registered Colleges and Student Clubs"
-      className="mx-auto w-full max-w-[1400px] px-4 pt-24 pb-12 sm:px-6 lg:px-8"
+      className="mx-auto w-full max-w-4xl"
     >
       {/* Page Heading */}
-      <div className="text-center">
+      <div className="border-b border-gray-200/80 pb-5 text-left">
         <p className="cf-mono-label text-xs font-semibold tracking-[0.16em] text-[#1D4ED8]">
           FOR BRANDS &amp; MARKETING TEAMS
         </p>
@@ -399,7 +399,7 @@ export function PartnerCollegesScrollShowcase({
       </div>
 
       {campusFilterSlug && (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-semibold text-[#1D4ED8]">
             Filtered campus:{' '}
             {scopedPortfolios[0]?.collegeName ||
