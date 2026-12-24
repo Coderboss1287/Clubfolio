@@ -483,3 +483,131 @@
     max-height: 128px !important;
   }
 }
+
+/* Monochrome editorial brand marquee on homepage hero (zero mask-image warnings) */
+@keyframes cf-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.cf-marquee-track {
+  animation: cf-marquee 42s linear infinite;
+}
+
+@media (min-width: 640px) {
+  .cf-marquee-track {
+    animation-duration: 56s;
+  }
+}
+
+@media (hover: hover) {
+  .cf-marquee:hover .cf-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-marquee-track {
+    animation: none;
+    transform: none;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .cf-marquee-half {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .cf-marquee-group {
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 1.5rem;
+    row-gap: 0.5rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .cf-marquee-dup,
+  .cf-marquee-fade {
+    display: none;
+  }
+}
+
+/* Editorial wordmark variety using already-loaded fonts & system fallbacks only */
+.cf-wm-display {
+  font-family: var(--font-sf-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.cf-wm-rounded {
+  font-family: var(--font-sf-rounded);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cf-wm-caps-heavy {
+  font-family: var(--font-sf-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-size: 0.9em;
+}
+
+.cf-wm-serif-caps {
+  font-family: Georgia, "Times New Roman", ui-serif, serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.94em;
+}
+
+.cf-wm-caps-tight {
+  font-family: var(--font-sf-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.9em;
+}
+
+.cf-wm-editorial {
+  font-family: var(--font-sf-text);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.cf-wm-serif-italic {
+  font-family: Georgia, "Times New Roman", ui-serif, serif;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-size: 1.03em;
+}
+
+.cf-wm-mono-caps {
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.88em;
+}
+
+.cf-wm-wide-caps {
+  font-family: var(--font-sf-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.87em;
+}
+
+.cf-wm-serif {
+  font-family: Georgia, "Times New Roman", ui-serif, serif;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  font-size: 1.05em;
+}
