@@ -269,10 +269,10 @@ export function HalftoneHandsHero({
   return (
     <section
       aria-label="Clubfolio Role Selection"
-      className="cf-hero-section cf-safe-top cf-safe-bottom relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col justify-between overflow-x-clip overflow-y-hidden bg-[#FFFFFF] pt-[clamp(16px,3svh,32px)] pb-[clamp(8px,2svh,18px)] text-[#0A0A0A]"
+      className="cf-hero-section cf-safe-top cf-safe-bottom relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col overflow-x-clip overflow-y-hidden bg-[#FFFFFF] pb-[clamp(20px,4.2svh,48px)] text-[#0A0A0A]"
     >
-      {/* 1. Upper / Center Block with Balanced Vertical Breathing Room */}
-      <div className="pointer-events-none relative z-20 flex w-full shrink-0 flex-col items-center">
+      {/* 1. Top Midpoint Slot: Centers Logo + Tagline + Prompt + CTAs Between Viewport Top and Hands */}
+      <div className="pointer-events-none relative z-20 flex w-full flex-1 flex-col items-center justify-center py-3 min-[500px]:py-4 sm:py-5">
         {/* Step 1: ClubFolio Logo at Top-Center */}
         <motion.div
           animate={{ opacity: 1, y: 0 }}
@@ -392,7 +392,7 @@ export function HalftoneHandsHero({
       {/* 2. Interactive Split Halftone Hands (Left Hand -> Brand, Right Hand -> Club) */}
       <div
         className={cn(
-          'cf-hands-stage relative z-10 mt-3 flex w-full flex-1 items-center justify-center overflow-x-clip bg-[#FFFFFF] sm:mt-4',
+          'cf-hands-stage relative z-10 flex w-full shrink-0 items-center justify-center overflow-x-clip bg-[#FFFFFF]',
           introReady ? 'opacity-100' : 'opacity-0',
         )}
       >
