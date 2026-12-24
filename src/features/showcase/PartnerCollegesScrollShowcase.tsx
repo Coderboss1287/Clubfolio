@@ -59,7 +59,7 @@ function ClubLogoSquare({
       className={cn(
         'flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]',
         size === 'card'
-          ? 'h-12 w-12 sm:h-[72px] sm:w-[72px]'
+          ? 'h-12 w-12 sm:h-[68px] sm:w-[68px] lg:h-[76px] lg:w-[76px]'
           : 'h-12 w-12 sm:h-14 sm:w-14',
       )}
     >
@@ -113,7 +113,7 @@ function EventDetailsModal({
         aria-modal="true"
         aria-labelledby="event-details-modal-title"
         tabIndex={-1}
-        className="isolate flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white text-gray-900 shadow-xl"
+        className="isolate flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white text-gray-900 shadow-xl md:max-w-xl lg:max-w-2xl"
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-start gap-3">
@@ -180,7 +180,7 @@ function EventDetailsModal({
           </div>
         </div>
 
-        <div className="flex shrink-0 justify-end border-t border-gray-100 px-4 py-3 sm:px-6 sm:py-3.5">
+        <div className="flex shrink-0 justify-end border-t border-gray-100 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5">
           <button
             type="button"
             onClick={onClose}
@@ -278,7 +278,7 @@ function DynamicClubPortfolioCard({
       </div>
 
       {/* Bottom Footer Bar: Minimal Real Index + View Event Details */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
+      <div className="mt-4 flex flex-col gap-2.5 border-t border-gray-100 pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <span className="cf-tabular-code font-sf-rounded text-xs font-medium text-gray-500">
           # {String(index + 1).padStart(2, '0')}
         </span>
@@ -289,7 +289,7 @@ function DynamicClubPortfolioCard({
             e.stopPropagation()
             onViewDetails(club)
           }}
-          className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0A0A0A] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] group-hover:bg-[#1D4ED8]"
+          className="inline-flex min-h-[42px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0A0A0A] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] group-hover:bg-[#1D4ED8] sm:min-h-[38px] sm:w-auto"
         >
           <span>View Event Details</span>
           <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -418,13 +418,12 @@ export function PartnerCollegesScrollShowcase({
       )}
 
       {/* Search Bar */}
-      <div className="mx-auto mt-6 flex max-w-4xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto mt-6 flex max-w-4xl flex-col gap-2">
         <SearchInput
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder="Search colleges, clubs, events, or cities..."
           ariaLabel="Search colleges, clubs, events, or cities"
-          className="w-full sm:max-w-md"
         />
         {normalizedQuery && scopedPortfolios.length > 0 && (
           <p

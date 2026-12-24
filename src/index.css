@@ -486,10 +486,22 @@
 
 /* Full-color 5-visible brand logo marquee below homepage hero (zero mask-image warnings) */
 .cf-marquee {
-  --cf-slot-pct: 33.3333%;
+  --cf-slot-pct: 50%;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 360px) {
+  .cf-marquee {
+    --cf-slot-pct: 33.3333%;
+  }
+}
+
+@media (min-width: 480px) {
+  .cf-marquee {
+    --cf-slot-pct: 25%;
+  }
+}
+
+@media (min-width: 768px) {
   .cf-marquee {
     --cf-slot-pct: 20%;
   }
@@ -548,5 +560,28 @@
   .cf-marquee-dup,
   .cf-marquee-fade {
     display: none;
+  }
+}
+
+/* Additional short-landscape tightening for heights 461px–500px (preserves <=460px rule above) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .cf-hero-section {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100svh;
+    overflow-y: visible !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+
+  .cf-hero-spacer-top,
+  .cf-hero-spacer-mid,
+  .cf-hero-spacer-bottom {
+    min-height: 10px !important;
+    flex: 0 0 12px !important;
+  }
+
+  .cf-hand-img {
+    max-height: 132px !important;
   }
 }

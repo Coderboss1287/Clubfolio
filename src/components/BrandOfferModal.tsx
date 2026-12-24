@@ -367,7 +367,7 @@ export function BrandOfferModal({
         aria-modal="true"
         aria-labelledby="brand-offer-modal-title"
         tabIndex={-1}
-        className="isolate flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl md:max-w-xl lg:max-w-2xl"
+        className="isolate flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl md:max-w-xl lg:max-w-2xl"
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E5E5E5] px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="min-w-0">
@@ -392,7 +392,7 @@ export function BrandOfferModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="flex-1 space-y-3.5 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        <form onSubmit={handleSubmit} noValidate className="flex-1 space-y-3.5 overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
           {errorMsg && (
             <p
               role="alert"

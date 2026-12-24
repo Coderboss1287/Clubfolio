@@ -373,8 +373,8 @@ export function ClubOffersPortal() {
   ]
 
   const footer = (
-    <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA]">
-      <div className="mx-auto flex max-w-[1400px] flex-col items-center gap-3 px-4 py-6 text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
+    <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA]">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
         <p className="cf-wrap-anywhere min-w-0">
           ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
           <a
@@ -435,7 +435,7 @@ export function ClubOffersPortal() {
         shellClassName="bg-[#FFFFFF]"
         footer={footer}
       >
-        <div className="mx-auto w-full max-w-[1400px]">
+        <div className="mx-auto w-full max-w-6xl">
           <div className="border-b border-[#E5E5E5] pb-6">
             <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
               For College Clubs &amp; Committees
@@ -450,13 +450,12 @@ export function ClubOffersPortal() {
           </div>
 
         {/* Search Bar */}
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col gap-2">
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder="Search brands, categories, or offers..."
             ariaLabel="Search partner brand offers"
-            className="sm:max-w-md"
           />
           {normalizedQuery && mergedOffers.length > 0 && (
             <p
@@ -510,7 +509,7 @@ export function ClubOffersPortal() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-2 xl:grid-cols-3 xl:gap-6">
               {filteredOffers.map((offer, idx) => (
                 <article
                   key={offer.id}

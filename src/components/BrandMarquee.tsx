@@ -272,7 +272,7 @@ export function BrandMarquee() {
                   isRepeatedBase && 'cf-marquee-dup',
                 )}
               >
-                <span className="flex h-14 w-full max-w-[160px] select-none items-center justify-center sm:h-16 md:h-20">
+                <span className="flex h-14 w-full max-w-[clamp(96px,14vw,176px)] select-none items-center justify-center sm:h-16 lg:h-20">
                   <img
                     src={brand.logo}
                     alt={isRepeatedBase ? '' : brand.name}
@@ -291,7 +291,7 @@ export function BrandMarquee() {
               aria-hidden="true"
               className="cf-marquee-slot cf-marquee-dup flex items-center justify-center px-4 sm:px-6"
             >
-              <span className="flex h-14 w-full max-w-[160px] select-none items-center justify-center sm:h-16 md:h-20">
+              <span className="flex h-14 w-full max-w-[clamp(96px,14vw,176px)] select-none items-center justify-center sm:h-16 lg:h-20">
                 <img
                   src={brand.logo}
                   alt=""

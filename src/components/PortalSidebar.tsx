@@ -242,7 +242,7 @@ export function PortalSidebar({
           aria-expanded={drawerOpen}
           aria-controls="portal-mobile-drawer"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex min-h-[40px] min-w-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 font-sf-rounded text-sm font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A]"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 font-sf-rounded text-sm font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A]"
         >
           <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Menu</span>
@@ -264,7 +264,7 @@ export function PortalSidebar({
             aria-modal="true"
             aria-label="Navigation menu"
             tabIndex={-1}
-            className="cf-safe-top cf-safe-bottom fixed inset-y-0 left-0 z-50 flex w-[min(85vw,296px)] flex-col overflow-y-auto bg-white p-4 shadow-2xl"
+            className="cf-safe-top cf-safe-bottom fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(86vw,300px)] flex-col overflow-y-auto bg-white p-4 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-3">
               {renderLogo(closeDrawer)}
@@ -272,7 +272,7 @@ export function PortalSidebar({
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={closeDrawer}
-                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900"
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -286,7 +286,7 @@ export function PortalSidebar({
       {/* Desktop Left Sticky Sidebar (>= 1024px) */}
       <aside
         aria-label="Portal sidebar"
-        className="sticky top-0 hidden h-[100svh] w-[252px] shrink-0 flex-col overflow-y-auto border-r border-gray-200/80 bg-white p-4 lg:flex xl:w-[264px]"
+        className="sticky top-0 hidden h-[100svh] w-[236px] shrink-0 flex-col overflow-y-auto border-r border-gray-200/80 bg-white p-4 lg:flex xl:w-[260px]"
       >
         <div className="flex items-center pb-1">{renderLogo()}</div>
         {renderSidebarControls(false)}

@@ -88,7 +88,7 @@ export function Modal({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
           <motion.div
             className="fixed inset-0 bg-[#101426]/65"
             aria-hidden="true"
@@ -106,7 +106,7 @@ export function Modal({
             aria-labelledby={titleId}
             tabIndex={-1}
             className={cn(
-              'relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-[12px] border p-6 sm:p-8',
+              'relative z-10 max-h-[88dvh] w-full overflow-y-auto rounded-[12px] border p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-8',
               maxWidthClass,
               isPaper
                 ? 'border-[rgba(16,20,38,0.14)] bg-[#F6F4EF] text-[#101426]'

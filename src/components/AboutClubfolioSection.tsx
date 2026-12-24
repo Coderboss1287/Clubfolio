@@ -41,7 +41,7 @@ export function AboutClubfolioSection() {
     >
       <motion.div
         {...revealProps}
-        className="mx-auto max-w-7xl px-3 min-[375px]:px-4 md:px-6 lg:px-8"
+        className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8"
       >
         {/* Top Asymmetric Editorial Split */}
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
@@ -53,7 +53,7 @@ export function AboutClubfolioSection() {
 
             <h2
               id="about-clubfolio-heading"
-              className="mt-4 font-sf-display text-2xl font-bold leading-[1.15] tracking-tight text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl"
+              className="mt-4 font-sf-display text-2xl font-bold leading-[1.15] tracking-tight text-[#0A0A0A] sm:text-3xl lg:text-4xl"
             >
               The opportunities exist. Clubfolio bridges the connection.
             </h2>
@@ -69,7 +69,7 @@ export function AboutClubfolioSection() {
 
           {/* Right Column */}
           <div className="space-y-5 lg:col-span-7">
-            <div className="space-y-4 font-sf-text text-base leading-relaxed text-[#525252] sm:text-[17px]">
+            <div className="max-w-prose space-y-4 font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base lg:text-[17px]">
               <p>
                 Across Mumbai and Navi Mumbai, active student committees
                 organize high-energy tech fests, hackathons, and cultural

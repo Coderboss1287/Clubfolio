@@ -66,7 +66,7 @@ export function LandingFaqAndFooter() {
     <>
       <section
         aria-labelledby="landing-faq-heading"
-        className="relative z-10 bg-[#FAFAFA] px-3 pb-14 min-[375px]:px-4 sm:pb-20 md:px-6 lg:px-8"
+        className="relative z-10 bg-[#FAFAFA] px-4 pb-14 sm:px-6 sm:pb-20 lg:px-8"
       >
         <div className="mx-auto max-w-5xl">
           <h2
@@ -135,8 +135,8 @@ export function LandingFaqAndFooter() {
         </div>
       </section>
 
-      <footer className="cf-safe-bottom relative z-10 border-t border-[#E5E5E5] bg-white">
-        <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8">
+      <footer className="relative z-10 border-t border-[#E5E5E5] bg-white">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8">
           {/* Column 1 — Brand Summary */}
           <div className="lg:col-span-4">
             <Link
@@ -163,7 +163,7 @@ export function LandingFaqAndFooter() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Clubfolio on Instagram"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
               >
                 <svg
                   width="16"
@@ -186,7 +186,7 @@ export function LandingFaqAndFooter() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Clubfolio on LinkedIn"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
               >
                 <svg
                   width="16"
@@ -289,7 +289,7 @@ export function LandingFaqAndFooter() {
 
         {/* Bottom Sub-Footer Legal Row */}
         <div className="border-t border-[#E5E5E5]">
-          <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-5 text-center text-xs text-[#525252] sm:flex-row sm:px-6 sm:text-left lg:px-8">
+          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-[#525252] sm:flex-row sm:px-6 sm:text-left lg:px-8">
             <p>Clubfolio · Navi Mumbai, Maharashtra, India</p>
             <nav
               aria-label="Footer policies"

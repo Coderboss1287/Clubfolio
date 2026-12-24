@@ -274,7 +274,7 @@ export function HalftoneHandsHero({
       {/* Top flexible spacer: balances the hero block between viewport top and the hands */}
       <div
         aria-hidden="true"
-        className="pointer-events-none w-full flex-1 min-h-[18px] sm:min-h-[28px]"
+        className="cf-hero-spacer-top pointer-events-none w-full flex-1 min-h-[18px] sm:min-h-[28px]"
       />
 
       {/* 1. Hero Content Block: Logo + Tagline + Prompt + CTAs */}
@@ -294,14 +294,14 @@ export function HalftoneHandsHero({
                   ease: [0.22, 1, 0.36, 1],
                 },
               }}
-              className="mx-auto w-[clamp(148px,22vw,225px)] max-w-[56vw]"
+              className="mx-auto w-[clamp(148px,22vw,225px)] max-w-[56vw] min-[1800px]:w-[252px]"
             >
               <ClubfolioLogo showTagline={true} animateCArrow={false} />
             </motion.div>
           ) : (
             <div
               aria-hidden="true"
-              className="mx-auto aspect-[234/122] w-[clamp(148px,22vw,225px)] max-w-[56vw] opacity-0"
+              className="mx-auto aspect-[234/122] w-[clamp(148px,22vw,225px)] max-w-[56vw] opacity-0 min-[1800px]:w-[252px]"
             />
           )}
         </motion.div>
@@ -329,11 +329,11 @@ export function HalftoneHandsHero({
             (!introReady || isConnecting) && 'pointer-events-none',
           )}
         >
-          <p className="mb-3 text-center font-sf-text text-sm font-semibold tracking-[-0.01em] text-[#0A0A0A] sm:mb-3.5 sm:text-base">
+          <p className="mb-3 text-center font-sf-text text-sm font-semibold tracking-[-0.01em] text-[#0A0A0A] sm:mb-3.5 sm:text-base min-[1800px]:text-[17px]">
             Are you entering as a Brand or a Club?
           </p>
 
-          <div className="mx-auto grid w-full max-w-[300px] grid-cols-1 gap-3 sm:max-w-xl sm:grid-cols-2 sm:gap-5">
+          <div className="mx-auto grid w-full max-w-[260px] grid-cols-1 gap-2.5 min-[360px]:max-w-[348px] min-[360px]:grid-cols-2 min-[360px]:gap-3 sm:max-w-xl sm:gap-5">
             <button
               type="button"
               disabled={isConnecting || !introReady}
@@ -347,7 +347,7 @@ export function HalftoneHandsHero({
               }}
               onBlur={() => setHoveredRole(null)}
               className={cn(
-                'group inline-flex min-h-[46px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl border-2 border-[#0A0A0A] px-6 py-2.5 font-sf-rounded text-base font-bold transition-colors duration-200 sm:min-h-[56px] sm:gap-3 sm:px-9 sm:py-3.5 disabled:cursor-default',
+                'group inline-flex min-h-[46px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-2xl border-2 border-[#0A0A0A] px-4 py-2.5 font-sf-rounded text-base font-bold transition-colors duration-200 sm:min-h-[56px] sm:gap-3 sm:px-9 sm:py-3.5 disabled:cursor-default',
                 isBrandHighlighted
                   ? 'bg-[#171717] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(10,10,10,0.22)] ring-2 ring-[#1D4ED8]/35'
                   : 'bg-[#0A0A0A] text-[#FFFFFF] hover:bg-[#171717] hover:shadow-[0_10px_24px_-6px_rgba(10,10,10,0.18)]',
@@ -376,7 +376,7 @@ export function HalftoneHandsHero({
               }}
               onBlur={() => setHoveredRole(null)}
               className={cn(
-                'group inline-flex min-h-[46px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl border-2 border-[#1D4ED8] px-6 py-2.5 font-sf-rounded text-base font-bold transition-colors duration-200 sm:min-h-[56px] sm:gap-3 sm:px-9 sm:py-3.5 disabled:cursor-default',
+                'group inline-flex min-h-[46px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-2xl border-2 border-[#1D4ED8] px-4 py-2.5 font-sf-rounded text-base font-bold transition-colors duration-200 sm:min-h-[56px] sm:gap-3 sm:px-9 sm:py-3.5 disabled:cursor-default',
                 isClubHighlighted
                   ? 'bg-[#1E40AF] text-[#FFFFFF] shadow-[0_12px_28px_-6px_rgba(29,78,216,0.38)] ring-2 ring-[#1D4ED8]/30'
                   : 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] hover:bg-[#1E40AF]',
@@ -398,7 +398,7 @@ export function HalftoneHandsHero({
       {/* Middle flexible spacer: matches top spacer to keep hero block optically centered */}
       <div
         aria-hidden="true"
-        className="pointer-events-none w-full flex-1 min-h-[20px] sm:min-h-[28px]"
+        className="cf-hero-spacer-mid pointer-events-none w-full flex-1 min-h-[20px] sm:min-h-[28px]"
       />
 
       {/* 2. Interactive Split Halftone Hands (Left Hand -> Brand, Right Hand -> Club) */}
@@ -457,7 +457,7 @@ export function HalftoneHandsHero({
               draggable={false}
               onLoad={() => measureClaspTravel()}
               className={cn(
-                'cf-hand-img pointer-events-auto block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none touch-manipulation object-contain object-right',
+                'cf-hand-img pointer-events-auto block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none touch-manipulation object-contain object-right min-[1800px]:max-h-[clamp(256px,24svh,320px)]',
                 introReady && !isConnecting ? 'cursor-pointer' : 'cursor-default',
                 introReady && !reduced && 'cf-hand-left-idle',
                 !isIdle && 'cf-hand-idle-paused',
@@ -498,7 +498,7 @@ export function HalftoneHandsHero({
               draggable={false}
               onLoad={() => measureClaspTravel()}
               className={cn(
-                'cf-hand-img pointer-events-auto block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none touch-manipulation object-contain object-left',
+                'cf-hand-img pointer-events-auto block h-auto max-h-[clamp(132px,27svh,256px)] w-auto max-w-full select-none touch-manipulation object-contain object-left min-[1800px]:max-h-[clamp(256px,24svh,320px)]',
                 introReady && !isConnecting ? 'cursor-pointer' : 'cursor-default',
                 introReady && !reduced && 'cf-hand-right-idle',
                 !isIdle && 'cf-hand-idle-paused',
@@ -511,7 +511,7 @@ export function HalftoneHandsHero({
       {/* Bottom flexible spacer: lifts hands comfortably clear of the bottom edge / taskbar */}
       <div
         aria-hidden="true"
-        className="pointer-events-none w-full flex-[1.05] min-h-[32px] sm:flex-[1.15] sm:min-h-[56px]"
+        className="cf-hero-spacer-bottom pointer-events-none w-full flex-[1.05] min-h-[32px] sm:flex-[1.15] sm:min-h-[56px]"
       />
     </section>
   )

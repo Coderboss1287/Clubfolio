@@ -88,7 +88,7 @@ function LegalShell({
         </div>
       </main>
 
-      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-7 min-[375px]:px-4 md:px-6 lg:px-8">
+      <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-7 min-[375px]:px-4 md:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="font-semibold text-[#0A0A0A]">

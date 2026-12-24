@@ -174,8 +174,8 @@ export function RoleShowcaseView({
   const isSignedIn = isClub ? Boolean(clubSession) : Boolean(brandSession)
 
   const footer = (
-    <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FFFFFF]">
-      <div className="mx-auto flex max-w-[1400px] flex-col items-center gap-3 px-4 py-6 text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
+    <footer className="border-t border-[#E5E5E5] bg-[#FFFFFF]">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
         <p className="cf-wrap-anywhere min-w-0">
           ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
           <a
