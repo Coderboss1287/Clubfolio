@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { CURATED_BRAND_PARTNERS } from '../data/curatedBrands'
 import { cn } from '../lib/cn'
 import { clubfolioService } from '../services/api'
@@ -159,44 +159,6 @@ function mergeBrandLogos(
     .map((entry) => entry.item)
 }
 
-function BrandLogoGroup({
-  brands,
-  ariaHidden,
-  extraClassName,
-  onLogoError,
-}: {
-  brands: readonly MarqueeBrandLogo[]
-  ariaHidden?: boolean
-  extraClassName?: string
-  onLogoError: (logoSrc: string) => void
-}) {
-  return (
-    <div
-      aria-hidden={ariaHidden ? true : undefined}
-      className={cn(
-        'cf-marquee-group flex shrink-0 items-center gap-10 pr-10 sm:gap-14 sm:pr-14',
-        extraClassName,
-      )}
-    >
-      {brands.map((brand) => (
-        <span
-          key={brand.id}
-          className="group/logo inline-flex shrink-0 select-none items-center justify-center"
-        >
-          <img
-            src={brand.logo}
-            alt={ariaHidden ? '' : brand.name}
-            decoding="async"
-            draggable={false}
-            onError={() => onLogoError(brand.logo)}
-            className="pointer-events-none h-7 w-auto max-w-[110px] shrink-0 select-none object-contain grayscale opacity-70 mix-blend-multiply transition duration-300 group-hover/logo:grayscale-0 group-hover/logo:opacity-100 sm:h-9 sm:max-w-[140px]"
-          />
-        </span>
-      ))}
-    </div>
-  )
-}
-
 export function BrandMarquee() {
   const [liveBrands, setLiveBrands] = useState<MarqueeBrandLogo[]>([])
   const [failedLogos, setFailedLogos] = useState<ReadonlySet<string>>(
@@ -255,72 +217,94 @@ export function BrandMarquee() {
     })
   }, [])
 
-  const visibleLogos = useMemo(() => {
+  const baseLogos = useMemo(() => {
     return mergeBrandLogos(liveBrands).filter(
       (item) => !failedLogos.has(item.logo),
     )
   }, [liveBrands, failedLogos])
 
-  if (visibleLogos.length === 0) {
+  if (baseLogos.length === 0) {
     return null
   }
 
-  // Ensure each 50% half spans wider than 2560px ultrawide screens (conservative ~92px min slot)
-  const copiesPerHalf = Math.min(
-    16,
-    Math.max(1, Math.ceil(2600 / (visibleLogos.length * 92))),
-  )
-  const durationSeconds = copiesPerHalf * Math.max(24, visibleLogos.length * 3)
-  const halfIndices = Array.from({ length: copiesPerHalf }, (_, idx) => idx)
+  // Repeat baseLogos as an exact multiple when < 5 so each half fills the 5-logo frame
+  const repeatCount =
+    baseLogos.length < 5 ? Math.ceil(5 / baseLogos.length) : 1
+  const halfLogos: MarqueeBrandLogo[] = []
+  for (let rep = 0; rep < repeatCount; rep += 1) {
+    for (const item of baseLogos) {
+      halfLogos.push(item)
+    }
+  }
+
+  const durationSeconds = Math.max(18, halfLogos.length * 3.5)
+  const trackStyle = {
+    '--cf-marquee-count': String(halfLogos.length),
+    animationDuration: `${durationSeconds}s`,
+  } as CSSProperties
 
   return (
-    <div
-      role="region"
+    <section
       aria-label="Brands on Clubfolio"
-      className="cf-marquee relative z-20 w-full shrink-0 bg-[#FFFFFF] py-2.5 sm:py-3"
+      className="cf-marquee relative z-10 w-full border-t border-neutral-100 bg-[#FFFFFF] py-10 sm:py-14"
     >
-      <div className="relative w-full overflow-hidden">
-        {/* Left & right pure gradient edge fades matching exact hero background (#FFFFFF) */}
+      <div className="relative mx-auto w-full max-w-6xl overflow-hidden xl:max-w-7xl">
+        {/* Thin left/right pure gradient edge fades matching exact band background (#FFFFFF) */}
         <div
           aria-hidden="true"
-          className="cf-marquee-fade pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#FFFFFF] to-transparent sm:w-24"
+          className="cf-marquee-fade pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r from-[#FFFFFF] to-transparent sm:w-8"
         />
         <div
           aria-hidden="true"
-          className="cf-marquee-fade pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#FFFFFF] to-transparent sm:w-24"
+          className="cf-marquee-fade pointer-events-none absolute inset-y-0 right-0 z-10 w-5 bg-gradient-to-l from-[#FFFFFF] to-transparent sm:w-8"
         />
 
-        {/* Two identical 50% halves translating 0 -> -50% for a zero-gap seamless loop */}
-        <div
-          style={{ animationDuration: `${durationSeconds}s` }}
-          className="cf-marquee-track flex w-max items-center will-change-transform"
-        >
-          <div className="cf-marquee-half flex shrink-0 items-center">
-            {halfIndices.map((copyIndex) => (
-              <BrandLogoGroup
-                key={`a-${copyIndex}`}
-                brands={visibleLogos}
-                ariaHidden={copyIndex > 0}
-                extraClassName={copyIndex > 0 ? 'cf-marquee-dup' : undefined}
-                onLogoError={handleLogoError}
-              />
-            ))}
-          </div>
-          <div
-            aria-hidden="true"
-            className="cf-marquee-half cf-marquee-dup flex shrink-0 items-center"
-          >
-            {halfIndices.map((copyIndex) => (
-              <BrandLogoGroup
-                key={`b-${copyIndex}`}
-                brands={visibleLogos}
-                ariaHidden
-                onLogoError={handleLogoError}
-              />
-            ))}
-          </div>
+        {/* Track keeps width: 100% (never w-max) so 20% / 33.3333% child widths stay exact */}
+        <div style={trackStyle} className="cf-marquee-track">
+          {halfLogos.map((brand, index) => {
+            const isRepeatedBase = index >= baseLogos.length
+            return (
+              <div
+                key={`a-${index}-${brand.id}`}
+                aria-hidden={isRepeatedBase ? true : undefined}
+                className={cn(
+                  'cf-marquee-slot flex items-center justify-center px-4 sm:px-6',
+                  isRepeatedBase && 'cf-marquee-dup',
+                )}
+              >
+                <span className="flex h-14 w-full max-w-[160px] select-none items-center justify-center sm:h-16 md:h-20">
+                  <img
+                    src={brand.logo}
+                    alt={isRepeatedBase ? '' : brand.name}
+                    decoding="async"
+                    draggable={false}
+                    onError={() => handleLogoError(brand.logo)}
+                    className="pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100 mix-blend-multiply"
+                  />
+                </span>
+              </div>
+            )
+          })}
+          {halfLogos.map((brand, index) => (
+            <div
+              key={`b-${index}-${brand.id}`}
+              aria-hidden="true"
+              className="cf-marquee-slot cf-marquee-dup flex items-center justify-center px-4 sm:px-6"
+            >
+              <span className="flex h-14 w-full max-w-[160px] select-none items-center justify-center sm:h-16 md:h-20">
+                <img
+                  src={brand.logo}
+                  alt=""
+                  decoding="async"
+                  draggable={false}
+                  onError={() => handleLogoError(brand.logo)}
+                  className="pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100 mix-blend-multiply"
+                />
+              </span>
+            </div>
+          ))}
         </div>
       </div>
-    </div>
+    </section>
   )
 }

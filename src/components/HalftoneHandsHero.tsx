@@ -5,7 +5,6 @@ import type { AudienceSide } from '../hooks/useAudience'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
-import { BrandMarquee } from './BrandMarquee'
 import { ClubfolioLogo } from './ClubfolioLogo'
 
 export interface HalftoneHandsHeroProps {
@@ -275,7 +274,7 @@ export function HalftoneHandsHero({
       {/* Top flexible spacer: balances the hero block between viewport top and the hands */}
       <div
         aria-hidden="true"
-        className="pointer-events-none w-full flex-1 min-h-[16px] sm:min-h-[24px]"
+        className="pointer-events-none w-full flex-1 min-h-[18px] sm:min-h-[28px]"
       />
 
       {/* 1. Hero Content Block: Logo + Tagline + Prompt + CTAs */}
@@ -399,7 +398,7 @@ export function HalftoneHandsHero({
       {/* Middle flexible spacer: matches top spacer to keep hero block optically centered */}
       <div
         aria-hidden="true"
-        className="pointer-events-none w-full flex-1 min-h-[18px] sm:min-h-[24px]"
+        className="pointer-events-none w-full flex-1 min-h-[20px] sm:min-h-[28px]"
       />
 
       {/* 2. Interactive Split Halftone Hands (Left Hand -> Brand, Right Hand -> Club) */}
@@ -509,14 +508,11 @@ export function HalftoneHandsHero({
         </div>
       </div>
 
-      {/* Bottom flexible spacer: lifts hands comfortably clear of the marquee */}
+      {/* Bottom flexible spacer: lifts hands comfortably clear of the bottom edge / taskbar */}
       <div
         aria-hidden="true"
-        className="pointer-events-none w-full flex-[0.85] min-h-[22px] sm:flex-[0.8] sm:min-h-[36px]"
+        className="pointer-events-none w-full flex-[1.05] min-h-[32px] sm:flex-[1.15] sm:min-h-[56px]"
       />
-
-      {/* 3. Subtle Monochrome Brand-Name Ticker */}
-      <BrandMarquee />
     </section>
   )
 }
