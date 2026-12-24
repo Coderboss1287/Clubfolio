@@ -269,10 +269,16 @@ export function HalftoneHandsHero({
   return (
     <section
       aria-label="Clubfolio Role Selection"
-      className="cf-hero-section cf-safe-top cf-safe-bottom relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col overflow-x-clip overflow-y-hidden bg-[#FFFFFF] pb-[clamp(20px,4.2svh,48px)] text-[#0A0A0A]"
+      className="cf-hero-section cf-safe-top cf-safe-bottom relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col items-center overflow-x-clip overflow-y-hidden bg-[#FFFFFF] text-[#0A0A0A]"
     >
-      {/* 1. Top Midpoint Slot: Centers Logo + Tagline + Prompt + CTAs Between Viewport Top and Hands */}
-      <div className="pointer-events-none relative z-20 flex w-full flex-1 flex-col items-center justify-center py-3 min-[500px]:py-4 sm:py-5">
+      {/* Top flexible spacer: balances the hero block between viewport top and the hands */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none w-full flex-1 min-h-[18px] sm:min-h-[28px]"
+      />
+
+      {/* 1. Hero Content Block: Logo + Tagline + Prompt + CTAs */}
+      <div className="pointer-events-none relative z-20 flex w-full shrink-0 flex-col items-center">
         {/* Step 1: ClubFolio Logo at Top-Center */}
         <motion.div
           animate={{ opacity: 1, y: 0 }}
@@ -389,6 +395,12 @@ export function HalftoneHandsHero({
         </motion.div>
       </div>
 
+      {/* Middle flexible spacer: matches top spacer to keep hero block optically centered */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none w-full flex-1 min-h-[20px] sm:min-h-[28px]"
+      />
+
       {/* 2. Interactive Split Halftone Hands (Left Hand -> Brand, Right Hand -> Club) */}
       <div
         className={cn(
@@ -495,6 +507,12 @@ export function HalftoneHandsHero({
           </button>
         </div>
       </div>
+
+      {/* Bottom flexible spacer: lifts hands comfortably clear of the bottom edge / taskbar */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none w-full flex-[1.05] min-h-[32px] sm:flex-[1.15] sm:min-h-[56px]"
+      />
     </section>
   )
 }
