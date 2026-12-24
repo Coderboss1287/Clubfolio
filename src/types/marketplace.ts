@@ -54,6 +54,7 @@ export interface BrandOfferPublic {
   createdAt?: number
   updatedAt: number
   logoUrl?: string
+  solidLogoBg?: boolean
   websiteUrl?: string
   instagramUrl?: string
   contactPhone?: string

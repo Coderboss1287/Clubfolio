@@ -12,6 +12,7 @@ interface MarqueeBrandLogo {
   readonly id: string
   readonly name: string
   readonly logo: string
+  readonly solidLogoBg?: boolean
 }
 
 const BRAND_PRIORITY_ORDER: readonly string[] = [
@@ -25,6 +26,7 @@ const BRAND_PRIORITY_ORDER: readonly string[] = [
   'sipeatup',
   'townofmomos',
   'trinityfashion',
+  'icypopps',
 ]
 
 const PRIORITY_RANK = new Map(
@@ -47,6 +49,7 @@ const CANONICAL_LOGO_BY_KEY = new Map<string, string>([
   ['curioventors', '/brands/curioventors.svg'],
   ['mrpopmomo', '/logos/mr-popmomo-logo.png'],
   ['trinityfashion', '/logos/trinity-fashion-logo.svg'],
+  ['icypopps', '/logos/icy-popps.png'],
 ])
 
 const CANONICAL_DISPLAY_NAME_BY_KEY = new Map<string, string>([
@@ -117,7 +120,14 @@ function mergeBrandLogos(
     (partner) => {
       const logo = sanitizeLogoSrc(partner.logoUrl)
       if (!logo) return []
-      return [{ id: partner.id, name: partner.brandName, logo }]
+      return [
+        {
+          id: partner.id,
+          name: partner.brandName,
+          logo,
+          ...(partner.solidLogoBg ? { solidLogoBg: true } : {}),
+        },
+      ]
     },
   )
 
@@ -181,7 +191,14 @@ export function BrandMarquee() {
               CANONICAL_LOGO_BY_KEY.get(key) ?? offer.logoUrl,
             )
             if (!logo) continue
-            projected.push({ id: offer.id, name, logo })
+            projected.push({
+              id: offer.id,
+              name,
+              logo,
+              ...(key === 'icypopps' || offer.solidLogoBg
+                ? { solidLogoBg: true }
+                : {}),
+            })
           }
           setLiveBrands(projected)
         })
@@ -279,7 +296,12 @@ export function BrandMarquee() {
                     decoding="async"
                     draggable={false}
                     onError={() => handleLogoError(brand.logo)}
-                    className="pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100 mix-blend-multiply"
+                    className={cn(
+                      'pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100',
+                      brand.solidLogoBg
+                        ? 'rounded-xl sm:rounded-2xl'
+                        : 'mix-blend-multiply',
+                    )}
                   />
                 </span>
               </div>
@@ -298,7 +320,12 @@ export function BrandMarquee() {
                   decoding="async"
                   draggable={false}
                   onError={() => handleLogoError(brand.logo)}
-                  className="pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100 mix-blend-multiply"
+                  className={cn(
+                    'pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100',
+                    brand.solidLogoBg
+                      ? 'rounded-xl sm:rounded-2xl'
+                      : 'mix-blend-multiply',
+                  )}
                 />
               </span>
             </div>

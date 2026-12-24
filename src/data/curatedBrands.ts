@@ -12,8 +12,12 @@ export interface CuratedBrandOffer {
   founder?: string
   location?: string
   logoUrl?: string
+  solidLogoBg?: boolean
   category: BrandCategory
-  contributionType: BrandContributionType | 'Cash & Workshops'
+  contributionType:
+    | BrandContributionType
+    | 'Cash & Workshops'
+    | 'Stall / Product Sampling'
   targetCities: Array<'All Cities' | CollegeCity>
   areaLabel?: string
   contributionSummary: string
@@ -133,5 +137,18 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
       'Campus Food Truck Pop-Up, Steamed & Fried Momos, Corndogs, Loaded Fries & Beverages',
     deliverablesExpected:
       'Dedicated campus fest food-truck parking spot, power hookup, and student social shoutouts',
+  },
+  {
+    id: 'brand-icy-popps',
+    brandName: 'Icy Popps',
+    logoUrl: '/logos/icy-popps.png',
+    solidLogoBg: true,
+    category: 'Food & Beverage',
+    contributionType: 'Stall / Product Sampling',
+    targetCities: [],
+    contributionSummary:
+      'Branded Icy Popps freezer kiosk/stall setup and product sampling for college fests & campus events.',
+    deliverablesExpected:
+      'Stall space, power access, footfall visibility, and event social media coverage.',
   },
 ]

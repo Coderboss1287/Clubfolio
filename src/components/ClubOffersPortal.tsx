@@ -38,9 +38,11 @@ function getBrandInitials(brandName: string): string {
 function BrandLogoSquare({
   brandName,
   logoUrl,
+  solidLogoBg = false,
 }: {
   brandName: string
   logoUrl?: string
+  solidLogoBg?: boolean
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
@@ -56,11 +58,13 @@ function BrandLogoSquare({
     <span
       className={cn(
         'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] sm:h-14 sm:w-14',
-        isAstraLogo
-          ? 'bg-[#F7F3EA]'
-          : isCleanWhiteContainLogo
-            ? 'bg-[#FFFFFF] p-1'
-            : 'bg-[#FAFAFA]',
+        solidLogoBg
+          ? 'p-0'
+          : isAstraLogo
+            ? 'bg-[#F7F3EA]'
+            : isCleanWhiteContainLogo
+              ? 'bg-[#FFFFFF] p-1'
+              : 'bg-[#FAFAFA]',
       )}
     >
       {showImage && logoUrl ? (
@@ -73,9 +77,11 @@ function BrandLogoSquare({
           onError={() => setFailedSrc(logoUrl)}
           className={cn(
             'h-full w-full',
-            isAstraLogo || isCleanWhiteContainLogo
-              ? 'object-contain'
-              : 'object-cover',
+            solidLogoBg
+              ? 'object-cover opacity-100'
+              : isAstraLogo || isCleanWhiteContainLogo
+                ? 'object-contain'
+                : 'object-cover',
           )}
         />
       ) : (
@@ -172,6 +178,7 @@ export function ClubOffersPortal() {
       createdAt: 0,
       updatedAt: 0,
       logoUrl: partner.logoUrl,
+      ...(partner.solidLogoBg ? { solidLogoBg: true } : {}),
       isCurated: true,
     }))
   }, [])
@@ -210,6 +217,7 @@ export function ClubOffersPortal() {
       'sipeatup',
       'townofmomos',
       'trinityfashion',
+      'icypopps',
     ]
     const priorityRank = new Map(
       BRAND_PRIORITY_ORDER.map((key, index) => [key, index]),
@@ -534,6 +542,7 @@ export function ClubOffersPortal() {
                       <BrandLogoSquare
                         brandName={offer.brandName}
                         logoUrl={offer.logoUrl}
+                        solidLogoBg={offer.solidLogoBg}
                       />
                       <div className="min-w-0 flex-1">
                         <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-lg">
