@@ -254,7 +254,7 @@ export function BrandMarquee() {
     }
   }
 
-  const durationSeconds = Math.max(18, halfLogos.length * 3.5)
+  const durationSeconds = Math.max(20, halfLogos.length * 3.5)
   const trackStyle = {
     '--cf-marquee-count': String(halfLogos.length),
     animationDuration: `${durationSeconds}s`,
@@ -262,21 +262,35 @@ export function BrandMarquee() {
 
   return (
     <section
-      aria-label="Brands on Clubfolio"
-      className="cf-marquee relative z-10 w-full border-t border-neutral-100 bg-[#FFFFFF] py-10 sm:py-14"
+      aria-labelledby="brand-marquee-heading"
+      className="cf-marquee relative z-10 w-full border-y border-slate-200/70 bg-[#F4F6FA] py-10 sm:py-14"
     >
-      <div className="relative mx-auto w-full max-w-6xl overflow-hidden xl:max-w-7xl">
-        {/* Thin left/right pure gradient edge fades matching exact band background (#FFFFFF) */}
+      {/* Minimal eyebrow header */}
+      <div className="mx-auto mb-5 flex max-w-7xl items-center gap-2.5 px-4 sm:mb-7 sm:px-6 lg:px-8">
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 shrink-0 rounded-[2px] bg-[#0044FF]"
+        />
+        <p
+          id="brand-marquee-heading"
+          className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-xs"
+        >
+          BRANDS ON CLUBFOLIO
+        </p>
+      </div>
+
+      <div className="relative mx-auto -my-3 w-full max-w-7xl overflow-hidden px-2 py-3 sm:px-4">
+        {/* Left/right pure gradient edge fades matching exact band background (#F4F6FA) */}
         <div
           aria-hidden="true"
-          className="cf-marquee-fade pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r from-[#FFFFFF] to-transparent sm:w-8"
+          className="cf-marquee-fade pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#F4F6FA] to-transparent sm:w-10"
         />
         <div
           aria-hidden="true"
-          className="cf-marquee-fade pointer-events-none absolute inset-y-0 right-0 z-10 w-5 bg-gradient-to-l from-[#FFFFFF] to-transparent sm:w-8"
+          className="cf-marquee-fade pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#F4F6FA] to-transparent sm:w-10"
         />
 
-        {/* Track keeps width: 100% (never w-max) so 20% / 33.3333% child widths stay exact */}
+        {/* Track keeps width: 100% (never w-max) so 20% / 25% / 33.3333% / 50% child widths stay exact */}
         <div style={trackStyle} className="cf-marquee-track">
           {halfLogos.map((brand, index) => {
             const isRepeatedBase = index >= baseLogos.length
@@ -285,11 +299,11 @@ export function BrandMarquee() {
                 key={`a-${index}-${brand.id}`}
                 aria-hidden={isRepeatedBase ? true : undefined}
                 className={cn(
-                  'cf-marquee-slot flex items-center justify-center px-4 sm:px-6',
+                  'cf-marquee-slot px-2 sm:px-3',
                   isRepeatedBase && 'cf-marquee-dup',
                 )}
               >
-                <span className="flex h-14 w-full max-w-[clamp(96px,14vw,176px)] select-none items-center justify-center sm:h-16 lg:h-20">
+                <div className="flex h-[88px] w-full select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] sm:h-[104px] sm:p-5 lg:h-[116px]">
                   <img
                     src={brand.logo}
                     alt={isRepeatedBase ? '' : brand.name}
@@ -298,12 +312,10 @@ export function BrandMarquee() {
                     onError={() => handleLogoError(brand.logo)}
                     className={cn(
                       'pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100',
-                      brand.solidLogoBg
-                        ? 'rounded-xl sm:rounded-2xl'
-                        : 'mix-blend-multiply',
+                      brand.solidLogoBg ? 'rounded-xl' : 'mix-blend-multiply',
                     )}
                   />
-                </span>
+                </div>
               </div>
             )
           })}
@@ -311,9 +323,9 @@ export function BrandMarquee() {
             <div
               key={`b-${index}-${brand.id}`}
               aria-hidden="true"
-              className="cf-marquee-slot cf-marquee-dup flex items-center justify-center px-4 sm:px-6"
+              className="cf-marquee-slot cf-marquee-dup px-2 sm:px-3"
             >
-              <span className="flex h-14 w-full max-w-[clamp(96px,14vw,176px)] select-none items-center justify-center sm:h-16 lg:h-20">
+              <div className="flex h-[88px] w-full select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] sm:h-[104px] sm:p-5 lg:h-[116px]">
                 <img
                   src={brand.logo}
                   alt=""
@@ -322,12 +334,10 @@ export function BrandMarquee() {
                   onError={() => handleLogoError(brand.logo)}
                   className={cn(
                     'pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100',
-                    brand.solidLogoBg
-                      ? 'rounded-xl sm:rounded-2xl'
-                      : 'mix-blend-multiply',
+                    brand.solidLogoBg ? 'rounded-xl' : 'mix-blend-multiply',
                   )}
                 />
-              </span>
+              </div>
             </div>
           ))}
         </div>
