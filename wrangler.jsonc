@@ -21,5 +21,12 @@
 			"database_name": "clubfolio-db",
 			"database_id": "3b9f904d-7a3e-4e2f-a2de-28f473cbc566"
 		}
-	]
+	],
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"invocation_logs": true,
+			"head_sampling_rate": 1
+		}
+	}
 }

@@ -195,6 +195,43 @@ function withSecurityHeaders(
   })
 }
 
+type WorkerLogLevel = 'info' | 'warn' | 'error'
+
+function logWorkerEvent(
+  level: WorkerLogLevel,
+  event: string,
+  fields?: Record<string, string | number | boolean | null | undefined>,
+  err?: unknown,
+): void {
+  const payload: Record<string, unknown> = {
+    ts: new Date().toISOString(),
+    level,
+    event,
+  }
+  if (fields) {
+    for (const [k, v] of Object.entries(fields)) {
+      if (v !== undefined) payload[k] = v
+    }
+  }
+  if (err !== undefined) {
+    payload.errorName = err instanceof Error ? err.name : 'UnknownError'
+    payload.errorMessage =
+      err instanceof Error
+        ? err.message
+            .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
+            .slice(0, 240)
+        : 'non-error thrown'
+  }
+  const line = JSON.stringify(payload)
+  if (level === 'error') {
+    console.error(line)
+  } else if (level === 'warn') {
+    console.warn(line)
+  } else {
+    console.log(line)
+  }
+}
+
 function jsonResponse(
   body: unknown,
   status = 200,
@@ -527,7 +564,7 @@ async function ensureRevokedTokensTable(db: D1Database): Promise<void> {
       )
       .run()
   } catch (err) {
-    console.warn('revoked_tokens create check:', err)
+    logWorkerEvent('warn', 'schema_create_check', { table: 'revoked_tokens' }, err)
   }
   revokedTokensSchemaReady = true
 }
@@ -553,7 +590,7 @@ async function revokeTokenJti(
       .bind(Date.now())
       .run()
   } catch (err) {
-    console.warn('revokeTokenJti failed:', err)
+    logWorkerEvent('warn', 'revoke_token_jti_failed', undefined, err)
   }
 }
 
@@ -665,7 +702,7 @@ async function checkRateLimit(
     }
     return true
   } catch (err) {
-    console.warn('rate limit check skipped:', err)
+    logWorkerEvent('warn', 'rate_limit_check_skipped', { bucket, failClosed: failClosedOnError }, err)
     return !failClosedOnError
   }
 }
@@ -811,7 +848,7 @@ async function ensureTable(db: D1Database): Promise<void> {
       .run()
   } catch (err) {
     // Allow PRAGMA inspection if table already exists; rethrow unexpected DB failure below if PRAGMA also fails
-    console.warn('club_portfolios create check:', err)
+    logWorkerEvent('warn', 'schema_create_check', { table: 'club_portfolios' }, err)
   }
 
   const { results: cols } = await db
@@ -1250,7 +1287,7 @@ async function handleClaimPortfolioEdit(
         portfolio: toUnlockedPortfolio(existing),
       })
     } catch (err) {
-      console.error('claim-edit D1 error:', err)
+      logWorkerEvent('error', 'd1_error', { route: 'POST /api/portfolios/claim-edit' }, err)
       return jsonResponse(
         {
           persisted: false,
@@ -1315,7 +1352,7 @@ async function handlePortfoliosApi(
           ).map(toPublicPortfolio),
         })
       } catch (err) {
-        console.error('GET /api/portfolios D1 error:', err)
+        logWorkerEvent('error', 'd1_error', { route: 'GET /api/portfolios' }, err)
         return jsonResponse(
           {
             persisted: false,
@@ -1580,7 +1617,7 @@ async function handlePortfoliosApi(
           201,
         )
       } catch (err) {
-        console.error('POST /api/portfolios D1 error:', err)
+        logWorkerEvent('error', 'd1_error', { route: 'POST /api/portfolios' }, err)
         return jsonResponse(
           {
             persisted: false,
@@ -1987,7 +2024,7 @@ async function handlePortfoliosApi(
           portfolio: toUnlockedPortfolio(updated),
         })
       } catch (err) {
-        console.error('PUT /api/portfolios D1 error:', err)
+        logWorkerEvent('error', 'd1_error', { route: 'PUT /api/portfolios' }, err)
         return jsonResponse(
           {
             persisted: false,
@@ -2324,10 +2361,10 @@ export default {
       return withSecurityHeaders(assetRes, assetContentType.includes('text/html'))
     } catch (err) {
       if (err instanceof MissingServerSecretError) {
-        console.error('Missing server signing secret:', err.message)
+        logWorkerEvent('error', 'missing_server_secret', undefined, err)
         return jsonResponse({ error: 'Server configuration error.' }, 500)
       }
-      console.error('Unhandled worker error:', err)
+      logWorkerEvent('error', 'unhandled_worker_error', undefined, err)
       return jsonResponse({ error: 'Internal server error.' }, 500)
     }
   },
@@ -2799,7 +2836,7 @@ async function ensureAuthTables(db: D1Database): Promise<void> {
       )
       .run()
   } catch (err) {
-    console.warn('auth_users create check:', err)
+    logWorkerEvent('warn', 'schema_create_check', { table: 'auth_users' }, err)
   }
 
   const userCols = await db
@@ -2992,7 +3029,7 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
         .all<AuthUserRecord>()
       profile = results[0] ?? null
     } catch (err) {
-      console.error('auth/me D1 lookup error:', err)
+      logWorkerEvent('error', 'd1_error', { route: 'GET /api/auth/me' }, err)
     }
   } else if (env.PORTFOLIOS_KV) {
     const users =
@@ -3107,7 +3144,7 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
       }
       return jsonResponse({ ok: true, deleted: true }, 200, undefined, [clearCookie])
     } catch (err) {
-      console.error('DELETE /api/account D1 error:', err)
+      logWorkerEvent('error', 'd1_error', { route: 'DELETE /api/account' }, err)
       return jsonResponse({ error: 'Failed to delete account.' }, 500)
     }
   }
@@ -3243,7 +3280,7 @@ async function handleExportAccountData(request: Request, env: Env): Promise<Resp
         (row) => normalizeInquiryRow(row) as unknown as Record<string, unknown>,
       )
     } catch (err) {
-      console.error('GET /api/account/export D1 error:', err)
+      logWorkerEvent('error', 'd1_error', { route: 'GET /api/account/export' }, err)
       return jsonResponse({ error: 'Failed to export account data.' }, 500)
     }
   } else if (env.PORTFOLIOS_KV) {
@@ -3311,7 +3348,7 @@ async function handleAccountPreferences(request: Request, env: Env): Promise<Res
         const optIn = Boolean(results[0]?.marketing_opt_in)
         return jsonResponse({ marketingOptIn: optIn, transactionalAlerts: true })
       } catch (err) {
-        console.error('GET /api/account/preferences D1 error:', err)
+        logWorkerEvent('error', 'd1_error', { route: 'GET /api/account/preferences' }, err)
         return jsonResponse({ error: 'Failed to load preferences.' }, 500)
       }
     }
@@ -3363,7 +3400,7 @@ async function handleAccountPreferences(request: Request, env: Env): Promise<Res
         .run()
       return jsonResponse({ ok: true, marketingOptIn, transactionalAlerts: true })
     } catch (err) {
-      console.error('PUT /api/account/preferences D1 error:', err)
+      logWorkerEvent('error', 'd1_error', { route: 'PUT /api/account/preferences' }, err)
       return jsonResponse({ error: 'Failed to save preferences.' }, 500)
     }
   }
@@ -3634,7 +3671,7 @@ async function handleGoogleOAuthCallback(
         [clearStateCookie],
       )
     }
-    console.error('Google OAuth callback error:', err)
+    logWorkerEvent('error', 'oauth_callback_error', { provider: 'google' }, err)
     return buildLoginRedirect(
       origin,
       role,
@@ -3941,7 +3978,7 @@ async function handleAdminDirectory(request: Request, env: Env): Promise<Respons
         clubPitches,
       })
     } catch (err) {
-      console.error('Admin D1 directory error:', err)
+      logWorkerEvent('error', 'd1_error', { route: 'GET /api/admin/directory' }, err)
       return jsonResponse(
         {
           error: 'Failed to load admin directory.',
@@ -4128,7 +4165,7 @@ async function handleAdminDirectoryDelete(
 
     return jsonResponse({ ok: true, collection, id, changes })
   } catch (err) {
-    console.error(`Admin delete ${collection} error:`, err)
+    logWorkerEvent('error', 'd1_error', { route: 'DELETE /api/admin/directory', collection }, err)
     return jsonResponse(
       {
         error: 'Failed to delete record.',
@@ -4235,7 +4272,7 @@ async function ensureInquiriesTable(db: D1Database): Promise<void> {
       )
       .run()
   } catch (err) {
-    console.warn('sponsorship_inquiries create check:', err)
+    logWorkerEvent('warn', 'schema_create_check', { table: 'sponsorship_inquiries' }, err)
   }
 
   const { results: cols } = await db
@@ -4456,7 +4493,7 @@ async function handleSponsorshipInquiriesApi(
 
       return jsonResponse({ ok: true, persisted: true, inquiry }, 201)
     } catch (err) {
-      console.error('POST /api/inquiries D1 error:', err)
+      logWorkerEvent('error', 'd1_error', { route: 'POST /api/inquiries' }, err)
       return jsonResponse(
         {
           ok: false,
@@ -4496,7 +4533,7 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
       )
       .run()
   } catch (err) {
-    console.warn('brand_offers create check:', err)
+    logWorkerEvent('warn', 'schema_create_check', { table: 'brand_offers' }, err)
   }
 
   for (const alterSql of [
@@ -4524,7 +4561,7 @@ async function ensureMarketplaceTables(db: D1Database): Promise<void> {
       )
       .run()
   } catch (err) {
-    console.warn('club_pitches create check:', err)
+    logWorkerEvent('warn', 'schema_create_check', { table: 'club_pitches' }, err)
   }
   marketplaceSchemaReady = true
 }
@@ -5189,7 +5226,7 @@ async function handleMyPortfolios(request: Request, env: Env): Promise<Response>
         clubs: mine.map(toUnlockedPortfolio),
       })
     } catch (err) {
-      console.error('GET /api/portfolios/mine D1 error:', err)
+      logWorkerEvent('error', 'd1_error', { route: 'GET /api/portfolios/mine' }, err)
       return jsonResponse(
         {
           persisted: false,
