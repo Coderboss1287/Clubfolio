@@ -42,14 +42,14 @@ const PREFER_LIVE_CANONICAL_KEYS = new Set([
 ])
 
 const CANONICAL_LOGO_BY_KEY = new Map<string, string>([
-  ['dominospizzanerul', '/logos/dominos-nerul-logo.png'],
-  ['wowmomobelapurfranchise', '/logos/wow-momo-logo.png'],
-  ['wowchinabelapurfranchise', '/logos/wow-china-logo.png'],
-  ['adventoutdoor', '/logos/advent-outdoor-logo.png'],
+  ['dominospizzanerul', '/logos/dominos-nerul-logo.webp'],
+  ['wowmomobelapurfranchise', '/logos/wow-momo-logo.webp'],
+  ['wowchinabelapurfranchise', '/logos/wow-china-logo.webp'],
+  ['adventoutdoor', '/logos/advent-outdoor-logo.webp'],
   ['curioventors', '/brands/curioventors.svg'],
-  ['mrpopmomo', '/logos/mr-popmomo-logo.png'],
+  ['mrpopmomo', '/logos/mr-popmomo-logo.webp'],
   ['trinityfashion', '/logos/trinity-fashion-logo.svg'],
-  ['icypopps', '/logos/icy-popps.png'],
+  ['icypopps', '/logos/icy-popps.webp'],
 ])
 
 const CANONICAL_DISPLAY_NAME_BY_KEY = new Map<string, string>([

@@ -50,9 +50,15 @@ function BrandLogoSquare({
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
   const isAstraLogo = logoUrl === '/logos/astra-logo.svg'
   const isTrinityLogo = logoUrl === '/logos/trinity-fashion-logo.svg'
-  const isMrPopMomoLogo = logoUrl === '/logos/mr-popmomo-logo.png'
-  const isDominosLogo = logoUrl === '/logos/dominos-nerul-logo.png'
-  const isAdventOutdoorLogo = logoUrl === '/logos/advent-outdoor-logo.png'
+  const isMrPopMomoLogo =
+    logoUrl === '/logos/mr-popmomo-logo.webp' ||
+    logoUrl === '/logos/mr-popmomo-logo.png'
+  const isDominosLogo =
+    logoUrl === '/logos/dominos-nerul-logo.webp' ||
+    logoUrl === '/logos/dominos-nerul-logo.png'
+  const isAdventOutdoorLogo =
+    logoUrl === '/logos/advent-outdoor-logo.webp' ||
+    logoUrl === '/logos/advent-outdoor-logo.png'
   const isCleanWhiteContainLogo =
     isTrinityLogo || isMrPopMomoLogo || isDominosLogo || isAdventOutdoorLogo
 
@@ -233,7 +239,7 @@ export function ClubOffersPortal() {
           ...offer,
           brandName: "Domino's Pizza",
           location: 'Nerul, Navi Mumbai',
-          logoUrl: '/logos/dominos-nerul-logo.png',
+          logoUrl: '/logos/dominos-nerul-logo.webp',
         }
       }
       if (key === 'wowmomobelapurfranchise') {
@@ -241,7 +247,7 @@ export function ClubOffersPortal() {
           ...offer,
           brandName: 'Wow! Momo',
           location: 'Belapur, Navi Mumbai',
-          logoUrl: '/logos/wow-momo-logo.png',
+          logoUrl: '/logos/wow-momo-logo.webp',
         }
       }
       if (key === 'wowchinabelapurfranchise') {
@@ -249,14 +255,14 @@ export function ClubOffersPortal() {
           ...offer,
           brandName: 'WOW! China',
           location: 'Belapur, Navi Mumbai',
-          logoUrl: '/logos/wow-china-logo.png',
+          logoUrl: '/logos/wow-china-logo.webp',
         }
       }
       if (key === 'adventoutdoor') {
         return {
           ...offer,
           brandName: 'Advent Outdoor',
-          logoUrl: '/logos/advent-outdoor-logo.png',
+          logoUrl: '/logos/advent-outdoor-logo.webp',
         }
       }
       if (key === 'curioventors') {
@@ -269,7 +275,7 @@ export function ClubOffersPortal() {
       if (key === 'mrpopmomo') {
         return {
           ...offer,
-          logoUrl: '/logos/mr-popmomo-logo.png',
+          logoUrl: '/logos/mr-popmomo-logo.webp',
         }
       }
       if (key === 'trinityfashion') {

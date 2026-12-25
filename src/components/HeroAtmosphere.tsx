@@ -9,7 +9,7 @@ export interface HeroAtmosphereProps {
 
 const DOT_INDICES = Array.from({ length: 36 }, (_, idx) => idx)
 
-// Native hero-bg.jpg dimensions (1672x941) and cubic Beziers measured directly from painted arcs.
+// Native hero-bg.webp dimensions (1672x941) and cubic Beziers measured directly from painted arcs.
 const HERO_IMG_W = 1672
 const HERO_IMG_H = 941
 const UPPER_LEFT_ARC_D = 'M 195 322 C 283 255, 391.5 218, 495 188'
@@ -167,7 +167,7 @@ export function HeroAtmosphere({ activeRole = null }: HeroAtmosphereProps) {
     }
   }, [])
 
-  // Lock SVG overlay to hero-bg.jpg's exact object-cover frame & animate glowing orbital comets.
+  // Lock SVG overlay to hero-bg.webp's exact object-cover frame & animate glowing orbital comets.
   useEffect(() => {
     const rootEl = rootRef.current
     const driftEl = driftRef.current
@@ -436,7 +436,7 @@ export function HeroAtmosphere({ activeRole = null }: HeroAtmosphereProps) {
         className="cf-hero-bg-drift absolute inset-x-0 bottom-0 z-0 h-[46%] min-[360px]:h-[48%] overflow-hidden md:h-[60%] lg:inset-0 lg:h-full"
       >
         <img
-          src={`${import.meta.env.BASE_URL}hero/hero-bg.jpg`}
+          src={`${import.meta.env.BASE_URL}hero/hero-bg.webp`}
           alt=""
           aria-hidden="true"
           width={HERO_IMG_W}

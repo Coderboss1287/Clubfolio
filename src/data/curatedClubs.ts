@@ -18,7 +18,7 @@ export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
     committeeSlug: 'gdg-on-campus-sies-gst',
     clubName: 'GDG on Campus SIES GST',
     domainTag: 'Tech & DevTools',
-    logoUrl: '/logos/gdg-siesgst.png',
+    logoUrl: '/logos/gdg-siesgst.webp',
     eventName: 'AI & Python Workshops · Solution Challenge',
     eventDescription:
       'Official Google Developer Groups on Campus chapter at SIES GST, Nerul, organizing hands-on AI & Python workshops, Solution Challenge bootcamps, developer speaker sessions, and coding sprints for engineering students.',
@@ -34,7 +34,7 @@ export const CURATED_CLUB_PORTFOLIOS: readonly ClubPortfolio[] = [
     committeeSlug: 'ieee-sies-gst',
     clubName: 'IEEE SIES GST',
     domainTag: 'Engineering & Innovation',
-    logoUrl: '/logos/ieee-siesgst.png',
+    logoUrl: '/logos/ieee-siesgst.webp',
     eventName: 'Techopedia & Epsilon Technical Symposiums',
     eventDescription:
       'Active IEEE Student Branch at SIES GST (encompassing Computer Society, MTT-S, and Women in Engineering chapters), hosting flagship technical fests and symposiums including Techopedia, Epsilon, Cognition sessions, and AI/IoT/robotics workshops.',
