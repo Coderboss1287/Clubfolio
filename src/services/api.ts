@@ -86,7 +86,10 @@ export interface ClubfolioService {
   ): Promise<SubmissionReceipt<StoredBrandSubmission>>
   listClubApplications(): StoredClubSubmission[]
   listBrandInquiries(): StoredBrandSubmission[]
-  listPortfolios(filter?: PortfolioFilter): Promise<ClubPortfolio[]>
+  listPortfolios(
+    filter?: PortfolioFilter,
+    options?: { throwOnError?: boolean },
+  ): Promise<ClubPortfolio[]>
   getCachedPortfolios(filter?: PortfolioFilter): ClubPortfolio[]
   findDuplicateClub(collegeSlug: string, clubName: string): ClubPortfolio | undefined
   createPortfolio(input: ClubPortfolioInput): Promise<PortfolioCreateResult>
@@ -96,7 +99,9 @@ export interface ClubfolioService {
   ): Promise<PortfolioClaimEditResult>
   updatePortfolio(input: ClubPortfolioUpdateInput): Promise<PortfolioUpdateResult>
   deletePortfolio(id: string): Promise<void>
-  listBrandOffers(): Promise<BrandOfferPublic[]>
+  listBrandOffers(options?: {
+    throwOnError?: boolean
+  }): Promise<BrandOfferPublic[]>
   getMyBrandOffer(email: string): Promise<BrandOfferPublic | null>
   saveBrandOffer(input: BrandOfferInput): Promise<{
     ok: boolean
@@ -511,7 +516,10 @@ class HybridPortfolioAdapter implements ClubfolioService {
     )
   }
 
-  async listPortfolios(filter?: PortfolioFilter): Promise<ClubPortfolio[]> {
+  async listPortfolios(
+    filter?: PortfolioFilter,
+    options?: { throwOnError?: boolean },
+  ): Promise<ClubPortfolio[]> {
     const local = readPublicLocalList()
 
     try {
@@ -544,7 +552,15 @@ class HybridPortfolioAdapter implements ClubfolioService {
           return filterPortfolios(sanitized, filter)
         }
       }
-    } catch {
+      if (options?.throwOnError) {
+        throw new Error('Could not load college club portfolios.')
+      }
+    } catch (err) {
+      if (options?.throwOnError) {
+        throw err instanceof Error
+          ? err
+          : new Error('Could not load college club portfolios.')
+      }
       // Fallback cleanly to sanitized localStorage
     }
 
@@ -870,7 +886,9 @@ class HybridPortfolioAdapter implements ClubfolioService {
     }
   }
 
-  async listBrandOffers(): Promise<BrandOfferPublic[]> {
+  async listBrandOffers(options?: {
+    throwOnError?: boolean
+  }): Promise<BrandOfferPublic[]> {
     const local = safeGetLocalJson<
       Array<BrandOfferPublic & { ownerEmail?: string }>
     >(BRAND_OFFERS_LOCAL_KEY, [])
@@ -908,7 +926,15 @@ class HybridPortfolioAdapter implements ClubfolioService {
           )
         }
       }
-    } catch {
+      if (options?.throwOnError) {
+        throw new Error('Could not load partner brand offers.')
+      }
+    } catch (err) {
+      if (options?.throwOnError) {
+        throw err instanceof Error
+          ? err
+          : new Error('Could not load partner brand offers.')
+      }
       // Fallback to local offers
     }
 

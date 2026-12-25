@@ -1,11 +1,14 @@
 import {
+  AlertCircle,
   ArrowLeft,
+  Building2,
   HelpCircle,
   MapPin,
   Plus,
+  SearchX,
   Shield,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { CURATED_BRAND_PARTNERS } from '../data/curatedBrands'
 import { useAudience } from '../hooks/useAudience'
@@ -16,6 +19,7 @@ import { clubfolioService } from '../services/api'
 import type { BrandOfferPublic } from '../types/marketplace'
 import { AccountSettingsModal } from './AccountSettingsModal'
 import { ClubfolioLogo } from './ClubfolioLogo'
+import { EmptyState } from './EmptyState'
 import {
   PortalSidebar,
   type PortalSidebarAction,
@@ -119,6 +123,7 @@ export function ClubOffersPortal() {
 
   const [offers, setOffers] = useState<BrandOfferPublic[]>([])
   const [hasLoadedOffers, setHasLoadedOffers] = useState(false)
+  const [offersError, setOffersError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
 
   const isBrandPreview = !clubSession && Boolean(brandSession)
@@ -145,15 +150,29 @@ export function ClubOffersPortal() {
     themeColor: '#FFFFFF',
   })
 
+  const fetchOffers = useCallback(async (isActive?: () => boolean) => {
+    try {
+      const loadedOffers = await clubfolioService.listBrandOffers({
+        throwOnError: true,
+      })
+      if (isActive && !isActive()) return
+      setOffers(loadedOffers)
+      setOffersError(null)
+    } catch {
+      if (isActive && !isActive()) return
+      setOffersError("Couldn't refresh live partner offers. Check your connection and try again.")
+    } finally {
+      if (!isActive || isActive()) {
+        setHasLoadedOffers(true)
+      }
+    }
+  }, [])
+
   useEffect(() => {
     if (!clubSession && !brandSession) return
     let active = true
     const sync = () => {
-      void clubfolioService.listBrandOffers().then((loadedOffers) => {
-        if (!active) return
-        setOffers(loadedOffers)
-        setHasLoadedOffers(true)
-      })
+      void fetchOffers(() => active)
     }
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -170,7 +189,7 @@ export function ClubOffersPortal() {
       window.removeEventListener('focus', sync)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [clubSession, brandSession])
+  }, [clubSession, brandSession, fetchOffers])
 
   const curatedOffers = useMemo<BrandOfferPublic[]>(() => {
     return CURATED_BRAND_PARTNERS.map((partner) => ({
@@ -491,43 +510,50 @@ export function ClubOffersPortal() {
           )}
         </div>
 
-        {/* Brand Offers Grid or Clean Empty State */}
-        <section className="mt-6">
+        {/* Brand Offers Grid or Clean Empty / Error State */}
+        <section className="mt-6 space-y-4">
+          {offersError && mergedOffers.length > 0 && (
+            <EmptyState
+              tone="error"
+              compact
+              icon={<AlertCircle className="h-4 w-4" />}
+              title="Couldn't load live partner offers"
+              description={offersError}
+              action={{ label: 'Retry', onClick: () => void fetchOffers() }}
+            />
+          )}
           {!hasLoadedOffers && mergedOffers.length === 0 ? (
             <BrandOfferGridSkeleton count={6} />
+          ) : offersError && mergedOffers.length === 0 ? (
+            <EmptyState
+              tone="error"
+              icon={<AlertCircle className="h-5 w-5" />}
+              title="Couldn't load partner offers"
+              description={offersError}
+              action={{ label: 'Retry', onClick: () => void fetchOffers() }}
+            />
           ) : mergedOffers.length === 0 ? (
-            <div className="mx-auto max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center sm:p-10">
-              <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
-                No partner brand offers are live yet.
-              </h2>
-              <p className="mx-auto mt-2.5 max-w-lg font-sf-text text-sm leading-relaxed text-[#525252]">
-                List your club portfolio now so visiting brands can fund and
-                sponsor your upcoming campus events.
-              </p>
-              <Link
-                to="/club/portfolio"
-                className="mt-6 inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
-              >
-                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Add / Manage Club Portfolio</span>
-              </Link>
-            </div>
+            <EmptyState
+              icon={<Building2 className="h-5 w-5" />}
+              title="No partner brand offers are live yet"
+              description="List your club portfolio now so visiting brands can fund and sponsor your upcoming campus events."
+              action={{
+                label: 'Add / Manage Club Portfolio',
+                to: '/club/portfolio',
+              }}
+              className="max-w-2xl"
+            />
           ) : filteredOffers.length === 0 ? (
-            <div className="mx-auto max-w-lg rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center">
-              <p className="font-sf-display text-base font-bold text-[#0A0A0A]">
-                No matching brands found
-              </p>
-              <p className="mt-1.5 font-sf-text text-xs leading-relaxed text-[#525252] sm:text-sm">
-                Try a different keyword to browse all partner brand offers.
-              </p>
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-              >
-                Clear search
-              </button>
-            </div>
+            <EmptyState
+              icon={<SearchX className="h-5 w-5" />}
+              title="No matching brands found"
+              description={`No partner offers matched "${searchQuery.trim()}". Try another keyword or reset your search.`}
+              action={{
+                label: 'Reset search',
+                onClick: () => setSearchQuery(''),
+              }}
+              className="max-w-lg"
+            />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-2 xl:grid-cols-3 xl:gap-6">
               {filteredOffers.map((offer, idx) => (

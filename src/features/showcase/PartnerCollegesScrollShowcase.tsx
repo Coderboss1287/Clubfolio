@@ -1,5 +1,6 @@
-import { ArrowRight, MapPin, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertCircle, ArrowRight, GraduationCap, MapPin, SearchX, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { EmptyState } from '../../components/EmptyState'
 import { SearchInput } from '../../components/SearchInput'
 import { ClubEventFeedSkeleton } from '../../components/Skeletons'
 import { normalizeCityName } from '../../data/colleges'
@@ -12,6 +13,8 @@ import type { ClubPortfolio } from '../../types/portfolio'
 export interface PartnerCollegesScrollShowcaseProps {
   portfolios?: ClubPortfolio[]
   hasLoaded?: boolean
+  loadError?: string | null
+  onRetry?: () => void
   campusFilterSlug?: string | null
   onClearCampusFilter?: () => void
 }
@@ -307,6 +310,8 @@ function DynamicClubPortfolioCard({
 export function PartnerCollegesScrollShowcase({
   portfolios: externalPortfolios,
   hasLoaded: externalLoaded,
+  loadError: externalError = null,
+  onRetry: externalRetry,
   campusFilterSlug = null,
   onClearCampusFilter,
 }: PartnerCollegesScrollShowcaseProps) {
@@ -315,19 +320,34 @@ export function PartnerCollegesScrollShowcase({
     () => clubfolioService.getCachedPortfolios(),
   )
   const [internalLoaded, setInternalLoaded] = useState<boolean>(false)
+  const [internalError, setInternalError] = useState<string | null>(null)
   const [inspectedClub, setInspectedClub] = useState<ClubPortfolio | null>(null)
 
   const usesExternal = externalPortfolios !== undefined
+
+  const loadInternalPortfolios = useCallback(async (isActive?: () => boolean) => {
+    try {
+      const items = await clubfolioService.listPortfolios(undefined, {
+        throwOnError: true,
+      })
+      if (isActive && !isActive()) return
+      setInternalPortfolios(items)
+      setInternalError(null)
+    } catch {
+      if (isActive && !isActive()) return
+      setInternalError("Couldn't refresh live club listings. Check your connection and try again.")
+    } finally {
+      if (!isActive || isActive()) {
+        setInternalLoaded(true)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (usesExternal) return
     let active = true
     const sync = () => {
-      void clubfolioService.listPortfolios().then((items) => {
-        if (!active) return
-        setInternalPortfolios(items)
-        setInternalLoaded(true)
-      })
+      void loadInternalPortfolios(() => active)
     }
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -345,7 +365,7 @@ export function PartnerCollegesScrollShowcase({
       window.removeEventListener('focus', sync)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [usesExternal])
+  }, [usesExternal, loadInternalPortfolios])
 
   const allPortfolios = usesExternal ? externalPortfolios : internalPortfolios
   const mergedPortfolios = useMemo(
@@ -353,6 +373,10 @@ export function PartnerCollegesScrollShowcase({
     [allPortfolios],
   )
   const isLoaded = usesExternal ? Boolean(externalLoaded) : internalLoaded
+  const activeError = usesExternal ? externalError : internalError
+  const handleRetry = usesExternal
+    ? externalRetry
+    : () => void loadInternalPortfolios()
 
   const scopedPortfolios = useMemo(() => {
     if (!campusFilterSlug) return mergedPortfolios
@@ -444,32 +468,59 @@ export function PartnerCollegesScrollShowcase({
 
       {/* Stacked Horizontal Event Card Feed */}
       <div className="mx-auto mt-5 flex max-w-4xl flex-col gap-4">
+        {activeError && scopedPortfolios.length > 0 && (
+          <EmptyState
+            tone="error"
+            compact
+            icon={<AlertCircle className="h-4 w-4" />}
+            title="Couldn't load live clubs"
+            description={activeError}
+            action={
+              handleRetry ? { label: 'Retry', onClick: handleRetry } : undefined
+            }
+          />
+        )}
         {!isLoaded && mergedPortfolios.length === 0 ? (
           <ClubEventFeedSkeleton count={6} />
+        ) : activeError && mergedPortfolios.length === 0 ? (
+          <EmptyState
+            tone="error"
+            icon={<AlertCircle className="h-5 w-5" />}
+            title="Couldn't load registered clubs"
+            description={activeError}
+            action={
+              handleRetry ? { label: 'Retry', onClick: handleRetry } : undefined
+            }
+          />
         ) : scopedPortfolios.length === 0 ? (
-          <div className="w-full rounded-2xl border border-gray-200/80 bg-[#FAFAFA] p-8 text-center sm:p-10">
-            <p className="font-sf-text text-sm leading-relaxed text-gray-600 sm:text-base">
-              No college clubs listed yet in Mumbai &amp; Navi Mumbai. Once a
-              student club submits their portfolio, their college, club, and
-              event will appear here.
-            </p>
-          </div>
+          <EmptyState
+            icon={<GraduationCap className="h-5 w-5" />}
+            title={
+              campusFilterSlug
+                ? 'No clubs listed for this campus yet'
+                : 'No college clubs listed yet'
+            }
+            description={
+              campusFilterSlug
+                ? 'Browse all registered Mumbai & Navi Mumbai colleges to discover student clubs.'
+                : 'Once a student club submits their portfolio, their college, club, and event will appear here.'
+            }
+            action={
+              campusFilterSlug && onClearCampusFilter
+                ? { label: 'Show all colleges', onClick: onClearCampusFilter }
+                : undefined
+            }
+          />
         ) : filteredPortfolios.length === 0 ? (
-          <div className="w-full rounded-2xl border border-gray-200/80 bg-[#FAFAFA] p-8 text-center">
-            <p className="font-sf-display text-base font-bold text-gray-900">
-              No matching clubs or events found
-            </p>
-            <p className="mt-1.5 font-sf-text text-xs leading-relaxed text-gray-500 sm:text-sm">
-              Try a different keyword to browse all registered clubs.
-            </p>
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-gray-200 bg-white px-4 py-2 font-sf-rounded text-xs font-semibold text-gray-900 transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-            >
-              Clear search
-            </button>
-          </div>
+          <EmptyState
+            icon={<SearchX className="h-5 w-5" />}
+            title="No matching clubs or events found"
+            description={`No clubs matched "${searchQuery.trim()}". Try another keyword or reset your search.`}
+            action={{
+              label: 'Reset search',
+              onClick: () => setSearchQuery(''),
+            }}
+          />
         ) : (
           filteredPortfolios.map((club, idx) => (
             <DynamicClubPortfolioCard

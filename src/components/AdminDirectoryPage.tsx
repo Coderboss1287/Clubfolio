@@ -5,8 +5,10 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Inbox,
   LogOut,
   RefreshCw,
+  SearchX,
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
@@ -18,6 +20,7 @@ import { cn } from '../lib/cn'
 import { toSafeExternalUrl } from '../lib/url'
 import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
 import { ClubfolioLogo } from './ClubfolioLogo'
+import { EmptyState } from './EmptyState'
 import { AdminDirectorySkeleton } from './Skeletons'
 
 interface AdminTier {
@@ -1349,9 +1352,26 @@ export function AdminDirectoryPage() {
         {activeTab === 'clubs' && (
           <section className="mt-6 space-y-4">
             {filteredClubs.length === 0 ? (
-              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
-                No registered clubs match the current filter.
-              </div>
+              searchQuery.trim() || cityFilter !== 'all' ? (
+                <EmptyState
+                  icon={<SearchX className="h-5 w-5" />}
+                  title="No matching clubs found"
+                  description="No registered clubs matched your current search or city filter."
+                  action={{
+                    label: 'Clear filters',
+                    onClick: () => {
+                      setSearchQuery('')
+                      setCityFilter('all')
+                    },
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Inbox className="h-5 w-5" />}
+                  title="No registered clubs yet"
+                  description="Submitted student club portfolios will appear here automatically."
+                />
+              )
             ) : (
               filteredClubs.map((club) => (
                 <article
@@ -1516,9 +1536,23 @@ export function AdminDirectoryPage() {
         {activeTab === 'brands' && (
           <section className="mt-6">
             {filteredBrands.length === 0 ? (
-              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
-                No registered brand partners match the current filter.
-              </div>
+              searchQuery.trim() ? (
+                <EmptyState
+                  icon={<SearchX className="h-5 w-5" />}
+                  title="No matching brand partners found"
+                  description={`No brand accounts matched "${searchQuery.trim()}".`}
+                  action={{
+                    label: 'Reset search',
+                    onClick: () => setSearchQuery(''),
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Inbox className="h-5 w-5" />}
+                  title="No registered brand partners yet"
+                  description="Brand accounts that sign in will appear here."
+                />
+              )
             ) : (
               <div className="isolate overflow-x-auto rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]">
                 <table className="w-full border-collapse text-left text-sm">
@@ -1600,9 +1634,23 @@ export function AdminDirectoryPage() {
         {activeTab === 'offers' && (
           <section className="mt-6 space-y-4">
             {filteredOffers.length === 0 ? (
-              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
-                No brand sponsorship offers match the current filter.
-              </div>
+              searchQuery.trim() ? (
+                <EmptyState
+                  icon={<SearchX className="h-5 w-5" />}
+                  title="No matching brand offers found"
+                  description={`No sponsorship offers matched "${searchQuery.trim()}".`}
+                  action={{
+                    label: 'Reset search',
+                    onClick: () => setSearchQuery(''),
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Inbox className="h-5 w-5" />}
+                  title="No brand sponsorship offers yet"
+                  description="Submitted partner brand offers will appear here."
+                />
+              )
             ) : (
               filteredOffers.map((offer) => (
                 <article
@@ -1697,9 +1745,23 @@ export function AdminDirectoryPage() {
         {activeTab === 'pitches' && (
           <section className="mt-6 space-y-4">
             {filteredPitches.length === 0 ? (
-              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
-                No club sponsorship pitches have been submitted yet.
-              </div>
+              searchQuery.trim() ? (
+                <EmptyState
+                  icon={<SearchX className="h-5 w-5" />}
+                  title="No matching club pitches found"
+                  description={`No club pitches matched "${searchQuery.trim()}".`}
+                  action={{
+                    label: 'Reset search',
+                    onClick: () => setSearchQuery(''),
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Inbox className="h-5 w-5" />}
+                  title="No club sponsorship pitches yet"
+                  description="Submitted club pitches will appear here."
+                />
+              )
             ) : (
               filteredPitches.map((pitch) => (
                 <article
@@ -1763,9 +1825,23 @@ export function AdminDirectoryPage() {
         {activeTab === 'inquiries' && (
           <section className="mt-6 space-y-4">
             {filteredInquiries.length === 0 ? (
-              <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
-                No sponsorship inquiries are stored in D1 yet.
-              </div>
+              searchQuery.trim() ? (
+                <EmptyState
+                  icon={<SearchX className="h-5 w-5" />}
+                  title="No matching sponsorship inquiries found"
+                  description={`No inquiries matched "${searchQuery.trim()}".`}
+                  action={{
+                    label: 'Reset search',
+                    onClick: () => setSearchQuery(''),
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Inbox className="h-5 w-5" />}
+                  title="No sponsorship inquiries yet"
+                  description="Sponsorship inquiries stored in D1 will appear here."
+                />
+              )
             ) : (
               filteredInquiries.map((inq, idx) => (
                 <article

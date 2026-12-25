@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, CheckCircle2, HelpCircle, Plus, Shield, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { BrandOfferModal } from '../../components/BrandOfferModal'
@@ -49,22 +49,37 @@ export function RoleShowcaseView({
     clubfolioService.getCachedPortfolios(),
   )
   const [hasLoadedPortfolios, setHasLoadedPortfolios] = useState(false)
+  const [portfoliosError, setPortfoliosError] = useState<string | null>(null)
   const [myBrandOffer, setMyBrandOffer] = useState<BrandOfferPublic | null>(
     null,
   )
   const [offerModalOpen, setOfferModalOpen] = useState(false)
   const [offerPublishedBanner, setOfferPublishedBanner] = useState(false)
 
+  const loadPortfolios = useCallback(async (isActive?: () => boolean) => {
+    try {
+      const items = await clubfolioService.listPortfolios(undefined, {
+        throwOnError: true,
+      })
+      if (isActive && !isActive()) return
+      setAllPortfolios(items)
+      setPortfoliosError(null)
+    } catch {
+      if (isActive && !isActive()) return
+      setPortfoliosError("Couldn't refresh live club listings. Check your connection and try again.")
+    } finally {
+      if (!isActive || isActive()) {
+        setHasLoadedPortfolios(true)
+      }
+    }
+  }, [])
+
   useEffect(() => {
     if (isClub) return
     let active = true
 
     const syncPortfolios = () => {
-      void clubfolioService.listPortfolios().then((items) => {
-        if (!active) return
-        setAllPortfolios(items)
-        setHasLoadedPortfolios(true)
-      })
+      void loadPortfolios(() => active)
     }
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -82,7 +97,7 @@ export function RoleShowcaseView({
       window.removeEventListener('focus', syncPortfolios)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [isClub])
+  }, [isClub, loadPortfolios])
 
   useEffect(() => {
     if (isClub || !brandSession?.email) return
@@ -289,6 +304,8 @@ export function RoleShowcaseView({
               <PartnerCollegesScrollShowcase
                 portfolios={allPortfolios}
                 hasLoaded={hasLoadedPortfolios}
+                loadError={portfoliosError}
+                onRetry={() => void loadPortfolios()}
                 campusFilterSlug={selectedCollegeId}
                 onClearCampusFilter={onBackToColleges}
               />
