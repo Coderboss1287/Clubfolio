@@ -1,6 +1,12 @@
 import { MailCheck, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
+import {
+  fetchWithTimeout,
+  isAbortError,
+  READ_TIMEOUT_MS,
+  WRITE_TIMEOUT_MS,
+} from '../lib/fetchWithTimeout'
 
 const COMM_PREFS_LOCAL_KEY = 'clubfolio_comm_prefs'
 
@@ -34,6 +40,7 @@ export function AccountSettingsModal({
   useEffect(() => {
     if (!open) return
     let active = true
+    const controller = new AbortController()
 
     const loadPrefs = async () => {
       setLoadingPrefs(true)
@@ -41,11 +48,16 @@ export function AccountSettingsModal({
       setStatusMsg(null)
 
       try {
-        const res = await fetch('/api/account/preferences', {
-          cache: 'no-store',
-          credentials: 'include',
-          headers: { Accept: 'application/json' },
-        })
+        const res = await fetchWithTimeout(
+          '/api/account/preferences',
+          {
+            cache: 'no-store',
+            credentials: 'include',
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+          },
+          READ_TIMEOUT_MS,
+        )
         if (active && res.ok) {
           const data = (await res.json()) as { marketingOptIn?: boolean }
           const nextOptIn = Boolean(data.marketingOptIn)
@@ -61,7 +73,8 @@ export function AccountSettingsModal({
           setLoadingPrefs(false)
           return
         }
-      } catch {
+      } catch (err) {
+        if (isAbortError(err)) return
         // Fallback to localStorage preference below
       }
 
@@ -82,6 +95,7 @@ export function AccountSettingsModal({
     void loadPrefs()
     return () => {
       active = false
+      controller.abort()
     }
   }, [open])
 
@@ -103,15 +117,19 @@ export function AccountSettingsModal({
     }
 
     try {
-      const res = await fetch('/api/account/preferences', {
-        method: 'PUT',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
+      const res = await fetchWithTimeout(
+        '/api/account/preferences',
+        {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ marketingOptIn: nextValue }),
         },
-        body: JSON.stringify({ marketingOptIn: nextValue }),
-      })
+        WRITE_TIMEOUT_MS,
+      )
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string }
         setErrorMsg(data.error || 'Could not save communication preference.')
@@ -122,8 +140,12 @@ export function AccountSettingsModal({
             : 'Opted out of optional updates. Transactional inquiry & pitch alerts remain active.',
         )
       }
-    } catch {
-      setErrorMsg('Network error saving preference. Retry when online.')
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error && err.name === 'RequestTimeoutError'
+          ? err.message
+          : 'Network error saving preference. Retry when online.',
+      )
     } finally {
       setSavingPrefs(false)
     }

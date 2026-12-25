@@ -307,6 +307,60 @@ function stripUnsafeJsonKeys(value: unknown, depth = 0): unknown {
   return value
 }
 
+class UpstreamTimeoutError extends Error {
+  readonly upstream: string
+  readonly timeoutMs: number
+
+  constructor(upstream: string, timeoutMs: number) {
+    super('Upstream service timed out.')
+    this.name = 'UpstreamTimeoutError'
+    this.upstream = upstream
+    this.timeoutMs = timeoutMs
+  }
+}
+
+async function fetchWithTimeout<T>(
+  upstream: string,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  readBody: (res: Response) => Promise<T>,
+): Promise<T> {
+  const { signal: parentSignal, ...restInit } = init
+  const controller = new AbortController()
+  let timedOut = false
+  const onParentAbort = () => controller.abort(parentSignal?.reason)
+  if (parentSignal) {
+    if (parentSignal.aborted) {
+      controller.abort(parentSignal.reason)
+    } else {
+      parentSignal.addEventListener('abort', onParentAbort, { once: true })
+    }
+  }
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  try {
+    const res = await fetch(url, { ...restInit, signal: controller.signal })
+    return await readBody(res)
+  } catch (err) {
+    if (timedOut) {
+      logWorkerEvent('warn', 'upstream_timeout', {
+        upstream,
+        timeout_ms: timeoutMs,
+      })
+      throw new UpstreamTimeoutError(upstream, timeoutMs)
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+    if (parentSignal) {
+      parentSignal.removeEventListener('abort', onParentAbort)
+    }
+  }
+}
+
 class PayloadTooLargeError extends Error {
   constructor() {
     super('Request body too large.')
@@ -2364,6 +2418,12 @@ export default {
         logWorkerEvent('error', 'missing_server_secret', undefined, err)
         return jsonResponse({ error: 'Server configuration error.' }, 500)
       }
+      if (err instanceof UpstreamTimeoutError) {
+        return jsonResponse(
+          { error: 'Upstream service timed out. Please try again.' },
+          504,
+        )
+      }
       logWorkerEvent('error', 'unhandled_worker_error', undefined, err)
       return jsonResponse({ error: 'Internal server error.' }, 500)
     }
@@ -2487,19 +2547,27 @@ async function sendRegistrationAlertEmail(
       : `Account Type: ${safeDetailLabel}`
 
   try {
-    await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
+    await fetchWithTimeout(
+      'resend_email',
+      'https://api.resend.com/emails',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: 'ClubFolio <onboarding@resend.dev>',
+          to: ['clubfolio01@gmail.com'],
+          subject: heading.slice(0, 200),
+          html: `<p><strong>${escapeHtml(heading)}</strong></p><p>${escapeHtml(summaryLine)}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p><hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" /><p style="color:#64748b;font-size:12px;">ClubFolio &middot; Navi Mumbai, Maharashtra, India &middot; Transactional partnership alert. Manage notification preferences in your portal settings or contact contact@clubfolio.in to unsubscribe from optional alerts.</p>`,
+        }),
       },
-      body: JSON.stringify({
-        from: 'ClubFolio <onboarding@resend.dev>',
-        to: ['clubfolio01@gmail.com'],
-        subject: heading.slice(0, 200),
-        html: `<p><strong>${escapeHtml(heading)}</strong></p><p>${escapeHtml(summaryLine)}</p><p><a href="https://clubfolio.in/admin">Open Admin Directory</a></p><hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" /><p style="color:#64748b;font-size:12px;">ClubFolio &middot; Navi Mumbai, Maharashtra, India &middot; Transactional partnership alert. Manage notification preferences in your portal settings or contact contact@clubfolio.in to unsubscribe from optional alerts.</p>`,
-      }),
-    })
+      8_000,
+      async (res) => {
+        await res.text().catch(() => '')
+      },
+    )
   } catch {
     // Non-blocking: ignore notification errors
   }
@@ -3553,23 +3621,31 @@ async function handleGoogleOAuthCallback(
   }
 
   try {
-    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: `${origin}/api/auth/oauth/google/callback`,
-        grant_type: 'authorization_code',
-      }).toString(),
-    })
+    const { ok: tokenOk, json: tokenJson } = await fetchWithTimeout(
+      'google_oauth_token',
+      'https://oauth2.googleapis.com/token',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: `${origin}/api/auth/oauth/google/callback`,
+          grant_type: 'authorization_code',
+        }).toString(),
+      },
+      9_000,
+      async (res) => ({
+        ok: res.ok,
+        json: (await res.json()) as {
+          access_token?: string
+          error_description?: string
+        },
+      }),
+    )
 
-    const tokenJson = (await tokenRes.json()) as {
-      access_token?: string
-      error_description?: string
-    }
-    if (!tokenRes.ok || !tokenJson.access_token) {
+    if (!tokenOk || !tokenJson.access_token) {
       return buildLoginRedirect(
         origin,
         role,
@@ -3581,19 +3657,27 @@ async function handleGoogleOAuthCallback(
       )
     }
 
-    const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: { Authorization: `Bearer ${tokenJson.access_token}` },
-    })
-    const profile = (await userInfoRes.json()) as {
-      sub?: string
-      email?: string
-      email_verified?: boolean
-      name?: string
-    }
+    const { ok: userInfoOk, json: profile } = await fetchWithTimeout(
+      'google_oauth_userinfo',
+      'https://www.googleapis.com/oauth2/v3/userinfo',
+      {
+        headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+      },
+      9_000,
+      async (res) => ({
+        ok: res.ok,
+        json: (await res.json()) as {
+          sub?: string
+          email?: string
+          email_verified?: boolean
+          name?: string
+        },
+      }),
+    )
 
     const normalizedEmail = parseEmailInput(profile.email)
     const googleSub = clampText(profile.sub, 128)
-    if (!userInfoRes.ok || !normalizedEmail || profile.email_verified !== true || !googleSub) {
+    if (!userInfoOk || !normalizedEmail || profile.email_verified !== true || !googleSub) {
       return buildLoginRedirect(
         origin,
         role,
@@ -3659,6 +3743,17 @@ async function handleGoogleOAuthCallback(
   } catch (err) {
     if (err instanceof MissingServerSecretError) {
       throw err
+    }
+    if (err instanceof UpstreamTimeoutError) {
+      return buildLoginRedirect(
+        origin,
+        role,
+        {
+          error: 'Google sign-in timed out. Please try again.',
+          campus,
+        },
+        [clearStateCookie],
+      )
     }
     if (err instanceof OAuthSubMismatchError) {
       return buildLoginRedirect(

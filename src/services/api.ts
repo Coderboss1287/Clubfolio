@@ -1,5 +1,12 @@
 import { normalizeCityName, slugifyClubName } from '../data/colleges'
 import { reportApiFailure, reportApiSuccess } from '../lib/apiStatusEvents'
+import {
+  fetchWithTimeout as fetchWithBodyTimeout,
+  isAbortError,
+  READ_TIMEOUT_MS,
+  RequestTimeoutError,
+  WRITE_TIMEOUT_MS,
+} from '../lib/fetchWithTimeout'
 import { safeGetLocalJson, safeSetLocalJson } from '../lib/storage'
 import type {
   AssociateClubFormValues,
@@ -143,12 +150,14 @@ function createSubmissionId(prefix: string): string {
 async function fetchWithTimeout(
   input: RequestInfo | URL,
   init: RequestInit = {},
-  timeoutMs = 10000,
+  timeoutMs?: number,
 ): Promise<Response> {
-  const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+  const method = (init.method ?? 'GET').toUpperCase()
+  const resolvedTimeout =
+    timeoutMs ??
+    (method === 'GET' || method === 'HEAD' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS)
   try {
-    const res = await fetch(input, { ...init, signal: controller.signal })
+    const res = await fetchWithBodyTimeout(input, init, resolvedTimeout)
     if (res.status >= 500 && res.status !== 503) {
       reportApiFailure('Clubfolio server temporarily unavailable. Please retry.')
     } else if (res.ok) {
@@ -156,10 +165,14 @@ async function fetchWithTimeout(
     }
     return res
   } catch (err) {
-    reportApiFailure('Request timed out or network unavailable. Retry when connected.')
+    if (!isAbortError(err)) {
+      reportApiFailure(
+        err instanceof RequestTimeoutError
+          ? err.message
+          : 'Request timed out or network unavailable. Retry when connected.',
+      )
+    }
     throw err
-  } finally {
-    window.clearTimeout(timer)
   }
 }
 
@@ -527,7 +540,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
       if (filter?.collegeSlug) params.set('college', filter.collegeSlug)
       if (filter?.committeeSlug) params.set('club', filter.committeeSlug)
       const query = params.toString()
-      const res = await fetch(`/api/club-portfolios${query ? `?${query}` : ''}`, {
+      const res = await fetchWithTimeout(`/api/club-portfolios${query ? `?${query}` : ''}`, {
         cache: 'no-store',
         headers: { Accept: 'application/json' },
       })
@@ -736,7 +749,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     }
 
     try {
-      const res = await fetch('/api/portfolios/claim-edit', {
+      const res = await fetchWithTimeout('/api/portfolios/claim-edit', {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -796,7 +809,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     const local = readPublicLocalList()
 
     try {
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `/api/club-portfolios/${encodeURIComponent(input.id)}`,
         {
           method: 'PUT',
@@ -876,7 +889,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     emitPortfolioUpdate()
 
     try {
-      await fetch(`/api/portfolios?id=${encodeURIComponent(id)}`, {
+      await fetchWithTimeout(`/api/portfolios?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
         credentials: 'include',
         headers: { Accept: 'application/json' },
@@ -967,7 +980,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     if (!cleanEmail) return null
 
     try {
-      const res = await fetch('/api/brand-offers/mine', {
+      const res = await fetchWithTimeout('/api/brand-offers/mine', {
         cache: 'no-store',
         credentials: 'include',
         headers: { Accept: 'application/json' },
@@ -1129,7 +1142,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     if (!cleanEmail) return []
 
     try {
-      const res = await fetch('/api/portfolios/mine', {
+      const res = await fetchWithTimeout('/api/portfolios/mine', {
         cache: 'no-store',
         credentials: 'include',
         headers: { Accept: 'application/json' },
@@ -1213,7 +1226,7 @@ class HybridPortfolioAdapter implements ClubfolioService {
     error?: string
   }> {
     try {
-      const res = await fetch('/api/brand-pitches', {
+      const res = await fetchWithTimeout('/api/brand-pitches', {
         method: 'POST',
         credentials: 'include',
         headers: {

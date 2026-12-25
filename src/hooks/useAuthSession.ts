@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import {
+  fetchWithTimeout,
+  READ_TIMEOUT_MS,
+  WRITE_TIMEOUT_MS,
+} from '../lib/fetchWithTimeout'
 import { extractEmailDomain, inferCompanyName, isPersonalEmailDomain } from '../lib/authValidation'
 import { safeGetLocalJson, safeSetLocalJson } from '../lib/storage'
 import type { BrandAccountType, BrandSession, ClubSession } from '../types/auth'
@@ -254,11 +259,15 @@ export async function fetchServerSession(force = false): Promise<{
 
   const requestPromise = (async () => {
     try {
-      const res = await fetch('/api/auth/me', {
-        cache: 'no-store',
-        credentials: 'include',
-        headers: { Accept: 'application/json' },
-      })
+      const res = await fetchWithTimeout(
+        '/api/auth/me',
+        {
+          cache: 'no-store',
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+        },
+        READ_TIMEOUT_MS,
+      )
       const contentType = res.headers.get('content-type') ?? ''
       if (!res.ok || !contentType.includes('application/json')) {
         return {
@@ -396,16 +405,24 @@ export function useAuthSession() {
   const signOut = useCallback(() => {
     clearUnifiedSession()
     setUser(null)
-    void fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {})
+    void fetchWithTimeout(
+      '/api/auth/logout',
+      { method: 'POST', credentials: 'include' },
+      READ_TIMEOUT_MS,
+    ).catch(() => {})
   }, [])
 
   const deleteAccount = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     try {
-      const res = await fetch('/api/account', {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: { Accept: 'application/json' },
-      })
+      const res = await fetchWithTimeout(
+        '/api/account',
+        {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+        },
+        WRITE_TIMEOUT_MS,
+      )
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string }
         return { ok: false, error: data.error || 'Could not delete account.' }
@@ -420,8 +437,14 @@ export function useAuthSession() {
       }
       setUser(null)
       return { ok: true }
-    } catch {
-      return { ok: false, error: 'Network error deleting account.' }
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error && err.name === 'RequestTimeoutError'
+            ? err.message
+            : 'Network error deleting account.',
+      }
     }
   }, [])
 

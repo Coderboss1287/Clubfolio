@@ -17,6 +17,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { COLLEGE_CITIES, type CollegeCity } from '../data/colleges'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
+import {
+  fetchWithTimeout,
+  READ_TIMEOUT_MS,
+  WRITE_TIMEOUT_MS,
+} from '../lib/fetchWithTimeout'
 import { toSafeExternalUrl } from '../lib/url'
 import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
 import { ClubfolioLogo } from './ClubfolioLogo'
@@ -271,14 +276,18 @@ export function AdminDirectoryPage() {
     }
 
     try {
-      const res = await fetch('/api/admin/directory', {
-        method: 'GET',
-        cache: 'no-store',
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${activeToken}`,
+      const res = await fetchWithTimeout(
+        '/api/admin/directory',
+        {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${activeToken}`,
+          },
         },
-      })
+        READ_TIMEOUT_MS,
+      )
       if (res.status === 403 || res.status === 401) {
         return { nextStatus: 'unauthorized', nextData: null, nextError: null }
       }
@@ -513,15 +522,19 @@ export function AdminDirectoryPage() {
     setChallengeError(null)
 
     try {
-      const res = await fetch('/api/admin/verify-challenge', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${pendingToken}`,
+      const res = await fetchWithTimeout(
+        '/api/admin/verify-challenge',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${pendingToken}`,
+          },
+          body: JSON.stringify({ answer: challengeAnswer }),
         },
-        body: JSON.stringify({ answer: challengeAnswer }),
-      })
+        WRITE_TIMEOUT_MS,
+      )
 
       const contentType = res.headers.get('content-type') ?? ''
       const payload = contentType.includes('application/json')
@@ -577,7 +590,7 @@ export function AdminDirectoryPage() {
     setDeleteError(null)
 
     try {
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `/api/admin/directory/${collection}/${encodeURIComponent(id)}`,
         {
           method: 'DELETE',
@@ -586,6 +599,7 @@ export function AdminDirectoryPage() {
             Authorization: `Bearer ${adminToken}`,
           },
         },
+        WRITE_TIMEOUT_MS,
       )
 
       if (res.status === 401 || res.status === 403) {
