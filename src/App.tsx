@@ -1,4 +1,4 @@
-import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent } from 'framer-motion'
+import { LayoutGroup, MotionConfig } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
@@ -8,6 +8,10 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { AppRoutes } from './app/routes'
+import {
+  getCanonicalViewKey,
+  prefetchBrandPortal,
+} from './app/routeHelpers'
 import { ScrollManager } from './app/ScrollManager'
 import { AboutClubfolioSection } from './components/AboutClubfolioSection'
 import { ApiStatusBanner } from './components/ApiStatusBanner'
@@ -16,96 +20,17 @@ import { CookieConsentBanner } from './components/CookieConsentBanner'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
 import { LandingFaqAndFooter } from './components/LandingFaqAndFooter'
+import { PageTransition } from './components/PageTransition'
 import { ToastProvider } from './components/ui/Toast'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
 import { useAuthSession } from './hooks/useAuthSession'
-import { useReducedMotion } from './hooks/useReducedMotion'
-
-function HeroTransitionLayer({
-  reduced,
-  introReady,
-  onSelectRole,
-}: {
-  reduced: boolean
-  introReady: boolean
-  onSelectRole: (role: AudienceSide, campusId?: string) => void
-}) {
-  const isPresent = useIsPresent()
-
-  return (
-    <motion.div
-      initial={introReady ? { opacity: 0 } : false}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.12 }}
-      transition={{
-        duration: reduced ? 0.14 : 0.4,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className={
-        isPresent
-          ? 'relative min-h-[100svh] overflow-x-clip'
-          : 'pointer-events-none fixed inset-0 z-40 overflow-hidden bg-[#FFFFFF]'
-      }
-    >
-      <HalftoneHandsHero onSelectRole={onSelectRole} introReady={introReady} />
-      <BrandMarquee />
-      <div id="about" className="scroll-mt-4" />
-      <AboutClubfolioSection />
-      <LandingFaqAndFooter />
-    </motion.div>
-  )
-}
-
-function ShowcaseTransitionLayer({
-  reduced,
-  role,
-  selectedCollegeId,
-  onSelectCollege,
-  onBackToColleges,
-  onBackToSelect,
-}: {
-  reduced: boolean
-  role: AudienceSide
-  selectedCollegeId: string | null
-  onSelectCollege: (collegeId: string) => void
-  onBackToColleges: () => void
-  onBackToSelect: () => void
-}) {
-  const isPresent = useIsPresent()
-
-  return (
-    <motion.div
-      initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-      transition={{
-        duration: reduced ? 0.14 : 0.4,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className={
-        isPresent
-          ? 'relative min-h-[100svh]'
-          : 'pointer-events-none fixed inset-0 z-30 overflow-hidden bg-[#FAFAFA]'
-      }
-    >
-      <RoleShowcaseView
-        role={role}
-        selectedCollegeId={selectedCollegeId}
-        onSelectCollege={onSelectCollege}
-        onBackToColleges={onBackToColleges}
-        onBackToSelect={onBackToSelect}
-      />
-    </motion.div>
-  )
-}
 
 function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { selectAudience, clearAudience } = useAudience()
   const { isAuthenticated, isLoading } = useAuthSession()
-  const reduced = useReducedMotion()
 
   const rawRole = searchParams.get('role')
   const requestedRole: AudienceSide | null =
@@ -153,6 +78,12 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
     navigate('/club')
   }
 
+  const handleHoverSide = (side: AudienceSide | null) => {
+    if (side === 'brand') {
+      prefetchBrandPortal()
+    }
+  }
+
   const handleSelectCollege = (collegeId: string) => {
     setSearchParams({ role: 'brand', campus: collegeId })
   }
@@ -174,28 +105,31 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
     return <Navigate to="/club" replace />
   }
 
+  if (!activeRole) {
+    return (
+      <div className="relative min-h-[100svh] overflow-x-clip">
+        <HalftoneHandsHero
+          onSelectRole={handleSelectRole}
+          onHoverSide={handleHoverSide}
+          introReady={introReady}
+        />
+        <BrandMarquee />
+        <div id="about" className="scroll-mt-4" />
+        <AboutClubfolioSection />
+        <LandingFaqAndFooter />
+      </div>
+    )
+  }
+
   return (
     <div className="relative min-h-[100svh] overflow-x-clip">
-      <AnimatePresence initial={false}>
-        {!activeRole ? (
-          <HeroTransitionLayer
-            key="halftone-hands-hero"
-            reduced={reduced}
-            introReady={introReady}
-            onSelectRole={handleSelectRole}
-          />
-        ) : (
-          <ShowcaseTransitionLayer
-            key="role-showcase"
-            reduced={reduced}
-            role={activeRole}
-            selectedCollegeId={activeCampusId}
-            onSelectCollege={handleSelectCollege}
-            onBackToColleges={handleBackToColleges}
-            onBackToSelect={handleBackToSelect}
-          />
-        )}
-      </AnimatePresence>
+      <RoleShowcaseView
+        role={activeRole}
+        selectedCollegeId={activeCampusId}
+        onSelectCollege={handleSelectCollege}
+        onBackToColleges={handleBackToColleges}
+        onBackToSelect={handleBackToSelect}
+      />
     </div>
   )
 }
@@ -203,9 +137,8 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
 function AppShell() {
   const [showIntro, setShowIntro] = useState(true)
   const location = useLocation()
-  const isHomeLanding =
-    (location.pathname === '/' || location.pathname === '') &&
-    !location.search.includes('role=')
+  const viewKey = getCanonicalViewKey(location.pathname, location.search)
+  const isHomeLanding = viewKey === 'home'
 
   return (
     <LayoutGroup>
@@ -218,9 +151,11 @@ function AppShell() {
           />
         )}
         <ScrollManager />
-        <AppRoutes
-          landingElement={<LandingShowcaseGate introReady={!showIntro} />}
-        />
+        <PageTransition key={viewKey}>
+          <AppRoutes
+            landingElement={<LandingShowcaseGate introReady={!showIntro} />}
+          />
+        </PageTransition>
         <CookieConsentBanner />
       </ToastProvider>
     </LayoutGroup>

@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { getCanonicalViewKey } from './routeHelpers'
 
 export function ScrollManager() {
-  const { pathname, hash } = useLocation()
+  const { pathname, search, hash } = useLocation()
+  const viewKey = getCanonicalViewKey(pathname, search)
 
   useEffect(() => {
     if (hash) {
@@ -17,8 +19,8 @@ export function ScrollManager() {
       return () => window.clearTimeout(timerId)
     }
 
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
-  }, [pathname, hash])
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [viewKey, hash])
 
   return null
 }
