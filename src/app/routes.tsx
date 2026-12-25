@@ -28,10 +28,11 @@ function BrandFallback() {
 
   return (
     <div
+      role="status"
       className="relative min-h-[100svh] bg-[#F8FAFC] text-[#0A0A0A]"
       aria-busy="true"
-      aria-label="Loading Brand Portal"
     >
+      <span className="sr-only">Loading Brand Portal...</span>
       {showProgressBar && (
         <div
           aria-hidden="true"
@@ -41,21 +42,24 @@ function BrandFallback() {
         </div>
       )}
       <div className="flex min-h-[100svh] flex-col lg:flex-row">
-        <div className="hidden h-[100svh] w-[236px] shrink-0 border-r border-slate-200/80 bg-white p-4 lg:block xl:w-[260px]">
-          <div className="h-8 w-28 animate-pulse rounded-lg bg-slate-200/70" />
-          <div className="mt-6 h-10 w-full animate-pulse rounded-xl bg-slate-200/60" />
+        <div
+          aria-hidden="true"
+          className="hidden h-[100svh] w-[236px] shrink-0 border-r border-slate-200/80 bg-white p-4 lg:block xl:w-[260px]"
+        >
+          <div className="h-8 w-28 animate-pulse rounded-lg bg-slate-200/70 motion-reduce:animate-none" />
+          <div className="mt-6 h-10 w-full animate-pulse rounded-xl bg-slate-200/60 motion-reduce:animate-none" />
           <div className="mt-4 space-y-2.5">
-            <div className="h-9 w-full animate-pulse rounded-xl bg-slate-100" />
-            <div className="h-9 w-4/5 animate-pulse rounded-xl bg-slate-100" />
-            <div className="h-9 w-3/4 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-9 w-full animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />
+            <div className="h-9 w-4/5 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />
+            <div className="h-9 w-3/4 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />
           </div>
         </div>
-        <div className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="h-10 w-56 animate-pulse rounded-xl bg-slate-200/70" />
-          <div className="mt-3 h-4 w-80 max-w-full animate-pulse rounded-lg bg-slate-200/50" />
+        <div aria-hidden="true" className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="h-10 w-56 animate-pulse rounded-xl bg-slate-200/70 motion-reduce:animate-none" />
+          <div className="mt-3 h-4 w-80 max-w-full animate-pulse rounded-lg bg-slate-200/50 motion-reduce:animate-none" />
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
-            <div className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
+            <div className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white motion-reduce:animate-none" />
+            <div className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white motion-reduce:animate-none" />
           </div>
         </div>
       </div>

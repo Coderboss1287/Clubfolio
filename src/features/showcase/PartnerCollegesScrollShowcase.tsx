@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SearchInput } from '../../components/SearchInput'
+import { ClubEventFeedSkeleton } from '../../components/Skeletons'
 import { normalizeCityName } from '../../data/colleges'
 import { mergeWithCuratedClubs } from '../../data/curatedClubs'
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap'
@@ -444,9 +445,7 @@ export function PartnerCollegesScrollShowcase({
       {/* Stacked Horizontal Event Card Feed */}
       <div className="mx-auto mt-5 flex max-w-4xl flex-col gap-4">
         {!isLoaded && mergedPortfolios.length === 0 ? (
-          <div className="rounded-2xl border border-gray-200/80 bg-[#FAFAFA] p-8 text-center text-sm text-gray-500">
-            Loading submitted college club portfolios...
-          </div>
+          <ClubEventFeedSkeleton count={6} />
         ) : scopedPortfolios.length === 0 ? (
           <div className="w-full rounded-2xl border border-gray-200/80 bg-[#FAFAFA] p-8 text-center sm:p-10">
             <p className="font-sf-text text-sm leading-relaxed text-gray-600 sm:text-base">

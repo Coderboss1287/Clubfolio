@@ -18,6 +18,7 @@ import { cn } from '../lib/cn'
 import { toSafeExternalUrl } from '../lib/url'
 import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
 import { ClubfolioLogo } from './ClubfolioLogo'
+import { AdminDirectorySkeleton } from './Skeletons'
 
 interface AdminTier {
   tierName?: string
@@ -832,10 +833,8 @@ export function AdminDirectoryPage() {
             </Link>
           </div>
         </header>
-        <main className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-20 text-center sm:px-6">
-          <p className="font-sf-rounded text-sm font-semibold text-[#525252]">
-            Verifying owner session...
-          </p>
+        <main>
+          <AdminDirectorySkeleton count={5} />
         </main>
       </div>
     )

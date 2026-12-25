@@ -22,6 +22,7 @@ import {
   type PortalSidebarNavItem,
 } from './PortalSidebar'
 import { SearchInput } from './SearchInput'
+import { BrandOfferGridSkeleton } from './Skeletons'
 
 function getBrandInitials(brandName: string): string {
   const words = brandName
@@ -493,9 +494,7 @@ export function ClubOffersPortal() {
         {/* Brand Offers Grid or Clean Empty State */}
         <section className="mt-6">
           {!hasLoadedOffers && mergedOffers.length === 0 ? (
-            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
-              Loading active brand sponsorship offers...
-            </div>
+            <BrandOfferGridSkeleton count={6} />
           ) : mergedOffers.length === 0 ? (
             <div className="mx-auto max-w-2xl rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-8 text-center sm:p-10">
               <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
