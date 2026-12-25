@@ -39,10 +39,12 @@ function BrandLogoSquare({
   brandName,
   logoUrl,
   solidLogoBg = false,
+  lazy = false,
 }: {
   brandName: string
   logoUrl?: string
   solidLogoBg?: boolean
+  lazy?: boolean
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
@@ -73,6 +75,7 @@ function BrandLogoSquare({
           alt={`${brandName} logo`}
           width={56}
           height={56}
+          loading={lazy ? 'lazy' : 'eager'}
           decoding="async"
           onError={() => setFailedSrc(logoUrl)}
           className={cn(
@@ -547,6 +550,7 @@ export function ClubOffersPortal() {
                         brandName={offer.brandName}
                         logoUrl={offer.logoUrl}
                         solidLogoBg={offer.solidLogoBg}
+                        lazy={idx >= 6}
                       />
                       <div className="min-w-0 flex-1">
                         <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-lg">

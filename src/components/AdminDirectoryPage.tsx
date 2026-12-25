@@ -1622,6 +1622,8 @@ export function AdminDirectoryPage() {
                               alt={`${offer.brandName} logo`}
                               width={48}
                               height={48}
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover"
                             />
                           </span>

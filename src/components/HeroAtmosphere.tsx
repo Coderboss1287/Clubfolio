@@ -441,7 +441,9 @@ export function HeroAtmosphere({ activeRole = null }: HeroAtmosphereProps) {
           aria-hidden="true"
           width={HERO_IMG_W}
           height={HERO_IMG_H}
+          loading="eager"
           decoding="async"
+          fetchPriority="high"
           draggable={false}
           className="h-full w-full select-none object-cover object-[50%_78%] opacity-100 mix-blend-normal md:object-[center_80%] lg:object-[center_78%]"
         />

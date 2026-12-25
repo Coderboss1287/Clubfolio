@@ -46,10 +46,12 @@ function ClubLogoSquare({
   clubName,
   logoUrl,
   size = 'card',
+  lazy = false,
 }: {
   clubName: string
   logoUrl?: string
   size?: 'card' | 'modal'
+  lazy?: boolean
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showImage = Boolean(logoUrl) && failedSrc !== logoUrl
@@ -69,6 +71,7 @@ function ClubLogoSquare({
           alt={`${clubName} logo`}
           width={72}
           height={72}
+          loading={lazy ? 'lazy' : 'eager'}
           decoding="async"
           onError={() => setFailedSrc(logoUrl)}
           className="h-full w-full object-contain"
@@ -274,6 +277,7 @@ function DynamicClubPortfolioCard({
           clubName={club.clubName}
           logoUrl={club.logoUrl}
           size="card"
+          lazy={index >= 6}
         />
       </div>
 

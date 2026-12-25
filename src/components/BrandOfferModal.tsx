@@ -462,6 +462,8 @@ export function BrandOfferModal({
                     alt={`${brandName.trim() || 'Brand'} logo preview`}
                     width={56}
                     height={56}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (

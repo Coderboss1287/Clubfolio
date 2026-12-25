@@ -117,6 +117,7 @@ export function CampusNetworkSection() {
                         alt={`${club.clubName} logo`}
                         width={48}
                         height={48}
+                        loading="lazy"
                         decoding="async"
                         className="h-full w-full object-contain"
                       />

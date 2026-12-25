@@ -313,6 +313,8 @@ const HoverExpand_001 = ({
                 {image.src ? (
                   <img
                     src={image.src}
+                    loading="lazy"
+                    decoding="async"
                     className="size-full object-cover"
                     alt={image.alt}
                   />

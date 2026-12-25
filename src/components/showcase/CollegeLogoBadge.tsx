@@ -86,6 +86,7 @@ export function CollegeLogoBadge({ college, className }: CollegeLogoBadgeProps) 
             alt={`${college.name} official logo`}
             width={24}
             height={24}
+            loading="lazy"
             decoding="async"
             className="h-6 w-6 object-contain"
           />
