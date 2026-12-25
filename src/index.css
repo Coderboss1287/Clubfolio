@@ -639,3 +639,59 @@
     max-height: 132px !important;
   }
 }
+
+/* Atmospheric blue-and-white homepage hero backdrop & subtle floating glass cards */
+.cf-hero-backdrop {
+  background:
+    radial-gradient(ellipse 56% 52% at 50% 42%, #ffffff 0%, #ffffff 55%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 58% 52% at 0% 0%, #d9e6ff 0%, rgba(217, 230, 255, 0) 68%),
+    radial-gradient(ellipse 55% 48% at 100% 0%, #d4e3ff 0%, rgba(212, 227, 255, 0) 66%),
+    radial-gradient(ellipse 70% 56% at 0% 100%, #b5ccff 0%, rgba(181, 204, 255, 0.28) 52%, rgba(181, 204, 255, 0) 78%),
+    radial-gradient(ellipse 70% 56% at 100% 100%, #b5ccff 0%, rgba(181, 204, 255, 0.28) 52%, rgba(181, 204, 255, 0) 78%),
+    linear-gradient(180deg, #f3f7ff 0%, #ffffff 36%, #ffffff 66%, #e6eeff 100%);
+}
+
+@keyframes cfFloatCardA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes cfFloatCardB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+.cf-float-card-a {
+  animation: cfFloatCardA 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cf-float-card-b {
+  animation: cfFloatCardB 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .cf-hero-float-layer {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-float-card-a,
+  .cf-float-card-b {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+}

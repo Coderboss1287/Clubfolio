@@ -7,6 +7,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
 import { CapabilityTicker } from './CapabilityTicker'
 import { ClubfolioLogo } from './ClubfolioLogo'
+import { HeroAtmosphere } from './HeroAtmosphere'
 
 export interface HalftoneHandsHeroProps {
   onSelectRole: (role: AudienceSide, campusId?: string) => void
@@ -272,11 +273,15 @@ export function HalftoneHandsHero({
       aria-label="Clubfolio Role Selection"
       className="cf-hero-section cf-safe-top relative flex h-[100svh] max-h-[100dvh] min-h-0 w-full flex-col items-center overflow-x-clip overflow-y-hidden bg-[#FFFFFF] text-[#0A0A0A]"
     >
-      {/* Top flexible spacer: balances the hero block between viewport top and the hands */}
-      <div
-        aria-hidden="true"
-        className="cf-hero-spacer-top pointer-events-none w-full flex-1 min-h-[16px] sm:min-h-[20px]"
-      />
+      {/* Upper hero viewport above CapabilityTicker so blobs/waves terminate flush at the ticker edge */}
+      <div className="relative flex min-h-0 w-full flex-1 flex-col items-center overflow-x-clip overflow-y-hidden">
+        <HeroAtmosphere />
+
+        {/* Top flexible spacer: balances the hero block between viewport top and the hands */}
+        <div
+          aria-hidden="true"
+          className="cf-hero-spacer-top pointer-events-none relative z-10 w-full flex-1 min-h-[16px] sm:min-h-[20px]"
+        />
 
       {/* 1. Hero Content Block: Logo + Tagline + Prompt + CTAs */}
       <div className="pointer-events-none relative z-20 flex w-full shrink-0 flex-col items-center">
@@ -399,13 +404,13 @@ export function HalftoneHandsHero({
       {/* Middle flexible spacer: tighter on mobile portrait so buttons & hands feel connected */}
       <div
         aria-hidden="true"
-        className="cf-hero-spacer-mid pointer-events-none w-full flex-[0.35] min-h-[32px] max-h-[60px] sm:max-h-none sm:flex-1 sm:min-h-[16px]"
+        className="cf-hero-spacer-mid pointer-events-none relative z-10 w-full flex-[0.35] min-h-[32px] max-h-[60px] sm:max-h-none sm:flex-1 sm:min-h-[16px]"
       />
 
       {/* 2. Interactive Split Halftone Hands (Left Hand -> Brand, Right Hand -> Club) */}
       <div
         className={cn(
-          'cf-hands-stage relative z-10 flex w-[126vw] max-w-none shrink-0 items-center justify-center overflow-x-clip bg-[#FFFFFF] min-[360px]:w-[138vw] sm:w-full',
+          'cf-hands-stage relative z-10 flex w-[126vw] max-w-none shrink-0 items-center justify-center overflow-x-clip bg-transparent min-[360px]:w-[138vw] sm:w-full',
           introReady ? 'opacity-100' : 'opacity-0',
         )}
       >
@@ -512,11 +517,14 @@ export function HalftoneHandsHero({
       {/* Compact bottom spacer above the dark capability ticker strip */}
       <div
         aria-hidden="true"
-        className="cf-hero-spacer-bottom pointer-events-none w-full flex-[0.65] min-h-[20px] sm:flex-[0.7] sm:min-h-[24px]"
+        className="cf-hero-spacer-bottom pointer-events-none relative z-10 w-full flex-[0.65] min-h-[20px] sm:flex-[0.7] sm:min-h-[24px]"
       />
+      </div>
 
       {/* 3. Full-bleed dark capability ticker strip pinned flush at the bottom of the initial fold */}
-      <CapabilityTicker />
+      <div className="relative z-20 w-full shrink-0">
+        <CapabilityTicker />
+      </div>
     </section>
   )
 }
