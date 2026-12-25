@@ -856,6 +856,25 @@
   will-change: opacity;
 }
 
+.cf-orbit-energy {
+  opacity: 0.78;
+  transition: opacity 280ms ease;
+}
+
+.cf-orbit-energy[data-boosted="true"] {
+  opacity: 1;
+}
+
+.cf-hero-paused .cf-handshake-aura,
+.cf-hero-paused .cf-icon-breathe-a,
+.cf-hero-paused .cf-icon-breathe-b,
+.cf-hero-paused .cf-float-card-left,
+.cf-hero-paused .cf-float-card-right,
+.cf-hero-paused .cf-sparkle-twinkle,
+.cf-hero-paused .cf-dot-wave {
+  animation-play-state: paused;
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
   .cf-hero-float-layer {
     display: none;
@@ -863,6 +882,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cf-orbit-overlay {
+    display: none !important;
+  }
+
   .cf-hero-bg-drift,
   .cf-parallax-left,
   .cf-parallax-right {
