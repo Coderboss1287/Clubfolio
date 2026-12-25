@@ -5,6 +5,7 @@ import type { AudienceSide } from '../hooks/useAudience'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
+import { CapabilityTicker } from './CapabilityTicker'
 import { ClubfolioLogo } from './ClubfolioLogo'
 
 export interface HalftoneHandsHeroProps {
@@ -269,12 +270,12 @@ export function HalftoneHandsHero({
   return (
     <section
       aria-label="Clubfolio Role Selection"
-      className="cf-hero-section cf-safe-top cf-safe-bottom relative flex h-[100svh] max-h-[100dvh] min-h-0 flex-col items-center overflow-x-clip overflow-y-hidden bg-[#FFFFFF] text-[#0A0A0A]"
+      className="cf-hero-section cf-safe-top relative flex h-[100svh] max-h-[100dvh] min-h-0 w-full flex-col items-center overflow-x-clip overflow-y-hidden bg-[#FFFFFF] text-[#0A0A0A]"
     >
       {/* Top flexible spacer: balances the hero block between viewport top and the hands */}
       <div
         aria-hidden="true"
-        className="cf-hero-spacer-top pointer-events-none w-full flex-1 min-h-[24px] sm:min-h-[28px]"
+        className="cf-hero-spacer-top pointer-events-none w-full flex-1 min-h-[16px] sm:min-h-[20px]"
       />
 
       {/* 1. Hero Content Block: Logo + Tagline + Prompt + CTAs */}
@@ -398,7 +399,7 @@ export function HalftoneHandsHero({
       {/* Middle flexible spacer: tighter on mobile portrait so buttons & hands feel connected */}
       <div
         aria-hidden="true"
-        className="cf-hero-spacer-mid pointer-events-none w-full flex-[0.35] min-h-[36px] max-h-[64px] sm:max-h-none sm:flex-1 sm:min-h-[28px]"
+        className="cf-hero-spacer-mid pointer-events-none w-full flex-[0.35] min-h-[32px] max-h-[60px] sm:max-h-none sm:flex-1 sm:min-h-[16px]"
       />
 
       {/* 2. Interactive Split Halftone Hands (Left Hand -> Brand, Right Hand -> Club) */}
@@ -508,11 +509,14 @@ export function HalftoneHandsHero({
         </div>
       </div>
 
-      {/* Bottom flexible spacer: lifts hands comfortably clear of the bottom edge / taskbar */}
+      {/* Compact bottom spacer above the dark capability ticker strip */}
       <div
         aria-hidden="true"
-        className="cf-hero-spacer-bottom pointer-events-none w-full flex-[1.05] min-h-[24px] sm:flex-[1.15] sm:min-h-[56px]"
+        className="cf-hero-spacer-bottom pointer-events-none w-full flex-[0.65] min-h-[20px] sm:flex-[0.7] sm:min-h-[24px]"
       />
+
+      {/* 3. Full-bleed dark capability ticker strip pinned flush at the bottom of the initial fold */}
+      <CapabilityTicker />
     </section>
   )
 }

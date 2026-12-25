@@ -12,7 +12,6 @@ import { ScrollManager } from './app/ScrollManager'
 import { AboutClubfolioSection } from './components/AboutClubfolioSection'
 import { ApiStatusBanner } from './components/ApiStatusBanner'
 import { BrandMarquee } from './components/BrandMarquee'
-import { CapabilityTicker } from './components/CapabilityTicker'
 import { CookieConsentBanner } from './components/CookieConsentBanner'
 import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
@@ -50,7 +49,6 @@ function HeroTransitionLayer({
       }
     >
       <HalftoneHandsHero onSelectRole={onSelectRole} introReady={introReady} />
-      <CapabilityTicker />
       <BrandMarquee />
       <div id="about" className="scroll-mt-4" />
       <AboutClubfolioSection />

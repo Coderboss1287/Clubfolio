@@ -58,7 +58,7 @@ export function CapabilityTicker() {
     <div
       role="region"
       aria-label="Clubfolio capabilities"
-      className="cf-cap-ticker relative z-10 w-full overflow-hidden border-y border-white/5 bg-[#0A0E17] py-2.5 sm:py-3"
+      className="cf-cap-ticker relative z-10 w-full shrink-0 overflow-hidden border-t border-white/10 bg-[#0A0E17] pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:py-3"
     >
       {/* Two identical halves; trailing star after item 12 matches every interior gap across the seam */}
       <div className="cf-cap-ticker-track flex w-max items-center will-change-transform">

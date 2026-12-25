@@ -592,24 +592,24 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cf-cap-ticker {
+    overflow-x: auto;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .cf-cap-ticker::-webkit-scrollbar {
+    display: none;
+  }
+
   .cf-cap-ticker-track {
     animation: none !important;
     transform: none !important;
-    width: 100%;
-    justify-content: center;
   }
 
   .cf-cap-ticker-group {
-    flex-wrap: wrap;
-    justify-content: center;
-    column-gap: 1.5rem;
-    row-gap: 0.625rem;
     padding-left: 1rem;
     padding-right: 1rem;
-  }
-
-  .cf-cap-ticker-item {
-    gap: 0.75rem;
   }
 
   .cf-cap-ticker-dup {
@@ -625,7 +625,7 @@
     min-height: 100svh;
     overflow-y: visible !important;
     padding-top: 12px !important;
-    padding-bottom: 12px !important;
+    padding-bottom: 0 !important;
   }
 
   .cf-hero-spacer-top,
