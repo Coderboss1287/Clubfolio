@@ -19,6 +19,10 @@ dist-ssr
 .dev.vars.*
 *.pem
 *.key
+backups/
+*-backup-*.sql
+*.sql.gz
+*.gpg
 AUDIT.md
 COMPLIANCE.md
 
