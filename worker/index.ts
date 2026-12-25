@@ -207,6 +207,9 @@ function jsonResponse(
     Pragma: 'no-cache',
     ...extraHeaders,
   })
+  if (status === 429 && !headers.has('Retry-After')) {
+    headers.set('Retry-After', '600')
+  }
   applySecurityHeaders(headers, false)
   if (setCookies) {
     for (const cookie of setCookies) {
@@ -3063,6 +3066,7 @@ async function handleDeleteAccount(request: Request, env: Env): Promise<Response
     return jsonResponse(
       { error: 'Too many requests. Please wait a few minutes and try again.' },
       429,
+      { 'Retry-After': '900' },
     )
   }
 
@@ -3676,6 +3680,7 @@ async function handleAdminVerifyChallenge(
     return jsonResponse(
       { error: 'Too many failed verification attempts. Please wait 15 minutes and try again.' },
       429,
+      { 'Retry-After': '900' },
     )
   }
 
