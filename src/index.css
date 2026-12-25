@@ -640,6 +640,20 @@
   }
 }
 
+/* Ultra-narrow short portrait phones (e.g., 320x568): prevent bottom hero/ticker clipping without touching >=360px */
+@media (max-width: 359px) and (max-height: 600px) {
+  .cf-hero-section {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100svh;
+    overflow-y: visible !important;
+  }
+
+  .cf-hero-spacer-bottom {
+    min-height: 84px !important;
+  }
+}
+
 /* Full-color hero artwork drift & lightweight GPU-only ambient overlays (transform & opacity only) */
 .cf-hero-bg-drift {
   transform: translate3d(calc(var(--px, 0) * -6px), calc(var(--py, 0) * -3px), 0) scale(1.022);

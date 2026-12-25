@@ -1323,7 +1323,7 @@ export function AdminDirectoryPage() {
                 onChange={(e) =>
                   setCityFilter(e.target.value as 'all' | CollegeCity)
                 }
-                className="min-h-[40px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-xs font-semibold text-[#0A0A0A]"
+                className="min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base font-semibold text-[#0A0A0A] sm:min-h-[40px] sm:text-xs"
               >
                 <option value="all">All Cities</option>
                 {COLLEGE_CITIES.map((city) => (
@@ -1340,7 +1340,7 @@ export function AdminDirectoryPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder=""
-              className="min-h-[40px] w-full max-w-xs rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8] sm:w-64"
+              className="min-h-[44px] w-full max-w-xs rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] sm:min-h-[40px] sm:w-64 sm:text-sm"
             />
           </div>
         </div>

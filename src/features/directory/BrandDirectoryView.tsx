@@ -113,7 +113,7 @@ export function BrandDirectoryView() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search by name, category, or event idea"
-                  className="min-h-[44px] w-full rounded-[8px] border border-[rgba(10,10,10,0.18)] bg-[#FAFAFA] pl-10 pr-10 py-2.5 text-sm text-[#0A0A0A] placeholder:text-[#525252] hover:border-[rgba(10,10,10,0.34)]"
+                  className="min-h-[44px] w-full rounded-[8px] border border-[rgba(10,10,10,0.18)] bg-[#FAFAFA] pl-10 pr-10 py-2.5 text-base text-[#0A0A0A] placeholder:text-[#525252] hover:border-[rgba(10,10,10,0.34)] sm:text-sm"
                 />
                 {searchInput && (
                   <button
