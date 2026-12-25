@@ -104,19 +104,19 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { selectAudience, clearAudience } = useAudience()
-  const { brandSession, clubSession } = useAuthSession()
+  const { isAuthenticated, isLoading } = useAuthSession()
   const reduced = useReducedMotion()
 
   const rawRole = searchParams.get('role')
   const requestedRole: AudienceSide | null =
     rawRole === 'club' || rawRole === 'brand' ? rawRole : null
   const activeRole: AudienceSide | null =
-    requestedRole === 'brand' && !brandSession ? null : requestedRole
+    requestedRole === 'brand' && !isAuthenticated ? null : requestedRole
   const activeCampusId =
     activeRole === 'brand' ? searchParams.get('campus') : null
 
   useEffect(() => {
-    if (requestedRole === 'brand' && !brandSession) {
+    if (requestedRole === 'brand' && !isLoading && !isAuthenticated) {
       const campus = searchParams.get('campus')
       navigate(
         campus
@@ -125,12 +125,12 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
         { replace: true },
       )
     }
-  }, [brandSession, navigate, requestedRole, searchParams])
+  }, [isAuthenticated, isLoading, navigate, requestedRole, searchParams])
 
   const handleSelectRole = (role: AudienceSide, campusId?: string) => {
     selectAudience(role)
     if (role === 'brand') {
-      if (!brandSession) {
+      if (!isAuthenticated) {
         navigate(
           campusId
             ? `/brand/login?campus=${encodeURIComponent(campusId)}`
@@ -146,7 +146,7 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
       return
     }
 
-    if (!clubSession) {
+    if (!isAuthenticated) {
       navigate('/club/login')
       return
     }
@@ -166,7 +166,11 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
     setSearchParams({})
   }
 
-  if (requestedRole === 'club' && clubSession) {
+  if (requestedRole === 'brand' && isLoading && !isAuthenticated) {
+    return <div className="min-h-[100svh] bg-[#FFFFFF]" aria-busy="true" />
+  }
+
+  if (requestedRole === 'club' && isAuthenticated) {
     return <Navigate to="/club" replace />
   }
 

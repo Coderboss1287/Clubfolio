@@ -31,7 +31,7 @@ function GoogleIcon() {
 export function BrandLoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { brandSession } = useAuthSession()
+  const { isAuthenticated } = useAuthSession()
 
   const campusRedirect = searchParams.get('campus')
   const targetBrandUrl = campusRedirect
@@ -53,17 +53,17 @@ export function BrandLoginPage() {
   })
 
   useEffect(() => {
-    if (brandSession?.verified) {
+    if (isAuthenticated) {
       navigate(targetBrandUrl, { replace: true })
     }
-  }, [brandSession, navigate, targetBrandUrl])
+  }, [isAuthenticated, navigate, targetBrandUrl])
 
   useEffect(() => {
     if (!oauthFlag) return
     let active = true
-    void fetchServerSession().then((res) => {
+    void fetchServerSession(true).then((res) => {
       if (!active) return
-      if (res.authenticated && res.user && res.user.role === 'brand') {
+      if (res.authenticated && res.user) {
         applyServerUserToStorage(res.user)
         if (typeof window !== 'undefined' && import.meta.env.BASE_URL === '/') {
           window.history.pushState({}, '', targetBrandUrl)

@@ -3,9 +3,13 @@ import { ClubPortfolioBuilder } from '../features/club/ClubPortfolioBuilder'
 import { useAuthSession } from '../hooks/useAuthSession'
 
 export function ClubPortfolioPortal() {
-  const { clubSession } = useAuthSession()
+  const { isAuthenticated, isLoading } = useAuthSession()
 
-  if (!clubSession) {
+  if (isLoading && !isAuthenticated) {
+    return <div className="min-h-[100svh] bg-[#FFFFFF]" aria-busy="true" />
+  }
+
+  if (!isAuthenticated) {
     return <Navigate to="/club/login" replace />
   }
 

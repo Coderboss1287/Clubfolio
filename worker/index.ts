@@ -1166,12 +1166,12 @@ async function handleClaimPortfolioEdit(
   }
 
   const session = await verifyUserSessionFromRequest(request, env)
-  if (!session || session.role !== 'club') {
+  if (!session) {
     return jsonResponse(
       {
         persisted: true,
         verified: false,
-        error: 'Please sign in with Google as a Club Lead first.',
+        error: 'Please sign in with Google first.',
       },
       401,
     )
@@ -1350,9 +1350,6 @@ async function handlePortfoliosApi(
     const userSession = await verifyUserSessionFromRequest(request, env)
     if (!userSession) {
       return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
-    }
-    if (userSession.role !== 'club') {
-      return jsonResponse({ error: 'Only Club Lead accounts can register a club portfolio.' }, 403)
     }
 
     const allowed = await checkRateLimit(
@@ -2898,7 +2895,7 @@ async function upsertOAuthUser(
     const isNewBrand = input.role === 'brand' && existingRows.length === 0
 
     await env.DB.prepare(
-      "INSERT INTO auth_users (email, google_sub, name, role, provider, company_name, account_type, terms_accepted_at, policy_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET google_sub = COALESCE(NULLIF(auth_users.google_sub, ''), excluded.google_sub), name = excluded.name, role = excluded.role, provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, ''), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, ''), excluded.account_type), terms_accepted_at = COALESCE(auth_users.terms_accepted_at, excluded.terms_accepted_at), policy_version = COALESCE(NULLIF(auth_users.policy_version, ''), excluded.policy_version), updated_at = excluded.updated_at",
+      "INSERT INTO auth_users (email, google_sub, name, role, provider, company_name, account_type, terms_accepted_at, policy_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET google_sub = COALESCE(NULLIF(auth_users.google_sub, ''), excluded.google_sub), name = excluded.name, role = COALESCE(NULLIF(auth_users.role, ''), excluded.role), provider = excluded.provider, company_name = COALESCE(NULLIF(auth_users.company_name, ''), excluded.company_name), account_type = COALESCE(NULLIF(auth_users.account_type, ''), excluded.account_type), terms_accepted_at = COALESCE(auth_users.terms_accepted_at, excluded.terms_accepted_at), policy_version = COALESCE(NULLIF(auth_users.policy_version, ''), excluded.policy_version), updated_at = excluded.updated_at",
     )
       .bind(
         email,
@@ -2937,7 +2934,7 @@ async function upsertOAuthUser(
       email,
       google_sub: existingSub || sub || null,
       name,
-      role: input.role,
+      role: existing?.role || input.role,
       provider: input.provider,
       college_id: existing?.college_id ?? null,
       college_name: existing?.college_name ?? null,
@@ -3040,7 +3037,8 @@ async function handleAuthLogout(request: Request, env: Env): Promise<Response> {
     }
   }
   const clearCookie = buildCookieString(USER_SESSION_COOKIE, '', 0, origin)
-  return jsonResponse({ ok: true }, 200, undefined, [clearCookie])
+  const clearStateCookie = buildCookieString(OAUTH_STATE_COOKIE, '', 0, origin)
+  return jsonResponse({ ok: true }, 200, undefined, [clearCookie, clearStateCookie])
 }
 
 async function handleDeleteAccount(request: Request, env: Env): Promise<Response> {
@@ -4854,9 +4852,6 @@ async function handleBrandOffersApi(
     if (!userSession) {
       return jsonResponse({ ok: false, error: 'Please sign in with Google first.' }, 401)
     }
-    if (userSession.role !== 'brand') {
-      return jsonResponse({ ok: false, error: 'Only Brand Partner accounts can publish brand offers.' }, 403)
-    }
 
     const allowed = await checkRateLimit(
       request,
@@ -5129,9 +5124,6 @@ async function handleMyBrandOffer(request: Request, env: Env): Promise<Response>
   if (!session) {
     return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
   }
-  if (session.role !== 'brand') {
-    return jsonResponse({ error: 'Only Brand Partner accounts can view their offer.' }, 403)
-  }
   const email = session.email
 
   if (env.DB) {
@@ -5180,9 +5172,6 @@ async function handleMyPortfolios(request: Request, env: Env): Promise<Response>
   const session = await verifyUserSessionFromRequest(request, env)
   if (!session) {
     return jsonResponse({ error: 'Please sign in with Google first.' }, 401)
-  }
-  if (session.role !== 'club') {
-    return jsonResponse({ error: 'Only Club Lead accounts can access club portfolios.' }, 403)
   }
   const email = session.email
 
@@ -5233,9 +5222,6 @@ async function handleBrandPitchesApi(
   const session = await verifyUserSessionFromRequest(request, env)
   if (!session) {
     return jsonResponse({ ok: false, error: 'Please sign in with Google first.' }, 401)
-  }
-  if (session.role !== 'club') {
-    return jsonResponse({ ok: false, error: 'Only Club Lead accounts can submit brand pitches.' }, 403)
   }
 
   const allowed = await checkRateLimit(

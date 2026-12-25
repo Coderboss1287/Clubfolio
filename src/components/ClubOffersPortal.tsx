@@ -99,7 +99,7 @@ function BrandLogoSquare({
 export function ClubOffersPortal() {
   const navigate = useNavigate()
   const { clearAudience } = useAudience()
-  const { clubSession, brandSession, signOutClub, signOutBrand, deleteAccount } =
+  const { clubSession, brandSession, isAuthenticated, isLoading, signOutClub, signOutBrand, deleteAccount } =
     useAuthSession()
   const handleBackToSelect = () => {
     clearAudience()
@@ -346,7 +346,11 @@ export function ClubOffersPortal() {
     })
   }, [mergedOffers, normalizedQuery])
 
-  if (!clubSession && !brandSession) {
+  if (isLoading && !isAuthenticated) {
+    return <div className="min-h-[100svh] bg-[#FFFFFF]" aria-busy="true" />
+  }
+
+  if (!isAuthenticated) {
     return <Navigate to="/club/login" replace />
   }
 

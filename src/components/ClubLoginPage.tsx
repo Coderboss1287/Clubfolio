@@ -31,7 +31,7 @@ function GoogleIcon() {
 export function ClubLoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { clubSession } = useAuthSession()
+  const { isAuthenticated } = useAuthSession()
 
   const oauthFlag = searchParams.get('oauth') === '1'
   const oauthError = searchParams.get('error')
@@ -48,17 +48,17 @@ export function ClubLoginPage() {
   })
 
   useEffect(() => {
-    if (clubSession?.verified) {
+    if (isAuthenticated) {
       navigate('/club', { replace: true })
     }
-  }, [clubSession, navigate])
+  }, [isAuthenticated, navigate])
 
   useEffect(() => {
     if (!oauthFlag) return
     let active = true
-    void fetchServerSession().then((res) => {
+    void fetchServerSession(true).then((res) => {
       if (!active) return
-      if (res.authenticated && res.user && res.user.role === 'club') {
+      if (res.authenticated && res.user) {
         applyServerUserToStorage(res.user)
         if (
           typeof window !== 'undefined' &&
