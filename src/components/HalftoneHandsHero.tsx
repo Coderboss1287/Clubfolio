@@ -165,7 +165,7 @@ export function HalftoneHandsHero({
             </p>
 
             {/* Two centered vertical frosted-glass selection cards matching the reference composition */}
-            <div className="mx-auto grid w-full max-w-[296px] grid-cols-1 gap-2.5 min-[360px]:max-w-[392px] min-[360px]:grid-cols-2 min-[360px]:gap-3 sm:max-w-[520px] sm:gap-5">
+            <div className="mx-auto grid w-full max-w-[296px] grid-cols-1 gap-2.5 min-[360px]:max-w-[392px] min-[360px]:grid-cols-2 min-[360px]:gap-3 sm:max-w-[560px] sm:gap-5">
               {/* Brands Card */}
               <div className="cf-role-float-a">
                 <button
@@ -186,9 +186,9 @@ export function HalftoneHandsHero({
                   }}
                   onBlur={() => setHoveredRole(null)}
                   className={cn(
-                    'cf-role-card cf-glass-sheen group relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-white/82 px-3.5 py-3.5 text-center shadow-[0_12px_32px_rgba(0,68,255,0.08)] backdrop-blur-md hover:border-[#0044FF]/55 hover:bg-white/95 hover:shadow-[0_18px_42px_rgba(0,68,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 disabled:cursor-default sm:px-5 sm:py-5',
+                    'cf-role-card cf-glass-sheen group relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/78 px-3.5 py-3.5 text-center shadow-[0_12px_32px_rgba(0,68,255,0.10)] ring-1 ring-slate-200/70 backdrop-blur-md hover:ring-[#0044FF]/50 hover:shadow-[0_18px_40px_rgba(0,68,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 disabled:cursor-default sm:px-5 sm:py-5',
                     activeRole === 'brand' &&
-                      'border-[#0044FF]/60 bg-white/95 shadow-[0_18px_42px_rgba(0,68,255,0.18)]',
+                      'ring-[#0044FF]/55 shadow-[0_18px_40px_rgba(0,68,255,0.18)]',
                   )}
                 >
                   <span className="cf-role-icon-brand flex h-9 w-9 shrink-0 items-center justify-center text-[#0044FF] transition-transform duration-300 sm:h-10 sm:w-10">
@@ -201,7 +201,7 @@ export function HalftoneHandsHero({
                     Partner • Sponsor • Grow
                   </span>
                   <ArrowRight
-                    className="mt-2 h-4 w-4 shrink-0 text-[#0044FF] opacity-75 transition-[transform,opacity] duration-200 group-hover:translate-x-1.5 group-hover:opacity-100 sm:mt-2.5 sm:h-[18px] sm:w-[18px]"
+                    className="mt-2 h-4 w-4 shrink-0 text-[#0044FF] opacity-80 transition-[transform,opacity] duration-200 group-hover:translate-x-1 group-hover:opacity-100 sm:mt-2.5 sm:h-[18px] sm:w-[18px]"
                     aria-hidden="true"
                   />
                 </button>
@@ -227,9 +227,9 @@ export function HalftoneHandsHero({
                   }}
                   onBlur={() => setHoveredRole(null)}
                   className={cn(
-                    'cf-role-card cf-glass-sheen group relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-white/82 px-3.5 py-3.5 text-center shadow-[0_12px_32px_rgba(0,68,255,0.08)] backdrop-blur-md hover:border-[#0044FF]/55 hover:bg-white/95 hover:shadow-[0_18px_42px_rgba(0,68,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 disabled:cursor-default sm:px-5 sm:py-5',
+                    'cf-role-card cf-glass-sheen group relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/78 px-3.5 py-3.5 text-center shadow-[0_12px_32px_rgba(0,68,255,0.10)] ring-1 ring-slate-200/70 backdrop-blur-md hover:ring-[#0044FF]/50 hover:shadow-[0_18px_40px_rgba(0,68,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 disabled:cursor-default sm:px-5 sm:py-5',
                     activeRole === 'club' &&
-                      'border-[#0044FF]/60 bg-white/95 shadow-[0_18px_42px_rgba(0,68,255,0.18)]',
+                      'ring-[#0044FF]/55 shadow-[0_18px_40px_rgba(0,68,255,0.18)]',
                   )}
                 >
                   <span className="cf-role-icon-club flex h-9 w-9 shrink-0 items-center justify-center text-[#0044FF] transition-transform duration-300 sm:h-10 sm:w-10">
@@ -242,7 +242,7 @@ export function HalftoneHandsHero({
                     Collaborate • Showcase • Grow
                   </span>
                   <ArrowRight
-                    className="mt-2 h-4 w-4 shrink-0 text-[#0044FF] opacity-75 transition-[transform,opacity] duration-200 group-hover:translate-x-1.5 group-hover:opacity-100 sm:mt-2.5 sm:h-[18px] sm:w-[18px]"
+                    className="mt-2 h-4 w-4 shrink-0 text-[#0044FF] opacity-80 transition-[transform,opacity] duration-200 group-hover:translate-x-1 group-hover:opacity-100 sm:mt-2.5 sm:h-[18px] sm:w-[18px]"
                     aria-hidden="true"
                   />
                 </button>
