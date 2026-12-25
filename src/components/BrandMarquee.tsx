@@ -303,7 +303,7 @@ export function BrandMarquee() {
                   isRepeatedBase && 'cf-marquee-dup',
                 )}
               >
-                <div className="flex h-[88px] w-full select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] sm:h-[104px] sm:p-5 lg:h-[116px]">
+                <div className="cf-logo-card flex h-[88px] w-full select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] sm:h-[104px] sm:p-5 lg:h-[116px]">
                   <img
                     src={brand.logo}
                     alt={isRepeatedBase ? '' : brand.name}
@@ -311,7 +311,7 @@ export function BrandMarquee() {
                     draggable={false}
                     onError={() => handleLogoError(brand.logo)}
                     className={cn(
-                      'pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100',
+                      'cf-logo-img pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain',
                       brand.solidLogoBg ? 'rounded-xl' : 'mix-blend-multiply',
                     )}
                   />
@@ -325,7 +325,7 @@ export function BrandMarquee() {
               aria-hidden="true"
               className="cf-marquee-slot cf-marquee-dup px-2 sm:px-3"
             >
-              <div className="flex h-[88px] w-full select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] sm:h-[104px] sm:p-5 lg:h-[116px]">
+              <div className="cf-logo-card flex h-[88px] w-full select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] sm:h-[104px] sm:p-5 lg:h-[116px]">
                 <img
                   src={brand.logo}
                   alt=""
@@ -333,7 +333,7 @@ export function BrandMarquee() {
                   draggable={false}
                   onError={() => handleLogoError(brand.logo)}
                   className={cn(
-                    'pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain opacity-100',
+                    'cf-logo-img pointer-events-none h-auto max-h-full w-auto max-w-full select-none object-contain',
                     brand.solidLogoBg ? 'rounded-xl' : 'mix-blend-multiply',
                   )}
                 />

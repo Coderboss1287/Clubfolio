@@ -533,9 +533,16 @@
   }
 }
 
-@media (hover: hover) {
-  .cf-marquee:hover .cf-marquee-track {
-    animation-play-state: paused;
+.cf-logo-img {
+  filter: grayscale(100%);
+  opacity: 0.85;
+  transition: filter 280ms ease, opacity 280ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cf-logo-card:hover .cf-logo-img {
+    filter: grayscale(0%);
+    opacity: 1;
   }
 }
 
@@ -567,6 +574,46 @@
   .cf-marquee-slot {
     flex: 0 0 184px;
     width: 184px;
+  }
+}
+
+/* Full-bleed dark capability ticker strip flush above BRANDS ON CLUBFOLIO (no hover-pause, no edge fades) */
+@keyframes cf-cap-ticker {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.cf-cap-ticker-track {
+  animation: cf-cap-ticker 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-cap-ticker-track {
+    animation: none !important;
+    transform: none !important;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .cf-cap-ticker-group {
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 1.5rem;
+    row-gap: 0.625rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .cf-cap-ticker-item {
+    gap: 0.75rem;
+  }
+
+  .cf-cap-ticker-dup {
+    display: none;
   }
 }
 
