@@ -640,35 +640,202 @@
   }
 }
 
-/* Atmospheric blue-and-white homepage hero living GPU-only motion (transform & opacity only) */
-.cf-hero-backdrop {
+/* Immersive living Clubfolio hero — split masked parallax, animated SVG orbits, glass sheen & 3D tilt */
+.cf-hero-gradient-anim {
   background:
-    radial-gradient(ellipse 56% 52% at 50% 42%, #ffffff 0%, #ffffff 55%, rgba(255, 255, 255, 0) 100%),
-    radial-gradient(ellipse 58% 52% at 0% 0%, #d9e6ff 0%, rgba(217, 230, 255, 0) 68%),
-    radial-gradient(ellipse 55% 48% at 100% 0%, #d4e3ff 0%, rgba(212, 227, 255, 0) 66%),
-    radial-gradient(ellipse 70% 56% at 0% 100%, #b5ccff 0%, rgba(181, 204, 255, 0.28) 52%, rgba(181, 204, 255, 0) 78%),
-    radial-gradient(ellipse 70% 56% at 100% 100%, #b5ccff 0%, rgba(181, 204, 255, 0.28) 52%, rgba(181, 204, 255, 0) 78%),
-    linear-gradient(180deg, #f3f7ff 0%, #ffffff 36%, #ffffff 66%, #e6eeff 100%);
+    radial-gradient(ellipse 56% 52% at 50% 38%, #ffffff 0%, #ffffff 54%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 58% 52% at 0% 0%, #d4e3ff 0%, rgba(212, 227, 255, 0) 68%),
+    radial-gradient(ellipse 55% 48% at 100% 0%, #cfe0ff 0%, rgba(207, 224, 255, 0) 66%),
+    radial-gradient(ellipse 72% 58% at 0% 100%, #aec8ff 0%, rgba(174, 200, 255, 0.34) 50%, rgba(174, 200, 255, 0) 78%),
+    radial-gradient(ellipse 72% 58% at 100% 100%, #aec8ff 0%, rgba(174, 200, 255, 0.34) 50%, rgba(174, 200, 255, 0) 78%),
+    linear-gradient(180deg, #eff5ff 0%, #ffffff 34%, #ffffff 64%, #e2ecff 100%);
+  animation: cfHeroGradientBreath 9.5s ease-in-out infinite;
+  will-change: opacity;
 }
 
-/* Mode B: unified gentle pointer drift without shearing baked background artwork */
-.cf-hero-bg-drift {
-  transform: translate3d(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -4px), 0) scale(1.028);
+@keyframes cfHeroGradientBreath {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Masked photographic depth layers (-webkit-mask-image before mask-image for Edge Tools compatibility) */
+.cf-mask-skyline {
+  -webkit-mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.92) 22%,
+      rgba(0, 0, 0, 0) 40%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 14%,
+      rgba(0, 0, 0, 1) 30%,
+      rgba(0, 0, 0, 1) 50%,
+      rgba(0, 0, 0, 0) 66%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.92) 22%,
+      rgba(0, 0, 0, 0) 40%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 14%,
+      rgba(0, 0, 0, 1) 30%,
+      rgba(0, 0, 0, 1) 50%,
+      rgba(0, 0, 0, 0) 66%
+    );
+  mask-composite: intersect;
+}
+
+.cf-mask-campus {
+  -webkit-mask-image: linear-gradient(
+      to left,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.92) 24%,
+      rgba(0, 0, 0, 0) 42%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 18%,
+      rgba(0, 0, 0, 1) 34%,
+      rgba(0, 0, 0, 1) 50%,
+      rgba(0, 0, 0, 0) 66%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      to left,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.92) 24%,
+      rgba(0, 0, 0, 0) 42%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 18%,
+      rgba(0, 0, 0, 1) 34%,
+      rgba(0, 0, 0, 1) 50%,
+      rgba(0, 0, 0, 0) 66%
+    );
+  mask-composite: intersect;
+}
+
+.cf-mask-handshake {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 28%,
+    rgba(0, 0, 0, 0.94) 48%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 28%,
+    rgba(0, 0, 0, 0.94) 48%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+
+/* Independent subtle cursor parallax depth speeds */
+.cf-skyline-parallax {
+  transform: translate3d(calc(var(--px, 0) * -12px), calc(var(--py, 0) * -3px), 0) scale(1.03);
+  will-change: transform;
+}
+
+.cf-campus-parallax {
+  transform: translate3d(calc(var(--px, 0) * 11px), calc(var(--py, 0) * -2.5px), 0) scale(1.03);
+  will-change: transform;
+}
+
+.cf-handshake-anchor {
+  transform: translate3d(calc(var(--px, 0) * -3px), calc(var(--py, 0) * -1px), 0) scale(1.015);
   will-change: transform;
 }
 
 .cf-parallax-left {
-  transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--py, 0) * 6px), 0);
+  transform: translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 7px), 0);
   will-change: transform;
 }
 
 .cf-parallax-right {
-  transform: translate3d(calc(var(--px, 0) * -9px), calc(var(--py, 0) * 6px), 0);
+  transform: translate3d(calc(var(--px, 0) * -13px), calc(var(--py, 0) * 7px), 0);
   will-change: transform;
 }
 
-/* Interactive centered role cards: GPU lift on fine pointers only */
+/* Glass card sheen reflection + floating + 3D tilt */
+.cf-glass-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 255, 255, 0.58) 50%,
+    rgba(255, 255, 255, 0) 80%
+  );
+  transform: translate3d(-140%, 0, 0);
+  animation: cfGlassSheen 8.5s ease-in-out infinite;
+}
+
+.cf-role-float-a .cf-glass-sheen::after {
+  animation-delay: 0.6s;
+}
+
+.cf-role-float-b .cf-glass-sheen::after {
+  animation-delay: 3.4s;
+}
+
+@keyframes cfGlassSheen {
+  0%,
+  55% {
+    transform: translate3d(-140%, 0, 0);
+  }
+  85%,
+  100% {
+    transform: translate3d(140%, 0, 0);
+  }
+}
+
+.cf-role-float-a {
+  animation: cfRoleFloatA 6.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cf-role-float-b {
+  animation: cfRoleFloatB 7.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes cfRoleFloatA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes cfRoleFloatB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
 .cf-role-card {
+  transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease,
@@ -678,16 +845,24 @@
 
 @media (hover: hover) and (pointer: fine) {
   .cf-role-card:hover {
-    transform: translate3d(0, -3px, 0) scale(1.015);
+    transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translate3d(0, -4px, 0) scale(1.018);
+  }
+
+  .cf-role-card:hover .cf-role-icon-brand,
+  .cf-role-card:hover .cf-role-icon-club {
+    transform: translate3d(0, -2px, 0) scale(1.08);
   }
 }
 
-@keyframes cfHeroMist {
+/* Corner shapes, mist, handshake glow & light sweep (timings 6-10s / 12-20s / 3-5s) */
+@keyframes cfCornerTL {
   0%,
   100% {
-    opacity: 0.6;
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
   }
   50% {
+    transform: translate3d(6px, 6px, 0) scale(1.06);
     opacity: 1;
   }
 }
@@ -699,8 +874,8 @@
     opacity: 0.72;
   }
   50% {
-    transform: translate3d(10px, -8px, 0) scale(1.08);
-    opacity: 0.95;
+    transform: translate3d(10px, -8px, 0) scale(1.09);
+    opacity: 0.96;
   }
 }
 
@@ -711,8 +886,120 @@
     opacity: 0.7;
   }
   50% {
-    transform: translate3d(-10px, -6px, 0) scale(1.07);
-    opacity: 0.92;
+    transform: translate3d(-10px, -6px, 0) scale(1.08);
+    opacity: 0.94;
+  }
+}
+
+@keyframes cfHeroMist {
+  0%,
+  100% {
+    opacity: 0.58;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cfHandshakeSweep {
+  0%,
+  18% {
+    transform: translate3d(-120%, 0, 0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  52% {
+    opacity: 0.85;
+  }
+  65%,
+  100% {
+    transform: translate3d(360%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes cfHandshakeAura {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cfLogoGlow {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translate3d(-50%, -50%, 0) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.05);
+  }
+}
+
+@keyframes cfOrbitTravelUpper {
+  0% {
+    stroke-dashoffset: 1030;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cfOrbitTravelLower {
+  0% {
+    stroke-dashoffset: 1100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cfNodePulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cfWindowGlint {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+  }
+  84% {
+    opacity: 0.52;
+  }
+}
+
+@keyframes cfParticleFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(3px, -10px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes cfIconBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
   }
 }
 
@@ -743,53 +1030,107 @@
     transform: scale(0.86) rotate(0deg);
   }
   50% {
-    opacity: 0.95;
-    transform: scale(1.1) rotate(12deg);
+    opacity: 0.98;
+    transform: scale(1.12) rotate(12deg);
   }
 }
 
 @keyframes cfDotWave {
   0%,
   100% {
-    opacity: 0.25;
+    opacity: 0.22;
   }
   50% {
-    opacity: 0.95;
+    opacity: 0.96;
   }
 }
 
+.cf-corner-tl {
+  animation: cfCornerTL 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .cf-hero-mist {
-  animation: cfHeroMist 11s ease-in-out infinite;
+  animation: cfHeroMist 8.5s ease-in-out infinite;
   will-change: opacity;
 }
 
 .cf-blob-breathe-a {
-  animation: cfBlobBreatheA 13s ease-in-out infinite;
+  animation: cfBlobBreatheA 8s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .cf-blob-breathe-b {
-  animation: cfBlobBreatheB 16s ease-in-out infinite;
+  animation: cfBlobBreatheB 10s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
+.cf-handshake-sweep {
+  animation: cfHandshakeSweep 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.cf-handshake-aura {
+  animation: cfHandshakeAura 6.8s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.cf-logo-glow {
+  animation: cfLogoGlow 7.5s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.cf-orbit-travel-upper {
+  animation: cfOrbitTravelUpper 17s linear infinite;
+}
+
+.cf-orbit-travel-lower {
+  animation: cfOrbitTravelLower 13s linear infinite;
+}
+
+.cf-node-pulse {
+  animation: cfNodePulse 3.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.cf-window-glint {
+  animation: cfWindowGlint 4.2s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.cf-particle-float {
+  animation: cfParticleFloat 6.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.cf-icon-breathe-a {
+  animation: cfIconBreathe 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cf-icon-breathe-b {
+  animation: cfIconBreathe 4.9s ease-in-out infinite;
+  animation-delay: 1.4s;
+  will-change: transform;
+}
+
 .cf-float-card-left {
-  animation: cfFloatCardLeft 7s ease-in-out infinite;
+  animation: cfFloatCardLeft 6.2s ease-in-out infinite;
   will-change: transform;
 }
 
 .cf-float-card-right {
-  animation: cfFloatCardRight 9s ease-in-out infinite;
+  animation: cfFloatCardRight 7.8s ease-in-out infinite;
   will-change: transform;
 }
 
 .cf-sparkle-twinkle {
-  animation: cfSparkleTwinkle 4.8s ease-in-out infinite;
+  animation: cfSparkleTwinkle 4.4s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .cf-dot-wave {
-  animation: cfDotWave 4.2s ease-in-out infinite;
+  animation: cfDotWave 4.6s ease-in-out infinite;
   will-change: opacity;
 }
 
@@ -800,24 +1141,48 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cf-hero-bg-drift,
+  .cf-skyline-parallax,
+  .cf-campus-parallax,
+  .cf-handshake-anchor,
   .cf-parallax-left,
   .cf-parallax-right {
     transform: none !important;
     will-change: auto;
   }
 
+  .cf-hero-gradient-anim,
+  .cf-corner-tl,
   .cf-hero-mist,
   .cf-blob-breathe-a,
   .cf-blob-breathe-b,
+  .cf-handshake-sweep,
+  .cf-handshake-aura,
+  .cf-logo-glow,
+  .cf-orbit-travel-upper,
+  .cf-orbit-travel-lower,
+  .cf-node-pulse,
+  .cf-window-glint,
+  .cf-particle-float,
+  .cf-icon-breathe-a,
+  .cf-icon-breathe-b,
   .cf-float-card-left,
   .cf-float-card-right,
   .cf-sparkle-twinkle,
-  .cf-dot-wave {
+  .cf-dot-wave,
+  .cf-role-float-a,
+  .cf-role-float-b,
+  .cf-glass-sheen::after {
     animation: none !important;
     will-change: auto;
   }
 
+  .cf-svg-motion-only,
+  .cf-handshake-sweep,
+  .cf-glass-sheen::after {
+    display: none;
+  }
+
+  .cf-role-card,
   .cf-role-card:hover {
     transform: none !important;
   }
