@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
@@ -41,9 +41,30 @@ const LANDING_FAQS: readonly LandingFaqItem[] = [
   },
 ] as const
 
+function formatIstClock(): string {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date())
+  } catch {
+    return '--:--'
+  }
+}
+
 export function LandingFaqAndFooter() {
   const reduced = useReducedMotion()
   const [openIndex, setOpenIndex] = useState<number | null>(0)
+  const [istTime, setIstTime] = useState<string>(() => formatIstClock())
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setIstTime(formatIstClock())
+    }, 15_000)
+    return () => window.clearInterval(intervalId)
+  }, [])
 
   const handleToggle = (idx: number) => {
     setOpenIndex((prev) => (prev === idx ? null : idx))
@@ -135,189 +156,190 @@ export function LandingFaqAndFooter() {
         </div>
       </section>
 
-      <footer className="relative z-10 border-t border-[#E5E5E5] bg-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8">
-          {/* Column 1 — Brand Summary */}
-          <div className="lg:col-span-4">
-            <Link
-              to="/"
-              aria-label="Clubfolio Home"
-              className="inline-flex items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
-            >
-              <ClubfolioLogo
-                variant="mark"
-                className="h-9 w-9 shrink-0"
-                decorative
-              />
-              <span className="font-sf-rounded text-base font-bold tracking-[0.04em] text-[#0A0A0A]">
-                CLUBFOLIO
-              </span>
-            </Link>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#525252]">
-              Two-sided campus collaboration marketplace connecting verified
-              student committees with brands across Mumbai &amp; Navi Mumbai.
-            </p>
-            <div className="mt-4 flex items-center gap-2.5">
-              <a
-                href="https://www.instagram.com/clubfolio.in/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Clubfolio on Instagram"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+      <footer className="relative z-10 border-t border-white/15 bg-[#0A0E17] text-[#FAFAFA]">
+        <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8">
+          {/* Upper Grid: wider left brand/email column + 3 compact link columns */}
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+            {/* Left Column — Wordmark + Prominent Email + 1-line subtitle */}
+            <div className="min-w-0 sm:col-span-2 lg:col-span-6">
+              <Link
+                to="/"
+                aria-label="Clubfolio Home"
+                className="inline-flex items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0E17]"
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                <ClubfolioLogo
+                  variant="mark"
+                  className="h-8 w-8 shrink-0"
+                  decorative
+                />
+                <span className="font-sf-display text-sm font-extrabold uppercase tracking-[0.14em]">
+                  <span className="text-[#FAFAFA]">CLUB</span>
+                  <span className="text-[#3B82F6]">FOLIO</span>
+                </span>
+              </Link>
+
+              <div className="mt-5">
+                <a
+                  href="mailto:contact@clubfolio.in"
+                  style={{ fontSize: 'clamp(1.2rem, 2.9vw, 2.35rem)' }}
+                  className="inline-block max-w-full break-all font-sf-display font-extrabold uppercase leading-[1.08] tracking-[-0.025em] text-[#FAFAFA] transition-colors hover:text-[#4B83FF] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0E17] sm:break-normal"
                 >
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                </svg>
-              </a>
-              <a
-                href="https://www.linkedin.com/company/145603925/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Clubfolio on LinkedIn"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-                </svg>
-              </a>
+                  CONTACT@CLUBFOLIO.IN
+                </a>
+              </div>
+
+              <p className="mt-3 max-w-md font-sf-text text-sm leading-relaxed text-[#A3A3A3]">
+                Campus collaboration marketplace connecting verified student
+                committees with brands across Mumbai &amp; Navi Mumbai.
+              </p>
+            </div>
+
+            {/* Column 2 — PLATFORM */}
+            <div className="min-w-0 lg:col-span-2">
+              <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3A3A3]">
+                PLATFORM
+              </h3>
+              <ul className="space-y-2.5 font-sf-text text-sm text-[#FAFAFA]/85">
+                <li>
+                  <Link
+                    to="/"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    Home
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/club"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    Browse Brand Offers
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/?role=brand"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    Brand Access
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="#about"
+                    onClick={handleScrollToAbout}
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    How It Works
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3 — POLICIES */}
+            <div className="min-w-0 lg:col-span-2">
+              <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3A3A3]">
+                POLICIES
+              </h3>
+              <ul className="space-y-2.5 font-sf-text text-sm text-[#FAFAFA]/85">
+                <li>
+                  <Link
+                    to="/faq"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    FAQs
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/privacy"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/terms"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/sponsorship-policy"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    Sponsorship Policy
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 4 — SOCIAL (real verified URLs only) */}
+            <div className="min-w-0 lg:col-span-2">
+              <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3A3A3]">
+                SOCIAL
+              </h3>
+              <ul className="space-y-2.5 font-sf-text text-sm text-[#FAFAFA]/85">
+                <li>
+                  <a
+                    href="https://www.instagram.com/clubfolio.in/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    Instagram
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.linkedin.com/company/145603925/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors hover:text-[#4B83FF]"
+                  >
+                    LinkedIn
+                  </a>
+                </li>
+              </ul>
             </div>
           </div>
 
-          {/* Column 2 — FOR COLLEGE CLUBS */}
-          <div className="lg:col-span-3">
-            <h3 className="mb-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#0A0A0A]">
-              FOR COLLEGE CLUBS
-            </h3>
-            <ul className="space-y-2.5 text-sm text-[#525252]">
-              <li>
-                <Link to="/club" className="transition-colors hover:text-[#0A0A0A]">
-                  Explore Brand Offers
-                </Link>
-              </li>
-              <li>
-                <Link to="/club" className="transition-colors hover:text-[#0A0A0A]">
-                  Submit Club Portfolio
-                </Link>
-              </li>
-              <li>
-                <Link to="/club" className="transition-colors hover:text-[#0A0A0A]">
-                  Verified Brand Partners
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/sponsorship-policy"
-                  className="transition-colors hover:text-[#0A0A0A]"
-                >
-                  Sponsorship Policy
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {/* Subtle Full-Width Hairline Divider */}
+          <div className="mt-12 border-t border-white/15 sm:mt-16" />
 
-          {/* Column 3 — FOR BRANDS */}
-          <div className="lg:col-span-3">
-            <h3 className="mb-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#0A0A0A]">
-              FOR BRANDS
-            </h3>
-            <ul className="space-y-2.5 text-sm text-[#525252]">
-              <li>
-                <Link to="/brand" className="transition-colors hover:text-[#0A0A0A]">
-                  Discover Student Clubs
-                </Link>
-              </li>
-              <li>
-                <Link to="/brand" className="transition-colors hover:text-[#0A0A0A]">
-                  Post Brand Offer
-                </Link>
-              </li>
-              <li>
-                <Link to="/brand" className="transition-colors hover:text-[#0A0A0A]">
-                  Campus Activations
-                </Link>
-              </li>
-              <li>
-                <a
-                  href="#about"
-                  onClick={handleScrollToAbout}
-                  className="transition-colors hover:text-[#0A0A0A]"
-                >
-                  How Clubfolio Works
-                </a>
-              </li>
-            </ul>
-          </div>
+          {/* Thin Metadata Row (strictly zero copyright symbols) */}
+          <div className="flex flex-col items-start justify-between gap-3 py-5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#A3A3A3] md:flex-row md:items-center">
+            <p>2026 Clubfolio</p>
 
-          {/* Column 4 — ACTIVE NETWORK */}
-          <div className="lg:col-span-2">
-            <h3 className="mb-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#0A0A0A]">
-              ACTIVE NETWORK
-            </h3>
-            <ul className="space-y-2.5 text-sm text-[#525252]">
-              <li>Navi Mumbai</li>
-              <li>Mumbai</li>
-              <li>Thane &amp; MMR</li>
-              <li>
-                <a
-                  href="mailto:contact@clubfolio.in"
-                  className="text-[#1D4ED8] hover:underline"
-                >
-                  contact@clubfolio.in
-                </a>
-              </li>
-            </ul>
+            <p className="inline-flex items-center gap-2 text-[#FAFAFA]/85">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#4B83FF] motion-reduce:animate-none"
+              />
+              <span className="tabular-nums">
+                NAVI MUMBAI · {istTime} IST
+              </span>
+            </p>
+
+            <p className="md:text-right">MAKE THE CONNECTION STRONGER.</p>
           </div>
         </div>
 
-        {/* Bottom Sub-Footer Legal Row */}
-        <div className="border-t border-[#E5E5E5]">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-[#525252] sm:flex-row sm:px-6 sm:text-left lg:px-8">
-            <p>Clubfolio · Navi Mumbai, Maharashtra, India</p>
-            <nav
-              aria-label="Footer policies"
-              className="flex flex-wrap items-center justify-center gap-4 sm:gap-6"
-            >
-              <Link to="/faq" className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline">
-                FAQs
-              </Link>
-              <Link
-                to="/privacy"
-                className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline"
-              >
-                Privacy Policy
-              </Link>
-              <Link
-                to="/terms"
-                className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline"
-              >
-                Terms of Service
-              </Link>
-              <Link
-                to="/sponsorship-policy"
-                className="whitespace-nowrap hover:text-[#0A0A0A] hover:underline"
-              >
-                Sponsorship Policy
-              </Link>
-            </nav>
-          </div>
+        {/* Giant Bottom Display Wordmark */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative w-full select-none px-3 pt-4 pb-5 sm:px-6 sm:pt-6 sm:pb-8"
+        >
+          <p
+            style={{ fontSize: 'clamp(2.6rem, 14.5vw, 14rem)' }}
+            className="cf-footer-wordmark m-0 flex w-full items-baseline justify-center whitespace-nowrap text-center font-sf-display font-extrabold uppercase leading-[1.02] tracking-[-0.04em]"
+          >
+            <span className="cf-footer-outline">CLUB</span>
+            <span className="text-[#3B82F6]">FOLIO</span>
+          </p>
         </div>
       </footer>
     </>

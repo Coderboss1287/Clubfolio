@@ -978,3 +978,15 @@
     will-change: auto !important;
   }
 }
+
+/* Editorial footer hollow outline wordmark (graceful fallback if -webkit-text-stroke unsupported) */
+.cf-footer-outline {
+  color: rgba(250, 250, 250, 0.22);
+}
+
+@supports (-webkit-text-stroke: 1px #ffffff) {
+  .cf-footer-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(250, 250, 250, 0.28);
+  }
+}
