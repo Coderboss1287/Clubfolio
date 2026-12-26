@@ -2302,6 +2302,40 @@ export default {
         return csrfBlocked
       }
 
+      if (url.pathname === '/api/health') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          return jsonResponse({ error: 'Method not allowed' }, 405)
+        }
+        try {
+          if (!effectiveEnv.DB) {
+            logWorkerEvent('error', 'health_check_failed', {
+              reason: 'db_binding_missing',
+            })
+            const failRes = jsonResponse({ ok: false }, 503, {
+              'Cache-Control': 'no-store',
+            })
+            return request.method === 'HEAD'
+              ? new Response(null, { status: 503, headers: failRes.headers })
+              : failRes
+          }
+          await effectiveEnv.DB.prepare('SELECT 1').first()
+          const okRes = jsonResponse({ ok: true }, 200, {
+            'Cache-Control': 'no-store',
+          })
+          return request.method === 'HEAD'
+            ? new Response(null, { status: 200, headers: okRes.headers })
+            : okRes
+        } catch (err) {
+          logWorkerEvent('error', 'health_check_failed', undefined, err)
+          const failRes = jsonResponse({ ok: false }, 503, {
+            'Cache-Control': 'no-store',
+          })
+          return request.method === 'HEAD'
+            ? new Response(null, { status: 503, headers: failRes.headers })
+            : failRes
+        }
+      }
+
       if (url.pathname === '/api/admin/verify-challenge') {
         return handleAdminVerifyChallenge(request, effectiveEnv)
       }

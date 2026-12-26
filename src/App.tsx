@@ -21,6 +21,7 @@ import { HalftoneHandsHero } from './components/HalftoneHandsHero'
 import { IntroSplash } from './components/IntroSplash'
 import { LandingFaqAndFooter } from './components/LandingFaqAndFooter'
 import { PageTransition } from './components/PageTransition'
+import { ScrollProgress } from './components/ScrollProgress'
 import { ToastProvider } from './components/ui/Toast'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
@@ -144,6 +145,7 @@ function AppShell() {
     <LayoutGroup>
       <ToastProvider>
         <ApiStatusBanner />
+        {isHomeLanding && <ScrollProgress />}
         {showIntro && (
           <IntroSplash
             instantHandover={isHomeLanding}

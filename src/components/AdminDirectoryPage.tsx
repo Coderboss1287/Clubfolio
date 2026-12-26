@@ -27,6 +27,7 @@ import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { EmptyState } from './EmptyState'
 import { AdminDirectorySkeleton } from './Skeletons'
+import { useToast } from './ui/toastContext'
 
 interface AdminTier {
   tierName?: string
@@ -227,6 +228,7 @@ function extractPendingTokenFromHash(): string | null {
 }
 
 export function AdminDirectoryPage() {
+  const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const deniedFlag = searchParams.get('denied') === '1'
   const oauthError = searchParams.get('error')
@@ -330,13 +332,13 @@ export function AdminDirectoryPage() {
         nextError: null,
       }
     } catch (err) {
+      const isTimeout = err instanceof Error && err.name === 'RequestTimeoutError'
       return {
         nextStatus: 'error',
         nextData: null,
-        nextError:
-          err instanceof Error
-            ? `Network error reaching admin directory: ${err.message}`
-            : 'Network error reaching admin directory.',
+        nextError: isTimeout
+          ? 'Request timed out loading the admin directory. Please retry.'
+          : 'Could not reach the admin directory. Check your connection and retry.',
       }
     }
   }, [adminToken])
@@ -564,10 +566,11 @@ export function AdminDirectoryPage() {
       setShowAnswer(false)
       setStatus('loading')
     } catch (err) {
+      const isTimeout = err instanceof Error && err.name === 'RequestTimeoutError'
       setChallengeError(
-        err instanceof Error
-          ? `Network error verifying security check: ${err.message}`
-          : 'Network error verifying security check.',
+        isTimeout
+          ? 'Verification timed out. Please try again.'
+          : 'Could not reach the server to verify your answer. Please try again.',
       )
     } finally {
       setVerifyingChallenge(false)
@@ -668,11 +671,16 @@ export function AdminDirectoryPage() {
       if (refreshed.nextStatus === 'ready' && refreshed.nextData) {
         setDirectory(refreshed.nextData)
       }
+      showToast({
+        title: 'Record deleted',
+        description: `"${label}" was removed from D1.`,
+      })
     } catch (err) {
+      const isTimeout = err instanceof Error && err.name === 'RequestTimeoutError'
       setDeleteError(
-        err instanceof Error
-          ? `Network error deleting record: ${err.message}`
-          : 'Network error deleting record.',
+        isTimeout
+          ? 'Delete request timed out. Refresh to verify whether the record was removed.'
+          : 'Could not reach the server to delete this record. Please try again.',
       )
     } finally {
       setDeletingKey(null)

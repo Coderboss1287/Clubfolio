@@ -1,13 +1,12 @@
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
-import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
+import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
 
 interface ErrorBoundaryState {
   hasError: boolean
-  errorMessage: string
 }
 
 class AppErrorBoundary extends Component<
@@ -16,34 +15,22 @@ class AppErrorBoundary extends Component<
 > {
   state: ErrorBoundaryState = {
     hasError: false,
-    errorMessage: '',
   }
 
-  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
-    const message =
-      error instanceof Error
-        ? error.message
-        : 'An unexpected runtime error occurred.'
+  static getDerivedStateFromError(): ErrorBoundaryState {
     return {
       hasError: true,
-      errorMessage: message,
     }
   }
 
-  componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.error('Clubfolio UI ErrorBoundary caught an error:', error, info)
+  componentDidCatch(error: unknown) {
+    // Log only the error class name — never raw messages, stacks, component trees, or PII.
+    const errorType = error instanceof Error ? error.name : 'UnknownError'
+    console.error(`Clubfolio UI render error (${errorType})`)
   }
 
-  private handleResetAndReload = () => {
-    try {
-      window.localStorage.removeItem('clubfolio_club_session')
-      window.localStorage.removeItem('clubfolio:club_session')
-      window.localStorage.removeItem('clubfolio_brand_session')
-      window.localStorage.removeItem('clubfolio:brand_session')
-    } catch {
-      // Ignore storage errors
-    }
-    window.location.href = '/'
+  private handleReload = () => {
+    window.location.reload()
   }
 
   render() {
@@ -57,15 +44,16 @@ class AppErrorBoundary extends Component<
             <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
               Something went wrong
             </h1>
-            <p className="cf-wrap-anywhere mt-3 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3 text-left font-sf-text text-xs text-[#525252]">
-              {this.state.errorMessage || 'Unknown rendering error.'}
+            <p className="mt-3 font-sf-text text-sm leading-relaxed text-[#525252]">
+              An unexpected display error occurred. Please reload the page to
+              continue.
             </p>
             <button
               type="button"
-              onClick={this.handleResetAndReload}
+              onClick={this.handleReload}
               className="mt-5 inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
             >
-              Reset Session &amp; Reload
+              Reload Page
             </button>
           </div>
         </div>

@@ -4,7 +4,8 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { MobileHeaderMenu } from './MobileHeaderMenu'
 
-export const POLICY_VERSION = '2026-12-15'
+import { POLICY_VERSION } from '../lib/policyVersion'
+export { POLICY_VERSION }
 const POLICY_LAST_UPDATED_LABEL = 'December 15, 2026'
 
 function LegalShell({

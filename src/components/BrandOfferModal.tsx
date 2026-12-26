@@ -13,7 +13,7 @@ import {
   type BrandOfferPublic,
 } from '../types/marketplace'
 import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
-import { POLICY_VERSION } from './LegalPages'
+import { POLICY_VERSION } from '../lib/policyVersion'
 import { useToast } from './ui/toastContext'
 
 const MAX_LOGO_FILE_BYTES = 5 * 1024 * 1024

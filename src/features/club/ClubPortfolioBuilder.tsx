@@ -19,7 +19,7 @@ import { useFieldArray, useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { ClubfolioLogo } from '../../components/ClubfolioLogo'
-import { POLICY_VERSION } from '../../components/LegalPages'
+import { POLICY_VERSION } from '../../lib/policyVersion'
 import { MobileHeaderMenu, type MobileMenuItem } from '../../components/MobileHeaderMenu'
 import { useToast } from '../../components/ui/toastContext'
 import {
@@ -384,6 +384,7 @@ export function ClubPortfolioBuilder() {
         showToast({
           title: 'Update blocked',
           description: errMsg,
+          tone: 'error',
         })
         return
       }
@@ -446,6 +447,7 @@ export function ClubPortfolioBuilder() {
         showToast({
           title: 'Registration blocked',
           description: errMsg,
+          tone: 'error',
         })
       }
       return

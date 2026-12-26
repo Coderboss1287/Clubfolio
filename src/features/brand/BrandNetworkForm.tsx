@@ -60,6 +60,7 @@ export function BrandNetworkForm({
   const [submitCountFailed, setSubmitCountFailed] = useState(0)
   const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false)
   const [eligibilityError, setEligibilityError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [receipt, setReceipt] =
     useState<SubmissionReceipt<StoredBrandSubmission> | null>(null)
 
@@ -155,6 +156,7 @@ export function BrandNetworkForm({
   }
 
   const onValidSubmit = async (values: BrandNetworkFormValues) => {
+    setSubmitError(null)
     if (!eligibilityConfirmed) {
       setEligibilityError(
         'Please confirm you are 18+ and an authorized representative of this brand.',
@@ -187,12 +189,15 @@ export function BrandNetworkForm({
         description: result.notice,
       })
     } catch (err) {
+      const isTimeout = err instanceof Error && err.name === 'RequestTimeoutError'
+      const message = isTimeout
+        ? 'The request timed out. Please try again.'
+        : 'Could not submit your sponsorship inquiry. Please try again.'
+      setSubmitError(message)
       showToast({
         title: 'Inquiry failed',
-        description:
-          err instanceof Error
-            ? err.message
-            : 'Could not submit sponsorship inquiry.',
+        description: message,
+        tone: 'error',
       })
     }
   }
@@ -540,6 +545,19 @@ export function BrandNetworkForm({
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
+                    </div>
+                  )}
+                  {submitError && (
+                    <div
+                      role="alert"
+                      className={cn(
+                        'rounded-[8px] border px-4 py-3 text-xs font-medium',
+                        lightSurface
+                          ? 'border-[#991B1B]/40 bg-[#FEF2F2] text-[#991B1B]'
+                          : 'border-[#B82A1B] bg-[#101426] text-[#FF8E7E]',
+                      )}
+                    >
+                      {submitError}
                     </div>
                   )}
                   {submitCountFailed > 0 && errorEntries.length > 0 && (

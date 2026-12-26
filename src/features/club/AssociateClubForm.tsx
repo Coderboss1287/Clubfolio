@@ -37,6 +37,7 @@ export function AssociateClubForm() {
   const reduced = useReducedMotion()
   const errorSummaryRef = useRef<HTMLDivElement>(null)
   const [submitCountFailed, setSubmitCountFailed] = useState(0)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [receipt, setReceipt] =
     useState<SubmissionReceipt<StoredClubSubmission> | null>(null)
 
@@ -77,12 +78,24 @@ export function AssociateClubForm() {
   }, [submitCountFailed, errorEntries.length])
 
   const onValidSubmit = async (values: AssociateClubFormValues) => {
-    const result = await clubfolioService.submitClubApplication(values)
-    setReceipt(result)
-    showToast({
-      title: 'Associate club application saved',
-      description: result.notice,
-    })
+    setSubmitError(null)
+    try {
+      const result = await clubfolioService.submitClubApplication(values)
+      setReceipt(result)
+      showToast({
+        title: 'Associate club application saved',
+        description: result.notice,
+      })
+    } catch {
+      const message =
+        'Could not save your club application on this device. Please try again.'
+      setSubmitError(message)
+      showToast({
+        title: 'Application failed',
+        description: message,
+        tone: 'error',
+      })
+    }
   }
 
   const onInvalidSubmit = () => {
@@ -287,6 +300,14 @@ export function AssociateClubForm() {
                         <span className="font-medium">
                           {preselectedBrand.title} ({preselectedBrand.subtitle})
                         </span>
+                      </div>
+                    )}
+                    {submitError && (
+                      <div
+                        role="alert"
+                        className="rounded-[8px] border border-[#B82A1B] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
+                      >
+                        {submitError}
                       </div>
                     )}
                     {submitCountFailed > 0 && errorEntries.length > 0 && (

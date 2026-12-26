@@ -1,20 +1,92 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { AdminDirectoryPage } from '../components/AdminDirectoryPage'
 import { BrandLoginPage } from '../components/BrandLoginPage'
 import { ClubLoginPage } from '../components/ClubLoginPage'
-import { ClubOffersPortal } from '../components/ClubOffersPortal'
-import { ClubPortfolioPortal } from '../components/ClubPortfolioPortal'
-import { FaqPage } from '../components/FaqPage'
 import {
-  PrivacyPolicyPage,
-  SponsorshipPolicyPage,
-  TermsOfServicePage,
-} from '../components/LegalPages'
+  AdminDirectorySkeleton,
+  BrandOfferGridSkeleton,
+} from '../components/Skeletons'
 import { NotFoundPage } from '../features/common/NotFoundPage'
 import { loadBrandPortal } from './routeHelpers'
 
 const BrandPortal = lazy(loadBrandPortal)
+const AdminDirectoryPage = lazy(() =>
+  import('../components/AdminDirectoryPage').then((mod) => ({
+    default: mod.AdminDirectoryPage,
+  })),
+)
+const ClubOffersPortal = lazy(() =>
+  import('../components/ClubOffersPortal').then((mod) => ({
+    default: mod.ClubOffersPortal,
+  })),
+)
+const ClubPortfolioPortal = lazy(() =>
+  import('../components/ClubPortfolioPortal').then((mod) => ({
+    default: mod.ClubPortfolioPortal,
+  })),
+)
+const FaqPage = lazy(() =>
+  import('../components/FaqPage').then((mod) => ({
+    default: mod.FaqPage,
+  })),
+)
+const PrivacyPolicyPage = lazy(() =>
+  import('../components/LegalPages').then((mod) => ({
+    default: mod.PrivacyPolicyPage,
+  })),
+)
+const TermsOfServicePage = lazy(() =>
+  import('../components/LegalPages').then((mod) => ({
+    default: mod.TermsOfServicePage,
+  })),
+)
+const SponsorshipPolicyPage = lazy(() =>
+  import('../components/LegalPages').then((mod) => ({
+    default: mod.SponsorshipPolicyPage,
+  })),
+)
+
+function AdminFallback() {
+  return (
+    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+      <AdminDirectorySkeleton />
+    </div>
+  )
+}
+
+function ClubOffersFallback() {
+  return (
+    <div
+      className="min-h-[100svh] bg-[#F8FAFC] px-4 py-8 text-[#0A0A0A] sm:px-6 lg:px-8"
+      aria-busy="true"
+    >
+      <div className="mx-auto max-w-6xl">
+        <div
+          aria-hidden="true"
+          className="mb-6 h-10 w-64 animate-pulse rounded-xl bg-slate-200/70 motion-reduce:animate-none"
+        />
+        <BrandOfferGridSkeleton count={6} />
+      </div>
+    </div>
+  )
+}
+
+function MinimalPageFallback({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      className="min-h-[100svh] bg-[#FFFFFF] px-4 py-12 text-[#0A0A0A] sm:px-6"
+    >
+      <span className="sr-only">{label}</span>
+      <div aria-hidden="true" className="mx-auto max-w-4xl space-y-4">
+        <div className="h-8 w-56 animate-pulse rounded-lg bg-slate-200/70 motion-reduce:animate-none" />
+        <div className="h-4 w-full max-w-xl animate-pulse rounded-md bg-slate-100 motion-reduce:animate-none" />
+        <div className="h-36 w-full animate-pulse rounded-2xl border border-slate-200/70 bg-slate-50 motion-reduce:animate-none" />
+      </div>
+    </div>
+  )
+}
 
 function BrandFallback() {
   const [showProgressBar, setShowProgressBar] = useState(false)
@@ -73,10 +145,33 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
       <Route path="/" element={landingElement} />
 
       {/* Club Portal & Sub-pages */}
-      <Route path="/club" element={<ClubOffersPortal />} />
-      <Route path="/club/discover" element={<ClubOffersPortal />} />
+      <Route
+        path="/club"
+        element={
+          <Suspense fallback={<ClubOffersFallback />}>
+            <ClubOffersPortal />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/club/discover"
+        element={
+          <Suspense fallback={<ClubOffersFallback />}>
+            <ClubOffersPortal />
+          </Suspense>
+        }
+      />
       <Route path="/club/login" element={<ClubLoginPage />} />
-      <Route path="/club/portfolio" element={<ClubPortfolioPortal />} />
+      <Route
+        path="/club/portfolio"
+        element={
+          <Suspense
+            fallback={<MinimalPageFallback label="Loading Club Portfolio..." />}
+          >
+            <ClubPortfolioPortal />
+          </Suspense>
+        }
+      />
       <Route
         path="/club/overview"
         element={<Navigate to="/club#overview" replace />}
@@ -124,11 +219,56 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
       />
       <Route path="/brand/join" element={<Navigate to="/brand#join" replace />} />
 
-      <Route path="/admin" element={<AdminDirectoryPage />} />
-      <Route path="/faq" element={<FaqPage />} />
-      <Route path="/privacy" element={<PrivacyPolicyPage />} />
-      <Route path="/terms" element={<TermsOfServicePage />} />
-      <Route path="/sponsorship-policy" element={<SponsorshipPolicyPage />} />
+      <Route
+        path="/admin"
+        element={
+          <Suspense fallback={<AdminFallback />}>
+            <AdminDirectoryPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/faq"
+        element={
+          <Suspense fallback={<MinimalPageFallback label="Loading FAQs..." />}>
+            <FaqPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/privacy"
+        element={
+          <Suspense
+            fallback={<MinimalPageFallback label="Loading Privacy Policy..." />}
+          >
+            <PrivacyPolicyPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/terms"
+        element={
+          <Suspense
+            fallback={
+              <MinimalPageFallback label="Loading Terms of Service..." />
+            }
+          >
+            <TermsOfServicePage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/sponsorship-policy"
+        element={
+          <Suspense
+            fallback={
+              <MinimalPageFallback label="Loading Sponsorship Policy..." />
+            }
+          >
+            <SponsorshipPolicyPage />
+          </Suspense>
+        }
+      />
 
       {/* 404 Catch-all */}
       <Route path="*" element={<NotFoundPage />} />
