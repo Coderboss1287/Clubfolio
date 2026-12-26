@@ -693,11 +693,6 @@ export function HeroAtmosphere({
             </span>
 
             <span className="cf-float-card-left cf-glass-sheen relative flex items-center gap-1.5 overflow-hidden rounded-2xl border border-white/95 bg-white/80 px-2.5 py-2 shadow-[0_14px_36px_rgba(0,68,255,0.12)] ring-1 ring-slate-200/70 backdrop-blur-md transition-[box-shadow,border-color] duration-200 group-hover:border-[#0044FF]/35 group-hover:ring-[#0044FF]/35 group-hover:shadow-[0_18px_40px_rgba(0,68,255,0.20)] sm:gap-2 sm:px-3 sm:py-2.5 lg:gap-2.5 lg:px-4 lg:py-3">
-              {/* Subtle live pulse indicator */}
-              <span
-                aria-hidden="true"
-                className="absolute right-1.5 top-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[#0044FF] motion-reduce:animate-none"
-              />
               <span className="cf-icon-breathe-a flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] sm:h-8 sm:w-8 lg:h-9 lg:w-9">
                 <Megaphone className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-[18px] lg:w-[18px]" aria-hidden="true" />
               </span>
