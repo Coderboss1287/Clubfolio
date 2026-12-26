@@ -2285,6 +2285,276 @@ async function handlePortfoliosApi(
   return jsonResponse({ error: 'Method not allowed' }, 405)
 }
 
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const
+
+interface StatsDayRow {
+  day: string | null
+  cnt: number
+}
+
+interface StatsTimelineBucket {
+  label: string
+  clubs: number
+  brands: number
+  connections: number
+  total: number
+}
+
+function getUtcWeekKey(isoDay: string): string {
+  const parts = isoDay.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return ''
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]))
+  // Align to Monday UTC for stable weekly buckets
+  const dow = (dt.getUTCDay() + 6) % 7
+  dt.setUTCDate(dt.getUTCDate() - dow)
+  const y = dt.getUTCFullYear()
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(dt.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function formatMonthBucketLabel(ym: string): string {
+  const [y, m] = ym.split('-').map(Number)
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return ym
+  return `${SHORT_MONTHS[m - 1]} ${y}`
+}
+
+function formatWeekBucketLabel(isoDay: string): string {
+  const [, m, d] = isoDay.split('-').map(Number)
+  if (!Number.isFinite(m) || !Number.isFinite(d) || m < 1 || m > 12) return isoDay
+  return `${SHORT_MONTHS[m - 1]} ${d}`
+}
+
+function dayEpochMs(isoDay: string): number {
+  const parts = isoDay.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return 0
+  return Date.UTC(parts[0], parts[1] - 1, parts[2])
+}
+
+async function queryStatsDayCounts(
+  db: D1Database,
+  table: 'club_portfolios' | 'brand_offers' | 'club_pitches' | 'sponsorship_inquiries',
+  hasUpdatedFallback: boolean,
+): Promise<StatsDayRow[]> {
+  const tsExpr = hasUpdatedFallback
+    ? 'COALESCE(NULLIF(created_at, 0), updated_at, 0)'
+    : 'created_at'
+  const dayExpr = `CASE WHEN typeof(${tsExpr}) IN ('integer', 'real') THEN CASE WHEN ${tsExpr} > 100000000000 THEN strftime('%Y-%m-%d', ${tsExpr} / 1000, 'unixepoch') WHEN ${tsExpr} > 0 THEN strftime('%Y-%m-%d', ${tsExpr}, 'unixepoch') END WHEN typeof(${tsExpr}) = 'text' AND length(${tsExpr}) >= 10 THEN strftime('%Y-%m-%d', ${tsExpr}) END`
+  const sql = `SELECT ${dayExpr} AS day, COUNT(*) AS cnt FROM ${table} GROUP BY day`
+  const { results } = await db.prepare(sql).all<StatsDayRow>()
+  return results
+}
+
+function buildPublicStatsTimeline(
+  clubDays: StatsDayRow[],
+  brandDays: StatsDayRow[],
+  connectionDays: StatsDayRow[],
+): { timeline: StatsTimelineBucket[]; granularity: 'week' | 'month' } {
+  const validDays = new Set<string>()
+  const collectDays = (rows: StatsDayRow[]) => {
+    for (const row of rows) {
+      if (row.day && /^\d{4}-\d{2}-\d{2}$/.test(row.day) && Number(row.cnt) > 0) {
+        validDays.add(row.day)
+      }
+    }
+  }
+  collectDays(clubDays)
+  collectDays(brandDays)
+  collectDays(connectionDays)
+
+  if (validDays.size === 0) {
+    return { timeline: [], granularity: 'month' }
+  }
+
+  const sortedDays = Array.from(validDays).sort()
+  const spanDays = Math.round(
+    (dayEpochMs(sortedDays[sortedDays.length - 1]) - dayEpochMs(sortedDays[0])) /
+      86_400_000,
+  )
+  const granularity: 'week' | 'month' = spanDays <= 35 ? 'week' : 'month'
+
+  const bucketMap = new Map<
+    string,
+    { clubs: number; brands: number; connections: number }
+  >()
+  const addRows = (
+    rows: StatsDayRow[],
+    field: 'clubs' | 'brands' | 'connections',
+  ) => {
+    for (const row of rows) {
+      const cnt = Number(row.cnt)
+      if (!row.day || !/^\d{4}-\d{2}-\d{2}$/.test(row.day) || !cnt) continue
+      const key =
+        granularity === 'week' ? getUtcWeekKey(row.day) : row.day.slice(0, 7)
+      if (!key) continue
+      const current = bucketMap.get(key) ?? { clubs: 0, brands: 0, connections: 0 }
+      current[field] += cnt
+      bucketMap.set(key, current)
+    }
+  }
+
+  addRows(clubDays, 'clubs')
+  addRows(brandDays, 'brands')
+  addRows(connectionDays, 'connections')
+
+  const orderedKeys = Array.from(bucketMap.keys()).sort().slice(-6)
+  const timeline: StatsTimelineBucket[] = orderedKeys.map((key) => {
+    const counts = bucketMap.get(key)!
+    return {
+      label:
+        granularity === 'week'
+          ? formatWeekBucketLabel(key)
+          : formatMonthBucketLabel(key),
+      clubs: counts.clubs,
+      brands: counts.brands,
+      connections: counts.connections,
+      total: counts.clubs + counts.brands + counts.connections,
+    }
+  })
+
+  return { timeline, granularity }
+}
+
+async function handlePublicStats(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+
+  const respond = (body: unknown, status: number, cacheControl: string) => {
+    const headers = new Headers({
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': cacheControl,
+    })
+    const res = withSecurityHeaders(
+      new Response(request.method === 'HEAD' ? null : JSON.stringify(body), {
+        status,
+        headers,
+      }),
+      false,
+    )
+    return res
+  }
+
+  if (!env.DB) {
+    logWorkerEvent('error', 'stats_failed', { reason: 'db_binding_missing' })
+    return respond(
+      { error: 'Stats temporarily unavailable' },
+      503,
+      'no-store',
+    )
+  }
+
+  try {
+    const { results: tableRows } = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('club_portfolios', 'brand_offers', 'club_pitches', 'sponsorship_inquiries')",
+    ).all<{ name: string }>()
+    const tableSet = new Set(tableRows.map((r) => r.name))
+
+    let hasCityCol = false
+    if (tableSet.has('club_portfolios')) {
+      const { results: colRows } = await env.DB.prepare(
+        'PRAGMA table_info(club_portfolios)',
+      ).all<{ name: string }>()
+      hasCityCol = colRows.some((c) => c.name === 'city')
+    }
+
+    const [
+      clubCountsRes,
+      brandCountRes,
+      pitchCountRes,
+      inquiryCountRes,
+      clubDays,
+      brandDays,
+      pitchDays,
+      inquiryDays,
+    ] = await Promise.all([
+      tableSet.has('club_portfolios')
+        ? env.DB.prepare(
+            hasCityCol
+              ? "SELECT COUNT(*) AS cnt, COUNT(DISTINCT NULLIF(TRIM(LOWER(city)), '')) AS cities FROM club_portfolios"
+              : 'SELECT COUNT(*) AS cnt, 0 AS cities FROM club_portfolios',
+          ).first<{ cnt: number; cities: number }>()
+        : Promise.resolve({ cnt: 0, cities: 0 }),
+      tableSet.has('brand_offers')
+        ? env.DB.prepare('SELECT COUNT(*) AS cnt FROM brand_offers').first<{
+            cnt: number
+          }>()
+        : Promise.resolve({ cnt: 0 }),
+      tableSet.has('club_pitches')
+        ? env.DB.prepare('SELECT COUNT(*) AS cnt FROM club_pitches').first<{
+            cnt: number
+          }>()
+        : Promise.resolve({ cnt: 0 }),
+      tableSet.has('sponsorship_inquiries')
+        ? env.DB.prepare(
+            'SELECT COUNT(*) AS cnt FROM sponsorship_inquiries',
+          ).first<{ cnt: number }>()
+        : Promise.resolve({ cnt: 0 }),
+      tableSet.has('club_portfolios')
+        ? queryStatsDayCounts(env.DB, 'club_portfolios', false)
+        : Promise.resolve([]),
+      tableSet.has('brand_offers')
+        ? queryStatsDayCounts(env.DB, 'brand_offers', true)
+        : Promise.resolve([]),
+      tableSet.has('club_pitches')
+        ? queryStatsDayCounts(env.DB, 'club_pitches', false)
+        : Promise.resolve([]),
+      tableSet.has('sponsorship_inquiries')
+        ? queryStatsDayCounts(env.DB, 'sponsorship_inquiries', false)
+        : Promise.resolve([]),
+    ])
+
+    const registeredClubs = Number(clubCountsRes?.cnt ?? 0)
+    const citiesCovered = Number(clubCountsRes?.cities ?? 0)
+    const activeBrandOffers = Number(brandCountRes?.cnt ?? 0)
+    const totalConnections =
+      Number(pitchCountRes?.cnt ?? 0) + Number(inquiryCountRes?.cnt ?? 0)
+
+    const { timeline, granularity } = buildPublicStatsTimeline(
+      clubDays,
+      brandDays,
+      [...pitchDays, ...inquiryDays],
+    )
+
+    return respond(
+      {
+        registeredClubs,
+        activeBrandOffers,
+        totalConnections,
+        citiesCovered,
+        timeline,
+        granularity,
+        updatedAt: new Date().toISOString(),
+      },
+      200,
+      'public, max-age=60, s-maxage=300',
+    )
+  } catch (err) {
+    logWorkerEvent('error', 'stats_failed', undefined, err)
+    return respond(
+      { error: 'Stats temporarily unavailable' },
+      503,
+      'no-store',
+    )
+  }
+}
+
 export default {
   async fetch(
     request: Request,
@@ -2334,6 +2604,10 @@ export default {
             ? new Response(null, { status: 503, headers: failRes.headers })
             : failRes
         }
+      }
+
+      if (url.pathname === '/api/stats') {
+        return handlePublicStats(request, effectiveEnv)
       }
 
       if (url.pathname === '/api/admin/verify-challenge') {

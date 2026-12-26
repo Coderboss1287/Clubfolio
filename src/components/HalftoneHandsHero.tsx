@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, Briefcase, Users } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { AudienceSide } from '../hooks/useAudience'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -8,6 +8,10 @@ import { cn } from '../lib/cn'
 import { CapabilityTicker } from './CapabilityTicker'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { HeroAtmosphere } from './HeroAtmosphere'
+
+const GrowthModal = lazy(() =>
+  import('./GrowthModal').then((mod) => ({ default: mod.GrowthModal })),
+)
 
 export interface HalftoneHandsHeroProps {
   onSelectRole: (role: AudienceSide, campusId?: string) => void
@@ -48,6 +52,7 @@ export function HalftoneHandsHero({
   const reduced = useReducedMotion()
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
+  const [growthOpen, setGrowthOpen] = useState(false)
   const [startedWithIntro] = useState(() => !introReady)
 
   const isRoutingRef = useRef(false)
@@ -86,13 +91,17 @@ export function HalftoneHandsHero({
   }
 
   return (
+    <>
     <section
       aria-label="Clubfolio Role Selection"
       className="cf-hero-section cf-safe-top relative flex h-[100svh] max-h-[100dvh] min-h-0 w-full flex-col items-center overflow-x-clip overflow-y-hidden bg-[#FFFFFF] text-[#0A0A0A]"
     >
       {/* Upper hero viewport above CapabilityTicker so all layers sit flush at the ticker edge */}
       <div className="relative flex min-h-0 w-full flex-1 flex-col items-center overflow-x-clip overflow-y-hidden">
-        <HeroAtmosphere activeRole={activeRole} />
+        <HeroAtmosphere
+          activeRole={activeRole}
+          onOpenGrowth={() => setGrowthOpen(true)}
+        />
 
         {/* Top flexible spacer: positions larger logo + cards in upper-middle white space */}
         <div
@@ -263,5 +272,15 @@ export function HalftoneHandsHero({
         <CapabilityTicker />
       </div>
     </section>
+
+    <Suspense fallback={null}>
+      {growthOpen && (
+        <GrowthModal
+          open={growthOpen}
+          onClose={() => setGrowthOpen(false)}
+        />
+      )}
+    </Suspense>
+    </>
   )
 }

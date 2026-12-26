@@ -5,6 +5,7 @@ import { cn } from '../lib/cn'
 
 export interface HeroAtmosphereProps {
   activeRole?: AudienceSide | null
+  onOpenGrowth?: () => void
 }
 
 const DOT_INDICES = Array.from({ length: 36 }, (_, idx) => idx)
@@ -81,7 +82,10 @@ function Sparkle({
   )
 }
 
-export function HeroAtmosphere({ activeRole = null }: HeroAtmosphereProps) {
+export function HeroAtmosphere({
+  activeRole = null,
+  onOpenGrowth,
+}: HeroAtmosphereProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const driftRef = useRef<HTMLDivElement>(null)
   const orbitSvgRef = useRef<SVGSVGElement>(null)
@@ -427,12 +431,12 @@ export function HeroAtmosphere({ activeRole = null }: HeroAtmosphereProps) {
   return (
     <div
       ref={rootRef}
-      aria-hidden="true"
       className="pointer-events-none absolute inset-0 select-none overflow-hidden bg-[#FFFFFF]"
     >
       {/* Full-color hero artwork rendered straight (mix-blend-normal opacity-100) — zero tint/wash */}
       <div
         ref={driftRef}
+        aria-hidden="true"
         className="cf-hero-bg-drift absolute inset-x-0 bottom-0 z-0 h-[46%] min-[360px]:h-[48%] overflow-hidden md:h-[60%] lg:inset-0 lg:h-full"
       >
         <img
@@ -621,7 +625,10 @@ export function HeroAtmosphere({ activeRole = null }: HeroAtmosphereProps) {
       />
 
       {/* Top-left 6x6 cobalt dot grid with soft staggered wave shimmer (hidden < 768px) */}
-      <div className="absolute left-6 top-6 z-[5] hidden grid-cols-6 gap-2.5 md:grid lg:left-9 lg:top-8 lg:gap-3">
+      <div
+        aria-hidden="true"
+        className="absolute left-6 top-6 z-[5] hidden grid-cols-6 gap-2.5 md:grid lg:left-9 lg:top-8 lg:gap-3"
+      >
         {DOT_INDICES.map((idx) => {
           const row = Math.floor(idx / 6)
           const col = idx % 6
@@ -640,47 +647,72 @@ export function HeroAtmosphere({ activeRole = null }: HeroAtmosphereProps) {
       </div>
 
       {/* 4 subtle twinkling 4-point cobalt sparkles in outer corners */}
-      <Sparkle
-        size={14}
-        delay="0s"
-        dur="4.1s"
-        className="absolute left-[22%] top-[16%] z-[5] hidden text-[#4F7EFF]/70 sm:block"
-      />
-      <Sparkle
-        size={11}
-        delay="1.2s"
-        dur="3.7s"
-        className="absolute left-[8%] top-[34%] z-[5] text-[#6D98FF]/60 sm:left-[7%] sm:top-[46%]"
-      />
-      <Sparkle
-        size={16}
-        delay="0.6s"
-        dur="4.8s"
-        className="absolute right-[9%] top-[11%] z-[5] text-[#3B82F6]/65 sm:right-[11%] sm:top-[14%]"
-      />
-      <Sparkle
-        size={12}
-        delay="2.1s"
-        dur="4.3s"
-        className="absolute bottom-[13%] right-[12%] z-[5] text-[#60A5FA]/70 sm:bottom-[15%] sm:right-[16%]"
-      />
+      <div aria-hidden="true">
+        <Sparkle
+          size={14}
+          delay="0s"
+          dur="4.1s"
+          className="absolute left-[22%] top-[16%] z-[5] hidden text-[#4F7EFF]/70 sm:block"
+        />
+        <Sparkle
+          size={11}
+          delay="1.2s"
+          dur="3.7s"
+          className="absolute left-[8%] top-[34%] z-[5] text-[#6D98FF]/60 sm:left-[7%] sm:top-[46%]"
+        />
+        <Sparkle
+          size={16}
+          delay="0.6s"
+          dur="4.8s"
+          className="absolute right-[9%] top-[11%] z-[5] text-[#3B82F6]/65 sm:right-[11%] sm:top-[14%]"
+        />
+        <Sparkle
+          size={12}
+          delay="2.1s"
+          dur="4.3s"
+          className="absolute bottom-[13%] right-[12%] z-[5] text-[#60A5FA]/70 sm:bottom-[15%] sm:right-[16%]"
+        />
+      </div>
 
-      {/* Two secondary tilted frosted-glass icon tiles (>= 1024px only; strictly non-clickable) */}
+      {/* Hero floating icon tiles: bottom-left is clickable (Live Growth); bottom-right stays decorative */}
       <div className="cf-hero-float-layer">
-        {/* Bottom-Left: Megaphone + TrendingUp */}
-        <div className="cf-parallax-left absolute bottom-[12%] left-[6%] z-[5] hidden lg:block xl:left-[9%] 2xl:left-[12%]">
-          <div className="cf-float-card-left cf-glass-sheen relative flex items-center gap-2.5 overflow-hidden rounded-2xl border border-white/95 bg-white/74 px-4 py-3 shadow-[0_14px_36px_rgba(0,68,255,0.12)] backdrop-blur-md">
-            <span className="cf-icon-breathe-a flex h-9 w-9 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF]">
-              <Megaphone className="h-[18px] w-[18px]" aria-hidden="true" />
+        {/* Bottom-Left: Megaphone + TrendingUp (Case A interactive trigger) */}
+        <div className="cf-parallax-left pointer-events-auto absolute bottom-3 left-3 z-[15] sm:bottom-4 sm:left-4 lg:bottom-[12%] lg:left-[6%] xl:left-[9%] 2xl:left-[12%]">
+          <button
+            type="button"
+            onClick={onOpenGrowth}
+            aria-label="View Clubfolio live growth"
+            className="group relative flex min-h-[44px] min-w-[44px] cursor-pointer items-center rounded-2xl border-0 bg-transparent p-0 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2"
+          >
+            {/* Hover/focus tooltip */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0A0E17] px-2.5 py-1 font-sf-rounded text-[11px] font-semibold text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              Live Growth
             </span>
-            <span className="cf-icon-breathe-b flex h-9 w-9 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF]">
-              <TrendingUp className="h-[18px] w-[18px]" aria-hidden="true" />
+
+            <span className="cf-float-card-left cf-glass-sheen relative flex items-center gap-1.5 overflow-hidden rounded-2xl border border-white/95 bg-white/80 px-2.5 py-2 shadow-[0_14px_36px_rgba(0,68,255,0.12)] ring-1 ring-slate-200/70 backdrop-blur-md transition-[box-shadow,border-color] duration-200 group-hover:border-[#0044FF]/35 group-hover:ring-[#0044FF]/35 group-hover:shadow-[0_18px_40px_rgba(0,68,255,0.20)] sm:gap-2 sm:px-3 sm:py-2.5 lg:gap-2.5 lg:px-4 lg:py-3">
+              {/* Subtle live pulse indicator */}
+              <span
+                aria-hidden="true"
+                className="absolute right-1.5 top-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[#0044FF] motion-reduce:animate-none"
+              />
+              <span className="cf-icon-breathe-a flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] sm:h-8 sm:w-8 lg:h-9 lg:w-9">
+                <Megaphone className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-[18px] lg:w-[18px]" aria-hidden="true" />
+              </span>
+              <span className="cf-icon-breathe-b flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] sm:h-8 sm:w-8 lg:h-9 lg:w-9">
+                <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-[18px] lg:w-[18px]" aria-hidden="true" />
+              </span>
             </span>
-          </div>
+          </button>
         </div>
 
-        {/* Bottom-Right: Users */}
-        <div className="cf-parallax-right absolute bottom-[13%] right-[6.5%] z-[5] hidden lg:block xl:right-[9.5%] 2xl:right-[12.5%]">
+        {/* Bottom-Right: Users (decorative only) */}
+        <div
+          aria-hidden="true"
+          className="cf-parallax-right absolute bottom-[13%] right-[6.5%] z-[5] hidden lg:block xl:right-[9.5%] 2xl:right-[12.5%]"
+        >
           <div className="cf-float-card-right cf-glass-sheen relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/74 p-3.5 shadow-[0_14px_36px_rgba(0,68,255,0.12)] backdrop-blur-md">
             <span className="cf-icon-breathe-a flex h-10 w-10 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF]">
               <Users className="h-5 w-5" aria-hidden="true" />
