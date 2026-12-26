@@ -125,7 +125,25 @@ interface AdminDirectoryResponse {
   inquiries: AdminInquiryRecord[]
 }
 
-type AdminTab = 'clubs' | 'brands' | 'offers' | 'pitches' | 'inquiries'
+interface AdminReviewRecord {
+  id: string
+  reviewerName: string
+  reviewerRole: 'club' | 'brand'
+  organization: string
+  rating: number
+  reviewText: string
+  status: 'pending' | 'approved' | 'rejected'
+  createdAt: number
+  reviewedAt: number | null
+}
+
+type AdminTab =
+  | 'clubs'
+  | 'brands'
+  | 'offers'
+  | 'pitches'
+  | 'inquiries'
+  | 'reviews'
 
 function GoogleIcon() {
   return (
@@ -253,6 +271,9 @@ export function AdminDirectoryPage() {
   const [cityFilter, setCityFilter] = useState<'all' | CollegeCity>('all')
   const [deletingKey, setDeletingKey] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [reviews, setReviews] = useState<AdminReviewRecord[]>([])
+  const [reviewsError, setReviewsError] = useState<string | null>(null)
+  const [moderatingReviewId, setModeratingReviewId] = useState<string | null>(null)
 
   useEffect(() => {
     if (window.location.hash) {
@@ -343,6 +364,32 @@ export function AdminDirectoryPage() {
     }
   }, [adminToken])
 
+  const fetchReviews = useCallback(async (tokenOverride?: string) => {
+    const token = tokenOverride ?? adminToken
+    if (!token) return
+    try {
+      const res = await fetchWithTimeout(
+        '/api/admin/reviews',
+        {
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        },
+        READ_TIMEOUT_MS,
+      )
+      if (!res.ok) {
+        setReviewsError('Could not load user reviews.')
+        return
+      }
+      const payload = (await res.json()) as { reviews?: AdminReviewRecord[] }
+      setReviews(Array.isArray(payload.reviews) ? payload.reviews : [])
+      setReviewsError(null)
+    } catch {
+      setReviewsError('Could not reach the server to load user reviews.')
+    }
+  }, [adminToken])
+
   const loadDirectory = useCallback(async () => {
     if (!adminToken) {
       setDirectory(null)
@@ -359,7 +406,10 @@ export function AdminDirectoryPage() {
     setDirectory(outcome.nextData)
     setFetchError(outcome.nextError)
     setStatus(outcome.nextStatus)
-  }, [adminToken, fetchDirectory, pendingToken])
+    if (outcome.nextStatus === 'ready') {
+      void fetchReviews(adminToken)
+    }
+  }, [adminToken, fetchDirectory, fetchReviews, pendingToken])
 
   useEffect(() => {
     if (!adminToken) return
@@ -373,11 +423,14 @@ export function AdminDirectoryPage() {
       setDirectory(outcome.nextData)
       setFetchError(outcome.nextError)
       setStatus(outcome.nextStatus)
+      if (outcome.nextStatus === 'ready') {
+        void fetchReviews(adminToken)
+      }
     })
     return () => {
       active = false
     }
-  }, [adminToken, fetchDirectory])
+  }, [adminToken, fetchDirectory, fetchReviews])
 
   const enrichedClubs = useMemo(() => {
     const raw = directory?.clubs ?? []
@@ -501,6 +554,82 @@ export function AdminDirectoryPage() {
     window.location.assign('/api/auth/oauth/google/start?role=admin')
   }
 
+  const handleModerateReview = async (
+    id: string,
+    nextStatus: 'approved' | 'rejected',
+  ) => {
+    if (!adminToken || moderatingReviewId) return
+    setModeratingReviewId(id)
+    setReviewsError(null)
+    try {
+      const res = await fetchWithTimeout(
+        `/api/admin/reviews/${encodeURIComponent(id)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify({ status: nextStatus }),
+        },
+        WRITE_TIMEOUT_MS,
+      )
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string }
+        setReviewsError(data.error || 'Could not update review status.')
+        return
+      }
+      setReviews((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? { ...item, status: nextStatus, reviewedAt: Date.now() }
+            : item,
+        ),
+      )
+      showToast({
+        title: nextStatus === 'approved' ? 'Review approved' : 'Review rejected',
+      })
+    } catch {
+      setReviewsError('Could not reach the server to update review status.')
+    } finally {
+      setModeratingReviewId(null)
+    }
+  }
+
+  const handleDeleteReview = async (id: string, reviewerName: string) => {
+    if (!adminToken || moderatingReviewId) return
+    if (!window.confirm(`Delete review from "${reviewerName}" permanently?`)) {
+      return
+    }
+    setModeratingReviewId(id)
+    setReviewsError(null)
+    try {
+      const res = await fetchWithTimeout(
+        `/api/admin/reviews/${encodeURIComponent(id)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+          },
+        },
+        WRITE_TIMEOUT_MS,
+      )
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string }
+        setReviewsError(data.error || 'Could not delete review.')
+        return
+      }
+      setReviews((prev) => prev.filter((item) => item.id !== id))
+      showToast({ title: 'Review deleted' })
+    } catch {
+      setReviewsError('Could not reach the server to delete review.')
+    } finally {
+      setModeratingReviewId(null)
+    }
+  }
+
   const handleAdminSignOut = () => {
     setPendingToken(null)
     setAdminToken(null)
@@ -508,6 +637,8 @@ export function AdminDirectoryPage() {
     setChallengeError(null)
     setShowAnswer(false)
     setDirectory(null)
+    setReviews([])
+    setReviewsError(null)
     setFetchError(null)
     setDeleteError(null)
     setStatus('unauthorized')
@@ -1338,6 +1469,20 @@ export function AdminDirectoryPage() {
             >
               Inquiries ({filteredInquiries.length})
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'reviews'}
+              onClick={() => setActiveTab('reviews')}
+              className={cn(
+                'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
+                activeTab === 'reviews'
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
+              )}
+            >
+              Reviews ({reviews.length})
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1974,6 +2119,128 @@ export function AdminDirectoryPage() {
                   </div>
                 </article>
               ))
+            )}
+          </section>
+        )}
+
+        {/* Tab Panel: User Reviews Moderation */}
+        {activeTab === 'reviews' && (
+          <section className="mt-6 space-y-4">
+            {reviewsError && (
+              <div
+                role="alert"
+                className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
+              >
+                <span className="cf-wrap-anywhere min-w-0">{reviewsError}</span>
+                <button
+                  type="button"
+                  onClick={() => setReviewsError(null)}
+                  className="shrink-0 cursor-pointer font-sf-rounded text-xs font-bold underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {reviews.length === 0 ? (
+              <EmptyState
+                icon={<Inbox className="h-5 w-5" aria-hidden="true" />}
+                title="No user reviews yet"
+                description="Submitted reviews will appear here for approval or removal."
+              />
+            ) : (
+              reviews.map((review) => {
+                const isBusy = moderatingReviewId === review.id
+                const createdLabel = review.createdAt
+                  ? new Date(review.createdAt).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : '—'
+                return (
+                  <article
+                    key={review.id}
+                    className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={cn(
+                              'rounded-full px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider',
+                              review.status === 'approved'
+                                ? 'bg-[#F0FDF4] text-[#15803D]'
+                                : review.status === 'rejected'
+                                  ? 'bg-[#FEF2F2] text-[#991B1B]'
+                                  : 'bg-[#FEF3C7] text-[#92400E]',
+                            )}
+                          >
+                            {review.status}
+                          </span>
+                          <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">
+                            {review.reviewerRole === 'brand' ? 'Brand' : 'Club'}
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-[#0A0A0A] tabular-nums">
+                            {review.rating} / 5
+                          </span>
+                          <span className="font-mono text-xs text-[#737373]">
+                            {createdLabel}
+                          </span>
+                        </div>
+                        <h3 className="cf-wrap-anywhere mt-2 font-sf-display text-lg font-bold text-[#0A0A0A]">
+                          {review.reviewerName}
+                          {review.organization ? (
+                            <span className="font-sf-text text-sm font-medium text-[#525252]">
+                              {' '}
+                              · {review.organization}
+                            </span>
+                          ) : null}
+                        </h3>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {review.status !== 'approved' && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleModerateReview(review.id, 'approved')}
+                            className="inline-flex min-h-[38px] cursor-pointer items-center rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] disabled:opacity-50"
+                          >
+                            Approve
+                          </button>
+                        )}
+                        {review.status !== 'rejected' && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleModerateReview(review.id, 'rejected')}
+                            className="inline-flex min-h-[38px] cursor-pointer items-center rounded-lg border border-[#D4D4D4] bg-white px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleDeleteReview(review.id, review.reviewerName)
+                          }
+                          aria-label={`Delete review from ${review.reviewerName}`}
+                          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#991B1B]/40 bg-[#FEF2F2] px-3 py-1.5 font-sf-rounded text-xs font-bold text-[#991B1B] transition-colors hover:bg-[#FEE2E2] disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="cf-wrap-anywhere mt-4 font-sf-text text-sm leading-relaxed text-[#0A0A0A]">
+                      {review.reviewText}
+                    </p>
+                  </article>
+                )
+              })
             )}
           </section>
         )}

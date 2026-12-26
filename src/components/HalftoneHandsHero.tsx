@@ -12,6 +12,9 @@ import { HeroAtmosphere } from './HeroAtmosphere'
 const GrowthModal = lazy(() =>
   import('./GrowthModal').then((mod) => ({ default: mod.GrowthModal })),
 )
+const ReviewsModal = lazy(() =>
+  import('./ReviewsModal').then((mod) => ({ default: mod.ReviewsModal })),
+)
 
 export interface HalftoneHandsHeroProps {
   onSelectRole: (role: AudienceSide, campusId?: string) => void
@@ -53,6 +56,7 @@ export function HalftoneHandsHero({
   const [hoveredRole, setHoveredRole] = useState<AudienceSide | null>(null)
   const [connectingRole, setConnectingRole] = useState<AudienceSide | null>(null)
   const [growthOpen, setGrowthOpen] = useState(false)
+  const [reviewsOpen, setReviewsOpen] = useState(false)
   const [startedWithIntro] = useState(() => !introReady)
 
   const isRoutingRef = useRef(false)
@@ -101,6 +105,7 @@ export function HalftoneHandsHero({
         <HeroAtmosphere
           activeRole={activeRole}
           onOpenGrowth={() => setGrowthOpen(true)}
+          onOpenReviews={() => setReviewsOpen(true)}
         />
 
         {/* Top flexible spacer: positions larger logo + cards in upper-middle white space */}
@@ -278,6 +283,14 @@ export function HalftoneHandsHero({
         <GrowthModal
           open={growthOpen}
           onClose={() => setGrowthOpen(false)}
+        />
+      )}
+    </Suspense>
+    <Suspense fallback={null}>
+      {reviewsOpen && (
+        <ReviewsModal
+          open={reviewsOpen}
+          onClose={() => setReviewsOpen(false)}
         />
       )}
     </Suspense>

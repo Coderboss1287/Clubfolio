@@ -6,6 +6,7 @@ import { cn } from '../lib/cn'
 export interface HeroAtmosphereProps {
   activeRole?: AudienceSide | null
   onOpenGrowth?: () => void
+  onOpenReviews?: () => void
 }
 
 const DOT_INDICES = Array.from({ length: 36 }, (_, idx) => idx)
@@ -85,6 +86,7 @@ function Sparkle({
 export function HeroAtmosphere({
   activeRole = null,
   onOpenGrowth,
+  onOpenReviews,
 }: HeroAtmosphereProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const driftRef = useRef<HTMLDivElement>(null)
@@ -703,16 +705,28 @@ export function HeroAtmosphere({
           </button>
         </div>
 
-        {/* Bottom-Right: Users (decorative only) */}
-        <div
-          aria-hidden="true"
-          className="cf-parallax-right absolute bottom-[13%] right-[6.5%] z-[5] hidden lg:block xl:right-[9.5%] 2xl:right-[12.5%]"
-        >
-          <div className="cf-float-card-right cf-glass-sheen relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/74 p-3.5 shadow-[0_14px_36px_rgba(0,68,255,0.12)] backdrop-blur-md">
-            <span className="cf-icon-breathe-a flex h-10 w-10 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF]">
-              <Users className="h-5 w-5" aria-hidden="true" />
+        {/* Bottom-Right: Users (Case A interactive trigger for User Reviews) */}
+        <div className="cf-parallax-right pointer-events-auto absolute bottom-3 right-3 z-[15] sm:bottom-4 sm:right-4 lg:bottom-[13%] lg:right-[6.5%] xl:right-[9.5%] 2xl:right-[12.5%]">
+          <button
+            type="button"
+            onClick={onOpenReviews}
+            aria-label="Read or submit Clubfolio user reviews"
+            className="group relative flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-2xl border-0 bg-transparent p-0 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2"
+          >
+            {/* Hover/focus tooltip */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0A0E17] px-2.5 py-1 font-sf-rounded text-[11px] font-semibold text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              Reviews
             </span>
-          </div>
+
+            <span className="cf-float-card-right cf-glass-sheen relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/80 p-2.5 shadow-[0_14px_36px_rgba(0,68,255,0.12)] ring-1 ring-slate-200/70 backdrop-blur-md transition-[box-shadow,border-color] duration-200 group-hover:border-[#0044FF]/35 group-hover:ring-[#0044FF]/35 group-hover:shadow-[0_18px_40px_rgba(0,68,255,0.20)] sm:p-3 lg:p-3.5">
+              <span className="cf-icon-breathe-a flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] sm:h-8 sm:w-8 lg:h-10 lg:w-10">
+                <Users className="h-4 w-4 sm:h-[18px] sm:w-[18px] lg:h-5 lg:w-5" aria-hidden="true" />
+              </span>
+            </span>
+          </button>
         </div>
       </div>
     </div>

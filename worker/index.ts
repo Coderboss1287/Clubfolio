@@ -2555,6 +2555,396 @@ async function handlePublicStats(
   }
 }
 
+let userReviewsSchemaReady = false
+
+async function ensureUserReviewsTable(db: D1Database): Promise<void> {
+  if (userReviewsSchemaReady) return
+  try {
+    await db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS user_reviews (
+          id TEXT PRIMARY KEY,
+          reviewer_name TEXT NOT NULL,
+          reviewer_role TEXT NOT NULL CHECK (reviewer_role IN ('club', 'brand')),
+          organization TEXT NOT NULL DEFAULT '',
+          rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+          review_text TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+          created_at INTEGER NOT NULL,
+          reviewed_at INTEGER
+        )`,
+      )
+      .run()
+    await db
+      .prepare(
+        'CREATE INDEX IF NOT EXISTS idx_user_reviews_status_created_at ON user_reviews (status, created_at DESC)',
+      )
+      .run()
+    userReviewsSchemaReady = true
+  } catch (err) {
+    logWorkerEvent('warn', 'schema_create_check', { table: 'user_reviews' }, err)
+    throw err
+  }
+}
+
+interface UserReviewRow {
+  id: string
+  reviewer_name: string
+  reviewer_role: string
+  organization: string | null
+  rating: number
+  review_text: string
+  status?: string
+  created_at: number
+  reviewed_at?: number | null
+}
+
+function toPublicReviewDto(row: UserReviewRow) {
+  return {
+    id: row.id,
+    reviewerName: row.reviewer_name,
+    reviewerRole: row.reviewer_role === 'brand' ? 'brand' : 'club',
+    organization: row.organization ?? '',
+    rating: Number(row.rating),
+    reviewText: row.review_text,
+    createdAt: Number(row.created_at),
+  }
+}
+
+async function handlePublicReviewsApi(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const respond = (body: unknown, status: number, cacheControl: string) =>
+      withSecurityHeaders(
+        new Response(request.method === 'HEAD' ? null : JSON.stringify(body), {
+          status,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': cacheControl,
+          },
+        }),
+        false,
+      )
+
+    if (!env.DB) {
+      logWorkerEvent('error', 'reviews_read_failed', {
+        reason: 'db_binding_missing',
+      })
+      return respond({ error: 'Reviews temporarily unavailable' }, 503, 'no-store')
+    }
+
+    try {
+      const tableCheck = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='user_reviews' LIMIT 1",
+      ).first<{ name: string }>()
+      if (!tableCheck) {
+        return respond(
+          { reviews: [], count: 0, averageRating: null },
+          200,
+          'public, max-age=60, s-maxage=300',
+        )
+      }
+
+      const [listRes, aggRes] = await Promise.all([
+        env.DB.prepare(
+          "SELECT id, reviewer_name, reviewer_role, organization, rating, review_text, created_at FROM user_reviews WHERE status = 'approved' ORDER BY created_at DESC LIMIT 30",
+        ).all<UserReviewRow>(),
+        env.DB.prepare(
+          "SELECT COUNT(*) AS cnt, AVG(rating) AS avg_rating FROM user_reviews WHERE status = 'approved'",
+        ).first<{ cnt: number; avg_rating: number | null }>(),
+      ])
+
+      const count = Number(aggRes?.cnt ?? 0)
+      const averageRating =
+        count > 0 && aggRes?.avg_rating !== null && aggRes?.avg_rating !== undefined
+          ? Math.round(Number(aggRes.avg_rating) * 10) / 10
+          : null
+
+      return respond(
+        {
+          reviews: (listRes.results ?? []).map(toPublicReviewDto),
+          count,
+          averageRating,
+        },
+        200,
+        'public, max-age=60, s-maxage=300',
+      )
+    } catch (err) {
+      logWorkerEvent('error', 'reviews_read_failed', undefined, err)
+      return respond({ error: 'Reviews temporarily unavailable' }, 503, 'no-store')
+    }
+  }
+
+  if (request.method === 'POST') {
+    if (!env.DB) {
+      return jsonResponse({ error: 'Reviews temporarily unavailable.' }, 503)
+    }
+
+    const allowed = await checkRateLimit(
+      request,
+      env.DB,
+      'reviews_write',
+      3,
+      60 * 60 * 1000,
+    )
+    if (!allowed) {
+      return jsonResponse(
+        { error: 'Too many review submissions. Please try again later.' },
+        429,
+        { 'Retry-After': '3600' },
+      )
+    }
+
+    let body: Record<string, unknown>
+    try {
+      body = await readSafeJsonObject(request, 8 * 1024)
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return jsonResponse({ error: 'Submission is too large.' }, 413)
+      }
+      return jsonResponse({ error: 'Invalid JSON body.' }, 400)
+    }
+
+    // Silent honeypot sink: bots filling hidden `website` get a benign 201 without DB write
+    if (typeof body.website === 'string' && body.website.trim().length > 0) {
+      return jsonResponse(
+        {
+          ok: true,
+          status: 'pending',
+          message: 'Thanks! Your review has been submitted for approval.',
+        },
+        201,
+      )
+    }
+
+    const reviewerName = clampText(body.reviewerName, 100)
+    if (reviewerName.length < 2 || reviewerName.length > 60) {
+      return jsonResponse(
+        { error: 'Please enter a name between 2 and 60 characters.' },
+        400,
+      )
+    }
+
+    const rawRole = typeof body.reviewerRole === 'string' ? body.reviewerRole.trim().toLowerCase() : ''
+    if (rawRole !== 'club' && rawRole !== 'brand') {
+      return jsonResponse(
+        { error: 'Please select either College Club or Brand.' },
+        400,
+      )
+    }
+
+    const organization =
+      body.organization === undefined || body.organization === null
+        ? ''
+        : typeof body.organization === 'string'
+          ? body.organization.trim()
+          : ''
+    if (organization.length > 80) {
+      return jsonResponse(
+        { error: 'Organization name must be 80 characters or fewer.' },
+        400,
+      )
+    }
+
+    const rating = body.rating
+    if (
+      typeof rating !== 'number' ||
+      !Number.isInteger(rating) ||
+      rating < 1 ||
+      rating > 5
+    ) {
+      return jsonResponse(
+        { error: 'Please select a star rating from 1 to 5.' },
+        400,
+      )
+    }
+
+    const reviewText =
+      typeof body.reviewText === 'string' ? body.reviewText.trim() : ''
+    if (reviewText.length < 15 || reviewText.length > 500) {
+      return jsonResponse(
+        { error: 'Please write between 15 and 500 characters for your review.' },
+        400,
+      )
+    }
+
+    try {
+      await ensureUserReviewsTable(env.DB)
+      const id = generateSecureId('REV')
+      const createdAt = Date.now()
+      // Force status='pending' server-side regardless of request body
+      await env.DB.prepare(
+        `INSERT INTO user_reviews (
+          id, reviewer_name, reviewer_role, organization, rating, review_text, status, created_at, reviewed_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, NULL)`,
+      )
+        .bind(
+          id,
+          reviewerName,
+          rawRole,
+          organization,
+          rating,
+          reviewText,
+          createdAt,
+        )
+        .run()
+
+      return jsonResponse(
+        {
+          ok: true,
+          status: 'pending',
+          message: 'Thanks! Your review has been submitted for approval.',
+        },
+        201,
+      )
+    } catch (err) {
+      logWorkerEvent('error', 'reviews_write_failed', undefined, err)
+      return jsonResponse(
+        { error: 'Could not submit your review right now. Please try again.' },
+        503,
+      )
+    }
+  }
+
+  return jsonResponse({ error: 'Method not allowed' }, 405)
+}
+
+async function handleAdminReviewsList(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405)
+  }
+
+  const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
+  if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
+    return jsonResponse({ error: 'Admin access denied' }, 403)
+  }
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'admin_reviews_read',
+    60,
+    10 * 60 * 1000,
+    adminSession.email,
+  )
+  if (!allowed) {
+    return jsonResponse({ error: 'Too many requests.' }, 429)
+  }
+
+  if (!env.DB) {
+    return jsonResponse({ reviews: [] }, 200)
+  }
+
+  try {
+    await ensureUserReviewsTable(env.DB)
+    const { results } = await env.DB.prepare(
+      `SELECT id, reviewer_name, reviewer_role, organization, rating, review_text, status, created_at, reviewed_at
+       FROM user_reviews
+       ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END ASC, created_at DESC`,
+    ).all<UserReviewRow>()
+
+    return jsonResponse({
+      reviews: (results ?? []).map((row) => ({
+        ...toPublicReviewDto(row),
+        status: row.status === 'approved' || row.status === 'rejected' ? row.status : 'pending',
+        reviewedAt: row.reviewed_at ?? null,
+      })),
+    })
+  } catch (err) {
+    logWorkerEvent('error', 'd1_error', { route: 'GET /api/admin/reviews' }, err)
+    return jsonResponse({ error: 'Failed to load reviews.' }, 500)
+  }
+}
+
+async function handleAdminReviewItem(
+  request: Request,
+  env: Env,
+  rawId: string,
+): Promise<Response> {
+  const adminSession = await verifyAdminSessionFromRequest(request, env, 'verified')
+  if (!adminSession || !isAuthorizedAdminEmail(adminSession.email)) {
+    return jsonResponse({ error: 'Admin access denied' }, 403)
+  }
+  const allowed = await checkRateLimit(
+    request,
+    env.DB,
+    'admin_reviews_write',
+    60,
+    10 * 60 * 1000,
+    adminSession.email,
+  )
+  if (!allowed) {
+    return jsonResponse({ error: 'Too many requests.' }, 429)
+  }
+
+  const id = rawId.trim()
+  if (!id || id.length > 100 || id.includes('/')) {
+    return jsonResponse({ error: 'Invalid review ID.' }, 400)
+  }
+  if (!env.DB) {
+    return jsonResponse({ error: 'Database unavailable.' }, 503)
+  }
+
+  if (request.method === 'PATCH') {
+    let body: Record<string, unknown>
+    try {
+      body = await readSafeJsonObject(request, 4 * 1024)
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return jsonResponse({ error: 'Request payload too large.' }, 413)
+      }
+      return jsonResponse({ error: 'Invalid JSON body.' }, 400)
+    }
+
+    const nextStatus = typeof body.status === 'string' ? body.status.trim().toLowerCase() : ''
+    if (nextStatus !== 'approved' && nextStatus !== 'rejected') {
+      return jsonResponse(
+        { error: 'Status must be either "approved" or "rejected".' },
+        400,
+      )
+    }
+
+    try {
+      await ensureUserReviewsTable(env.DB)
+      const reviewedAt = Date.now()
+      const res = await env.DB.prepare(
+        'UPDATE user_reviews SET status = ?, reviewed_at = ? WHERE id = ?',
+      )
+        .bind(nextStatus, reviewedAt, id)
+        .run()
+      if (!Number(res.meta?.changes ?? 0)) {
+        return jsonResponse({ error: 'Review not found.' }, 404)
+      }
+      return jsonResponse({ ok: true, id, status: nextStatus, reviewedAt })
+    } catch (err) {
+      logWorkerEvent('error', 'd1_error', { route: 'PATCH /api/admin/reviews' }, err)
+      return jsonResponse({ error: 'Failed to update review.' }, 500)
+    }
+  }
+
+  if (request.method === 'DELETE') {
+    try {
+      await ensureUserReviewsTable(env.DB)
+      const res = await env.DB.prepare('DELETE FROM user_reviews WHERE id = ?')
+        .bind(id)
+        .run()
+      if (!Number(res.meta?.changes ?? 0)) {
+        return jsonResponse({ error: 'Review not found.' }, 404)
+      }
+      return jsonResponse({ ok: true, deleted: true, id })
+    } catch (err) {
+      logWorkerEvent('error', 'd1_error', { route: 'DELETE /api/admin/reviews' }, err)
+      return jsonResponse({ error: 'Failed to delete review.' }, 500)
+    }
+  }
+
+  return jsonResponse({ error: 'Method not allowed' }, 405)
+}
+
 export default {
   async fetch(
     request: Request,
@@ -2608,6 +2998,18 @@ export default {
 
       if (url.pathname === '/api/stats') {
         return handlePublicStats(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/reviews') {
+        return handlePublicReviewsApi(request, effectiveEnv)
+      }
+      if (url.pathname === '/api/admin/reviews') {
+        return handleAdminReviewsList(request, effectiveEnv)
+      }
+      if (url.pathname.startsWith('/api/admin/reviews/')) {
+        const reviewId = decodeURIComponent(
+          url.pathname.slice('/api/admin/reviews/'.length),
+        )
+        return handleAdminReviewItem(request, effectiveEnv, reviewId)
       }
 
       if (url.pathname === '/api/admin/verify-challenge') {
