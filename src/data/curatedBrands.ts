@@ -104,14 +104,15 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
     id: 'brand-oatbuddy',
     brandName: 'OatBuddy',
+    founder: 'Mansi Jain',
     logoUrl: '/logos/oatbuddy-logo.webp',
     category: 'Food & Beverage',
     contributionType: 'Bulk Discount',
     targetCities: [],
     contributionSummary:
-      'Healthy, convenient high-protein oat mixes and oat ladoos tailored for busy college students and faculty looking for quick breakfast alternatives or an energy boost between classes. Offering a 10% discount on bulk orders (MOQ: 100 units).',
+      'Healthy, convenient high-protein oat mixes and oat ladoos tailored for busy college students and faculty looking for quick breakfast alternatives or an energy boost between classes.',
     deliverablesExpected:
-      'Bulk order coordination (MOQ: 100 units); specific event or promotional deliverables can be finalized directly with the brand.',
+      'Bulk order coordination; specific event or promotional deliverables can be finalized directly with the brand.',
   },
   {
     id: 'brand-mr-popmomo',
