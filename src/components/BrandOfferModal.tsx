@@ -13,6 +13,10 @@ import {
   type BrandOfferPublic,
 } from '../types/marketplace'
 import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
+import {
+  isCanonicalContributionType,
+  mapLegacyContributionType,
+} from '../lib/contributionTypes'
 import { POLICY_VERSION } from '../lib/policyVersion'
 import { useToast } from './ui/toastContext'
 
@@ -184,9 +188,15 @@ export function BrandOfferModal({
   const [category, setCategory] = useState<string>(
     () => existingOffer?.category || BRAND_CATEGORIES[0],
   )
-  const [contributionType, setContributionType] = useState<string>(
-    () => existingOffer?.contributionType || CONTRIBUTION_TYPES[0],
-  )
+  const [contributionType, setContributionType] = useState<string>(() => {
+    if (!existingOffer?.contributionType) return CONTRIBUTION_TYPES[0]
+    return mapLegacyContributionType(existingOffer.contributionType) ?? ''
+  })
+  const unmappedLegacyContributionType =
+    existingOffer?.contributionType &&
+    !mapLegacyContributionType(existingOffer.contributionType)
+      ? existingOffer.contributionType.trim()
+      : null
   const [budgetRange, setBudgetRange] = useState<string>(
     () => existingOffer?.budgetRange || BUDGET_RANGES[1],
   )
@@ -297,6 +307,10 @@ export function BrandOfferModal({
     const trimmedEmail = contactEmail.trim()
     if (!trimmedEmail || trimmedEmail.length > 254 || !EMAIL_RE.test(trimmedEmail)) {
       setErrorMsg('Enter a valid contact email address.')
+      return
+    }
+    if (!isCanonicalContributionType(contributionType)) {
+      setErrorMsg('Please select one of the 6 contribution types.')
       return
     }
     if (targetCities.length === 0) {
@@ -644,15 +658,30 @@ export function BrandOfferModal({
               <select
                 id="bo-contribution-type"
                 value={contributionType}
-                onChange={(e) => setContributionType(e.target.value)}
+                onChange={(e) => {
+                  setContributionType(e.target.value)
+                  setErrorMsg(null)
+                }}
+                aria-invalid={Boolean(errorMsg && !isCanonicalContributionType(contributionType))}
                 className={inputClass}
               >
+                {!contributionType && (
+                  <option value="" disabled>
+                    Select a contribution type…
+                  </option>
+                )}
                 {CONTRIBUTION_TYPES.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
               </select>
+              {unmappedLegacyContributionType && !contributionType && (
+                <p className="mt-1 text-xs font-medium text-[#92400E]">
+                  Current value &ldquo;{unmappedLegacyContributionType}&rdquo; is a
+                  legacy label — please pick one of the 6 updated types above.
+                </p>
+              )}
             </div>
           </div>
 

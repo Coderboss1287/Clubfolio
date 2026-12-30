@@ -11,17 +11,12 @@ export const BRAND_CATEGORIES = [
 
 export type BrandCategory = (typeof BRAND_CATEGORIES)[number]
 
-export const CONTRIBUTION_TYPES = [
-  'Cash Sponsorship',
-  'Goodies, Vouchers & Merch',
-  'Cash + Goodies Hybrid',
-  'Workshops',
-  'Workshops & Internships',
-  'Stall',
-  'Food Truck',
-] as const
+import {
+  CONTRIBUTION_TYPES,
+  type BrandContributionType,
+} from '../lib/contributionTypes'
 
-export type BrandContributionType = (typeof CONTRIBUTION_TYPES)[number]
+export { CONTRIBUTION_TYPES, type BrandContributionType }
 
 export const BUDGET_RANGES = [
   'Under ₹10,000',

@@ -14,11 +14,7 @@ export interface CuratedBrandOffer {
   logoUrl?: string
   solidLogoBg?: boolean
   category: BrandCategory
-  contributionType:
-    | BrandContributionType
-    | 'Cash & Workshops'
-    | 'Stall / Product Sampling'
-    | 'Bulk Discount'
+  contributionType: BrandContributionType | 'Cash & Workshops' | 'Bulk Discount'
   targetCities: Array<'All Cities' | CollegeCity>
   areaLabel?: string
   contributionSummary: string
@@ -32,7 +28,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     location: 'Nerul, Navi Mumbai',
     logoUrl: '/logos/dominos-nerul-logo.webp',
     category: 'Food & Beverage',
-    contributionType: 'Stall',
+    contributionType: 'Stall / Food Truck',
     targetCities: ['Navi Mumbai'],
     contributionSummary:
       'Campus Pizza Pop-Up / Stall and student event food collaboration options from the Nerul outlet (subject to approved format and fest setup requirements)',
@@ -45,7 +41,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     location: 'Belapur, Navi Mumbai',
     logoUrl: '/logos/wow-momo-logo.webp',
     category: 'Food & Beverage',
-    contributionType: 'Stall',
+    contributionType: 'Stall / Food Truck',
     targetCities: ['Navi Mumbai'],
     contributionSummary:
       'Campus Food Stall / QSR Pop-Up featuring Wow! Momo offerings for college fests and student events (subject to approved format and campus requirements)',
@@ -58,7 +54,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     location: 'Belapur, Navi Mumbai',
     logoUrl: '/logos/wow-china-logo.webp',
     category: 'Food & Beverage',
-    contributionType: 'Stall',
+    contributionType: 'Stall / Food Truck',
     targetCities: ['Navi Mumbai'],
     contributionSummary:
       'Campus Food Stall / QSR Pop-Up featuring WOW! China Desi-Chinese offerings for college fests and student events (subject to approved format and campus setup requirements)',
@@ -82,7 +78,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     brandName: 'Advent Outdoor',
     logoUrl: '/logos/advent-outdoor-logo.webp',
     category: 'Consumer Goods',
-    contributionType: 'Stall',
+    contributionType: 'Stall / Food Truck',
     targetCities: [],
     contributionSummary:
       'Instant barbeque grilling experiences and product partnerships (Go Grill kits, Sizzle Box, and instant charcoal collaborations) for college fests and outdoor student events (subject to approved format and campus safety guidelines)',
@@ -94,7 +90,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     brandName: 'CurioVentors',
     logoUrl: '/brands/curioventors.svg',
     category: 'EdTech & Learning',
-    contributionType: 'Workshops',
+    contributionType: 'Workshop / Internship',
     targetCities: ['Navi Mumbai', 'Mumbai'],
     contributionSummary:
       'Hands-on STEM & Robotics Workshops, DIY Electronics Kits (Arduino, Sensors & Robotics), and Practical Innovation Sessions',
@@ -118,7 +114,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     brandName: 'Mr. PopMomo',
     logoUrl: '/logos/mr-popmomo-logo.webp',
     category: 'Food & Beverage',
-    contributionType: 'Stall',
+    contributionType: 'Stall / Food Truck',
     targetCities: ['Navi Mumbai'],
     areaLabel: 'Kharghar, Navi Mumbai',
     contributionSummary:
@@ -131,7 +127,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     brandName: 'SIP EAT UP',
     logoUrl: '/brands/sip-eat-up.svg',
     category: 'Food & Beverage',
-    contributionType: 'Stall',
+    contributionType: 'Stall / Food Truck',
     targetCities: ['Navi Mumbai'],
     areaLabel: 'Ghansoli, Navi Mumbai',
     contributionSummary:
@@ -144,7 +140,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     brandName: 'TOWN OF MOMOS',
     logoUrl: '/brands/town-of-momos.svg',
     category: 'Food & Beverage',
-    contributionType: 'Food Truck',
+    contributionType: 'Stall / Food Truck',
     targetCities: ['Navi Mumbai'],
     contributionSummary:
       'Campus Food Truck Pop-Up, Steamed & Fried Momos, Corndogs, Loaded Fries & Beverages',
@@ -157,7 +153,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     logoUrl: '/logos/icy-popps.webp',
     solidLogoBg: true,
     category: 'Food & Beverage',
-    contributionType: 'Stall / Product Sampling',
+    contributionType: 'Stall / Food Truck',
     targetCities: [],
     contributionSummary:
       'Branded Icy Popps freezer kiosk/stall setup and product sampling for college fests & campus events.',

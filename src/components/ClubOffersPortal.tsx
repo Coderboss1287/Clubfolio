@@ -15,6 +15,10 @@ import { useAudience } from '../hooks/useAudience'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
+import {
+  getContributionTypeOrder,
+  normalizeContributionType,
+} from '../lib/contributionTypes'
 import { clubfolioService } from '../services/api'
 import type { BrandOfferPublic } from '../types/marketplace'
 import { AccountSettingsModal } from './AccountSettingsModal'
@@ -205,7 +209,7 @@ export function ClubOffersPortal() {
       ...(partner.founder?.trim() ? { founder: partner.founder.trim() } : {}),
       ...(partner.location?.trim() ? { location: partner.location.trim() } : {}),
       category: partner.category,
-      contributionType: partner.contributionType,
+      contributionType: normalizeContributionType(partner.contributionType),
       targetCities: [...partner.targetCities],
       contributionSummary: partner.contributionSummary,
       deliverablesExpected: partner.deliverablesExpected,
@@ -261,10 +265,17 @@ export function ClubOffersPortal() {
     )
 
     const normalizeLiveOffer = (offer: BrandOfferPublic): BrandOfferPublic => {
+      const normalizedContributionType = normalizeContributionType(
+        offer.contributionType,
+      )
+      const baseOffer: BrandOfferPublic = {
+        ...offer,
+        contributionType: normalizedContributionType,
+      }
       const key = resolveCanonicalBrandKey(offer.brandName)
       if (key === 'dominospizzanerul') {
         return {
-          ...offer,
+          ...baseOffer,
           brandName: "Domino's Pizza",
           location: 'Nerul, Navi Mumbai',
           logoUrl: '/logos/dominos-nerul-logo.webp',
@@ -272,7 +283,7 @@ export function ClubOffersPortal() {
       }
       if (key === 'wowmomobelapurfranchise') {
         return {
-          ...offer,
+          ...baseOffer,
           brandName: 'Wow! Momo',
           location: 'Belapur, Navi Mumbai',
           logoUrl: '/logos/wow-momo-logo.webp',
@@ -280,7 +291,7 @@ export function ClubOffersPortal() {
       }
       if (key === 'wowchinabelapurfranchise') {
         return {
-          ...offer,
+          ...baseOffer,
           brandName: 'WOW! China',
           location: 'Belapur, Navi Mumbai',
           logoUrl: '/logos/wow-china-logo.webp',
@@ -288,38 +299,40 @@ export function ClubOffersPortal() {
       }
       if (key === 'adventoutdoor') {
         return {
-          ...offer,
+          ...baseOffer,
           brandName: 'Advent Outdoor',
           logoUrl: '/logos/advent-outdoor-logo.webp',
         }
       }
       if (key === 'curioventors') {
         return {
-          ...offer,
-          contributionType: 'Workshops',
+          ...baseOffer,
+          contributionType: normalizeContributionType(
+            baseOffer.contributionType || 'Workshop / Internship',
+          ),
           logoUrl: '/brands/curioventors.svg',
         }
       }
       if (key === 'oatbuddy') {
         return {
-          ...offer,
+          ...baseOffer,
           brandName: 'OatBuddy',
           logoUrl: '/logos/oatbuddy-logo.webp',
         }
       }
       if (key === 'mrpopmomo') {
         return {
-          ...offer,
+          ...baseOffer,
           logoUrl: '/logos/mr-popmomo-logo.webp',
         }
       }
       if (key === 'trinityfashion') {
         return {
-          ...offer,
+          ...baseOffer,
           logoUrl: '/logos/trinity-fashion-logo.svg',
         }
       }
-      return offer
+      return baseOffer
     }
 
     const normalizedLive = offers.map(normalizeLiveOffer)
@@ -363,11 +376,19 @@ export function ClubOffersPortal() {
       .map((item, originalIndex) => ({
         item,
         originalIndex,
+        typeOrder: getContributionTypeOrder(item.contributionType),
         rank:
           priorityRank.get(resolveCanonicalBrandKey(item.brandName)) ??
           BRAND_PRIORITY_ORDER.length,
+        timestamp: Number(item.createdAt || item.updatedAt || 0),
       }))
-      .sort((a, b) => a.rank - b.rank || a.originalIndex - b.originalIndex)
+      .sort(
+        (a, b) =>
+          a.typeOrder - b.typeOrder ||
+          a.rank - b.rank ||
+          a.timestamp - b.timestamp ||
+          a.originalIndex - b.originalIndex,
+      )
       .map((entry) => entry.item)
   }, [curatedOffers, offers])
 

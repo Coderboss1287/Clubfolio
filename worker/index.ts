@@ -1,3 +1,8 @@
+import {
+  isCanonicalContributionType,
+  normalizeContributionType,
+} from '../src/lib/contributionTypes'
+
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement
   all<T = unknown>(): Promise<{ results: T[] }>
@@ -5604,7 +5609,7 @@ function rowToBrandOffer(
     ...(safeWebsite ? { websiteUrl: safeWebsite } : {}),
     ...(safeInstagram ? { instagramUrl: safeInstagram } : {}),
     category: row.category,
-    contributionType: row.contribution_type,
+    contributionType: normalizeContributionType(row.contribution_type),
     targetCities: parseCitiesString(row.target_cities),
     contributionSummary: row.contribution_details,
     deliverablesExpected: row.deliverables,
@@ -5642,7 +5647,7 @@ function toPublicBrandOfferFromStored(
     ...(safeLocation ? { location: safeLocation } : {}),
     ...(safeLogo ? { logoUrl: safeLogo } : {}),
     category: item.category,
-    contributionType: item.contributionType,
+    contributionType: normalizeContributionType(item.contributionType),
     targetCities: Array.isArray(item.targetCities) ? item.targetCities : [],
     contributionSummary: summary,
     deliverablesExpected: expected,
@@ -5738,21 +5743,12 @@ async function handleBrandOffersApi(
       )
     }
 
-    const ALLOWED_CONTRIBUTION_TYPES = new Set<string>([
-      'Cash Sponsorship',
-      'Goodies, Vouchers & Merch',
-      'Cash + Goodies Hybrid',
-      'Workshops',
-      'Workshops & Internships',
-      'Stall',
-      'Food Truck',
-    ])
-
     const ownerEmail = userSession.email
     const brandName = clampText(body.brandName, 140)
     const founder = clampText(body.founder, 140) || null
     const category = clampText(body.category, 100)
-    const contributionType = clampText(body.contributionType, 100)
+    const rawContributionType = clampText(body.contributionType, 100)
+    const contributionType = normalizeContributionType(rawContributionType)
     const budgetRange = clampText(body.budgetRange, 100)
     const targetCities = Array.isArray(body.targetCities)
       ? body.targetCities.map((c) => clampText(c, 60)).filter(Boolean).slice(0, 12)
@@ -5776,7 +5772,7 @@ async function handleBrandOffersApi(
       )
     }
 
-    if (!ALLOWED_CONTRIBUTION_TYPES.has(contributionType)) {
+    if (!isCanonicalContributionType(contributionType)) {
       return jsonResponse(
         { ok: false, error: 'Please select a valid Brand Offer contribution type.' },
         400,
