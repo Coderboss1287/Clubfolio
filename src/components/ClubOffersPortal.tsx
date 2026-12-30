@@ -588,18 +588,13 @@ export function ClubOffersPortal() {
                   className="isolate flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-5"
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#525252]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="cf-tabular-code shrink-0 whitespace-nowrap font-sf-rounded text-xs font-bold text-[#525252]">
                         # {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
-                        <span className="max-w-full shrink-0 whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
-                          {offer.category}
-                        </span>
-                        <span className="max-w-full break-words whitespace-normal rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold leading-snug text-[#0A0A0A] sm:text-[11px]">
-                          {normalizeContributionType(offer.contributionType)}
-                        </span>
-                      </div>
+                      <span className="max-w-full truncate rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
+                        {offer.category}
+                      </span>
                     </div>
 
                     <div className="mt-3 flex items-center gap-3">
@@ -632,6 +627,12 @@ export function ClubOffersPortal() {
                         </span>
                       </p>
                     ) : null}
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <span className="max-w-full break-words whitespace-normal rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold leading-snug text-[#0A0A0A] sm:text-[11px]">
+                        {normalizeContributionType(offer.contributionType)}
+                      </span>
+                    </div>
 
                     <div className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-3.5">
                       <div>
