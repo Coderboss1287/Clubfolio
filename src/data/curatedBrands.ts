@@ -104,7 +104,6 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
   {
     id: 'brand-oatbuddy',
     brandName: 'OatBuddy',
-    founder: 'Mansi Jain',
     logoUrl: '/logos/oatbuddy-logo.webp',
     category: 'Food & Beverage',
     contributionType: 'Bulk Discount',
