@@ -16,7 +16,7 @@ import { useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
 import {
-  getContributionTypeOrder,
+  compareContributionTypes,
   normalizeContributionType,
 } from '../lib/contributionTypes'
 import { clubfolioService } from '../services/api'
@@ -376,7 +376,6 @@ export function ClubOffersPortal() {
       .map((item, originalIndex) => ({
         item,
         originalIndex,
-        typeOrder: getContributionTypeOrder(item.contributionType),
         rank:
           priorityRank.get(resolveCanonicalBrandKey(item.brandName)) ??
           BRAND_PRIORITY_ORDER.length,
@@ -384,7 +383,10 @@ export function ClubOffersPortal() {
       }))
       .sort(
         (a, b) =>
-          a.typeOrder - b.typeOrder ||
+          compareContributionTypes(
+            a.item.contributionType,
+            b.item.contributionType,
+          ) ||
           a.rank - b.rank ||
           a.timestamp - b.timestamp ||
           a.originalIndex - b.originalIndex,
@@ -603,12 +605,12 @@ export function ClubOffersPortal() {
                       <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#525252]">
                         # {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
+                      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
+                        <span className="max-w-full shrink-0 whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
                           {offer.category}
                         </span>
-                        <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold text-[#0A0A0A] sm:text-[11px]">
-                          {offer.contributionType}
+                        <span className="max-w-full break-words whitespace-normal rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold leading-snug text-[#0A0A0A] sm:text-[11px]">
+                          {normalizeContributionType(offer.contributionType)}
                         </span>
                       </div>
                     </div>

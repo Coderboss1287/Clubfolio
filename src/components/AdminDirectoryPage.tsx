@@ -1843,7 +1843,7 @@ export function AdminDirectoryPage() {
                           </span>
                         )}
                       <div className="min-w-0">
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
+                        <p className="cf-wrap-anywhere font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                           {offer.brandCategory} · {offer.contributionType}
                         </p>
                         <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">

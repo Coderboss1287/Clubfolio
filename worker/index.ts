@@ -1,6 +1,7 @@
 import {
-  isCanonicalContributionType,
+  formatContributionTypes,
   normalizeContributionType,
+  parseContributionTypes,
 } from '../src/lib/contributionTypes'
 
 interface D1PreparedStatement {
@@ -5747,8 +5748,11 @@ async function handleBrandOffersApi(
     const brandName = clampText(body.brandName, 140)
     const founder = clampText(body.founder, 140) || null
     const category = clampText(body.category, 100)
-    const rawContributionType = clampText(body.contributionType, 100)
-    const contributionType = normalizeContributionType(rawContributionType)
+    const rawContributionInput = Array.isArray(body.contributionType)
+      ? body.contributionType.map((item) => clampText(item, 100)).filter(Boolean)
+      : clampText(body.contributionType, 240)
+    const parsedContributionTypes = parseContributionTypes(rawContributionInput)
+    const contributionType = formatContributionTypes(parsedContributionTypes.canonical)
     const budgetRange = clampText(body.budgetRange, 100)
     const targetCities = Array.isArray(body.targetCities)
       ? body.targetCities.map((c) => clampText(c, 60)).filter(Boolean).slice(0, 12)
@@ -5760,7 +5764,6 @@ async function handleBrandOffersApi(
       !ownerEmail ||
       !brandName ||
       !category ||
-      !contributionType ||
       !budgetRange ||
       targetCities.length === 0 ||
       !contributionDetails ||
@@ -5772,9 +5775,19 @@ async function handleBrandOffersApi(
       )
     }
 
-    if (!isCanonicalContributionType(contributionType)) {
+    if (parsedContributionTypes.unknown.length > 0) {
       return jsonResponse(
-        { ok: false, error: 'Please select a valid Brand Offer contribution type.' },
+        {
+          ok: false,
+          error: 'Please select only from the 6 supported contribution types.',
+        },
+        400,
+      )
+    }
+
+    if (parsedContributionTypes.canonical.length === 0) {
+      return jsonResponse(
+        { ok: false, error: 'Please select at least 1 contribution type.' },
         400,
       )
     }

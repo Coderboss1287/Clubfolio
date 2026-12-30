@@ -1,5 +1,5 @@
-import { ArrowRight, ImagePlus, X } from 'lucide-react'
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { ArrowRight, Check, ImagePlus, X } from 'lucide-react'
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
 import { cn } from '../lib/cn'
@@ -14,8 +14,9 @@ import {
 } from '../types/marketplace'
 import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
 import {
-  isCanonicalContributionType,
-  mapLegacyContributionType,
+  formatContributionTypes,
+  parseContributionTypes,
+  type BrandContributionType,
 } from '../lib/contributionTypes'
 import { POLICY_VERSION } from '../lib/policyVersion'
 import { useToast } from './ui/toastContext'
@@ -188,15 +189,20 @@ export function BrandOfferModal({
   const [category, setCategory] = useState<string>(
     () => existingOffer?.category || BRAND_CATEGORIES[0],
   )
-  const [contributionType, setContributionType] = useState<string>(() => {
-    if (!existingOffer?.contributionType) return CONTRIBUTION_TYPES[0]
-    return mapLegacyContributionType(existingOffer.contributionType) ?? ''
-  })
-  const unmappedLegacyContributionType =
-    existingOffer?.contributionType &&
-    !mapLegacyContributionType(existingOffer.contributionType)
-      ? existingOffer.contributionType.trim()
-      : null
+  const existingParsedTypes = useMemo(
+    () => parseContributionTypes(existingOffer?.contributionType),
+    [existingOffer?.contributionType],
+  )
+  const [contributionTypes, setContributionTypes] = useState<
+    BrandContributionType[]
+  >(() =>
+    existingOffer ? existingParsedTypes.canonical : [CONTRIBUTION_TYPES[0]],
+  )
+  const unmappedLegacyContributionTypes = existingOffer
+    ? existingParsedTypes.unknown
+    : []
+  const formattedContributionTypePreview =
+    formatContributionTypes(contributionTypes)
   const [budgetRange, setBudgetRange] = useState<string>(
     () => existingOffer?.budgetRange || BUDGET_RANGES[1],
   )
@@ -260,6 +266,19 @@ export function BrandOfferModal({
     }
   }
 
+  const toggleContributionType = (value: BrandContributionType) => {
+    setErrorMsg(null)
+    setContributionTypes((prev) => {
+      const nextSet = new Set(prev)
+      if (nextSet.has(value)) {
+        nextSet.delete(value)
+      } else {
+        nextSet.add(value)
+      }
+      return CONTRIBUTION_TYPES.filter((item) => nextSet.has(item))
+    })
+  }
+
   const toggleCity = (city: string) => {
     setErrorMsg(null)
     if (city === 'All Cities') {
@@ -309,10 +328,12 @@ export function BrandOfferModal({
       setErrorMsg('Enter a valid contact email address.')
       return
     }
-    if (!isCanonicalContributionType(contributionType)) {
-      setErrorMsg('Please select one of the 6 contribution types.')
+    if (contributionTypes.length === 0) {
+      setErrorMsg('Please select at least 1 contribution type.')
       return
     }
+    const formattedContributionType =
+      formatContributionTypes(contributionTypes)
     if (targetCities.length === 0) {
       setErrorMsg('Select at least one target city.')
       return
@@ -341,7 +362,7 @@ export function BrandOfferModal({
       contactPhone: trimmedPhone,
       contactEmail: trimmedEmail,
       category,
-      contributionType,
+      contributionType: formattedContributionType,
       budgetRange,
       targetCities,
       contributionDetails: contributionDetails.trim(),
@@ -626,63 +647,85 @@ export function BrandOfferModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="bo-category"
-                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
-              >
-                Brand Category <span className="text-[#991B1B]">*</span>
-              </label>
-              <select
-                id="bo-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className={inputClass}
-              >
-                {BRAND_CATEGORIES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label
+              htmlFor="bo-category"
+              className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
+            >
+              Brand Category <span className="text-[#991B1B]">*</span>
+            </label>
+            <select
+              id="bo-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className={inputClass}
+            >
+              {BRAND_CATEGORIES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
 
-            <div>
-              <label
-                htmlFor="bo-contribution-type"
-                className="mb-1 block text-xs font-semibold text-[#0A0A0A]"
-              >
-                Contribution Type <span className="text-[#991B1B]">*</span>
-              </label>
-              <select
-                id="bo-contribution-type"
-                value={contributionType}
-                onChange={(e) => {
-                  setContributionType(e.target.value)
-                  setErrorMsg(null)
-                }}
-                aria-invalid={Boolean(errorMsg && !isCanonicalContributionType(contributionType))}
-                className={inputClass}
-              >
-                {!contributionType && (
-                  <option value="" disabled>
-                    Select a contribution type…
-                  </option>
-                )}
-                {CONTRIBUTION_TYPES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-              {unmappedLegacyContributionType && !contributionType && (
-                <p className="mt-1 text-xs font-medium text-[#92400E]">
-                  Current value &ldquo;{unmappedLegacyContributionType}&rdquo; is a
-                  legacy label — please pick one of the 6 updated types above.
-                </p>
-              )}
+          <div>
+            <span
+              id="bo-contribution-type-label"
+              className="mb-1.5 block text-xs font-semibold text-[#0A0A0A]"
+            >
+              Contribution Types{' '}
+              <span className="font-normal text-[#525252]">(Select 1 or more)</span>{' '}
+              <span className="text-[#991B1B]">*</span>
+            </span>
+            <div
+              role="group"
+              aria-labelledby="bo-contribution-type-label"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              {CONTRIBUTION_TYPES.map((item) => {
+                const selected = contributionTypes.includes(item)
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => toggleContributionType(item)}
+                    className={cn(
+                      'flex min-h-[42px] w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left font-sf-rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-1',
+                      selected
+                        ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] hover:border-[#1D4ED8]/50',
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
+                        selected
+                          ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
+                          : 'border-[#D4D4D4] bg-[#FFFFFF]',
+                      )}
+                    >
+                      {selected && <Check className="h-3 w-3" strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 leading-snug">{item}</span>
+                  </button>
+                )
+              })}
             </div>
+            {contributionTypes.length >= 2 && (
+              <p className="cf-wrap-anywhere mt-2 rounded-lg border border-[#DBEAFE] bg-[#EFF6FF]/60 px-3 py-1.5 font-sf-text text-xs text-[#1E3A8A]">
+                <span className="font-semibold">Listing label:</span>{' '}
+                {formattedContributionTypePreview}
+              </p>
+            )}
+            {unmappedLegacyContributionTypes.length > 0 && (
+              <p className="cf-wrap-anywhere mt-1.5 text-xs font-medium text-[#92400E]">
+                Legacy label{' '}
+                {unmappedLegacyContributionTypes.map((label) => `"${label}"`).join(', ')}{' '}
+                is not in the updated 6 types — please select 1 or more options above before saving.
+              </p>
+            )}
           </div>
 
           <div>
