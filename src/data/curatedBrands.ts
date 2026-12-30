@@ -14,7 +14,7 @@ export interface CuratedBrandOffer {
   logoUrl?: string
   solidLogoBg?: boolean
   category: BrandCategory
-  contributionType: BrandContributionType | 'Cash & Workshops' | 'Bulk Discount'
+  contributionType: BrandContributionType | 'Cash & Workshops'
   targetCities: Array<'All Cities' | CollegeCity>
   areaLabel?: string
   contributionSummary: string
@@ -102,7 +102,7 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
     brandName: 'OatBuddy',
     logoUrl: '/logos/oatbuddy-logo.webp',
     category: 'Food & Beverage',
-    contributionType: 'Bulk Discount',
+    contributionType: 'Cash + Goodies',
     targetCities: [],
     contributionSummary:
       'Healthy, convenient high-protein oat mixes and oat ladoos tailored for busy college students and faculty looking for quick breakfast alternatives or an energy boost between classes.',
