@@ -15,10 +15,7 @@ import { useAudience } from '../hooks/useAudience'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
-import {
-  compareContributionTypes,
-  normalizeContributionType,
-} from '../lib/contributionTypes'
+import { normalizeContributionType } from '../lib/contributionTypes'
 import { clubfolioService } from '../services/api'
 import type { BrandOfferPublic } from '../types/marketplace'
 import { AccountSettingsModal } from './AccountSettingsModal'
@@ -379,18 +376,8 @@ export function ClubOffersPortal() {
         rank:
           priorityRank.get(resolveCanonicalBrandKey(item.brandName)) ??
           BRAND_PRIORITY_ORDER.length,
-        timestamp: Number(item.createdAt || item.updatedAt || 0),
       }))
-      .sort(
-        (a, b) =>
-          compareContributionTypes(
-            a.item.contributionType,
-            b.item.contributionType,
-          ) ||
-          a.rank - b.rank ||
-          a.timestamp - b.timestamp ||
-          a.originalIndex - b.originalIndex,
-      )
+      .sort((a, b) => a.rank - b.rank || a.originalIndex - b.originalIndex)
       .map((entry) => entry.item)
   }, [curatedOffers, offers])
 
