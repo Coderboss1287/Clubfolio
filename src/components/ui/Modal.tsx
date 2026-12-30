@@ -27,30 +27,43 @@ export function Modal({
   const reduced = useReducedMotion()
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  const wasOpenRef = useRef(false)
+
+  // Keep latest close handler in a ref so parent re-renders never re-run the
+  // focus effect or steal focus onto the Close button.
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      wasOpenRef.current = false
+      return
+    }
+
+    const isOpeningTransition = !wasOpenRef.current
+    wasOpenRef.current = true
 
     previousFocusRef.current = document.activeElement as HTMLElement | null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
-    // Move focus into the dialog after mount
-    const rafId = window.requestAnimationFrame(() => {
-      const container = dialogRef.current
-      if (!container) return
-      const focusables = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      if (focusables.length > 0) {
-        focusables[0].focus()
-      } else {
-        container.focus()
-      }
-    })
+    let rafId: number | null = null
+    if (isOpeningTransition) {
+      rafId = window.requestAnimationFrame(() => {
+        const container = dialogRef.current
+        if (!container) return
+        if (!container.contains(document.activeElement)) {
+          container.focus({ preventScroll: true })
+        }
+      })
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
 
@@ -62,11 +75,12 @@ export function Modal({
 
         const first = focusables[0]
         const last = focusables[focusables.length - 1]
+        const active = document.activeElement
 
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && (active === first || active === dialogRef.current)) {
           event.preventDefault()
           last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault()
           first.focus()
         }
@@ -76,12 +90,13 @@ export function Modal({
     document.addEventListener('keydown', handleKeyDown)
 
     return () => {
-      window.cancelAnimationFrame(rafId)
+      wasOpenRef.current = false
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', handleKeyDown)
       previousFocusRef.current?.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   const isPaper = surface === 'paper'
 

@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -8,28 +8,45 @@ export function useDialogFocusTrap(
   onClose: () => void,
   dialogRef: RefObject<HTMLElement | null>,
 ) {
+  const onCloseRef = useRef(onClose)
+  const wasOpenRef = useRef(false)
+
+  // Keep latest close handler in a ref so parent/keystroke re-renders never
+  // re-run the focus effect or yank focus onto the Close button.
   useEffect(() => {
-    if (!open) return
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    if (!open) {
+      wasOpenRef.current = false
+      return
+    }
+
+    const isOpeningTransition = !wasOpenRef.current
+    wasOpenRef.current = true
 
     const previousFocus = document.activeElement as HTMLElement | null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
-    const rafId = window.requestAnimationFrame(() => {
-      const container = dialogRef.current
-      if (!container) return
-      const focusables = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      if (focusables.length > 0) {
-        focusables[0].focus()
-      } else {
-        container.focus()
-      }
-    })
+    let rafId: number | null = null
+    if (isOpeningTransition) {
+      rafId = window.requestAnimationFrame(() => {
+        const container = dialogRef.current
+        if (!container) return
+        // Keep focus neutral on open instead of forcing focus onto the Close button,
+        // and never steal focus if the user already focused a field inside the dialog.
+        if (!container.contains(document.activeElement)) {
+          container.focus({ preventScroll: true })
+        }
+      })
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
 
@@ -41,11 +58,12 @@ export function useDialogFocusTrap(
 
         const first = focusables[0]
         const last = focusables[focusables.length - 1]
+        const active = document.activeElement
 
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && (active === first || active === dialogRef.current)) {
           event.preventDefault()
           last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault()
           first.focus()
         }
@@ -54,10 +72,11 @@ export function useDialogFocusTrap(
 
     document.addEventListener('keydown', handleKeyDown)
     return () => {
-      window.cancelAnimationFrame(rafId)
+      wasOpenRef.current = false
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', handleKeyDown)
       previousFocus?.focus()
     }
-  }, [open, onClose, dialogRef])
+  }, [open, dialogRef])
 }

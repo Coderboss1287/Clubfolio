@@ -22,6 +22,7 @@ const BRAND_PRIORITY_ORDER: readonly string[] = [
   'astra',
   'adventoutdoor',
   'curioventors',
+  'oatbuddy',
   'mrpopmomo',
   'sipeatup',
   'townofmomos',
@@ -38,6 +39,7 @@ const PREFER_LIVE_CANONICAL_KEYS = new Set([
   'dominospizzanerul',
   'wowmomobelapurfranchise',
   'wowchinabelapurfranchise',
+  'oatbuddy',
   'mrpopmomo',
 ])
 
@@ -47,6 +49,7 @@ const CANONICAL_LOGO_BY_KEY = new Map<string, string>([
   ['wowchinabelapurfranchise', '/logos/wow-china-logo.webp'],
   ['adventoutdoor', '/logos/advent-outdoor-logo.webp'],
   ['curioventors', '/brands/curioventors.svg'],
+  ['oatbuddy', '/logos/oatbuddy-logo.webp'],
   ['mrpopmomo', '/logos/mr-popmomo-logo.webp'],
   ['trinityfashion', '/logos/trinity-fashion-logo.svg'],
   ['icypopps', '/logos/icy-popps.webp'],

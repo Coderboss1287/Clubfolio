@@ -64,8 +64,15 @@ function BrandLogoSquare({
   const isAdventOutdoorLogo =
     logoUrl === '/logos/advent-outdoor-logo.webp' ||
     logoUrl === '/logos/advent-outdoor-logo.png'
+  const isOatBuddyLogo =
+    logoUrl === '/logos/oatbuddy-logo.webp' ||
+    logoUrl === '/logos/oatbuddy-logo.png'
   const isCleanWhiteContainLogo =
-    isTrinityLogo || isMrPopMomoLogo || isDominosLogo || isAdventOutdoorLogo
+    isTrinityLogo ||
+    isMrPopMomoLogo ||
+    isDominosLogo ||
+    isAdventOutdoorLogo ||
+    isOatBuddyLogo
 
   return (
     <span
@@ -242,6 +249,7 @@ export function ClubOffersPortal() {
       'astra',
       'adventoutdoor',
       'curioventors',
+      'oatbuddy',
       'mrpopmomo',
       'sipeatup',
       'townofmomos',
@@ -292,6 +300,13 @@ export function ClubOffersPortal() {
           logoUrl: '/brands/curioventors.svg',
         }
       }
+      if (key === 'oatbuddy') {
+        return {
+          ...offer,
+          brandName: 'OatBuddy',
+          logoUrl: '/logos/oatbuddy-logo.webp',
+        }
+      }
       if (key === 'mrpopmomo') {
         return {
           ...offer,
@@ -318,6 +333,7 @@ export function ClubOffersPortal() {
       'dominospizzanerul',
       'wowmomobelapurfranchise',
       'wowchinabelapurfranchise',
+      'oatbuddy',
       'mrpopmomo',
     ])
 

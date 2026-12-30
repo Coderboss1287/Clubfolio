@@ -18,6 +18,7 @@ export interface CuratedBrandOffer {
     | BrandContributionType
     | 'Cash & Workshops'
     | 'Stall / Product Sampling'
+    | 'Bulk Discount'
   targetCities: Array<'All Cities' | CollegeCity>
   areaLabel?: string
   contributionSummary: string
@@ -99,6 +100,18 @@ export const CURATED_BRAND_PARTNERS: readonly CuratedBrandOffer[] = [
       'Hands-on STEM & Robotics Workshops, DIY Electronics Kits (Arduino, Sensors & Robotics), and Practical Innovation Sessions',
     deliverablesExpected:
       'Campus workshop venue, student participant registrations, event visibility, and social media shoutouts',
+  },
+  {
+    id: 'brand-oatbuddy',
+    brandName: 'OatBuddy',
+    logoUrl: '/logos/oatbuddy-logo.webp',
+    category: 'Food & Beverage',
+    contributionType: 'Bulk Discount',
+    targetCities: [],
+    contributionSummary:
+      'Healthy, convenient high-protein oat mixes and oat ladoos tailored for busy college students and faculty looking for quick breakfast alternatives or an energy boost between classes. Offering a 10% discount on bulk orders (MOQ: 100 units).',
+    deliverablesExpected:
+      'Bulk order coordination (MOQ: 100 units); specific event or promotional deliverables can be finalized directly with the brand.',
   },
   {
     id: 'brand-mr-popmomo',
