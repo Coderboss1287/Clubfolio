@@ -304,7 +304,7 @@ export function AboutClubfolioSection() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       className={cn(
-        'relative z-10 flex min-h-[520px] w-full touch-pan-y flex-col justify-between overflow-x-hidden overflow-y-hidden transition-colors duration-500 ease-out focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#1D4ED8] sm:min-h-[600px] lg:min-h-[80vh]',
+        'relative isolate z-10 flex min-h-[520px] w-full touch-pan-y flex-col justify-between overflow-hidden transition-colors duration-500 ease-out focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#1D4ED8] sm:min-h-[600px] lg:min-h-[80vh]',
         styles.sectionBg,
       )}
     >
@@ -316,7 +316,7 @@ export function AboutClubfolioSection() {
       {/* Architectural Line Grid Layer (subtle mouse parallax) */}
       <div
         aria-hidden="true"
-        className="cf-about-parallax pointer-events-none absolute -inset-6"
+        className="cf-about-parallax pointer-events-none absolute -inset-6 z-0 select-none"
         style={{
           ['--cf-parallax-x' as string]: '10px',
           ['--cf-parallax-y' as string]: '8px',
@@ -326,7 +326,7 @@ export function AboutClubfolioSection() {
       />
 
       {/* Sharp Editorial Diagonal Geometry & Accent Planes (per-slide motif) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 select-none overflow-hidden">
         <div
           className="cf-about-parallax absolute inset-0"
           style={{
@@ -378,68 +378,72 @@ export function AboutClubfolioSection() {
         </div>
       </div>
 
-      {/* Oversized Kinetic Background Typography (softer & scaled cleanly on mobile) */}
+      {/* Oversized Kinetic Background Typography (strictly z-0 behind content, locked watermark opacity on outer wrapper so Framer Motion never forces opacity: 1) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex flex-col justify-between overflow-hidden select-none py-6 sm:py-8"
+        className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-between overflow-hidden select-none py-6 sm:py-8"
       >
-        <div
-          className="cf-about-parallax -mx-3 whitespace-nowrap sm:-mx-4"
-          style={{
-            ['--cf-parallax-x' as string]: '-28px',
-            ['--cf-parallax-y' as string]: '-12px',
-          }}
-        >
-          <AnimatePresence mode="wait" custom={direction} initial={false}>
-            <motion.p
-              key={`${slide.id}-bg-top`}
-              custom={direction}
-              initial={
-                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 70 : -70 }
-              }
-              animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
-              exit={
-                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -70 : 70 }
-              }
-              transition={{ duration: reduced ? 0.15 : 0.65, ease: SLIDE_EASE }}
-              className={cn(
-                'font-sf-display text-[22vw] font-extrabold uppercase leading-[0.84] tracking-[-0.05em] opacity-[0.06] md:text-[16vw] md:opacity-[0.08]',
-                styles.kineticColor,
-              )}
-            >
-              {slide.kineticTop}
-            </motion.p>
-          </AnimatePresence>
+        <div className="opacity-[0.045] md:opacity-[0.06]">
+          <div
+            className="cf-about-parallax -mx-3 whitespace-nowrap sm:-mx-4"
+            style={{
+              ['--cf-parallax-x' as string]: '-28px',
+              ['--cf-parallax-y' as string]: '-12px',
+            }}
+          >
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
+              <motion.p
+                key={`${slide.id}-bg-top`}
+                custom={direction}
+                initial={
+                  reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 70 : -70 }
+                }
+                animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
+                exit={
+                  reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -70 : 70 }
+                }
+                transition={{ duration: reduced ? 0.15 : 0.65, ease: SLIDE_EASE }}
+                className={cn(
+                  'pointer-events-none select-none font-sf-display text-[22vw] font-extrabold uppercase leading-[0.84] tracking-[-0.05em] md:text-[16vw]',
+                  styles.kineticColor,
+                )}
+              >
+                {slide.kineticTop}
+              </motion.p>
+            </AnimatePresence>
+          </div>
         </div>
 
-        <div
-          className="cf-about-parallax -mx-3 flex justify-end whitespace-nowrap sm:-mx-4"
-          style={{
-            ['--cf-parallax-x' as string]: '24px',
-            ['--cf-parallax-y' as string]: '10px',
-          }}
-        >
-          <AnimatePresence mode="wait" custom={direction} initial={false}>
-            <motion.p
-              key={`${slide.id}-bg-bottom`}
-              custom={direction}
-              initial={
-                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -70 : 70 }
-              }
-              animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
-              exit={
-                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 70 : -70 }
-              }
-              transition={{ duration: reduced ? 0.15 : 0.65, ease: SLIDE_EASE }}
-              style={{
-                color: 'transparent',
-                WebkitTextStroke: `1.5px ${styles.kineticStroke}`,
-              }}
-              className="font-sf-display text-[22vw] font-extrabold uppercase leading-[0.86] tracking-[-0.05em] opacity-[0.14] md:text-[16vw] md:opacity-[0.22]"
-            >
-              {slide.kineticBottom}
-            </motion.p>
-          </AnimatePresence>
+        <div className="opacity-[0.12] md:opacity-[0.16]">
+          <div
+            className="cf-about-parallax -mx-3 flex justify-end whitespace-nowrap sm:-mx-4"
+            style={{
+              ['--cf-parallax-x' as string]: '24px',
+              ['--cf-parallax-y' as string]: '10px',
+            }}
+          >
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
+              <motion.p
+                key={`${slide.id}-bg-bottom`}
+                custom={direction}
+                initial={
+                  reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -70 : 70 }
+                }
+                animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
+                exit={
+                  reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 70 : -70 }
+                }
+                transition={{ duration: reduced ? 0.15 : 0.65, ease: SLIDE_EASE }}
+                style={{
+                  color: 'transparent',
+                  WebkitTextStroke: `1.5px ${styles.kineticStroke}`,
+                }}
+                className="pointer-events-none select-none font-sf-display text-[22vw] font-extrabold uppercase leading-[0.86] tracking-[-0.05em] md:text-[16vw]"
+              >
+                {slide.kineticBottom}
+              </motion.p>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
