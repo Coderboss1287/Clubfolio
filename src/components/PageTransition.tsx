@@ -7,7 +7,7 @@ import {
 import { useLocation, type Location } from 'react-router-dom'
 import { getCanonicalViewKey } from '../app/routeHelpers'
 
-const TRANSITION_DELAY_MS = 2000
+const TRANSITION_DELAY_MS = 1450
 const ENTER_SETTLE_MS = 480
 
 type TransitionPhase = 'idle' | 'exiting' | 'entering'
@@ -90,7 +90,7 @@ export function PageTransition({ children }: PageTransitionProps) {
       return () => window.clearTimeout(syncTimer)
     }
 
-    // Respect prefers-reduced-motion: skip the 2000ms delay entirely.
+    // Respect prefers-reduced-motion: skip the 1450ms delay entirely.
     if (prefersReducedMotion()) {
       clearPendingTimers()
       displayedViewKeyRef.current = nextViewKey
@@ -102,7 +102,7 @@ export function PageTransition({ children }: PageTransitionProps) {
       return () => window.clearTimeout(reducedTimer)
     }
 
-    // Start (or restart on rapid repeat clicks) the 2000ms exit hold cleanly.
+    // Start (or restart on rapid repeat clicks) the 1450ms exit hold cleanly.
     clearPendingTimers()
     const startExitTimer = window.setTimeout(() => {
       setPhase('exiting')
