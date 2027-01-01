@@ -71,12 +71,13 @@ const THEME_STYLES: Record<
     subtext: string
     cta: string
     arrowBtn: string
+    sideArrowBtn: string
     counterActive: string
     counterMuted: string
     trackBg: string
     trackFill: string
     divider: string
-    kineticText: string
+    kineticColor: string
     kineticStroke: string
     accentBar: string
     accentRule: string
@@ -92,13 +93,15 @@ const THEME_STYLES: Record<
     cta: 'bg-[#1D4ED8] text-[#FFFFFF] hover:bg-[#0F172A] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0]',
     arrowBtn:
       'border-[#0F172A]/20 text-[#0F172A] hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-[#FFFFFF] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0]',
+    sideArrowBtn:
+      'border-[#0F172A]/18 bg-[#F6F5F0]/80 text-[#0F172A] hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-[#FFFFFF] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0]',
     counterActive: 'text-[#0F172A]',
     counterMuted: 'text-[#64748B]',
     trackBg: 'bg-[#0F172A]/15',
     trackFill: 'bg-[#1D4ED8]',
     divider: 'border-[#0F172A]/12',
-    kineticText: 'text-[#0F172A]/[0.055]',
-    kineticStroke: 'rgba(29, 78, 216, 0.14)',
+    kineticColor: 'text-[#0F172A]',
+    kineticStroke: '#1D4ED8',
     accentBar: 'bg-[#1D4ED8]',
     accentRule: 'bg-[#1D4ED8]/22',
     gridColor: 'rgba(29, 78, 216, 0.085)',
@@ -112,13 +115,15 @@ const THEME_STYLES: Record<
     cta: 'bg-[#FFFFFF] text-[#0F172A] hover:bg-[#1D4ED8] hover:text-[#FFFFFF] focus-visible:ring-[#60A5FA] focus-visible:ring-offset-[#0F172A]',
     arrowBtn:
       'border-white/25 text-[#FFFFFF] hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-[#FFFFFF] focus-visible:ring-[#60A5FA] focus-visible:ring-offset-[#0F172A]',
+    sideArrowBtn:
+      'border-white/22 bg-[#0F172A]/75 text-[#FFFFFF] hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-[#FFFFFF] focus-visible:ring-[#60A5FA] focus-visible:ring-offset-[#0F172A]',
     counterActive: 'text-[#FFFFFF]',
     counterMuted: 'text-[#94A3B8]',
     trackBg: 'bg-white/20',
     trackFill: 'bg-[#3B82F6]',
     divider: 'border-white/12',
-    kineticText: 'text-white/[0.06]',
-    kineticStroke: 'rgba(59, 130, 246, 0.30)',
+    kineticColor: 'text-[#FFFFFF]',
+    kineticStroke: '#3B82F6',
     accentBar: 'bg-[#2563EB]',
     accentRule: 'bg-[#3B82F6]/35',
     gridColor: 'rgba(255, 255, 255, 0.06)',
@@ -128,17 +133,19 @@ const THEME_STYLES: Record<
     sectionBg: 'bg-[#1D4ED8] text-[#FFFFFF]',
     eyebrow: 'text-white/85',
     headline: 'text-[#FFFFFF]',
-    subtext: 'text-white/88',
+    subtext: 'text-white/90',
     cta: 'bg-[#FFFFFF] text-[#1D4ED8] hover:bg-[#0F172A] hover:text-[#FFFFFF] focus-visible:ring-[#FFFFFF] focus-visible:ring-offset-[#1D4ED8]',
     arrowBtn:
       'border-white/35 text-[#FFFFFF] hover:border-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#1D4ED8] focus-visible:ring-[#FFFFFF] focus-visible:ring-offset-[#1D4ED8]',
+    sideArrowBtn:
+      'border-white/30 bg-[#1D4ED8]/75 text-[#FFFFFF] hover:border-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#1D4ED8] focus-visible:ring-[#FFFFFF] focus-visible:ring-offset-[#1D4ED8]',
     counterActive: 'text-[#FFFFFF]',
     counterMuted: 'text-white/65',
     trackBg: 'bg-white/25',
     trackFill: 'bg-[#FFFFFF]',
     divider: 'border-white/18',
-    kineticText: 'text-white/[0.095]',
-    kineticStroke: 'rgba(255, 255, 255, 0.24)',
+    kineticColor: 'text-[#FFFFFF]',
+    kineticStroke: '#FFFFFF',
     accentBar: 'bg-[#FFFFFF]',
     accentRule: 'bg-white/30',
     gridColor: 'rgba(255, 255, 255, 0.10)',
@@ -268,7 +275,7 @@ export function AboutClubfolioSection() {
     if (!start || !touch) return
     const dx = touch.clientX - start.x
     const dy = touch.clientY - start.y
-    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.15) {
       if (dx < 0) {
         handleNext(true)
       } else {
@@ -297,7 +304,7 @@ export function AboutClubfolioSection() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       className={cn(
-        'relative z-10 flex min-h-[75vh] w-full flex-col justify-between overflow-hidden transition-colors duration-500 ease-out focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#1D4ED8] md:min-h-[82vh]',
+        'relative z-10 flex min-h-[520px] w-full touch-pan-y flex-col justify-between overflow-x-hidden overflow-y-hidden transition-colors duration-500 ease-out focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#1D4ED8] sm:min-h-[600px] lg:min-h-[80vh]',
         styles.sectionBg,
       )}
     >
@@ -329,7 +336,7 @@ export function AboutClubfolioSection() {
         >
           {slide.theme === 'cream' && (
             <>
-              <div className="absolute top-0 right-[14%] h-full w-px bg-[#1D4ED8]/15" />
+              <div className="absolute top-0 right-[14%] hidden h-full w-px bg-[#1D4ED8]/15 sm:block" />
               <div
                 className={cn(
                   'absolute -top-12 right-[14%] h-[135%] w-[2px] origin-top -rotate-[14deg] transition-colors duration-500',
@@ -338,46 +345,46 @@ export function AboutClubfolioSection() {
               />
               <div
                 className={cn(
-                  'absolute top-1/2 right-0 h-[3px] w-[38%] -translate-y-1/2 transition-colors duration-500',
+                  'absolute top-1/2 right-0 hidden h-[3px] w-[32%] -translate-y-1/2 transition-colors duration-500 md:block lg:w-[38%]',
                   styles.accentBar,
                 )}
               />
-              <div className="absolute bottom-0 left-0 h-2 w-28 bg-[#1D4ED8] sm:w-44" />
+              <div className="absolute bottom-0 left-0 h-1.5 w-24 bg-[#1D4ED8] sm:h-2 sm:w-44" />
             </>
           )}
 
           {slide.theme === 'charcoal' && (
             <>
-              <div className="absolute top-0 right-[10%] h-full w-10 bg-[#2563EB]/20 sm:w-20" />
-              <div className="absolute top-0 right-[10%] h-full w-[3px] bg-[#3B82F6]" />
+              <div className="absolute top-0 right-[8%] h-full w-6 bg-[#2563EB]/20 sm:right-[10%] sm:w-12 lg:w-20" />
+              <div className="absolute top-0 right-[8%] h-full w-[2px] bg-[#3B82F6] sm:right-[10%] sm:w-[3px]" />
               <div
                 className={cn(
                   'absolute -bottom-24 left-[58%] h-[150%] w-[2px] origin-bottom rotate-[18deg]',
                   styles.accentRule,
                 )}
               />
-              <div className="absolute top-0 left-0 h-[3px] w-40 bg-[#2563EB] sm:w-72" />
+              <div className="absolute top-0 left-0 h-[3px] w-28 bg-[#2563EB] sm:w-52 lg:w-72" />
             </>
           )}
 
           {slide.theme === 'blue' && (
             <>
               <div className="absolute -top-16 right-[18%] h-[140%] w-px rotate-[22deg] bg-white/25" />
-              <div className="absolute -top-16 right-[12%] h-[140%] w-8 rotate-[22deg] bg-white/[0.08] sm:w-14" />
-              <div className="absolute bottom-[28%] right-0 h-px w-[52%] bg-white/30" />
-              <div className="absolute top-0 right-0 h-3 w-36 bg-[#FFFFFF] sm:w-56" />
+              <div className="absolute -top-16 right-[12%] h-[140%] w-6 rotate-[22deg] bg-white/[0.08] sm:w-10 lg:w-14" />
+              <div className="absolute bottom-[28%] right-0 hidden h-px w-[46%] bg-white/30 md:block lg:w-[52%]" />
+              <div className="absolute top-0 right-0 h-2.5 w-28 bg-[#FFFFFF] sm:h-3 sm:w-56" />
             </>
           )}
         </div>
       </div>
 
-      {/* Oversized Kinetic Background Typography (smooth horizontal shift + light parallax) */}
+      {/* Oversized Kinetic Background Typography (softer & scaled cleanly on mobile) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex flex-col justify-between overflow-hidden select-none py-6 sm:py-8"
       >
         <div
-          className="cf-about-parallax -mx-4 whitespace-nowrap"
+          className="cf-about-parallax -mx-3 whitespace-nowrap sm:-mx-4"
           style={{
             ['--cf-parallax-x' as string]: '-28px',
             ['--cf-parallax-y' as string]: '-12px',
@@ -388,17 +395,16 @@ export function AboutClubfolioSection() {
               key={`${slide.id}-bg-top`}
               custom={direction}
               initial={
-                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 90 : -90 }
+                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 70 : -70 }
               }
               animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
               exit={
-                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -90 : 90 }
+                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -70 : 70 }
               }
               transition={{ duration: reduced ? 0.15 : 0.65, ease: SLIDE_EASE }}
-              style={{ fontSize: 'clamp(5.25rem, 19vw, 17rem)' }}
               className={cn(
-                'font-sf-display font-extrabold uppercase leading-[0.82] tracking-[-0.05em]',
-                styles.kineticText,
+                'font-sf-display text-[22vw] font-extrabold uppercase leading-[0.84] tracking-[-0.05em] opacity-[0.06] md:text-[16vw] md:opacity-[0.08]',
+                styles.kineticColor,
               )}
             >
               {slide.kineticTop}
@@ -407,7 +413,7 @@ export function AboutClubfolioSection() {
         </div>
 
         <div
-          className="cf-about-parallax -mx-4 flex justify-end whitespace-nowrap"
+          className="cf-about-parallax -mx-3 flex justify-end whitespace-nowrap sm:-mx-4"
           style={{
             ['--cf-parallax-x' as string]: '24px',
             ['--cf-parallax-y' as string]: '10px',
@@ -418,19 +424,18 @@ export function AboutClubfolioSection() {
               key={`${slide.id}-bg-bottom`}
               custom={direction}
               initial={
-                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -90 : 90 }
+                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -70 : 70 }
               }
               animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
               exit={
-                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 90 : -90 }
+                reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 70 : -70 }
               }
               transition={{ duration: reduced ? 0.15 : 0.65, ease: SLIDE_EASE }}
               style={{
-                fontSize: 'clamp(5.25rem, 19vw, 17rem)',
                 color: 'transparent',
                 WebkitTextStroke: `1.5px ${styles.kineticStroke}`,
               }}
-              className="font-sf-display font-extrabold uppercase leading-[0.84] tracking-[-0.05em]"
+              className="font-sf-display text-[22vw] font-extrabold uppercase leading-[0.86] tracking-[-0.05em] opacity-[0.14] md:text-[16vw] md:opacity-[0.22]"
             >
               {slide.kineticBottom}
             </motion.p>
@@ -442,7 +447,7 @@ export function AboutClubfolioSection() {
       <div
         aria-hidden="true"
         className={cn(
-          'pointer-events-none relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-4 pt-6 font-mono text-[11px] uppercase tracking-[0.18em] sm:px-6 sm:pt-8 lg:px-8',
+          'pointer-events-none relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 pt-6 font-mono text-[10px] uppercase tracking-[0.18em] sm:px-8 sm:pt-8 md:px-12 md:text-[11px] lg:px-16',
           styles.crosshair,
         )}
       >
@@ -450,8 +455,33 @@ export function AboutClubfolioSection() {
         <span className="hidden sm:inline">MUMBAI &amp; NAVI MUMBAI +</span>
       </div>
 
+      {/* Desktop Left / Right Side Arrow Buttons (hidden below lg — mobile uses bottom bar) */}
+      <button
+        type="button"
+        onClick={() => handlePrev(true)}
+        aria-label="Previous slide"
+        className={cn(
+          'absolute left-4 top-1/2 z-20 hidden h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 lg:inline-flex xl:left-6',
+          styles.sideArrowBtn,
+        )}
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => handleNext(true)}
+        aria-label="Next slide"
+        className={cn(
+          'absolute right-4 top-1/2 z-20 hidden h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm border transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 lg:inline-flex xl:right-6',
+          styles.sideArrowBtn,
+        )}
+      >
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </button>
+
       {/* Main Slide Foreground Content */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-20 xl:px-24 2xl:px-16">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <motion.div
             key={slide.id}
@@ -460,24 +490,24 @@ export function AboutClubfolioSection() {
             aria-roledescription="slide"
             aria-label={`${slide.indexLabel} of 0${totalSlides}`}
             initial={
-              reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 44 : -44 }
+              reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? 36 : -36 }
             }
             animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
             exit={
-              reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -44 : 44 }
+              reduced ? { opacity: 0 } : { opacity: 0, x: direction > 0 ? -36 : 36 }
             }
             transition={{ duration: reduced ? 0.16 : 0.45, ease: SLIDE_EASE }}
-            className="grid w-full grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-12"
+            className="grid w-full grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-10"
           >
             <div className="min-w-0 lg:col-span-9">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 sm:gap-3">
                 <span
                   aria-hidden="true"
-                  className={cn('h-[2px] w-8 shrink-0', styles.accentBar)}
+                  className={cn('h-[2px] w-6 shrink-0 sm:w-8', styles.accentBar)}
                 />
                 <p
                   className={cn(
-                    'font-mono text-xs font-semibold uppercase tracking-[0.2em]',
+                    'font-mono text-[11px] font-semibold uppercase tracking-[0.18em] sm:text-xs sm:tracking-[0.2em]',
                     styles.eyebrow,
                   )}
                 >
@@ -487,9 +517,8 @@ export function AboutClubfolioSection() {
 
               <h2
                 id="about-clubfolio-heading"
-                style={{ fontSize: 'clamp(2.2rem, 6.2vw, 5.25rem)' }}
                 className={cn(
-                  'mt-5 max-w-4xl font-sf-display font-extrabold leading-[0.98] tracking-[-0.04em] sm:mt-6',
+                  'mt-4 max-w-[95%] font-sf-display text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:max-w-3xl sm:text-4xl sm:leading-tight md:text-6xl md:leading-[1.03] lg:max-w-4xl lg:text-7xl lg:leading-[0.98]',
                   styles.headline,
                 )}
               >
@@ -498,18 +527,18 @@ export function AboutClubfolioSection() {
 
               <p
                 className={cn(
-                  'mt-5 max-w-2xl font-sf-text text-base leading-relaxed sm:mt-7 sm:text-lg lg:text-xl',
+                  'mt-4 max-w-[90%] font-sf-text text-sm leading-relaxed sm:mt-6 sm:max-w-xl sm:text-base md:text-lg',
                   styles.subtext,
                 )}
               >
                 {slide.subtext}
               </p>
 
-              <div className="mt-8 sm:mt-10">
+              <div className="mt-7 sm:mt-9">
                 <Link
                   to="/how-it-works"
                   className={cn(
-                    'group inline-flex min-h-[50px] items-center gap-3 whitespace-nowrap rounded-sm px-6 py-3.5 font-sf-rounded text-sm font-bold tracking-[0.01em] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:px-7 sm:text-[15px]',
+                    'group inline-flex min-h-[44px] w-auto items-center justify-center gap-2.5 whitespace-nowrap rounded-sm px-5 py-3 font-sf-rounded text-sm font-bold tracking-[0.01em] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:min-h-[50px] sm:px-7 sm:py-3.5 sm:text-[15px]',
                     styles.cta,
                   )}
                 >
@@ -528,9 +557,8 @@ export function AboutClubfolioSection() {
               className="hidden select-none justify-end lg:col-span-3 lg:flex"
             >
               <span
-                style={{ fontSize: 'clamp(5.5rem, 9vw, 8.5rem)' }}
                 className={cn(
-                  'font-mono font-light leading-none tracking-[-0.06em] opacity-80',
+                  'font-mono text-7xl font-light leading-none tracking-[-0.06em] opacity-80 xl:text-8xl',
                   styles.eyebrow,
                 )}
               >
@@ -541,17 +569,17 @@ export function AboutClubfolioSection() {
         </AnimatePresence>
       </div>
 
-      {/* Bottom Controls & Progress Rail */}
+      {/* Bottom Progress Rail (Single Row: arrows sit here cleanly on < lg, side-mounted on >= lg) */}
       <div
         className={cn(
           'relative z-10 w-full border-t transition-colors duration-500',
           styles.divider,
         )}
       >
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-4 sm:gap-6 sm:px-8 sm:py-5 md:px-12 lg:px-16 lg:py-6">
           {/* Counter + Segmented Hairline Progress Indicator */}
-          <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
-            <div className="flex shrink-0 items-center gap-2 font-mono text-xs font-semibold tracking-[0.16em] tabular-nums">
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
+            <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.14em] tabular-nums sm:gap-2 sm:text-xs sm:tracking-[0.16em]">
               <span className={styles.counterActive}>{slide.indexLabel}</span>
               <span className={styles.counterMuted} aria-hidden="true">
                 —
@@ -562,7 +590,7 @@ export function AboutClubfolioSection() {
             <div
               role="tablist"
               aria-label="About Clubfolio slides"
-              className="flex min-w-0 max-w-sm flex-1 items-center gap-2"
+              className="flex min-w-0 max-w-sm flex-1 items-center gap-1.5 sm:gap-2"
             >
               {SLIDES.map((item, idx) => {
                 const isActive = idx === activeIndex
@@ -611,8 +639,8 @@ export function AboutClubfolioSection() {
             </div>
           </div>
 
-          {/* Left / Right Minimal Arrow Controls */}
-          <div className="flex shrink-0 items-center justify-end gap-2">
+          {/* Mobile & Tablet Single-Row Arrow Controls (< lg) */}
+          <div className="flex shrink-0 items-center gap-2 lg:hidden">
             <button
               type="button"
               onClick={() => handlePrev(true)}
