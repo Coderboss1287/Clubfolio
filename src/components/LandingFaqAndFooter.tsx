@@ -156,7 +156,7 @@ export function LandingFaqAndFooter() {
         </div>
       </section>
 
-      <footer className="relative z-10 overflow-hidden border-t border-[rgba(15,23,42,0.08)] bg-[#F6F5F0] text-[#0F172A]">
+      <footer className="relative z-10 border-t border-[rgba(15,23,42,0.08)] bg-[#F6F5F0] text-[#0F172A]">
         <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8">
           {/* Top CTA Invitation Band */}
           <div className="flex flex-col items-start justify-between gap-7 border-b border-[rgba(15,23,42,0.08)] pb-12 sm:pb-14 lg:flex-row lg:items-end lg:gap-10">
@@ -361,14 +361,14 @@ export function LandingFaqAndFooter() {
           </div>
         </div>
 
-        {/* Subtle, Low-Contrast Cropped Bottom Watermark */}
+        {/* Full Bottom Brand Wordmark */}
         <div
           aria-hidden="true"
-          className="pointer-events-none relative w-full select-none overflow-hidden px-3 pt-1 sm:px-6 sm:pt-2"
+          className="pointer-events-none relative w-full select-none px-3 pt-2 pb-5 sm:px-6 sm:pt-3 sm:pb-6"
         >
           <p
-            style={{ fontSize: 'clamp(2.8rem, 15.5vw, 14.5rem)' }}
-            className="m-0 flex w-full translate-y-[18%] items-baseline justify-center whitespace-nowrap text-center font-sf-display font-extrabold uppercase leading-[0.82] tracking-[-0.04em] text-[rgba(15,23,42,0.045)]"
+            style={{ fontSize: 'clamp(2.5rem, 13vw, 11.5rem)' }}
+            className="m-0 flex w-full items-baseline justify-center whitespace-nowrap text-center font-sf-display font-extrabold uppercase leading-none tracking-[-0.04em] text-[#1D4ED8]"
           >
             CLUBFOLIO
           </p>
