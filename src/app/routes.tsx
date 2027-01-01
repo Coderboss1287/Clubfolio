@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, type Location } from 'react-router-dom'
 import { BrandLoginPage } from '../components/BrandLoginPage'
 import { ClubLoginPage } from '../components/ClubLoginPage'
 import {
@@ -144,9 +144,15 @@ function BrandFallback() {
   )
 }
 
-export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
+export function AppRoutes({
+  landingElement,
+  location,
+}: {
+  landingElement: ReactNode
+  location?: Location
+}) {
   return (
-    <Routes>
+    <Routes location={location}>
       <Route path="/" element={landingElement} />
 
       {/* Club Portal & Sub-pages */}

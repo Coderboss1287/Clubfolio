@@ -932,11 +932,22 @@
   }
 }
 
-/* Crisp GPU-accelerated page enter transition (ends at transform: none so fixed/sticky stay unblocked) */
+/* Crisp GPU-accelerated route transitions (keeps headers, sidebars & footers static) */
+@keyframes cf-page-exit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
 @keyframes cf-page-enter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   100% {
     opacity: 1;
@@ -945,7 +956,20 @@
 }
 
 .cf-page-enter {
-  animation: cf-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cf-page-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.cf-route-exiting main,
+.cf-route-exiting [data-cf-landing-shell] > :not(footer) {
+  animation: cf-page-exit 360ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.cf-route-entering main,
+.cf-route-entering [data-cf-landing-shell] > :not(footer) {
+  animation: cf-page-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
@@ -964,10 +988,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cf-page-enter {
+  .cf-page-enter,
+  .cf-route-exiting main,
+  .cf-route-exiting [data-cf-landing-shell] > :not(footer),
+  .cf-route-entering main,
+  .cf-route-entering [data-cf-landing-shell] > :not(footer) {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    pointer-events: auto !important;
     will-change: auto !important;
   }
 

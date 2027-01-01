@@ -27,23 +27,30 @@ import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
 import { useAuthSession } from './hooks/useAuthSession'
 
-function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
+function LandingShowcaseGate({
+  introReady,
+  displayedSearch,
+}: {
+  introReady: boolean
+  displayedSearch: string
+}) {
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [, setSearchParams] = useSearchParams()
   const { selectAudience, clearAudience } = useAudience()
   const { isAuthenticated, isLoading } = useAuthSession()
 
-  const rawRole = searchParams.get('role')
+  const activeParams = new URLSearchParams(displayedSearch)
+  const rawRole = activeParams.get('role')
   const requestedRole: AudienceSide | null =
     rawRole === 'club' || rawRole === 'brand' ? rawRole : null
   const activeRole: AudienceSide | null =
     requestedRole === 'brand' && !isAuthenticated ? null : requestedRole
   const activeCampusId =
-    activeRole === 'brand' ? searchParams.get('campus') : null
+    activeRole === 'brand' ? activeParams.get('campus') : null
 
   useEffect(() => {
     if (requestedRole === 'brand' && !isLoading && !isAuthenticated) {
-      const campus = searchParams.get('campus')
+      const campus = new URLSearchParams(displayedSearch).get('campus')
       navigate(
         campus
           ? `/brand/login?campus=${encodeURIComponent(campus)}`
@@ -51,7 +58,7 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
         { replace: true },
       )
     }
-  }, [isAuthenticated, isLoading, navigate, requestedRole, searchParams])
+  }, [isAuthenticated, isLoading, navigate, requestedRole, displayedSearch])
 
   const handleSelectRole = (role: AudienceSide, campusId?: string) => {
     selectAudience(role)
@@ -108,7 +115,10 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
 
   if (!activeRole) {
     return (
-      <div className="relative min-h-[100svh] overflow-x-clip">
+      <div
+        className="relative min-h-[100svh] overflow-x-clip"
+        data-cf-landing-shell
+      >
         <HalftoneHandsHero
           onSelectRole={handleSelectRole}
           onHoverSide={handleHoverSide}
@@ -154,10 +164,18 @@ function AppShell() {
           />
         )}
         <ScrollManager />
-        <PageTransition key={viewKey}>
-          <AppRoutes
-            landingElement={<LandingShowcaseGate introReady={!showIntro} />}
-          />
+        <PageTransition>
+          {(displayedLocation) => (
+            <AppRoutes
+              location={displayedLocation}
+              landingElement={
+                <LandingShowcaseGate
+                  introReady={!showIntro}
+                  displayedSearch={displayedLocation.search}
+                />
+              }
+            />
+          )}
         </PageTransition>
         <CookieConsentBanner />
       </ToastProvider>
