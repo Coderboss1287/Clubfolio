@@ -27,7 +27,6 @@ import { formatMiddleTruncate } from '../utils/formatMiddleTruncate'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { EmptyState } from './EmptyState'
 import { AdminDirectorySkeleton } from './Skeletons'
-import { ThemeToggle } from './ThemeToggle'
 import { useToast } from './ui/toastContext'
 
 interface AdminTier {
@@ -225,7 +224,7 @@ function AdminDeleteButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-[#991B1B]/35 bg-[#FFFFFF] font-sf-rounded text-xs font-bold text-[#991B1B] transition-colors hover:border-[#991B1B] hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#F87171]/40 dark:bg-[#0D121B] dark:text-[#FCA5A5] dark:hover:border-[#F87171] dark:hover:bg-[#7F1D1D]/25',
+        'inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-[#991B1B]/35 bg-[#FFFFFF] font-sf-rounded text-xs font-bold text-[#991B1B] transition-colors hover:border-[#991B1B] hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-50',
         compact ? 'min-h-[32px] px-2.5 py-1' : 'min-h-[34px] gap-1.5 px-3 py-1.5',
       )}
     >
@@ -982,13 +981,12 @@ export function AdminDirectoryPage() {
 
   if (status === 'loading') {
     return (
-      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
-        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF] dark:border-white/[0.08] dark:bg-[#0D121B]">
+      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <Link to="/" aria-label="Clubfolio Home" className="inline-flex shrink-0 items-center">
               <ClubfolioLogo className="h-11 w-auto" decorative />
             </Link>
-            <ThemeToggle />
           </div>
         </header>
         <main>
@@ -1000,8 +998,8 @@ export function AdminDirectoryPage() {
 
   if (status === 'error') {
     return (
-      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
-        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF] dark:border-white/[0.08] dark:bg-[#0D121B]">
+      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <Link
               to="/"
@@ -1011,18 +1009,17 @@ export function AdminDirectoryPage() {
               <ClubfolioLogo className="h-11 w-auto" decorative />
             </Link>
             <div className="flex items-center gap-2">
-              <ThemeToggle />
               <button
                 type="button"
                 onClick={() => void loadDirectory()}
-                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
               >
                 <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Refresh</span>
               </button>
               <Link
                 to="/"
-                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Home</span>
@@ -1034,24 +1031,24 @@ export function AdminDirectoryPage() {
         <main className="mx-auto max-w-lg px-4 py-14 sm:px-6 sm:py-20">
           <div
             role="alert"
-            className="isolate rounded-2xl border border-[#991B1B]/40 bg-[#FEF2F2] p-6 dark:border-[#F87171]/35 dark:bg-[#7F1D1D]/20 sm:p-8"
+            className="isolate rounded-2xl border border-[#991B1B]/40 bg-[#FEF2F2] p-6 sm:p-8"
           >
             <div className="flex min-w-0 items-start gap-3">
               <AlertCircle
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#991B1B] dark:text-[#FCA5A5]"
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#991B1B]"
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <h1 className="font-sf-display text-base font-bold text-[#991B1B] dark:text-[#FCA5A5]">
+                <h1 className="font-sf-display text-base font-bold text-[#991B1B]">
                   Failed to Load Admin Directory
                 </h1>
-                <p className="cf-wrap-anywhere mt-1.5 font-sf-text text-sm text-[#991B1B] dark:text-[#FCA5A5]/90">
+                <p className="cf-wrap-anywhere mt-1.5 font-sf-text text-sm text-[#991B1B]">
                   {fetchError || 'Unexpected error communicating with the Cloudflare Worker API.'}
                 </p>
                 <button
                   type="button"
                   onClick={() => void loadDirectory()}
-                  className="mt-4 inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+                  className="mt-4 inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
                 >
                   <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Try Again</span>
@@ -1066,8 +1063,8 @@ export function AdminDirectoryPage() {
 
   if (pendingToken && !adminToken && status === 'challenge') {
     return (
-      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
-        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF] dark:border-white/[0.08] dark:bg-[#0D121B]">
+      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <Link
               to="/"
@@ -1077,18 +1074,17 @@ export function AdminDirectoryPage() {
               <ClubfolioLogo className="h-11 w-auto" decorative />
             </Link>
             <div className="flex items-center gap-2">
-              <ThemeToggle />
               <button
                 type="button"
                 onClick={handleAdminSignOut}
-                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] dark:border-white/10 dark:bg-[#141B26] dark:text-[#94A3B8] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]"
+                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Sign Out</span>
               </button>
               <Link
                 to="/"
-                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Back to Home</span>
@@ -1100,22 +1096,22 @@ export function AdminDirectoryPage() {
         <main className="mx-auto max-w-md px-4 py-14 sm:px-6 sm:py-20">
           <form
             onSubmit={(e) => void handleVerifyChallenge(e)}
-            className="isolate rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-8"
+            className="isolate rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 sm:p-8"
           >
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8] dark:text-[#3B82F6]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
               Step 2 of 2 · Verification
             </p>
-            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
               Co-Founder Security Check
             </h1>
-            <p className="cf-wrap-anywhere mt-2 font-sf-text text-sm leading-relaxed text-[#525252] dark:text-[#94A3B8]">
-              Verified as <span className="font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">{OWNER_ADMIN_EMAIL}</span>. Answer the security check to continue.
+            <p className="cf-wrap-anywhere mt-2 font-sf-text text-sm leading-relaxed text-[#525252]">
+              Verified as <span className="font-semibold text-[#0A0A0A]">{OWNER_ADMIN_EMAIL}</span>. Answer the security check to continue.
             </p>
 
             <div className="mt-6">
               <label
                 htmlFor="admin-security-answer"
-                className="block font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0A0A0A] dark:text-[#F8FAFC]"
+                className="block font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#0A0A0A]"
               >
                 When was company formed?
               </label>
@@ -1132,13 +1128,13 @@ export function AdminDirectoryPage() {
                     if (challengeError) setChallengeError(null)
                   }}
                   placeholder=""
-                  className="min-h-[46px] w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] py-2.5 pl-3.5 pr-11 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8] focus:outline-none dark:border-white/10 dark:bg-[#0B0F17] dark:text-[#F8FAFC] dark:focus:border-[#3B82F6]"
+                  className="min-h-[46px] w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] py-2.5 pl-3.5 pr-11 font-sf-text text-sm text-[#0A0A0A] focus:border-[#1D4ED8]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowAnswer((prev) => !prev)}
                   aria-label={showAnswer ? 'Hide answer' : 'Show answer'}
-                  className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-[#737373] hover:text-[#0A0A0A] dark:text-[#64748B] dark:hover:text-[#F8FAFC]"
+                  className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-[#737373] hover:text-[#0A0A0A]"
                 >
                   {showAnswer ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -1152,9 +1148,9 @@ export function AdminDirectoryPage() {
             {challengeError && (
               <div
                 role="alert"
-                className="mt-4 flex min-w-0 items-start gap-2 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B] dark:border-[#F87171]/35 dark:bg-[#7F1D1D]/20 dark:text-[#FCA5A5]"
+                className="mt-4 flex min-w-0 items-start gap-2 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#991B1B] dark:text-[#FCA5A5]" aria-hidden="true" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#991B1B]" aria-hidden="true" />
                 <span className="cf-wrap-anywhere min-w-0">{challengeError}</span>
               </div>
             )}
@@ -1162,7 +1158,7 @@ export function AdminDirectoryPage() {
             <button
               type="submit"
               disabled={verifyingChallenge || !challengeAnswer.trim()}
-              className="mt-6 inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+              className="mt-6 inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-3 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {verifyingChallenge ? 'Verifying...' : 'Verify & Enter Admin'}
             </button>
@@ -1174,8 +1170,8 @@ export function AdminDirectoryPage() {
 
   if (status === 'unauthorized' || !directory) {
     return (
-      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
-        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF] dark:border-white/[0.08] dark:bg-[#0D121B]">
+      <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+        <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <Link
               to="/"
@@ -1184,34 +1180,31 @@ export function AdminDirectoryPage() {
             >
               <ClubfolioLogo className="h-11 w-auto" decorative />
             </Link>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <Link
-                to="/"
-                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
-              >
-                <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Back to Home</span>
-              </Link>
-            </div>
+            <Link
+              to="/"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Back to Home</span>
+            </Link>
           </div>
         </header>
 
         <main className="mx-auto max-w-md px-4 py-14 sm:px-6 sm:py-20">
-          <div className="isolate rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center dark:border-white/[0.08] dark:bg-[#141B26] sm:p-8">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8] dark:text-[#3B82F6]">
+          <div className="isolate rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center sm:p-8">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
               Private Owner Console
             </p>
-            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
               Admin Sign-In
             </h1>
 
             {(isUnauthorizedError || oauthError || fetchError) && (
               <div
                 role="alert"
-                className="mt-5 flex min-w-0 items-start gap-2 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B] dark:border-[#F87171]/35 dark:bg-[#7F1D1D]/20 dark:text-[#FCA5A5]"
+                className="mt-5 flex min-w-0 items-start gap-2 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-left text-xs font-medium text-[#991B1B]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#991B1B] dark:text-[#FCA5A5]" aria-hidden="true" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#991B1B]" aria-hidden="true" />
                 <span className="cf-wrap-anywhere min-w-0">
                   {isUnauthorizedError
                     ? 'Access Denied — Unauthorized Google account.'
@@ -1223,7 +1216,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={handleAdminSignIn}
-              className="mt-6 inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#0D121B] dark:text-[#F8FAFC] dark:hover:border-white/30"
+              className="mt-6 inline-flex min-h-[48px] w-full shrink-0 cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
               <GoogleIcon />
               <span>Sign in with Google</span>
@@ -1235,8 +1228,8 @@ export function AdminDirectoryPage() {
   }
 
   return (
-    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
-      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF] transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#0D121B]">
+    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/"
@@ -1247,9 +1240,7 @@ export function AdminDirectoryPage() {
           </Link>
 
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <ThemeToggle />
-
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:border-[#3B82F6]/30 dark:bg-[#3B82F6]/15 dark:text-[#60A5FA]">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">Signed in as {directory.adminEmail}</span>
             </span>
@@ -1257,7 +1248,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={() => void loadDirectory()}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
               <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Refresh</span>
@@ -1266,7 +1257,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={handleAdminSignOut}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] dark:border-white/10 dark:bg-[#141B26] dark:text-[#94A3B8] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Sign Out</span>
@@ -1274,7 +1265,7 @@ export function AdminDirectoryPage() {
 
             <Link
               to="/"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Home</span>
@@ -1284,12 +1275,12 @@ export function AdminDirectoryPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-6 dark:border-white/[0.08]">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-6">
           <div>
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8] dark:text-[#3B82F6]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
               Private Owner Console
             </p>
-            <h1 className="mt-1.5 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] dark:text-[#F8FAFC] sm:text-4xl">
+            <h1 className="mt-1.5 font-sf-display text-2xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
               Admin Directory
             </h1>
           </div>
@@ -1298,7 +1289,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={exportClubsCsv}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
             >
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export Clubs CSV</span>
@@ -1307,7 +1298,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={exportBrandsCsv}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export Brands CSV</span>
@@ -1316,7 +1307,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={exportInquiriesCsv}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
               <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Export Inquiries CSV</span>
@@ -1326,7 +1317,7 @@ export function AdminDirectoryPage() {
               <button
                 type="button"
                 onClick={exportOffersCsv}
-                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Export Brand Offers CSV</span>
@@ -1337,7 +1328,7 @@ export function AdminDirectoryPage() {
               <button
                 type="button"
                 onClick={exportPitchesCsv}
-                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Export Pitches CSV</span>
@@ -1348,35 +1339,35 @@ export function AdminDirectoryPage() {
 
         {/* Summary Counters */}
         <section className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 dark:border-white/[0.08] dark:bg-[#141B26]">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#94A3B8]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
               Registered Clubs
             </p>
-            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               {enrichedClubs.length}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 dark:border-white/[0.08] dark:bg-[#141B26]">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#94A3B8]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
               Brand Partners
             </p>
-            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               {directory.brands.length}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 dark:border-white/[0.08] dark:bg-[#141B26]">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#94A3B8]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
               Active Campuses
             </p>
-            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               {activeCampusCount}
             </p>
           </div>
-          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 dark:border-white/[0.08] dark:bg-[#141B26]">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#94A3B8]">
+          <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
               Saved Inquiries
             </p>
-            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+            <p className="cf-tabular-code mt-1 font-sf-display text-2xl font-bold text-[#0A0A0A]">
               {directory.inquiries.length}
             </p>
           </div>
@@ -1385,10 +1376,10 @@ export function AdminDirectoryPage() {
         {deleteError && (
           <div
             role="alert"
-            className="mt-5 flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B] dark:border-[#F87171]/35 dark:bg-[#7F1D1D]/20 dark:text-[#FCA5A5]"
+            className="mt-5 flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
           >
             <div className="flex min-w-0 items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-[#991B1B] dark:text-[#FCA5A5]" aria-hidden="true" />
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#991B1B]" aria-hidden="true" />
               <span className="cf-wrap-anywhere min-w-0">{deleteError}</span>
             </div>
             <button
@@ -1406,7 +1397,7 @@ export function AdminDirectoryPage() {
           <div
             role="tablist"
             aria-label="Admin directory sections"
-            className="inline-flex max-w-full flex-wrap rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-1 dark:border-white/[0.08] dark:bg-[#141B26]"
+            className="inline-flex max-w-full flex-wrap rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-1"
           >
             <button
               type="button"
@@ -1416,8 +1407,8 @@ export function AdminDirectoryPage() {
               className={cn(
                 'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'clubs'
-                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] dark:bg-[#2563EB]'
-                  : 'text-[#525252] hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Clubs ({filteredClubs.length})
@@ -1430,8 +1421,8 @@ export function AdminDirectoryPage() {
               className={cn(
                 'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'brands'
-                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] dark:bg-[#2563EB]'
-                  : 'text-[#525252] hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Brands ({filteredBrands.length})
@@ -1444,8 +1435,8 @@ export function AdminDirectoryPage() {
               className={cn(
                 'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'offers'
-                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] dark:bg-[#2563EB]'
-                  : 'text-[#525252] hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Brand Offers ({filteredOffers.length})
@@ -1458,8 +1449,8 @@ export function AdminDirectoryPage() {
               className={cn(
                 'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'pitches'
-                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] dark:bg-[#2563EB]'
-                  : 'text-[#525252] hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Club Pitches ({filteredPitches.length})
@@ -1472,8 +1463,8 @@ export function AdminDirectoryPage() {
               className={cn(
                 'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'inquiries'
-                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] dark:bg-[#2563EB]'
-                  : 'text-[#525252] hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Inquiries ({filteredInquiries.length})
@@ -1486,8 +1477,8 @@ export function AdminDirectoryPage() {
               className={cn(
                 'cf-tabular-code shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 font-sf-rounded text-xs font-bold transition-colors sm:text-sm',
                 activeTab === 'reviews'
-                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] dark:bg-[#2563EB]'
-                  : 'text-[#525252] hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]',
+                  ? 'bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]',
               )}
             >
               Reviews ({reviews.length})
@@ -1502,7 +1493,7 @@ export function AdminDirectoryPage() {
                 onChange={(e) =>
                   setCityFilter(e.target.value as 'all' | CollegeCity)
                 }
-                className="min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base font-semibold text-[#0A0A0A] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] sm:min-h-[40px] sm:text-xs"
+                className="min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base font-semibold text-[#0A0A0A] sm:min-h-[40px] sm:text-xs"
               >
                 <option value="all">All Cities</option>
                 {COLLEGE_CITIES.map((city) => (
@@ -1519,7 +1510,7 @@ export function AdminDirectoryPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder=""
-              className="min-h-[44px] w-full max-w-xs rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] focus:outline-none dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:focus:border-[#3B82F6] sm:min-h-[40px] sm:w-64 sm:text-sm"
+              className="min-h-[44px] w-full max-w-xs rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] sm:min-h-[40px] sm:w-64 sm:text-sm"
             />
           </div>
         </div>
@@ -1552,22 +1543,22 @@ export function AdminDirectoryPage() {
               filteredClubs.map((club) => (
                 <article
                   key={club.id}
-                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-6"
+                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#3B82F6]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                         {club.collegeName}
                         {club.city ? ` · ${club.city}` : ''}
                         {club.domainTag ? ` · ${club.domainTag}` : ''}
                       </p>
-                      <h2 className="cf-wrap-anywhere mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <h2 className="cf-wrap-anywhere mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                         {club.clubName}
                       </h2>
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252] dark:text-[#94A3B8]">
+                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252]">
                         <p>ID: {club.id}</p>
                         {club.createdAt && (
                           <p className="mt-0.5">{formatDateValue(club.createdAt)}</p>
@@ -1585,51 +1576,51 @@ export function AdminDirectoryPage() {
 
                   <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Club Head
                       </p>
-                      <p className="mt-1 font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="mt-1 font-semibold text-[#0A0A0A]">
                         {club.headName || '—'}
                       </p>
-                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252] dark:text-[#94A3B8]">
+                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                         {club.headEmail || '—'}
                       </p>
-                      <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#0A0A0A]">
                         {club.headPhone || '—'}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Flagship Event
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="cf-wrap-anywhere mt-1 font-semibold text-[#0A0A0A]">
                         {club.eventTitle || '—'}
                       </p>
-                      <p className="cf-tabular-code mt-0.5 text-xs text-[#525252] dark:text-[#94A3B8]">
+                      <p className="cf-tabular-code mt-0.5 text-xs text-[#525252]">
                         {club.eventDates || '—'}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Footfall &amp; Audience
                       </p>
-                      <p className="cf-tabular-code mt-1 font-sf-rounded font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="cf-tabular-code mt-1 font-sf-rounded font-bold text-[#0A0A0A]">
                         {club.expectedFootfall.toLocaleString('en-IN')} Students
                       </p>
                       {club.targetAudience && (
-                        <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252] dark:text-[#94A3B8]">
+                        <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                           {club.targetAudience}
                         </p>
                       )}
                     </div>
 
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Past Sponsors &amp; Deck
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 text-xs text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs text-[#0A0A0A]">
                         {club.pastSponsors || 'None listed'}
                       </p>
                       {(() => {
@@ -1641,7 +1632,7 @@ export function AdminDirectoryPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             title={safeBrochureUrl}
-                            className="mt-1.5 inline-flex max-w-full items-center gap-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline dark:text-[#60A5FA]"
+                            className="mt-1.5 inline-flex max-w-full items-center gap-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline"
                           >
                             <span className="truncate">
                               Brochure: {formatMiddleTruncate(safeBrochureUrl, 28)}
@@ -1654,37 +1645,37 @@ export function AdminDirectoryPage() {
                   </div>
 
                   {club.description && (
-                    <div className="mt-4 border-t border-[#E5E5E5] pt-4 dark:border-white/[0.08]">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                    <div className="mt-4 border-t border-[#E5E5E5] pt-4">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Event Overview
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {club.description}
                       </p>
                     </div>
                   )}
 
                   {club.sponsorshipTiers.length > 0 ? (
-                    <div className="mt-4 border-t border-[#E5E5E5] pt-4 dark:border-white/[0.08]">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                    <div className="mt-4 border-t border-[#E5E5E5] pt-4">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Sponsorship Tiers &amp; Deliverables
                       </p>
                       <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                         {club.sponsorshipTiers.map((tier, idx) => (
                           <div
                             key={`${club.id}-tier-${idx}`}
-                            className="min-w-0 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3 dark:border-white/[0.08] dark:bg-[#0D121B]"
+                            className="min-w-0 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3"
                           >
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="font-sf-display text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                              <span className="font-sf-display text-xs font-bold text-[#0A0A0A]">
                                 {tier.tierName || 'Tier'}
                               </span>
-                              <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
+                              <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
                                 ₹{Number(tier.amountInr ?? 0).toLocaleString('en-IN')}
                               </span>
                             </div>
                             {tier.deliverables && (
-                              <p className="cf-wrap-anywhere mt-1 text-xs text-[#525252] dark:text-[#94A3B8]">
+                              <p className="cf-wrap-anywhere mt-1 text-xs text-[#525252]">
                                 {tier.deliverables}
                               </p>
                             )}
@@ -1693,11 +1684,11 @@ export function AdminDirectoryPage() {
                       </div>
                     </div>
                   ) : club.deliverables ? (
-                    <div className="mt-4 border-t border-[#E5E5E5] pt-4 dark:border-white/[0.08]">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                    <div className="mt-4 border-t border-[#E5E5E5] pt-4">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Collaboration &amp; Sponsorship Opportunities
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {club.deliverables}
                       </p>
                     </div>
@@ -1730,10 +1721,10 @@ export function AdminDirectoryPage() {
                 />
               )
             ) : (
-              <div className="isolate overflow-x-auto rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] dark:border-white/[0.08] dark:bg-[#141B26]">
+              <div className="isolate overflow-x-auto rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E5E5] bg-[#FAFAFA] font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:border-white/[0.08] dark:bg-[#0D121B] dark:text-[#94A3B8]">
+                    <tr className="border-b border-[#E5E5E5] bg-[#FAFAFA] font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                       <th className="px-4 py-3">Company / Brand</th>
                       <th className="px-4 py-3">Contact Name</th>
                       <th className="px-4 py-3">Email</th>
@@ -1743,24 +1734,24 @@ export function AdminDirectoryPage() {
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E5E5] dark:divide-white/[0.08]">
+                  <tbody className="divide-y divide-[#E5E5E5]">
                     {filteredBrands.map((brand) => (
-                      <tr key={brand.email} className="hover:bg-[#FAFAFA] dark:hover:bg-white/[0.03]">
-                        <td className="px-4 py-3 font-sf-display font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <tr key={brand.email} className="hover:bg-[#FAFAFA]">
+                        <td className="px-4 py-3 font-sf-display font-bold text-[#0A0A0A]">
                           {brand.companyName || brand.name || '—'}
                         </td>
-                        <td className="px-4 py-3 text-[#0A0A0A] dark:text-[#E2E8F0]">
+                        <td className="px-4 py-3 text-[#0A0A0A]">
                           {brand.name || '—'}
                         </td>
-                        <td className="cf-wrap-anywhere px-4 py-3 text-xs text-[#525252] dark:text-[#94A3B8]">
+                        <td className="cf-wrap-anywhere px-4 py-3 text-xs text-[#525252]">
                           {brand.email}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-xs font-bold uppercase text-[#1D4ED8] dark:border-[#3B82F6]/30 dark:bg-[#3B82F6]/15 dark:text-[#60A5FA]">
+                          <span className="inline-flex rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-xs font-bold uppercase text-[#1D4ED8]">
                             {brand.accountType || 'standard'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-xs text-[#525252] dark:text-[#94A3B8]">
+                        <td className="px-4 py-3 text-xs text-[#525252]">
                           <span>{brand.roleTitle || '—'}</span>
                           {(() => {
                             const safeBrandLink = toSafeExternalUrl(brand.brandLink)
@@ -1770,14 +1761,14 @@ export function AdminDirectoryPage() {
                                 href={safeBrandLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="ml-2 font-semibold text-[#1D4ED8] hover:underline dark:text-[#60A5FA]"
+                                className="ml-2 font-semibold text-[#1D4ED8] hover:underline"
                               >
                                 Link
                               </a>
                             )
                           })()}
                         </td>
-                        <td className="cf-tabular-code px-4 py-3 font-sf-rounded text-xs text-[#525252] dark:text-[#94A3B8]">
+                        <td className="cf-tabular-code px-4 py-3 font-sf-rounded text-xs text-[#525252]">
                           {formatDateValue(brand.createdAt)}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -1831,15 +1822,15 @@ export function AdminDirectoryPage() {
               filteredOffers.map((offer) => (
                 <article
                   key={offer.id}
-                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-6"
+                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
                     <div className="flex min-w-0 items-center gap-3">
                       {typeof offer.logoUrl === 'string' &&
                         /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(
                           offer.logoUrl,
                         ) && (
-                          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] dark:border-white/15 dark:bg-white">
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FAFAFA]">
                             <img
                               src={offer.logoUrl}
                               alt={`${offer.brandName} logo`}
@@ -1852,18 +1843,18 @@ export function AdminDirectoryPage() {
                           </span>
                         )}
                       <div className="min-w-0">
-                        <p className="cf-wrap-anywhere font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#3B82F6]">
+                        <p className="cf-wrap-anywhere font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                           {offer.brandCategory} · {offer.contributionType}
                         </p>
-                        <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+                        <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                           {offer.brandName}
                         </h2>
                       </div>
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252] dark:text-[#94A3B8]">
-                        <p className="font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252]">
+                        <p className="font-bold text-[#0A0A0A]">
                           {offer.budgetRange}
                         </p>
                         <p className="cf-wrap-anywhere mt-0.5">
@@ -1887,26 +1878,26 @@ export function AdminDirectoryPage() {
 
                   <div className="mt-4 grid grid-cols-1 gap-4 text-sm md:grid-cols-3">
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Target Cities
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="cf-wrap-anywhere mt-1 font-semibold text-[#0A0A0A]">
                         {(offer.targetCities ?? []).join(', ') || '—'}
                       </p>
                     </div>
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         What Brand Contributes
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {offer.offerSummary}
                       </p>
                     </div>
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Deliverables Expected
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {offer.deliverablesRequired}
                       </p>
                     </div>
@@ -1942,20 +1933,20 @@ export function AdminDirectoryPage() {
               filteredPitches.map((pitch) => (
                 <article
                   key={pitch.id}
-                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-6"
+                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#3B82F6]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                         {pitch.collegeName} → {pitch.brandName}
                       </p>
-                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                         {pitch.clubName}
                       </h2>
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252] dark:text-[#94A3B8]">
+                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252]">
                         <p className="cf-wrap-anywhere">{pitch.leadEmail}</p>
                         <p className="mt-0.5">{formatDateValue(pitch.createdAt)}</p>
                       </div>
@@ -1975,18 +1966,18 @@ export function AdminDirectoryPage() {
 
                   <div className="mt-4 grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Pitch Summary
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {pitch.pitchMessage}
                       </p>
                     </div>
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Proposed Deliverables
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {pitch.proposedDeliverables}
                       </p>
                     </div>
@@ -2022,23 +2013,23 @@ export function AdminDirectoryPage() {
               filteredInquiries.map((inq, idx) => (
                 <article
                   key={inq.id || `inquiry-${idx}`}
-                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-6"
+                  className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#3B82F6]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                         {inq.clubName || 'Target Club'}
                         {inq.collegeName ? ` · ${inq.collegeName}` : ''}
                       </p>
-                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <h2 className="mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                         {inq.brandName || 'Brand Partner'}
                       </h2>
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252] dark:text-[#94A3B8]">
+                      <div className="cf-tabular-code text-right font-sf-rounded text-xs text-[#525252]">
                         {inq.budgetRange && (
-                          <p className="font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                          <p className="font-bold text-[#0A0A0A]">
                             {inq.budgetRange}
                           </p>
                         )}
@@ -2064,37 +2055,37 @@ export function AdminDirectoryPage() {
 
                   <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Contact Person
                       </p>
-                      <p className="mt-1 font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="mt-1 font-semibold text-[#0A0A0A]">
                         {inq.brandContactName || '—'}
                       </p>
-                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252] dark:text-[#94A3B8]">
+                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                         {inq.brandEmail || '—'}
                       </p>
-                      <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#0A0A0A]">
                         {inq.brandPhone || '—'}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Industry &amp; Format
                       </p>
-                      <p className="mt-1 font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="mt-1 font-semibold text-[#0A0A0A]">
                         {inq.industry || '—'}
                       </p>
-                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252] dark:text-[#94A3B8]">
+                      <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                         {inq.collaborationFormat || '—'}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Target Campus &amp; Website
                       </p>
-                      <p className="mt-1 text-xs font-medium text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="mt-1 text-xs font-medium text-[#0A0A0A]">
                         {inq.collegeName || '—'}
                       </p>
                       {(() => {
@@ -2106,7 +2097,7 @@ export function AdminDirectoryPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             title={safeInquiryWebsite}
-                            className="mt-1 inline-flex max-w-full items-center gap-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline dark:text-[#60A5FA]"
+                            className="mt-1 inline-flex max-w-full items-center gap-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline"
                           >
                             <span className="truncate">
                               {formatMiddleTruncate(inq.brandWebsite || safeInquiryWebsite, 28)}
@@ -2118,10 +2109,10 @@ export function AdminDirectoryPage() {
                     </div>
 
                     <div className="min-w-0">
-                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                         Proposal Note
                       </p>
-                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
+                      <p className="cf-wrap-anywhere mt-1 text-xs leading-relaxed text-[#0A0A0A]">
                         {inq.proposalNote || '—'}
                       </p>
                     </div>
@@ -2138,7 +2129,7 @@ export function AdminDirectoryPage() {
             {reviewsError && (
               <div
                 role="alert"
-                className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B] dark:border-[#F87171]/35 dark:bg-[#7F1D1D]/20 dark:text-[#FCA5A5]"
+                className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#991B1B]/40 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]"
               >
                 <span className="cf-wrap-anywhere min-w-0">{reviewsError}</span>
                 <button
@@ -2170,37 +2161,37 @@ export function AdminDirectoryPage() {
                 return (
                   <article
                     key={review.id}
-                    className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-6"
+                    className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={cn(
                               'rounded-full px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider',
                               review.status === 'approved'
-                                ? 'bg-[#F0FDF4] text-[#15803D] dark:bg-[#14532D]/40 dark:text-[#86EFAC]'
+                                ? 'bg-[#F0FDF4] text-[#15803D]'
                                 : review.status === 'rejected'
-                                  ? 'bg-[#FEF2F2] text-[#991B1B] dark:bg-[#7F1D1D]/40 dark:text-[#FCA5A5]'
-                                  : 'bg-[#FEF3C7] text-[#92400E] dark:bg-[#78350F]/40 dark:text-[#FCD34D]',
+                                  ? 'bg-[#FEF2F2] text-[#991B1B]'
+                                  : 'bg-[#FEF3C7] text-[#92400E]',
                             )}
                           >
                             {review.status}
                           </span>
-                          <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8] dark:bg-[#3B82F6]/15 dark:text-[#60A5FA]">
+                          <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-sf-rounded text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">
                             {review.reviewerRole === 'brand' ? 'Brand' : 'Club'}
                           </span>
-                          <span className="font-mono text-xs font-semibold text-[#0A0A0A] tabular-nums dark:text-[#F8FAFC]">
+                          <span className="font-mono text-xs font-semibold text-[#0A0A0A] tabular-nums">
                             {review.rating} / 5
                           </span>
-                          <span className="font-mono text-xs text-[#737373] dark:text-[#64748B]">
+                          <span className="font-mono text-xs text-[#737373]">
                             {createdLabel}
                           </span>
                         </div>
-                        <h3 className="cf-wrap-anywhere mt-2 font-sf-display text-lg font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                        <h3 className="cf-wrap-anywhere mt-2 font-sf-display text-lg font-bold text-[#0A0A0A]">
                           {review.reviewerName}
                           {review.organization ? (
-                            <span className="font-sf-text text-sm font-medium text-[#525252] dark:text-[#94A3B8]">
+                            <span className="font-sf-text text-sm font-medium text-[#525252]">
                               {' '}
                               · {review.organization}
                             </span>
@@ -2214,7 +2205,7 @@ export function AdminDirectoryPage() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleModerateReview(review.id, 'approved')}
-                            className="inline-flex min-h-[38px] cursor-pointer items-center rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] disabled:opacity-50 dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+                            className="inline-flex min-h-[38px] cursor-pointer items-center rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] disabled:opacity-50"
                           >
                             Approve
                           </button>
@@ -2224,7 +2215,7 @@ export function AdminDirectoryPage() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleModerateReview(review.id, 'rejected')}
-                            className="inline-flex min-h-[38px] cursor-pointer items-center rounded-lg border border-[#D4D4D4] bg-white px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] disabled:opacity-50 dark:border-white/10 dark:bg-[#0D121B] dark:text-[#E2E8F0] dark:hover:border-white/30"
+                            className="inline-flex min-h-[38px] cursor-pointer items-center rounded-lg border border-[#D4D4D4] bg-white px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] disabled:opacity-50"
                           >
                             Reject
                           </button>
@@ -2236,7 +2227,7 @@ export function AdminDirectoryPage() {
                             void handleDeleteReview(review.id, review.reviewerName)
                           }
                           aria-label={`Delete review from ${review.reviewerName}`}
-                          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#991B1B]/40 bg-[#FEF2F2] px-3 py-1.5 font-sf-rounded text-xs font-bold text-[#991B1B] transition-colors hover:bg-[#FEE2E2] disabled:opacity-50 dark:border-[#F87171]/40 dark:bg-[#7F1D1D]/25 dark:text-[#FCA5A5] dark:hover:bg-[#7F1D1D]/40"
+                          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#991B1B]/40 bg-[#FEF2F2] px-3 py-1.5 font-sf-rounded text-xs font-bold text-[#991B1B] transition-colors hover:bg-[#FEE2E2] disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Delete</span>
@@ -2244,7 +2235,7 @@ export function AdminDirectoryPage() {
                       </div>
                     </div>
 
-                    <p className="cf-wrap-anywhere mt-4 font-sf-text text-sm leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
+                    <p className="cf-wrap-anywhere mt-4 font-sf-text text-sm leading-relaxed text-[#0A0A0A]">
                       {review.reviewText}
                     </p>
                   </article>

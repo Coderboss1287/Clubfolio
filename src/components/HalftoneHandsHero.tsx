@@ -8,7 +8,6 @@ import { cn } from '../lib/cn'
 import { CapabilityTicker } from './CapabilityTicker'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { HeroAtmosphere } from './HeroAtmosphere'
-import { ThemeToggle } from './ThemeToggle'
 
 const GrowthModal = lazy(() =>
   import('./GrowthModal').then((mod) => ({ default: mod.GrowthModal })),
@@ -99,13 +98,8 @@ export function HalftoneHandsHero({
     <>
     <section
       aria-label="Clubfolio Role Selection"
-      className="cf-hero-section cf-safe-top relative flex h-[100svh] max-h-[100dvh] min-h-0 w-full flex-col items-center overflow-x-clip overflow-y-hidden bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC]"
+      className="cf-hero-section cf-safe-top relative flex h-[100svh] max-h-[100dvh] min-h-0 w-full flex-col items-center overflow-x-clip overflow-y-hidden bg-[#FFFFFF] text-[#0A0A0A]"
     >
-      {/* Minimal top-right light/dark toggle */}
-      <div className="pointer-events-auto absolute right-3 top-3 z-30 sm:right-5 sm:top-5">
-        <ThemeToggle />
-      </div>
-
       {/* Upper hero viewport above CapabilityTicker so all layers sit flush at the ticker edge */}
       <div className="relative flex min-h-0 w-full flex-1 flex-col items-center overflow-x-clip overflow-y-hidden">
         <HeroAtmosphere
@@ -180,7 +174,7 @@ export function HalftoneHandsHero({
               (!introReady || isConnecting) && 'pointer-events-none',
             )}
           >
-            <p className="mb-3 px-2 text-center font-sf-text text-[15px] font-semibold leading-snug tracking-[-0.01em] text-slate-900 dark:text-[#F8FAFC] sm:mb-4 sm:text-base lg:text-[17px]">
+            <p className="mb-3 px-2 text-center font-sf-text text-[15px] font-semibold leading-snug tracking-[-0.01em] text-slate-900 sm:mb-4 sm:text-base lg:text-[17px]">
               Are you entering as a Brand or a Club?
             </p>
 
@@ -206,22 +200,22 @@ export function HalftoneHandsHero({
                   }}
                   onBlur={() => setHoveredRole(null)}
                   className={cn(
-                    'cf-role-card cf-glass-sheen group relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/78 px-3.5 py-3.5 text-center shadow-[0_12px_32px_rgba(0,68,255,0.10)] ring-1 ring-slate-200/70 backdrop-blur-md transition-colors duration-200 hover:ring-[#0044FF]/50 hover:shadow-[0_18px_40px_rgba(0,68,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 disabled:cursor-default dark:border-white/10 dark:bg-[#141B26]/88 dark:ring-white/10 dark:hover:ring-[#3B82F6]/60 dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#0B0F17] sm:px-5 sm:py-5',
+                    'cf-role-card cf-glass-sheen group relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/78 px-3.5 py-3.5 text-center shadow-[0_12px_32px_rgba(0,68,255,0.10)] ring-1 ring-slate-200/70 backdrop-blur-md hover:ring-[#0044FF]/50 hover:shadow-[0_18px_40px_rgba(0,68,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 disabled:cursor-default sm:px-5 sm:py-5',
                     activeRole === 'brand' &&
-                      'ring-[#0044FF]/55 shadow-[0_18px_40px_rgba(0,68,255,0.18)] dark:ring-[#3B82F6]/60',
+                      'ring-[#0044FF]/55 shadow-[0_18px_40px_rgba(0,68,255,0.18)]',
                   )}
                 >
-                  <span className="cf-role-icon-brand flex h-9 w-9 shrink-0 items-center justify-center text-[#0044FF] transition-transform duration-300 dark:text-[#3B82F6] sm:h-10 sm:w-10">
-                    <Briefcase className="h-7 w-7 fill-[#0044FF]/15 dark:fill-[#3B82F6]/20 sm:h-8 sm:w-8" strokeWidth={2} aria-hidden="true" />
+                  <span className="cf-role-icon-brand flex h-9 w-9 shrink-0 items-center justify-center text-[#0044FF] transition-transform duration-300 sm:h-10 sm:w-10">
+                    <Briefcase className="h-7 w-7 fill-[#0044FF]/15 sm:h-8 sm:w-8" strokeWidth={2} aria-hidden="true" />
                   </span>
-                  <span className="mt-2 block font-sf-display text-[15px] font-bold leading-tight text-slate-900 dark:text-[#F8FAFC] sm:mt-2.5 sm:text-lg">
+                  <span className="mt-2 block font-sf-display text-[15px] font-bold leading-tight text-slate-900 sm:mt-2.5 sm:text-lg">
                     Brands
                   </span>
-                  <span className="mt-1 block text-[11px] font-medium leading-snug text-slate-600 dark:text-[#94A3B8] sm:whitespace-nowrap sm:text-xs">
+                  <span className="mt-1 block text-[11px] font-medium leading-snug text-slate-600 sm:whitespace-nowrap sm:text-xs">
                     Partner • Sponsor • Grow
                   </span>
                   <ArrowRight
-                    className="mt-2 h-4 w-4 shrink-0 text-[#0044FF] opacity-80 transition-[transform,opacity] duration-200 group-hover:translate-x-1 group-hover:opacity-100 dark:text-[#3B82F6] sm:mt-2.5 sm:h-[18px] sm:w-[18px]"
+                    className="mt-2 h-4 w-4 shrink-0 text-[#0044FF] opacity-80 transition-[transform,opacity] duration-200 group-hover:translate-x-1 group-hover:opacity-100 sm:mt-2.5 sm:h-[18px] sm:w-[18px]"
                     aria-hidden="true"
                   />
                 </button>
@@ -247,22 +241,22 @@ export function HalftoneHandsHero({
                   }}
                   onBlur={() => setHoveredRole(null)}
                   className={cn(
-                    'cf-role-card cf-glass-sheen group relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/78 px-3.5 py-3.5 text-center shadow-[0_12px_32px_rgba(0,68,255,0.10)] ring-1 ring-slate-200/70 backdrop-blur-md transition-colors duration-200 hover:ring-[#0044FF]/50 hover:shadow-[0_18px_40px_rgba(0,68,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 disabled:cursor-default dark:border-white/10 dark:bg-[#141B26]/88 dark:ring-white/10 dark:hover:ring-[#3B82F6]/60 dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#0B0F17] sm:px-5 sm:py-5',
+                    'cf-role-card cf-glass-sheen group relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/78 px-3.5 py-3.5 text-center shadow-[0_12px_32px_rgba(0,68,255,0.10)] ring-1 ring-slate-200/70 backdrop-blur-md hover:ring-[#0044FF]/50 hover:shadow-[0_18px_40px_rgba(0,68,255,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 disabled:cursor-default sm:px-5 sm:py-5',
                     activeRole === 'club' &&
-                      'ring-[#0044FF]/55 shadow-[0_18px_40px_rgba(0,68,255,0.18)] dark:ring-[#3B82F6]/60',
+                      'ring-[#0044FF]/55 shadow-[0_18px_40px_rgba(0,68,255,0.18)]',
                   )}
                 >
-                  <span className="cf-role-icon-club flex h-9 w-9 shrink-0 items-center justify-center text-[#0044FF] transition-transform duration-300 dark:text-[#3B82F6] sm:h-10 sm:w-10">
-                    <Users className="h-7 w-7 fill-[#0044FF]/15 dark:fill-[#3B82F6]/20 sm:h-8 sm:w-8" strokeWidth={2} aria-hidden="true" />
+                  <span className="cf-role-icon-club flex h-9 w-9 shrink-0 items-center justify-center text-[#0044FF] transition-transform duration-300 sm:h-10 sm:w-10">
+                    <Users className="h-7 w-7 fill-[#0044FF]/15 sm:h-8 sm:w-8" strokeWidth={2} aria-hidden="true" />
                   </span>
-                  <span className="mt-2 block font-sf-display text-[15px] font-bold leading-tight text-slate-900 dark:text-[#F8FAFC] sm:mt-2.5 sm:text-lg">
+                  <span className="mt-2 block font-sf-display text-[15px] font-bold leading-tight text-slate-900 sm:mt-2.5 sm:text-lg">
                     College Clubs
                   </span>
-                  <span className="mt-1 block text-[11px] font-medium leading-snug text-slate-600 dark:text-[#94A3B8] sm:whitespace-nowrap sm:text-xs">
+                  <span className="mt-1 block text-[11px] font-medium leading-snug text-slate-600 sm:whitespace-nowrap sm:text-xs">
                     Collaborate • Showcase • Grow
                   </span>
                   <ArrowRight
-                    className="mt-2 h-4 w-4 shrink-0 text-[#0044FF] opacity-80 transition-[transform,opacity] duration-200 group-hover:translate-x-1 group-hover:opacity-100 dark:text-[#3B82F6] sm:mt-2.5 sm:h-[18px] sm:w-[18px]"
+                    className="mt-2 h-4 w-4 shrink-0 text-[#0044FF] opacity-80 transition-[transform,opacity] duration-200 group-hover:translate-x-1 group-hover:opacity-100 sm:mt-2.5 sm:h-[18px] sm:w-[18px]"
                     aria-hidden="true"
                   />
                 </button>

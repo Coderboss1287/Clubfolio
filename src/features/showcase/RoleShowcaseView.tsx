@@ -189,30 +189,30 @@ export function RoleShowcaseView({
   const isSignedIn = isClub ? Boolean(clubSession) : Boolean(brandSession)
 
   const footer = (
-    <footer className="border-t border-[#E5E5E5] bg-[#FFFFFF] dark:border-white/[0.08] dark:bg-[#0D121B]">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-[#525252] dark:text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
+    <footer className="border-t border-[#E5E5E5] bg-[#FFFFFF]">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
         <p className="cf-wrap-anywhere min-w-0">
           ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
           <a
             href="mailto:contact@clubfolio.in"
-            className="font-semibold text-[#1D4ED8] hover:underline dark:text-[#3B82F6]"
+            className="font-semibold text-[#1D4ED8] hover:underline"
           >
             contact@clubfolio.in
           </a>
         </p>
         <nav aria-label="Footer policies" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-end">
-          <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#F8FAFC]">
+          <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
             FAQs
           </Link>
-          <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#F8FAFC]">
+          <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
             Privacy Policy
           </Link>
-          <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#F8FAFC]">
+          <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
             Terms of Service
           </Link>
           <Link
             to="/sponsorship-policy"
-            className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#F8FAFC]"
+            className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
           >
             Sponsorship Policy
           </Link>
@@ -246,21 +246,17 @@ export function RoleShowcaseView({
               }
             : undefined
         }
-        shellClassName={
-          isClub
-            ? 'bg-[#FAFAFA] dark:bg-[#0B0F17]'
-            : 'bg-[#FFFFFF] dark:bg-[#0B0F17]'
-        }
+        shellClassName={isClub ? 'bg-[#FAFAFA]' : 'bg-[#FFFFFF]'}
         footer={footer}
       >
         {!isClub && offerPublishedBanner && (
           <div className="mb-6">
             <div
               role="status"
-              className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-xl border border-[#15803D]/30 bg-[#F0FDF4] px-4 py-3 text-xs font-medium text-[#166534] shadow-sm dark:border-[#4ADE80]/30 dark:bg-[#14532D]/25 dark:text-[#86EFAC]"
+              className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-xl border border-[#15803D]/30 bg-[#F0FDF4] px-4 py-3 text-xs font-medium text-[#166534] shadow-sm"
             >
               <div className="flex min-w-0 items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D] dark:text-[#4ADE80]" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
                 <span>
                   Brand offer published! Your partner card is now live in the Clubs portal.
                 </span>
@@ -268,7 +264,7 @@ export function RoleShowcaseView({
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   to="/club"
-                  className="inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+                  className="inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] transition-colors hover:bg-[#1E40AF]"
                 >
                   View in Clubs Portal →
                 </Link>
@@ -276,7 +272,7 @@ export function RoleShowcaseView({
                   type="button"
                   onClick={() => setOfferPublishedBanner(false)}
                   aria-label="Dismiss notification"
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#166534] hover:bg-[#DCFCE7] dark:text-[#86EFAC] dark:hover:bg-[#14532D]/50"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#166534] hover:bg-[#DCFCE7]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -328,15 +324,15 @@ export function RoleShowcaseView({
             >
               {/* Page Header */}
               <div className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
-                <p className="cf-mono-label text-xs text-[#525252] dark:text-[#94A3B8]">
+                <p className="cf-mono-label text-xs text-[#525252]">
                   For College Clubs &amp; Organisers
                 </p>
 
-                <h1 className="mt-3 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] dark:text-[#F8FAFC] min-[375px]:text-3xl md:text-4xl">
+                <h1 className="mt-3 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
                   Partner Brands
                 </h1>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#525252] dark:text-[#94A3B8] sm:text-base">
+                <p className="mt-3 text-sm leading-relaxed text-[#525252] sm:text-base">
                   Brands funding college fests, hackathons, and campus stalls
                 </p>
               </div>
@@ -353,17 +349,17 @@ export function RoleShowcaseView({
                         navigate('/club#join')
                       }
                     }}
-                    className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-left transition-colors hover:border-[#1D4ED8]/40 dark:border-white/[0.08] dark:bg-[#141B26] dark:hover:border-[#3B82F6]/40"
+                    className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 text-left"
                   >
                     <div className="min-w-0">
-                      <p className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:text-[#3B82F6]">
+                      <p className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#1D4ED8]">
                         # {panel.code ?? String(index + 1).padStart(2, '0')}
                       </p>
-                      <p className="break-words font-sf-display text-lg font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <p className="break-words font-sf-display text-lg font-bold text-[#0A0A0A]">
                         {panel.title}
                       </p>
                     </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-[#0A0A0A] dark:text-[#F8FAFC]" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#0A0A0A]" aria-hidden="true" />
                   </button>
                 ))}
               </div>

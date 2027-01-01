@@ -46,9 +46,9 @@ export function ApiStatusBanner({ onRetry }: { onRetry?: () => void }) {
       role="alert"
       className="fixed inset-x-0 top-3 z-50 mx-auto w-[min(92vw,560px)] px-3"
     >
-      <div className="isolate flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B] shadow-md dark:border-[#F87171]/40 dark:bg-[#1F1215] dark:text-[#FCA5A5]">
+      <div className="isolate flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B] shadow-md">
         <div className="flex min-w-0 items-center gap-2.5">
-          <WifiOff className="h-4 w-4 shrink-0 text-[#991B1B] dark:text-[#FCA5A5]" aria-hidden="true" />
+          <WifiOff className="h-4 w-4 shrink-0 text-[#991B1B]" aria-hidden="true" />
           <span className="cf-wrap-anywhere font-medium">
             {isOffline
               ? 'You appear to be offline. Some club or brand actions need an internet connection.'
@@ -65,7 +65,7 @@ export function ApiStatusBanner({ onRetry }: { onRetry?: () => void }) {
               window.location.reload()
             }
           }}
-          className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#991B1B] bg-[#FFFFFF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#991B1B] hover:bg-[#FEE2E2] dark:border-[#F87171]/50 dark:bg-[#0D121B] dark:text-[#FCA5A5] dark:hover:bg-[#7F1D1D]/30"
+          className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#991B1B] bg-[#FFFFFF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#991B1B] hover:bg-[#FEE2E2]"
         >
           <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Retry</span>

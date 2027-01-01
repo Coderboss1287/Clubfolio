@@ -75,7 +75,7 @@ export function IntroSplash({
       role="presentation"
       onClick={() => beginFadeOut(true)}
       className={cn(
-        'fixed inset-0 z-[100] flex items-center justify-center bg-[#FFFFFF] transition-opacity duration-[450ms] ease-out dark:bg-[#0B0F17]',
+        'fixed inset-0 z-[100] flex items-center justify-center bg-[#FFFFFF] transition-opacity duration-[450ms] ease-out',
         fadingOut ? 'pointer-events-none opacity-0' : 'cursor-pointer opacity-100',
       )}
     >

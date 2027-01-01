@@ -19,7 +19,6 @@ import { useFieldArray, useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { AccountSettingsModal } from '../../components/AccountSettingsModal'
 import { ClubfolioLogo } from '../../components/ClubfolioLogo'
-import { ThemeToggle } from '../../components/ThemeToggle'
 import { POLICY_VERSION } from '../../lib/policyVersion'
 import { MobileHeaderMenu, type MobileMenuItem } from '../../components/MobileHeaderMenu'
 import { useToast } from '../../components/ui/toastContext'
@@ -474,7 +473,7 @@ export function ClubPortfolioBuilder() {
   }
 
   const inputClass =
-    'w-full min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] transition-colors hover:border-[#D4D4D4] focus:border-[#1D4ED8] focus:outline-none dark:border-white/10 dark:bg-[#0B0F17] dark:text-[#F8FAFC] dark:placeholder:text-[#64748B] dark:hover:border-white/20 dark:focus:border-[#3B82F6] sm:text-sm'
+    'w-full min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] transition-colors hover:border-[#D4D4D4] sm:text-sm'
 
   if (!clubSession) {
     return <Navigate to="/club/login" replace />
@@ -520,9 +519,9 @@ export function ClubPortfolioBuilder() {
   )
 
   return (
-    <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
+    <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
       {/* Standalone Pure White Top Header with Blinking ClubfolioLogo, Google Account, Sign Out & Back */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF] transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#0D121B]">
+      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-[#FFFFFF]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 min-[375px]:px-4 md:px-6 lg:px-8 xl:max-w-7xl">
           <Link
             to="/"
@@ -535,29 +534,25 @@ export function ClubPortfolioBuilder() {
             />
           </Link>
 
-          <div className="flex items-center gap-2 lg:hidden">
-            <ThemeToggle />
-            <MobileHeaderMenu
-              userName={builderUserName}
-              userEmail={sessionEmail}
-              items={mobileMenuItems}
-              triggerLabel="Menu"
-              containerClassName="lg:hidden"
-            />
-          </div>
+          <MobileHeaderMenu
+            userName={builderUserName}
+            userEmail={sessionEmail}
+            items={mobileMenuItems}
+            triggerLabel="Menu"
+            containerClassName="lg:hidden"
+          />
 
           {/* Laptop header (1024px - 1279px): compact FAQs link + primary role CTA + Account / Menu dropdown */}
           <div className="hidden items-center gap-2.5 lg:flex xl:hidden">
-            <ThemeToggle />
             <Link
               to="/faq"
-              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
+              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
             >
               FAQs
             </Link>
             <Link
               to="/club"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Back to Offers</span>
@@ -573,14 +568,13 @@ export function ClubPortfolioBuilder() {
           </div>
 
           <div className="hidden min-w-0 items-center gap-2 xl:flex">
-            <ThemeToggle />
             <Link
               to="/faq"
-              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
+              className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
             >
               FAQs
             </Link>
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:border-[#3B82F6]/30 dark:bg-[#3B82F6]/15 dark:text-[#60A5FA]">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
               <span className="max-w-[220px] truncate sm:max-w-xs">
                 {clubSession.name || clubSession.studentName}
                 {sessionEmail && ` · ${sessionEmail}`}
@@ -590,7 +584,7 @@ export function ClubPortfolioBuilder() {
             <button
               type="button"
               onClick={() => setAccountModalOpen(true)}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-[#3B82F6] dark:hover:text-[#60A5FA]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
             >
               <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Account &amp; Privacy</span>
@@ -602,7 +596,7 @@ export function ClubPortfolioBuilder() {
                 signOutClub()
                 navigate('/club/login', { replace: true })
               }}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] dark:border-white/10 dark:bg-[#141B26] dark:text-[#94A3B8] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Sign Out</span>
@@ -610,7 +604,7 @@ export function ClubPortfolioBuilder() {
 
             <Link
               to="/club"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Back to Offers</span>
@@ -621,15 +615,15 @@ export function ClubPortfolioBuilder() {
 
       <main className="mx-auto max-w-6xl px-3 py-8 min-[375px]:px-4 md:px-6 md:py-10 lg:px-8 lg:py-12 xl:max-w-7xl">
         {/* Page Heading & Quick Add CTA */}
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-6 dark:border-white/[0.08]">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-6">
           <div className="min-w-0">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8] dark:text-[#3B82F6]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
               Club Portal · Portfolios &amp; Committees
             </p>
-            <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] dark:text-[#F8FAFC] min-[375px]:text-3xl md:text-4xl">
+            <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl md:text-4xl">
               Manage Club Portfolios
             </h1>
-            <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] dark:text-[#94A3B8] sm:text-base">
+            <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
               Register one or more clubs and committees under your Google
               account, review each saved copy, and update details anytime.
             </p>
@@ -638,7 +632,7 @@ export function ClubPortfolioBuilder() {
           <button
             type="button"
             onClick={startBlankCreate}
-            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6] sm:text-sm"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:text-sm"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Add Another Club / Committee</span>
@@ -647,14 +641,14 @@ export function ClubPortfolioBuilder() {
 
         {/* Live Published / Updated Confirmation Card */}
         {publishedPreview && (
-          <div className="isolate mt-8 rounded-xl border border-[#1D4ED8] bg-[#FAFAFA] p-6 dark:border-[#3B82F6]/60 dark:bg-[#141B26]">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+          <div className="isolate mt-8 rounded-xl border border-[#1D4ED8] bg-[#FAFAFA] p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1D4ED8] text-[#FFFFFF] dark:bg-[#2563EB]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1D4ED8] text-[#FFFFFF]">
                   <Check className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#3B82F6]">
+                  <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                     Live in Brand View ·{' '}
                     {getCollegeName(
                       publishedPreview.collegeId ||
@@ -665,7 +659,7 @@ export function ClubPortfolioBuilder() {
                       ? ` · ${publishedPreview.domainTag}`
                       : ''}
                   </p>
-                  <h2 className="cf-wrap-anywhere mt-0.5 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+                  <h2 className="cf-wrap-anywhere mt-0.5 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                     {publishedPreview.clubName} — {publishedPreview.eventTitle}
                   </h2>
                 </div>
@@ -675,7 +669,7 @@ export function ClubPortfolioBuilder() {
                 to={`/?role=brand&campus=${encodeURIComponent(
                   publishedPreview.collegeId || publishedPreview.collegeSlug,
                 )}`}
-                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] hover:border-[#0A0A0A] dark:border-white/10 dark:bg-[#0D121B] dark:text-[#F8FAFC] dark:hover:border-white/30"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] hover:border-[#0A0A0A]"
               >
                 <span>View Campus Club List</span>
                 <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -684,28 +678,28 @@ export function ClubPortfolioBuilder() {
 
             <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
               <div className="min-w-0">
-                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                   Event Dates
                 </p>
-                <p className="cf-tabular-code mt-1 font-medium text-[#0A0A0A] dark:text-[#F8FAFC]">
+                <p className="cf-tabular-code mt-1 font-medium text-[#0A0A0A]">
                   {publishedPreview.eventDates ||
                     publishedPreview.eventSchedule}
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                   Expected Footfall
                 </p>
-                <p className="cf-tabular-code mt-1 font-sf-rounded font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                <p className="cf-tabular-code mt-1 font-sf-rounded font-bold text-[#0A0A0A]">
                   {publishedPreview.expectedFootfall.toLocaleString('en-IN')}{' '}
                   Students
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                   Club Head
                 </p>
-                <p className="cf-wrap-anywhere mt-1 text-[#0A0A0A] dark:text-[#E2E8F0]">
+                <p className="cf-wrap-anywhere mt-1 text-[#0A0A0A]">
                   {publishedPreview.leadName || publishedPreview.headName} (
                   {publishedPreview.contactEmail || publishedPreview.headEmail})
                 </p>
@@ -718,19 +712,19 @@ export function ClubPortfolioBuilder() {
         {!loadingMine && myPortfolios.length > 0 && (
           <section
             aria-label="My Submitted Portfolios"
-            className="isolate mt-8 rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-5 dark:border-white/[0.08] dark:bg-[#0D121B] sm:p-6"
+            className="isolate mt-8 rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E5E5] pb-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5">
-                  <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+                  <h2 className="font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                     My Submitted Portfolios
                   </h2>
-                  <span className="cf-tabular-code shrink-0 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-0.5 font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:border-[#3B82F6]/30 dark:bg-[#3B82F6]/15 dark:text-[#60A5FA]">
+                  <span className="cf-tabular-code shrink-0 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-0.5 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
                     {myPortfolios.length} Submitted
                   </span>
                 </div>
-                <p className="mt-1 font-sf-text text-xs font-medium text-[#525252] dark:text-[#94A3B8] sm:text-sm">
+                <p className="mt-1 font-sf-text text-xs font-medium text-[#525252] sm:text-sm">
                   Review your submitted copies below or load any club portfolio
                   into the form to edit.
                 </p>
@@ -741,7 +735,7 @@ export function ClubPortfolioBuilder() {
                   aria-label="Select a saved portfolio copy"
                   value={selectedCopyId}
                   onChange={(e) => setSelectedCopyId(e.target.value)}
-                  className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-text text-base font-semibold text-[#0A0A0A] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] sm:min-h-[40px] sm:w-auto sm:min-w-[230px] sm:text-xs"
+                  className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-text text-base font-semibold text-[#0A0A0A] sm:min-h-[40px] sm:w-auto sm:min-w-[230px] sm:text-xs"
                 >
                   <option value="">Select a saved portfolio copy...</option>
                   {myPortfolios.map((item) => (
@@ -758,7 +752,7 @@ export function ClubPortfolioBuilder() {
                 <button
                   type="button"
                   onClick={startBlankCreate}
-                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-[#3B82F6] dark:hover:text-[#60A5FA]"
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Add Another Club / Committee</span>
@@ -786,31 +780,31 @@ export function ClubPortfolioBuilder() {
                       className={cn(
                         'w-full min-w-0 cursor-pointer rounded-xl border p-4 text-left transition-colors',
                         isSelected
-                          ? 'border-[#1D4ED8] bg-[#FFFFFF] dark:border-[#3B82F6] dark:bg-[#141B26]'
-                          : 'border-[#E5E5E5] bg-[#FFFFFF] hover:border-[#737373] dark:border-white/[0.08] dark:bg-[#141B26] dark:hover:border-white/25',
+                          ? 'border-[#1D4ED8] bg-[#FFFFFF]'
+                          : 'border-[#E5E5E5] bg-[#FFFFFF] hover:border-[#737373]',
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
+                        <span className="cf-tabular-code font-sf-rounded text-xs font-bold text-[#1D4ED8]">
                           #{String(index + 1).padStart(2, '0')} ·{' '}
                           {item.domainTag || 'Campus Club'}
                         </span>
                         {isSelected && (
-                          <span className="shrink-0 rounded-full bg-[#1D4ED8] px-2.5 py-0.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] dark:bg-[#2563EB]">
+                          <span className="shrink-0 rounded-full bg-[#1D4ED8] px-2.5 py-0.5 font-sf-rounded text-xs font-bold text-[#FFFFFF]">
                             Selected
                           </span>
                         )}
                       </div>
 
-                      <h3 className="cf-wrap-anywhere mt-1.5 font-sf-display text-base font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <h3 className="cf-wrap-anywhere mt-1.5 font-sf-display text-base font-bold text-[#0A0A0A]">
                         {item.clubName}
                       </h3>
-                      <p className="mt-0.5 text-xs font-medium text-[#525252] dark:text-[#94A3B8]">
+                      <p className="mt-0.5 text-xs font-medium text-[#525252]">
                         {collegeDisplay}
                       </p>
 
-                      <div className="mt-3 space-y-1 border-t border-[#E5E5E5] pt-2.5 text-xs text-[#525252] dark:border-white/[0.08] dark:text-[#94A3B8]">
-                        <p className="truncate font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                      <div className="mt-3 space-y-1 border-t border-[#E5E5E5] pt-2.5 text-xs text-[#525252]">
+                        <p className="truncate font-semibold text-[#0A0A0A]">
                           Event: {item.eventTitle}
                         </p>
                         <p className="cf-tabular-code flex items-center gap-1.5">
@@ -824,7 +818,7 @@ export function ClubPortfolioBuilder() {
                           </p>
                         )}
                         {item.sponsorshipTiers.length > 0 && (
-                          <p className="cf-tabular-code cf-wrap-anywhere font-sf-rounded font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                          <p className="cf-tabular-code cf-wrap-anywhere font-sf-rounded font-semibold text-[#1D4ED8]">
                             {item.sponsorshipTiers.length} Sponsorship Tier
                             {item.sponsorshipTiers.length > 1 ? 's' : ''} (
                             {item.sponsorshipTiers
@@ -844,10 +838,10 @@ export function ClubPortfolioBuilder() {
               {/* Clean Read-Only Preview of Selected Submitted Copy */}
               <div className="min-w-0 lg:col-span-7">
                 {selectedCopy ? (
-                  <div className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-6">
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+                  <div className="isolate min-w-0 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
                       <div className="min-w-0">
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#3B82F6]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                           {getCollegeName(
                             selectedCopy.collegeId || selectedCopy.collegeSlug,
                             selectedCopy.collegeName,
@@ -858,7 +852,7 @@ export function ClubPortfolioBuilder() {
                             ? ` · ${selectedCopy.domainTag}`
                             : ''}
                         </p>
-                        <h3 className="cf-wrap-anywhere mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+                        <h3 className="cf-wrap-anywhere mt-1 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
                           {selectedCopy.clubName}
                         </h3>
                       </div>
@@ -866,7 +860,7 @@ export function ClubPortfolioBuilder() {
                       <button
                         type="button"
                         onClick={() => loadCopyIntoForm(selectedCopy)}
-                        className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+                        className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
                       >
                         <Edit3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>Load Copy into Form to Edit</span>
@@ -875,13 +869,13 @@ export function ClubPortfolioBuilder() {
 
                     <div className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                       <div className="min-w-0">
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           Flagship Event
                         </p>
-                        <p className="cf-wrap-anywhere mt-1 font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                        <p className="cf-wrap-anywhere mt-1 font-semibold text-[#0A0A0A]">
                           {selectedCopy.eventTitle || '—'}
                         </p>
-                        <p className="cf-tabular-code mt-0.5 text-xs text-[#525252] dark:text-[#94A3B8]">
+                        <p className="cf-tabular-code mt-0.5 text-xs text-[#525252]">
                           {selectedCopy.eventDates ||
                             selectedCopy.eventSchedule ||
                             '—'}
@@ -889,35 +883,35 @@ export function ClubPortfolioBuilder() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           Footfall &amp; Target Audience
                         </p>
-                        <p className="cf-tabular-code mt-1 font-sf-rounded font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                        <p className="cf-tabular-code mt-1 font-sf-rounded font-bold text-[#0A0A0A]">
                           {Number(
                             selectedCopy.expectedFootfall ?? 0,
                           ).toLocaleString('en-IN')}{' '}
                           Students
                         </p>
-                        <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252] dark:text-[#94A3B8]">
+                        <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                           {selectedCopy.targetAudience || '—'}
                         </p>
                       </div>
 
                       <div className="min-w-0">
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           Club Head Contact
                         </p>
-                        <p className="mt-1 font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                        <p className="mt-1 font-semibold text-[#0A0A0A]">
                           {selectedCopy.headName ||
                             selectedCopy.leadName ||
                             '—'}
                         </p>
-                        <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252] dark:text-[#94A3B8]">
+                        <p className="cf-wrap-anywhere mt-0.5 text-xs text-[#525252]">
                           {selectedCopy.headEmail ||
                             selectedCopy.contactEmail ||
                             '—'}
                         </p>
-                        <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                        <p className="cf-tabular-code mt-0.5 font-sf-rounded text-xs font-bold text-[#0A0A0A]">
                           {selectedCopy.headPhone ||
                             selectedCopy.contactPhone ||
                             '—'}
@@ -925,10 +919,10 @@ export function ClubPortfolioBuilder() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           Past Sponsors &amp; Deck
                         </p>
-                        <p className="cf-wrap-anywhere mt-1 text-xs text-[#0A0A0A] dark:text-[#E2E8F0]">
+                        <p className="cf-wrap-anywhere mt-1 text-xs text-[#0A0A0A]">
                           {selectedCopy.pastSponsors ||
                             selectedCopy.pastTrackRecord ||
                             'None listed'}
@@ -944,7 +938,7 @@ export function ClubPortfolioBuilder() {
                               target="_blank"
                               rel="noopener noreferrer"
                               title={safeDeckUrl}
-                              className="mt-1.5 inline-flex max-w-full items-center gap-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline dark:text-[#60A5FA]"
+                              className="mt-1.5 inline-flex max-w-full items-center gap-1 font-sf-rounded text-xs font-bold text-[#1D4ED8] hover:underline"
                             >
                               <span className="truncate">
                                 Brochure: {formatMiddleTruncate(safeDeckUrl, 28)}
@@ -957,25 +951,25 @@ export function ClubPortfolioBuilder() {
                     </div>
 
                     {selectedCopy.sponsorshipTiers.length > 0 && (
-                      <div className="mt-4 space-y-2 border-t border-[#E5E5E5] pt-4 dark:border-white/[0.08]">
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#64748B]">
+                      <div className="mt-4 space-y-2 border-t border-[#E5E5E5] pt-4">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                           Sponsorship Tiers
                         </p>
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                           {selectedCopy.sponsorshipTiers.map((tier, idx) => (
                             <div
                               key={`${selectedCopy.id}-copy-tier-${idx}`}
-                              className="min-w-0 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3 dark:border-white/[0.08] dark:bg-[#0D121B]"
+                              className="min-w-0 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3"
                             >
                               <div className="flex items-baseline justify-between gap-2">
-                                <span className="font-sf-display text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                                <span className="font-sf-display text-xs font-bold text-[#0A0A0A]">
                                   {tier.tierName}
                                 </span>
-                                <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
+                                <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
                                   {formatInr(Number(tier.amountInr ?? 0))}
                                 </span>
                               </div>
-                              <p className="cf-wrap-anywhere mt-1 text-xs text-[#525252] dark:text-[#94A3B8]">
+                              <p className="cf-wrap-anywhere mt-1 text-xs text-[#525252]">
                                 {tier.deliverables}
                               </p>
                             </div>
@@ -985,7 +979,7 @@ export function ClubPortfolioBuilder() {
                     )}
                   </div>
                 ) : (
-                  <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#D4D4D4] bg-[#FFFFFF] p-8 text-center text-sm text-[#525252] dark:border-white/15 dark:bg-[#141B26] dark:text-[#94A3B8]">
+                  <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[#D4D4D4] bg-[#FFFFFF] p-8 text-center text-sm text-[#525252]">
                     Select a submitted club portfolio card or choose one from
                     the switcher dropdown to inspect its saved copy.
                   </div>
@@ -1000,22 +994,22 @@ export function ClubPortfolioBuilder() {
           id="portfolio-form"
           onSubmit={portfolioForm.handleSubmit(handleFormSubmit)}
           noValidate
-          className="isolate mt-8 space-y-8 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-8"
+          className="isolate mt-8 space-y-8 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 sm:p-8"
         >
           {editingPortfolioId && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1D4ED8] bg-[#FFFFFF] p-4 dark:border-[#3B82F6]/60 dark:bg-[#0D121B]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1D4ED8] bg-[#FFFFFF] p-4">
               <div className="min-w-0">
-                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#3B82F6]">
+                <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                   Editing Saved Portfolio Copy
                 </p>
-                <p className="cf-wrap-anywhere mt-0.5 font-sf-display text-base font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                <p className="cf-wrap-anywhere mt-0.5 font-sf-display text-base font-bold text-[#0A0A0A]">
                   {portfolioForm.getValues('clubName') || 'Selected Club'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={startBlankCreate}
-                className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A] dark:border-white/10 dark:bg-[#141B26] dark:text-[#94A3B8] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]"
+                className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
               >
                 <span>Cancel Edit &amp; Start Blank</span>
               </button>
@@ -1026,18 +1020,18 @@ export function ClubPortfolioBuilder() {
           {submitError && (
             <div
               role="alert"
-              className="rounded-xl border border-[#991B1B] bg-[#FEF2F2] p-4 dark:border-[#F87171]/40 dark:bg-[#7F1D1D]/20 sm:p-5"
+              className="rounded-xl border border-[#991B1B] bg-[#FEF2F2] p-4 sm:p-5"
             >
               <div className="flex min-w-0 items-start gap-3">
                 <AlertCircle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-[#991B1B] dark:text-[#FCA5A5]"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#991B1B]"
                   aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="font-sf-display text-sm font-bold text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="font-sf-display text-sm font-bold text-[#991B1B]">
                     Could not save club portfolio
                   </p>
-                  <p className="cf-wrap-anywhere mt-1 font-sf-text text-sm text-[#991B1B] dark:text-[#FCA5A5]/90">
+                  <p className="cf-wrap-anywhere mt-1 font-sf-text text-sm text-[#991B1B]">
                     {submitError}
                   </p>
                 </div>
@@ -1049,19 +1043,19 @@ export function ClubPortfolioBuilder() {
           {duplicateNotice && (
             <div
               role="alert"
-              className="rounded-xl border border-[#991B1B] bg-[#FFFFFF] p-5 dark:border-[#F87171]/40 dark:bg-[#7F1D1D]/20"
+              className="rounded-xl border border-[#991B1B] bg-[#FFFFFF] p-5"
             >
               <div className="flex min-w-0 items-start gap-3">
                 <AlertCircle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-[#991B1B] dark:text-[#FCA5A5]"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#991B1B]"
                   aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="cf-wrap-anywhere font-sf-display text-base font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                  <p className="cf-wrap-anywhere font-sf-display text-base font-bold text-[#0A0A0A]">
                     {duplicateNotice.clubName} is already registered under{' '}
                     {duplicateNotice.collegeName}.
                   </p>
-                  <p className="mt-1 font-sf-text text-sm text-[#525252] dark:text-[#94A3B8]">
+                  <p className="mt-1 font-sf-text text-sm text-[#525252]">
                     Duplicate club registrations under the same campus are not
                     allowed.
                   </p>
@@ -1074,7 +1068,7 @@ export function ClubPortfolioBuilder() {
                         )
                         if (copy) loadCopyIntoForm(copy)
                       }}
-                      className="mt-3 inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+                      className="mt-3 inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
                     >
                       <Edit3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Load Existing Copy to Edit</span>
@@ -1087,10 +1081,10 @@ export function ClubPortfolioBuilder() {
 
           {/* Section 1: Campus & Club Identity */}
           <div>
-            <h2 className="font-sf-display text-base font-bold tracking-[-0.015em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+            <h2 className="font-sf-display text-base font-bold tracking-[-0.015em] text-[#0A0A0A]">
               1. Campus &amp; Club Identity
             </h2>
-            <p className="mt-1 text-xs font-medium text-[#525252] dark:text-[#94A3B8]">
+            <p className="mt-1 text-xs font-medium text-[#525252]">
               Enter your college name, city, stream, and official club or
               committee name.
             </p>
@@ -1099,9 +1093,9 @@ export function ClubPortfolioBuilder() {
               <div className="lg:col-span-2">
                 <label
                   htmlFor="port-collegeName"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  College / Institute Name <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  College / Institute Name <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-collegeName"
@@ -1113,7 +1107,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('collegeName')}
                 />
                 {portfolioForm.formState.errors.collegeName && (
-                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.collegeName.message}
                   </p>
                 )}
@@ -1122,9 +1116,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-city"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  City <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  City <span className="text-[#991B1B]">*</span>
                 </label>
                 <select
                   id="port-city"
@@ -1139,7 +1133,7 @@ export function ClubPortfolioBuilder() {
                   ))}
                 </select>
                 {portfolioForm.formState.errors.city && (
-                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.city.message}
                   </p>
                 )}
@@ -1148,9 +1142,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-stream"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  College Stream <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  College Stream <span className="text-[#991B1B]">*</span>
                 </label>
                 <select
                   id="port-stream"
@@ -1165,7 +1159,7 @@ export function ClubPortfolioBuilder() {
                   ))}
                 </select>
                 {portfolioForm.formState.errors.stream && (
-                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.stream.message}
                   </p>
                 )}
@@ -1174,9 +1168,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-clubName"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Club / Committee Name <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  Club / Committee Name <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-clubName"
@@ -1188,7 +1182,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('clubName')}
                 />
                 {portfolioForm.formState.errors.clubName && (
-                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.clubName.message}
                   </p>
                 )}
@@ -1197,9 +1191,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-domainTag"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Club Domain Tag <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  Club Domain Tag <span className="text-[#991B1B]">*</span>
                 </label>
                 <select
                   id="port-domainTag"
@@ -1214,7 +1208,7 @@ export function ClubPortfolioBuilder() {
                   ))}
                 </select>
                 {portfolioForm.formState.errors.domainTag && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.domainTag.message}
                   </p>
                 )}
@@ -1223,8 +1217,8 @@ export function ClubPortfolioBuilder() {
           </div>
 
           {/* Section 2: Current Club Head Details */}
-          <div className="border-t border-[#E5E5E5] pt-6 dark:border-white/[0.08]">
-            <h2 className="font-sf-display text-base font-bold tracking-[-0.015em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+          <div className="border-t border-[#E5E5E5] pt-6">
+            <h2 className="font-sf-display text-base font-bold tracking-[-0.015em] text-[#0A0A0A]">
               2. Club Head Details
             </h2>
 
@@ -1232,9 +1226,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-leadName"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Club Head Full Name <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  Club Head Full Name <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-leadName"
@@ -1244,7 +1238,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('leadName')}
                 />
                 {portfolioForm.formState.errors.leadName && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.leadName.message}
                   </p>
                 )}
@@ -1253,9 +1247,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-contactEmail"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Official Email <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  Official Email <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-contactEmail"
@@ -1265,7 +1259,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('contactEmail')}
                 />
                 {portfolioForm.formState.errors.contactEmail && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.contactEmail.message}
                   </p>
                 )}
@@ -1274,9 +1268,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-contactPhone"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Phone / WhatsApp <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  Phone / WhatsApp <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-contactPhone"
@@ -1286,7 +1280,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('contactPhone')}
                 />
                 {portfolioForm.formState.errors.contactPhone && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.contactPhone.message}
                   </p>
                 )}
@@ -1295,8 +1289,8 @@ export function ClubPortfolioBuilder() {
           </div>
 
           {/* Section 3: Flagship Event & Sponsorship Portfolio */}
-          <div className="border-t border-[#E5E5E5] pt-6 dark:border-white/[0.08]">
-            <h2 className="font-sf-display text-base font-bold tracking-[-0.015em] text-[#0A0A0A] dark:text-[#F8FAFC]">
+          <div className="border-t border-[#E5E5E5] pt-6">
+            <h2 className="font-sf-display text-base font-bold tracking-[-0.015em] text-[#0A0A0A]">
               3. Event &amp; Sponsorship Portfolio
             </h2>
 
@@ -1304,9 +1298,9 @@ export function ClubPortfolioBuilder() {
               <div className="lg:col-span-2">
                 <label
                   htmlFor="port-eventTitle"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Event / Fest Name <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  Event / Fest Name <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-eventTitle"
@@ -1317,7 +1311,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('eventTitle')}
                 />
                 {portfolioForm.formState.errors.eventTitle && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.eventTitle.message}
                   </p>
                 )}
@@ -1326,9 +1320,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-eventStartDate"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Event From <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  Event From <span className="text-[#991B1B]">*</span>
                 </label>
                 <select
                   id="port-eventStartDate"
@@ -1348,7 +1342,7 @@ export function ClubPortfolioBuilder() {
                   ))}
                 </select>
                 {portfolioForm.formState.errors.eventStartDate && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.eventStartDate.message}
                   </p>
                 )}
@@ -1357,9 +1351,9 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-eventEndDate"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
-                  Event To <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  Event To <span className="text-[#991B1B]">*</span>
                 </label>
                 <select
                   id="port-eventEndDate"
@@ -1379,7 +1373,7 @@ export function ClubPortfolioBuilder() {
                   ))}
                 </select>
                 {portfolioForm.formState.errors.eventEndDate && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.eventEndDate.message}
                   </p>
                 )}
@@ -1388,10 +1382,10 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-expectedFootfall"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
                   Expected Student Footfall{' '}
-                  <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-expectedFootfall"
@@ -1405,7 +1399,7 @@ export function ClubPortfolioBuilder() {
                   })}
                 />
                 {portfolioForm.formState.errors.expectedFootfall && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.expectedFootfall.message}
                   </p>
                 )}
@@ -1414,10 +1408,10 @@ export function ClubPortfolioBuilder() {
               <div className="lg:col-span-3">
                 <label
                   htmlFor="port-targetAudience"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
                   Target Audience / Departments{' '}
-                  <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                  <span className="text-[#991B1B]">*</span>
                 </label>
                 <input
                   id="port-targetAudience"
@@ -1427,7 +1421,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('targetAudience')}
                 />
                 {portfolioForm.formState.errors.targetAudience && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.targetAudience.message}
                   </p>
                 )}
@@ -1436,7 +1430,7 @@ export function ClubPortfolioBuilder() {
               <div className="sm:col-span-2 lg:col-span-4">
                 <label
                   htmlFor="port-description"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
                   Event Overview / Description (optional)
                 </label>
@@ -1448,7 +1442,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('description')}
                 />
                 {portfolioForm.formState.errors.description && (
-                  <p className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.description.message}
                   </p>
                 )}
@@ -1459,11 +1453,11 @@ export function ClubPortfolioBuilder() {
             <div className="mt-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]">
+                  <p className="text-sm font-medium text-[#0A0A0A]">
                     Sponsorship Tiers &amp; Deliverables{' '}
-                    <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                    <span className="text-[#991B1B]">*</span>
                   </p>
-                  <p className="text-xs font-medium text-[#525252] dark:text-[#94A3B8]">
+                  <p className="text-xs font-medium text-[#525252]">
                     Define ₹ tiers (Title Sponsor, Associate Sponsor, Stall
                     Partner) and exact deliverables.
                   </p>
@@ -1478,7 +1472,7 @@ export function ClubPortfolioBuilder() {
                       deliverables: '',
                     })
                   }
-                  className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] hover:border-[#1D4ED8] hover:text-[#1D4ED8] dark:border-white/10 dark:bg-[#0D121B] dark:text-[#F8FAFC] dark:hover:border-[#3B82F6] dark:hover:text-[#60A5FA]"
+                  className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Add Tier</span>
@@ -1489,13 +1483,13 @@ export function ClubPortfolioBuilder() {
                 {tiersArray.fields.map((field, index) => (
                   <div
                     key={field.id}
-                    className="rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] p-4 dark:border-white/[0.08] dark:bg-[#0D121B]"
+                    className="rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] p-4"
                   >
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                       <div className="sm:col-span-5">
                         <label
                           htmlFor={`port-tier-name-${index}`}
-                          className="mb-1 block text-xs font-medium text-[#525252] dark:text-[#94A3B8]"
+                          className="mb-1 block text-xs font-medium text-[#525252]"
                         >
                           Tier Name
                         </label>
@@ -1511,7 +1505,7 @@ export function ClubPortfolioBuilder() {
                         {portfolioForm.formState.errors.sponsorshipTiers?.[
                           index
                         ]?.tierName && (
-                          <p className="mt-1 text-xs text-[#991B1B] dark:text-[#FCA5A5]">
+                          <p className="mt-1 text-xs text-[#991B1B]">
                             {
                               portfolioForm.formState.errors.sponsorshipTiers[
                                 index
@@ -1524,7 +1518,7 @@ export function ClubPortfolioBuilder() {
                       <div className="sm:col-span-4">
                         <label
                           htmlFor={`port-tier-amount-${index}`}
-                          className="mb-1 block text-xs font-medium text-[#525252] dark:text-[#94A3B8]"
+                          className="mb-1 block text-xs font-medium text-[#525252]"
                         >
                           Amount (₹ INR)
                         </label>
@@ -1543,7 +1537,7 @@ export function ClubPortfolioBuilder() {
                         {portfolioForm.formState.errors.sponsorshipTiers?.[
                           index
                         ]?.amountInr && (
-                          <p className="mt-1 text-xs text-[#991B1B] dark:text-[#FCA5A5]">
+                          <p className="mt-1 text-xs text-[#991B1B]">
                             {
                               portfolioForm.formState.errors.sponsorshipTiers[
                                 index
@@ -1558,7 +1552,7 @@ export function ClubPortfolioBuilder() {
                           <button
                             type="button"
                             onClick={() => tiersArray.remove(index)}
-                            className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2 text-xs font-medium text-[#991B1B] hover:bg-[#FEF2F2] dark:border-[#F87171]/35 dark:bg-[#141B26] dark:text-[#FCA5A5] dark:hover:bg-[#7F1D1D]/25"
+                            className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2 text-xs font-medium text-[#991B1B] hover:bg-[#FEF2F2]"
                           >
                             <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>Remove</span>
@@ -1569,7 +1563,7 @@ export function ClubPortfolioBuilder() {
                       <div className="sm:col-span-12">
                         <label
                           htmlFor={`port-tier-deliverables-${index}`}
-                          className="mb-1 block text-xs font-medium text-[#525252] dark:text-[#94A3B8]"
+                          className="mb-1 block text-xs font-medium text-[#525252]"
                         >
                           Deliverables
                         </label>
@@ -1585,7 +1579,7 @@ export function ClubPortfolioBuilder() {
                         {portfolioForm.formState.errors.sponsorshipTiers?.[
                           index
                         ]?.deliverables && (
-                          <p className="mt-1 text-xs text-[#991B1B] dark:text-[#FCA5A5]">
+                          <p className="mt-1 text-xs text-[#991B1B]">
                             {
                               portfolioForm.formState.errors.sponsorshipTiers[
                                 index
@@ -1604,7 +1598,7 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-pastTrackRecord"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
                   Past Sponsors / Track Record (optional)
                 </label>
@@ -1620,7 +1614,7 @@ export function ClubPortfolioBuilder() {
               <div>
                 <label
                   htmlFor="port-deckUrl"
-                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A] dark:text-[#F8FAFC]"
+                  className="mb-1.5 block text-sm font-medium text-[#0A0A0A]"
                 >
                   Brochure / Deck URL (optional)
                 </label>
@@ -1633,7 +1627,7 @@ export function ClubPortfolioBuilder() {
                   {...portfolioForm.register('deckUrl')}
                 />
                 {portfolioForm.formState.errors.deckUrl && (
-                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[#991B1B]">
                     {portfolioForm.formState.errors.deckUrl.message}
                   </p>
                 )}
@@ -1644,7 +1638,7 @@ export function ClubPortfolioBuilder() {
           {!editingPortfolioId && (
             <label
               htmlFor="port-eligibilityConfirmed"
-              className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3.5 text-xs text-[#404040] dark:border-white/10 dark:bg-[#0D121B] dark:text-[#94A3B8]"
+              className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3.5 text-xs text-[#404040]"
             >
               <input
                 id="port-eligibilityConfirmed"
@@ -1655,11 +1649,11 @@ export function ClubPortfolioBuilder() {
                   setEligibilityConfirmed(e.target.checked)
                   if (submitError) setSubmitError(null)
                 }}
-                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#1D4ED8] dark:accent-[#3B82F6]"
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#1D4ED8]"
               />
               <span>
                 Action required before submission: I confirm I am at least{' '}
-                <strong className="dark:text-[#F8FAFC]">18 years old</strong>, an authorized student
+                <strong>18 years old</strong>, an authorized student
                 office-bearer for this club, have institutional authority to
                 seek sponsorships, and agree to the{' '}
                 <Link
@@ -1667,7 +1661,7 @@ export function ClubPortfolioBuilder() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="font-semibold text-[#1D4ED8] underline dark:text-[#60A5FA]"
+                  className="font-semibold text-[#1D4ED8] underline"
                 >
                   Terms of Service
                 </Link>
@@ -1677,7 +1671,7 @@ export function ClubPortfolioBuilder() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="font-semibold text-[#1D4ED8] underline dark:text-[#60A5FA]"
+                  className="font-semibold text-[#1D4ED8] underline"
                 >
                   Privacy Policy
                 </Link>
@@ -1687,17 +1681,17 @@ export function ClubPortfolioBuilder() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="font-semibold text-[#1D4ED8] underline dark:text-[#60A5FA]"
+                  className="font-semibold text-[#1D4ED8] underline"
                 >
                   Sponsorship Policy
                 </Link>
-                . <span className="text-[#991B1B] dark:text-[#F87171]">*</span>
+                . <span className="text-[#991B1B]">*</span>
               </span>
             </label>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E5E5] pt-6 dark:border-white/[0.08]">
-            <p className="text-xs font-medium text-[#525252] dark:text-[#94A3B8]">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E5E5] pt-6">
+            <p className="text-xs font-medium text-[#525252]">
               {editingPortfolioId
                 ? 'Saving overwrites the selected portfolio copy cleanly in D1.'
                 : 'Once registered, your club appears immediately inside your campus showcase for brands.'}
@@ -1705,7 +1699,7 @@ export function ClubPortfolioBuilder() {
             <button
               type="submit"
               disabled={portfolioForm.formState.isSubmitting}
-              className="inline-flex min-h-[46px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-6 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+              className="inline-flex min-h-[46px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-6 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
             >
               <span>
                 {portfolioForm.formState.isSubmitting
@@ -1730,30 +1724,30 @@ export function ClubPortfolioBuilder() {
         onDeleted={() => navigate('/', { replace: true })}
       />
 
-      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-6 transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#0D121B] sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-[#525252] dark:text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-6 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
           <p className="cf-wrap-anywhere min-w-0">
             ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
             <a
               href="mailto:contact@clubfolio.in"
-              className="font-semibold text-[#1D4ED8] hover:underline dark:text-[#3B82F6]"
+              className="font-semibold text-[#1D4ED8] hover:underline"
             >
               contact@clubfolio.in
             </a>
           </p>
           <nav aria-label="Footer policies" className="flex flex-wrap items-center gap-4">
-            <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#F8FAFC]">
+            <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               FAQs
             </Link>
-            <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#F8FAFC]">
+            <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Privacy Policy
             </Link>
-            <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#F8FAFC]">
+            <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
               Terms of Service
             </Link>
             <Link
               to="/sponsorship-policy"
-              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#F8FAFC]"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
             >
               Sponsorship Policy
             </Link>

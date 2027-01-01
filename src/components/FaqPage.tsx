@@ -5,7 +5,6 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { cn } from '../lib/cn'
 import { ClubfolioLogo } from './ClubfolioLogo'
 import { MobileHeaderMenu } from './MobileHeaderMenu'
-import { ThemeToggle } from './ThemeToggle'
 
 interface FaqItem {
   question: string
@@ -77,8 +76,8 @@ export function FaqPage() {
   })
 
   return (
-    <div className="flex min-h-[100svh] flex-col overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
-      <header className="border-b border-[#E5E5E5] bg-[#FFFFFF] dark:border-white/[0.08] dark:bg-[#0D121B]">
+    <div className="flex min-h-[100svh] flex-col overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
+      <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-3.5 min-[375px]:px-4 md:px-6 lg:px-8">
           <Link
             to="/"
@@ -91,39 +90,35 @@ export function FaqPage() {
             />
           </Link>
 
-          <div className="flex items-center gap-2 lg:hidden">
-            <ThemeToggle />
-            <MobileHeaderMenu
-              userName=""
-              items={[
-                {
-                  label: 'FAQs',
-                  icon: <HelpCircle className="h-4 w-4" />,
-                  tone: 'primary',
-                  onSelect: () => navigate('/faq'),
-                },
-                {
-                  label: '← Back to Clubfolio',
-                  icon: <ArrowLeft className="h-4 w-4" />,
-                  onSelect: () => navigate('/'),
-                },
-              ]}
-              triggerLabel="Menu"
-              containerClassName="lg:hidden"
-            />
-          </div>
+          <MobileHeaderMenu
+            userName=""
+            items={[
+              {
+                label: 'FAQs',
+                icon: <HelpCircle className="h-4 w-4" />,
+                tone: 'primary',
+                onSelect: () => navigate('/faq'),
+              },
+              {
+                label: '← Back to Clubfolio',
+                icon: <ArrowLeft className="h-4 w-4" />,
+                onSelect: () => navigate('/'),
+              },
+            ]}
+            triggerLabel="Menu"
+            containerClassName="lg:hidden"
+          />
 
           <div className="hidden items-center gap-3 lg:flex">
-            <ThemeToggle />
             <Link
               to="/faq"
-              className="inline-flex min-h-[42px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#1D4ED8] transition-colors hover:text-[#1E40AF] dark:text-[#3B82F6] dark:hover:text-[#60A5FA]"
+              className="inline-flex min-h-[42px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#1D4ED8] transition-colors hover:text-[#1E40AF]"
             >
               FAQs
             </Link>
             <Link
               to="/"
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30 sm:px-4"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Back to Clubfolio</span>
@@ -134,13 +129,13 @@ export function FaqPage() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-10 min-[375px]:px-4 md:px-6 lg:px-8 sm:py-14">
         <div className="max-w-3xl">
-          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8] dark:text-[#3B82F6]">
+          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
             Support · Help Center
           </p>
-          <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] dark:text-[#F8FAFC] min-[375px]:text-3xl sm:text-4xl">
+          <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl sm:text-4xl">
             Frequently Asked Questions
           </h1>
-          <p className="mt-2.5 font-sf-text text-sm leading-relaxed text-[#525252] dark:text-[#94A3B8] sm:text-base">
+          <p className="mt-2.5 font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
             Answers for brands, startups, and college clubs partnering across Mumbai and Navi Mumbai.
           </p>
 
@@ -154,10 +149,8 @@ export function FaqPage() {
                 <div
                   key={item.question}
                   className={cn(
-                    'rounded-2xl border bg-[#FFFFFF] transition-colors dark:bg-[#141B26]',
-                    isOpen
-                      ? 'border-[#1D4ED8]/40 bg-[#FAFAFA] dark:border-[#3B82F6]/40 dark:bg-[#141B26]'
-                      : 'border-[#E5E5E5] dark:border-white/[0.08]',
+                    'rounded-2xl border bg-[#FFFFFF] transition-colors',
+                    isOpen ? 'border-[#1D4ED8]/40 bg-[#FAFAFA]' : 'border-[#E5E5E5]',
                   )}
                 >
                   <h2 className="m-0">
@@ -170,17 +163,17 @@ export function FaqPage() {
                       className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-4 py-4 text-left sm:px-5"
                     >
                       <span className="flex min-w-0 items-baseline gap-3">
-                        <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:text-[#3B82F6]">
+                        <span className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-bold text-[#1D4ED8]">
                           {String(idx + 1).padStart(2, '0')}
                         </span>
-                        <span className="font-sf-display text-base font-bold leading-snug tracking-[-0.015em] text-[#0A0A0A] dark:text-[#F8FAFC] sm:text-lg">
+                        <span className="font-sf-display text-base font-bold leading-snug tracking-[-0.015em] text-[#0A0A0A] sm:text-lg">
                           {item.question}
                         </span>
                       </span>
                       <ChevronDown
                         className={cn(
-                          'h-4 w-4 shrink-0 text-[#525252] transition-transform duration-200 dark:text-[#94A3B8]',
-                          isOpen && 'rotate-180 text-[#1D4ED8] dark:text-[#3B82F6]',
+                          'h-4 w-4 shrink-0 text-[#525252] transition-transform duration-200',
+                          isOpen && 'rotate-180 text-[#1D4ED8]',
                         )}
                         aria-hidden="true"
                       />
@@ -192,9 +185,9 @@ export function FaqPage() {
                       id={panelId}
                       role="region"
                       aria-labelledby={buttonId}
-                      className="border-t border-[#E5E5E5] px-4 py-4 dark:border-white/[0.08] sm:px-5"
+                      className="border-t border-[#E5E5E5] px-4 py-4 sm:px-5"
                     >
-                      <p className="pl-7 font-sf-text text-sm leading-relaxed text-[#404040] dark:text-[#94A3B8]">
+                      <p className="pl-7 font-sf-text text-sm leading-relaxed text-[#404040]">
                         {item.answer}
                       </p>
                     </div>
@@ -206,17 +199,17 @@ export function FaqPage() {
         </div>
       </main>
 
-      <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-7 dark:border-white/[0.08] dark:bg-[#0D121B] min-[375px]:px-4 md:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 text-xs text-[#525252] dark:text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-7 min-[375px]:px-4 md:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
+            <p className="font-semibold text-[#0A0A0A]">
               ClubFolio · Navi Mumbai, Maharashtra, India
             </p>
             <p className="cf-wrap-anywhere mt-0.5">
               Support &amp; Legal Contact:{' '}
               <a
                 href="mailto:contact@clubfolio.in"
-                className="font-semibold text-[#1D4ED8] hover:underline dark:text-[#3B82F6]"
+                className="font-semibold text-[#1D4ED8] hover:underline"
               >
                 contact@clubfolio.in
               </a>

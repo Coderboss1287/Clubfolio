@@ -27,8 +27,8 @@ function SkeletonBlock({
       className={cn(
         'rounded-md transition-colors duration-150',
         pulsing
-          ? 'animate-pulse bg-slate-200/70 dark:bg-white/[0.08] motion-reduce:animate-none'
-          : 'bg-slate-100/70 dark:bg-white/[0.05]',
+          ? 'animate-pulse bg-slate-200/70 motion-reduce:animate-none'
+          : 'bg-slate-100/70',
         className,
       )}
     />
@@ -49,7 +49,7 @@ export function BrandOfferGridSkeleton({ count = 6 }: { count?: number }) {
         <div
           key={idx}
           aria-hidden="true"
-          className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-5"
+          className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-5"
         >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -71,7 +71,7 @@ export function BrandOfferGridSkeleton({ count = 6 }: { count?: number }) {
               </div>
             </div>
 
-            <div className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-3.5 dark:border-white/[0.08]">
+            <div className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-3.5">
               <div className="space-y-1.5">
                 <SkeletonBlock pulsing={pulsing} className="h-3 w-28" />
                 <SkeletonBlock pulsing={pulsing} className="h-3 w-full" />
@@ -100,7 +100,7 @@ export function ClubEventFeedSkeleton({ count = 6 }: { count?: number }) {
         <div
           key={idx}
           aria-hidden="true"
-          className="min-w-0 rounded-2xl border border-gray-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-5"
+          className="min-w-0 rounded-2xl border border-gray-200/80 bg-white p-4 sm:p-5"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export function ClubEventFeedSkeleton({ count = 6 }: { count?: number }) {
             />
           </div>
 
-          <div className="mt-4 flex flex-col gap-2.5 border-t border-gray-100 pt-3 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="mt-4 flex flex-col gap-2.5 border-t border-gray-100 pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <SkeletonBlock pulsing={pulsing} className="h-3.5 w-8" />
             <SkeletonBlock
               pulsing={pulsing}
@@ -145,7 +145,7 @@ export function AdminDirectorySkeleton({ count = 5 }: { count?: number }) {
 
       <div
         aria-hidden="true"
-        className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-6 dark:border-white/[0.08]"
+        className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E5E5] pb-6"
       >
         <div className="space-y-2">
           <SkeletonBlock pulsing={pulsing} className="h-3 w-36" />
@@ -166,7 +166,7 @@ export function AdminDirectorySkeleton({ count = 5 }: { count?: number }) {
         {Array.from({ length: 4 }, (_, idx) => (
           <div
             key={idx}
-            className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 dark:border-white/[0.08] dark:bg-[#141B26]"
+            className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4"
           >
             <SkeletonBlock pulsing={pulsing} className="h-3 w-24" />
             <SkeletonBlock pulsing={pulsing} className="mt-2 h-7 w-12" />
@@ -187,9 +187,9 @@ export function AdminDirectorySkeleton({ count = 5 }: { count?: number }) {
         {Array.from({ length: count }, (_, idx) => (
           <div
             key={idx}
-            className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-6"
+            className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4 dark:border-white/[0.08]">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
               <div className="space-y-2">
                 <SkeletonBlock pulsing={pulsing} className="h-3 w-40" />
                 <SkeletonBlock pulsing={pulsing} className="h-6 w-56" />

@@ -6,7 +6,7 @@ export function ClubPortfolioPortal() {
   const { isAuthenticated, isLoading } = useAuthSession()
 
   if (isLoading && !isAuthenticated) {
-    return <div className="min-h-[100svh] bg-[#FFFFFF] dark:bg-[#0B0F17]" aria-busy="true" />
+    return <div className="min-h-[100svh] bg-[#FFFFFF]" aria-busy="true" />
   }
 
   if (!isAuthenticated) {
