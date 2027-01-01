@@ -117,6 +117,7 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
         <BrandMarquee />
         <div id="about" className="scroll-mt-4" />
         <AboutClubfolioSection />
+        <div className="bg-[#FAFAFA] pt-14 sm:pt-20" aria-hidden="true" />
         <LandingFaqAndFooter />
       </div>
     )

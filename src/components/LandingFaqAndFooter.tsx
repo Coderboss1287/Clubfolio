@@ -70,19 +70,6 @@ export function LandingFaqAndFooter() {
     setOpenIndex((prev) => (prev === idx ? null : idx))
   }
 
-  const handleScrollToAbout = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const aboutTarget =
-      document.getElementById('about') ??
-      document.querySelector('[aria-labelledby="about-clubfolio-heading"]')
-    if (aboutTarget) {
-      e.preventDefault()
-      aboutTarget.scrollIntoView({
-        behavior: reduced ? 'auto' : 'smooth',
-        block: 'start',
-      })
-    }
-  }
-
   return (
     <>
       <section
@@ -258,13 +245,12 @@ export function LandingFaqAndFooter() {
                   </Link>
                 </li>
                 <li>
-                  <a
-                    href="#about"
-                    onClick={handleScrollToAbout}
+                  <Link
+                    to="/how-it-works"
                     className="transition-colors hover:text-[#1D4ED8]"
                   >
                     How It Works
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>

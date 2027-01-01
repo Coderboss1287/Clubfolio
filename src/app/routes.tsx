@@ -30,6 +30,11 @@ const FaqPage = lazy(() =>
     default: mod.FaqPage,
   })),
 )
+const HowItWorksPage = lazy(() =>
+  import('../components/HowItWorksPage').then((mod) => ({
+    default: mod.HowItWorksPage,
+  })),
+)
 const PrivacyPolicyPage = lazy(() =>
   import('../components/LegalPages').then((mod) => ({
     default: mod.PrivacyPolicyPage,
@@ -224,6 +229,16 @@ export function AppRoutes({ landingElement }: { landingElement: ReactNode }) {
         element={
           <Suspense fallback={<AdminFallback />}>
             <AdminDirectoryPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/how-it-works"
+        element={
+          <Suspense
+            fallback={<MinimalPageFallback label="Loading How It Works..." />}
+          >
+            <HowItWorksPage />
           </Suspense>
         }
       />
