@@ -124,7 +124,7 @@ export function Modal({
               'relative z-10 max-h-[88dvh] w-full overflow-y-auto rounded-[12px] border p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-8',
               maxWidthClass,
               isPaper
-                ? 'border-[rgba(16,20,38,0.14)] bg-[#F6F4EF] text-[#101426]'
+                ? 'border-[rgba(16,20,38,0.14)] bg-[#F6F4EF] text-[#101426] dark:border-white/[0.08] dark:bg-[#141B26] dark:text-[#F8FAFC]'
                 : 'border-[rgba(246,244,239,0.16)] bg-[#202231] text-[#F6F4EF]',
             )}
             style={{ boxShadow: 'var(--cf-shadow)' }}
@@ -140,7 +140,7 @@ export function Modal({
               className={cn(
                 'absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-[8px] border transition-colors cursor-pointer',
                 isPaper
-                  ? 'border-[rgba(16,20,38,0.12)] text-[#101426] hover:bg-[#ECE8DF]'
+                  ? 'border-[rgba(16,20,38,0.12)] text-[#101426] hover:bg-[#ECE8DF] dark:border-white/10 dark:text-[#F8FAFC] dark:hover:bg-white/10'
                   : 'border-[rgba(246,244,239,0.14)] text-[#F6F4EF] hover:bg-[#101426]',
               )}
             >

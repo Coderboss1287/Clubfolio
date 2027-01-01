@@ -87,17 +87,17 @@ export function LandingFaqAndFooter() {
     <>
       <section
         aria-labelledby="landing-faq-heading"
-        className="relative z-10 bg-[#FAFAFA] px-4 pb-14 sm:px-6 sm:pb-20 lg:px-8"
+        className="relative z-10 bg-[#FAFAFA] px-4 pb-14 transition-colors duration-200 dark:bg-[#0B0F17] sm:px-6 sm:pb-20 lg:px-8"
       >
         <div className="mx-auto max-w-5xl">
           <h2
             id="landing-faq-heading"
-            className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#525252]"
+            className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#525252] dark:text-[#64748B]"
           >
             FREQUENTLY ASKED QUESTIONS
           </h2>
 
-          <div className="divide-y divide-[#E5E5E5] overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div className="divide-y divide-[#E5E5E5] overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors duration-200 dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-[#141B26]">
             {LANDING_FAQS.map((item, idx) => {
               const isOpen = openIndex === idx
               const buttonId = `landing-faq-trigger-${idx}`
@@ -114,15 +114,15 @@ export function LandingFaqAndFooter() {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => handleToggle(idx)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 rounded-lg"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#141B26]"
                   >
-                    <span className="text-[15px] font-medium text-[#0A0A0A] sm:text-base">
+                    <span className="text-[15px] font-medium text-[#0A0A0A] dark:text-[#F8FAFC] sm:text-base">
                       {item.question}
                     </span>
                     <ChevronDown
                       className={cn(
-                        'h-4 w-4 shrink-0 text-[#525252] transition-transform duration-200',
-                        isOpen && 'rotate-180 text-[#0A0A0A]',
+                        'h-4 w-4 shrink-0 text-[#525252] transition-transform duration-200 dark:text-[#94A3B8]',
+                        isOpen && 'rotate-180 text-[#0A0A0A] dark:text-[#3B82F6]',
                       )}
                       aria-hidden="true"
                     />
@@ -143,7 +143,7 @@ export function LandingFaqAndFooter() {
                         }}
                         className="overflow-hidden"
                       >
-                        <p className="mt-2.5 text-sm leading-relaxed text-[#525252] sm:text-[15px]">
+                        <p className="mt-2.5 text-sm leading-relaxed text-[#525252] dark:text-[#94A3B8] sm:text-[15px]">
                           {item.answer}
                         </p>
                       </motion.div>
@@ -156,16 +156,16 @@ export function LandingFaqAndFooter() {
         </div>
       </section>
 
-      <footer className="relative z-10 border-t border-[rgba(15,23,42,0.08)] bg-[#F6F5F0] text-[#0F172A]">
+      <footer className="relative z-10 border-t border-[rgba(15,23,42,0.08)] bg-[#F6F5F0] text-[#0F172A] transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#0D121B] dark:text-[#F8FAFC]">
         <div className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8">
           {/* Top CTA Invitation Band */}
-          <div className="flex flex-col items-start justify-between gap-7 border-b border-[rgba(15,23,42,0.08)] pb-12 sm:pb-14 lg:flex-row lg:items-end lg:gap-10">
+          <div className="flex flex-col items-start justify-between gap-7 border-b border-[rgba(15,23,42,0.08)] pb-12 dark:border-white/[0.08] sm:pb-14 lg:flex-row lg:items-end lg:gap-10">
             <div className="max-w-2xl">
-              <h2 className="font-sf-display text-2xl font-bold leading-[1.15] tracking-[-0.03em] text-[#0F172A] sm:text-3xl lg:text-[2.35rem]">
+              <h2 className="font-sf-display text-2xl font-bold leading-[1.15] tracking-[-0.03em] text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl lg:text-[2.35rem]">
                 Got a fest to build or a brand to launch? Let&rsquo;s make it
                 happen.
               </h2>
-              <p className="mt-3 max-w-xl font-sf-text text-sm leading-relaxed text-[#475569] sm:text-[15px]">
+              <p className="mt-3 max-w-xl font-sf-text text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8] sm:text-[15px]">
                 Bringing verified student committees and partner brands together
                 across Mumbai &amp; Navi Mumbai.
               </p>
@@ -174,7 +174,7 @@ export function LandingFaqAndFooter() {
             <div className="flex w-full flex-col gap-3 min-[480px]:w-auto min-[480px]:flex-row min-[480px]:items-center">
               <Link
                 to="/club"
-                className="group inline-flex min-h-[46px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1D4ED8] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_8px_20px_-6px_rgba(29,78,216,0.32)] transition-colors hover:bg-[#1E40AF] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F0] min-[480px]:w-auto"
+                className="group inline-flex min-h-[46px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1D4ED8] px-5 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_8px_20px_-6px_rgba(29,78,216,0.32)] transition-colors hover:bg-[#1E40AF] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F0] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6] dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#0D121B] min-[480px]:w-auto"
               >
                 <span>I&rsquo;m a College Club</span>
                 <ArrowRight
@@ -184,7 +184,7 @@ export function LandingFaqAndFooter() {
               </Link>
               <Link
                 to="/?role=brand"
-                className="group inline-flex min-h-[46px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[rgba(15,23,42,0.14)] bg-[#FFFFFF] px-5 py-2.5 font-sf-rounded text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#1D4ED8]/50 hover:text-[#1D4ED8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F0] min-[480px]:w-auto"
+                className="group inline-flex min-h-[46px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[rgba(15,23,42,0.14)] bg-[#FFFFFF] px-5 py-2.5 font-sf-rounded text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#1D4ED8]/50 hover:text-[#1D4ED8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F0] dark:border-white/10 dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-[#3B82F6]/60 dark:hover:text-[#3B82F6] dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#0D121B] min-[480px]:w-auto"
               >
                 <span>I&rsquo;m a Brand</span>
                 <ArrowRight
@@ -202,7 +202,7 @@ export function LandingFaqAndFooter() {
               <Link
                 to="/"
                 aria-label="Clubfolio Home"
-                className="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F0]"
+                className="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F0] dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#0D121B]"
               >
                 <ClubfolioLogo
                   variant="full"
@@ -212,7 +212,7 @@ export function LandingFaqAndFooter() {
                 />
               </Link>
 
-              <p className="mt-4 max-w-md font-sf-text text-sm leading-relaxed text-[#475569]">
+              <p className="mt-4 max-w-md font-sf-text text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Campus collaboration marketplace connecting verified student
                 committees with brands across Mumbai &amp; Navi Mumbai.
               </p>
@@ -220,7 +220,7 @@ export function LandingFaqAndFooter() {
               <div className="mt-4">
                 <a
                   href="mailto:contact@clubfolio.in"
-                  className="inline-block max-w-full break-all font-sf-display text-base font-semibold text-[#0F172A] underline-offset-4 transition-colors hover:text-[#1D4ED8] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F0] sm:break-normal sm:text-lg"
+                  className="inline-block max-w-full break-all font-sf-display text-base font-semibold text-[#0F172A] underline-offset-4 transition-colors hover:text-[#1D4ED8] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F0] dark:text-[#F8FAFC] dark:hover:text-[#3B82F6] dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#0D121B] sm:break-normal sm:text-lg"
                 >
                   contact@clubfolio.in
                 </a>
@@ -232,11 +232,11 @@ export function LandingFaqAndFooter() {
               <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B]">
                 Platform
               </h3>
-              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155]">
+              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155] dark:text-[#94A3B8]">
                 <li>
                   <Link
                     to="/"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     Home
                   </Link>
@@ -244,7 +244,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/club"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     Browse Brand Offers
                   </Link>
@@ -252,7 +252,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/?role=brand"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     Brand Access
                   </Link>
@@ -261,7 +261,7 @@ export function LandingFaqAndFooter() {
                   <a
                     href="#about"
                     onClick={handleScrollToAbout}
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     How It Works
                   </a>
@@ -274,11 +274,11 @@ export function LandingFaqAndFooter() {
               <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B]">
                 Policies
               </h3>
-              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155]">
+              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155] dark:text-[#94A3B8]">
                 <li>
                   <Link
                     to="/faq"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     FAQs
                   </Link>
@@ -286,7 +286,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/privacy"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     Privacy Policy
                   </Link>
@@ -294,7 +294,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/terms"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     Terms of Service
                   </Link>
@@ -302,7 +302,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/sponsorship-policy"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     Sponsorship Policy
                   </Link>
@@ -315,13 +315,13 @@ export function LandingFaqAndFooter() {
               <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B]">
                 Social
               </h3>
-              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155]">
+              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155] dark:text-[#94A3B8]">
                 <li>
                   <a
                     href="https://www.instagram.com/clubfolio.in/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     Instagram
                   </a>
@@ -331,7 +331,7 @@ export function LandingFaqAndFooter() {
                     href="https://www.linkedin.com/company/145603925/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="transition-colors hover:text-[#1D4ED8] dark:hover:text-[#3B82F6]"
                   >
                     LinkedIn
                   </a>
@@ -341,16 +341,16 @@ export function LandingFaqAndFooter() {
           </div>
 
           {/* Warm Hairline Divider */}
-          <div className="mt-12 border-t border-[rgba(15,23,42,0.08)] sm:mt-14" />
+          <div className="mt-12 border-t border-[rgba(15,23,42,0.08)] dark:border-white/[0.08] sm:mt-14" />
 
           {/* Bottom Anchor Bar (strictly zero copyright symbols) */}
           <div className="flex flex-col items-start justify-between gap-3 py-5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#64748B] md:flex-row md:items-center">
             <p>2026–2027 CLUBFOLIO</p>
 
-            <p className="inline-flex items-center gap-2 text-[#334155]">
+            <p className="inline-flex items-center gap-2 text-[#334155] dark:text-[#94A3B8]">
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#1D4ED8] motion-reduce:animate-none"
+                className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#1D4ED8] motion-reduce:animate-none dark:bg-[#3B82F6]"
               />
               <span className="tabular-nums">
                 NAVI MUMBAI • {istTime} IST
@@ -368,7 +368,7 @@ export function LandingFaqAndFooter() {
         >
           <p
             style={{ fontSize: 'clamp(2.5rem, 13vw, 11.5rem)' }}
-            className="m-0 flex w-full items-baseline justify-center whitespace-nowrap text-center font-sf-display font-extrabold uppercase leading-none tracking-[-0.04em] text-[#1D4ED8]"
+            className="m-0 flex w-full items-baseline justify-center whitespace-nowrap text-center font-sf-display font-extrabold uppercase leading-none tracking-[-0.04em] text-[#1D4ED8] dark:text-[#3B82F6]"
           >
             CLUBFOLIO
           </p>

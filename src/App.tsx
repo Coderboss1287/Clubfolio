@@ -23,6 +23,7 @@ import { LandingFaqAndFooter } from './components/LandingFaqAndFooter'
 import { PageTransition } from './components/PageTransition'
 import { ScrollProgress } from './components/ScrollProgress'
 import { ToastProvider } from './components/ui/Toast'
+import { ThemeProvider } from './context/ThemeProvider'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
 import { useAuthSession } from './hooks/useAuthSession'
@@ -99,7 +100,12 @@ function LandingShowcaseGate({ introReady }: { introReady: boolean }) {
   }
 
   if (requestedRole === 'brand' && isLoading && !isAuthenticated) {
-    return <div className="min-h-[100svh] bg-[#FFFFFF]" aria-busy="true" />
+    return (
+      <div
+        className="min-h-[100svh] bg-[#FFFFFF] dark:bg-[#0B0F17]"
+        aria-busy="true"
+      />
+    )
   }
 
   if (requestedRole === 'club' && isAuthenticated) {
@@ -166,10 +172,12 @@ function AppShell() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <AppShell />
-      </BrowserRouter>
-    </MotionConfig>
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <AppShell />
+        </BrowserRouter>
+      </MotionConfig>
+    </ThemeProvider>
   )
 }

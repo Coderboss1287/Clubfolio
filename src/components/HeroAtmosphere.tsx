@@ -433,9 +433,9 @@ export function HeroAtmosphere({
   return (
     <div
       ref={rootRef}
-      className="pointer-events-none absolute inset-0 select-none overflow-hidden bg-[#FFFFFF]"
+      className="pointer-events-none absolute inset-0 select-none overflow-hidden bg-[#FFFFFF] transition-colors duration-200 dark:bg-[#0B0F17]"
     >
-      {/* Full-color hero artwork rendered straight (mix-blend-normal opacity-100) — zero tint/wash */}
+      {/* Full-color hero artwork rendered straight (mix-blend-normal opacity-100) — zero tint/wash in light mode */}
       <div
         ref={driftRef}
         aria-hidden="true"
@@ -451,7 +451,7 @@ export function HeroAtmosphere({
           decoding="async"
           fetchPriority="high"
           draggable={false}
-          className="h-full w-full select-none object-cover object-[50%_78%] opacity-100 mix-blend-normal md:object-[center_80%] lg:object-[center_78%]"
+          className="h-full w-full select-none object-cover object-[50%_78%] opacity-100 mix-blend-normal transition-[opacity,filter] duration-200 dark:brightness-[0.84] dark:contrast-[1.06] md:object-[center_80%] lg:object-[center_78%]"
         />
         {/* Pixel-locked orbital energy overlay (zero duplicate base rings, zero SVG blur filters) */}
         <svg
@@ -603,13 +603,22 @@ export function HeroAtmosphere({
         />
       </div>
 
-      {/* Tight soft white readability scrim behind ONLY logo + question + centered role cards */}
+      {/* Tight soft white readability scrim behind ONLY logo + question + centered role cards (light mode) */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 z-[1]"
+        className="absolute inset-0 z-[1] dark:hidden"
         style={{
           background:
             'radial-gradient(ellipse 46% 34% at 50% 31%, rgba(255,255,255,0.86) 0%, rgba(255,255,255,0) 100%)',
+        }}
+      />
+      {/* Seamless dark obsidian atmospheric blend over upper white sky (dark mode only) */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-[1] hidden dark:block"
+        style={{
+          background:
+            'linear-gradient(180deg, #0B0F17 0%, rgba(11,15,23,0.94) 36%, rgba(11,15,23,0.52) 64%, rgba(11,15,23,0.34) 100%)',
         }}
       />
 
@@ -689,16 +698,16 @@ export function HeroAtmosphere({
             {/* Hover/focus tooltip */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0A0E17] px-2.5 py-1 font-sf-rounded text-[11px] font-semibold text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0A0E17] px-2.5 py-1 font-sf-rounded text-[11px] font-semibold text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#F8FAFC] dark:text-[#0B0F17]"
             >
               Live Growth
             </span>
 
-            <span className="cf-float-card-left cf-glass-sheen relative flex items-center gap-1.5 overflow-hidden rounded-2xl border border-white/95 bg-white/80 px-2.5 py-2 shadow-[0_14px_36px_rgba(0,68,255,0.12)] ring-1 ring-slate-200/70 backdrop-blur-md transition-[box-shadow,border-color] duration-200 group-hover:border-[#0044FF]/35 group-hover:ring-[#0044FF]/35 group-hover:shadow-[0_18px_40px_rgba(0,68,255,0.20)] sm:gap-2 sm:px-3 sm:py-2.5 lg:gap-2.5 lg:px-4 lg:py-3">
-              <span className="cf-icon-breathe-a flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] sm:h-8 sm:w-8 lg:h-9 lg:w-9">
+            <span className="cf-float-card-left cf-glass-sheen relative flex items-center gap-1.5 overflow-hidden rounded-2xl border border-white/95 bg-white/80 px-2.5 py-2 shadow-[0_14px_36px_rgba(0,68,255,0.12)] ring-1 ring-slate-200/70 backdrop-blur-md transition-[box-shadow,border-color,background-color] duration-200 group-hover:border-[#0044FF]/35 group-hover:ring-[#0044FF]/35 group-hover:shadow-[0_18px_40px_rgba(0,68,255,0.20)] dark:border-white/10 dark:bg-[#141B26]/85 dark:ring-white/10 dark:group-hover:border-[#3B82F6]/50 dark:group-hover:ring-[#3B82F6]/40 sm:gap-2 sm:px-3 sm:py-2.5 lg:gap-2.5 lg:px-4 lg:py-3">
+              <span className="cf-icon-breathe-a flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] dark:bg-[#3B82F6]/15 dark:text-[#3B82F6] sm:h-8 sm:w-8 lg:h-9 lg:w-9">
                 <Megaphone className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-[18px] lg:w-[18px]" aria-hidden="true" />
               </span>
-              <span className="cf-icon-breathe-b flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] sm:h-8 sm:w-8 lg:h-9 lg:w-9">
+              <span className="cf-icon-breathe-b flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] dark:bg-[#3B82F6]/15 dark:text-[#3B82F6] sm:h-8 sm:w-8 lg:h-9 lg:w-9">
                 <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-[18px] lg:w-[18px]" aria-hidden="true" />
               </span>
             </span>
@@ -711,18 +720,18 @@ export function HeroAtmosphere({
             type="button"
             onClick={onOpenReviews}
             aria-label="Read or submit Clubfolio user reviews"
-            className="group relative flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-2xl border-0 bg-transparent p-0 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2"
+            className="group relative flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-2xl border-0 bg-transparent p-0 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0044FF] focus-visible:ring-offset-2 dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#0B0F17]"
           >
             {/* Hover/focus tooltip */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0A0E17] px-2.5 py-1 font-sf-rounded text-[11px] font-semibold text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0A0E17] px-2.5 py-1 font-sf-rounded text-[11px] font-semibold text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#F8FAFC] dark:text-[#0B0F17]"
             >
               Reviews
             </span>
 
-            <span className="cf-float-card-right cf-glass-sheen relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/80 p-2.5 shadow-[0_14px_36px_rgba(0,68,255,0.12)] ring-1 ring-slate-200/70 backdrop-blur-md transition-[box-shadow,border-color] duration-200 group-hover:border-[#0044FF]/35 group-hover:ring-[#0044FF]/35 group-hover:shadow-[0_18px_40px_rgba(0,68,255,0.20)] sm:p-3 lg:p-3.5">
-              <span className="cf-icon-breathe-a flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] sm:h-8 sm:w-8 lg:h-10 lg:w-10">
+            <span className="cf-float-card-right cf-glass-sheen relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/95 bg-white/80 p-2.5 shadow-[0_14px_36px_rgba(0,68,255,0.12)] ring-1 ring-slate-200/70 backdrop-blur-md transition-[box-shadow,border-color,background-color] duration-200 group-hover:border-[#0044FF]/35 group-hover:ring-[#0044FF]/35 group-hover:shadow-[0_18px_40px_rgba(0,68,255,0.20)] dark:border-white/10 dark:bg-[#141B26]/85 dark:ring-white/10 dark:group-hover:border-[#3B82F6]/50 dark:group-hover:ring-[#3B82F6]/40 sm:p-3 lg:p-3.5">
+              <span className="cf-icon-breathe-a flex h-7 w-7 items-center justify-center rounded-xl bg-[#0044FF]/10 text-[#0044FF] dark:bg-[#3B82F6]/15 dark:text-[#3B82F6] sm:h-8 sm:w-8 lg:h-10 lg:w-10">
                 <Users className="h-4 w-4 sm:h-[18px] sm:w-[18px] lg:h-5 lg:w-5" aria-hidden="true" />
               </span>
             </span>

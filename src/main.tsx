@@ -36,15 +36,15 @@ class AppErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-[100svh] items-center justify-center bg-[#FFFFFF] px-4 py-10 text-[#0A0A0A] sm:px-6">
-          <div className="isolate w-full max-w-md rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#991B1B]">
+        <div className="flex min-h-[100svh] items-center justify-center bg-[#FFFFFF] px-4 py-10 text-[#0A0A0A] transition-colors duration-200 dark:bg-[#0B0F17] dark:text-[#F8FAFC] sm:px-6">
+          <div className="isolate w-full max-w-md rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-7 text-center dark:border-white/10 dark:bg-[#141B26]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#991B1B] dark:text-[#FCA5A5]">
               Application Recovery
             </p>
-            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A]">
+            <h1 className="mt-2 font-sf-display text-2xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC]">
               Something went wrong
             </h1>
-            <p className="mt-3 font-sf-text text-sm leading-relaxed text-[#525252]">
+            <p className="mt-3 font-sf-text text-sm leading-relaxed text-[#525252] dark:text-[#94A3B8]">
               An unexpected display error occurred. Please reload the page to
               continue.
             </p>
