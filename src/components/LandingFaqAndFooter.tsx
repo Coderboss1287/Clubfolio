@@ -101,7 +101,7 @@ export function LandingFaqAndFooter() {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => handleToggle(idx)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 rounded-lg"
+                    className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-4 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2"
                   >
                     <span className="text-[15px] font-medium text-[#0A0A0A] sm:text-base">
                       {item.question}
@@ -219,11 +219,11 @@ export function LandingFaqAndFooter() {
               <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B]">
                 Platform
               </h3>
-              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155]">
+              <ul className="space-y-0.5 font-sf-text text-sm text-[#334155] sm:space-y-2.5">
                 <li>
                   <Link
                     to="/"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     Home
                   </Link>
@@ -231,7 +231,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/club"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     Browse Brand Offers
                   </Link>
@@ -239,7 +239,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/?role=brand"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     Brand Access
                   </Link>
@@ -247,7 +247,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/how-it-works"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     How It Works
                   </Link>
@@ -260,11 +260,11 @@ export function LandingFaqAndFooter() {
               <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B]">
                 Policies
               </h3>
-              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155]">
+              <ul className="space-y-0.5 font-sf-text text-sm text-[#334155] sm:space-y-2.5">
                 <li>
                   <Link
                     to="/faq"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     FAQs
                   </Link>
@@ -272,7 +272,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/privacy"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     Privacy Policy
                   </Link>
@@ -280,7 +280,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/terms"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     Terms of Service
                   </Link>
@@ -288,7 +288,7 @@ export function LandingFaqAndFooter() {
                 <li>
                   <Link
                     to="/sponsorship-policy"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     Sponsorship Policy
                   </Link>
@@ -301,13 +301,13 @@ export function LandingFaqAndFooter() {
               <h3 className="mb-3.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.16em] text-[#64748B]">
                 Social
               </h3>
-              <ul className="space-y-2.5 font-sf-text text-sm text-[#334155]">
+              <ul className="space-y-0.5 font-sf-text text-sm text-[#334155] sm:space-y-2.5">
                 <li>
                   <a
                     href="https://www.instagram.com/clubfolio.in/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     Instagram
                   </a>
@@ -317,7 +317,7 @@ export function LandingFaqAndFooter() {
                     href="https://www.linkedin.com/company/145603925/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="transition-colors hover:text-[#1D4ED8]"
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#1D4ED8] sm:min-h-0 sm:py-0.5"
                   >
                     LinkedIn
                   </a>
@@ -353,7 +353,7 @@ export function LandingFaqAndFooter() {
           className="pointer-events-none relative w-full select-none px-3 pt-2 pb-5 sm:px-6 sm:pt-3 sm:pb-6"
         >
           <p
-            style={{ fontSize: 'clamp(2.5rem, 13vw, 11.5rem)' }}
+            style={{ fontSize: 'clamp(2.15rem, 11.5vw, 11.5rem)' }}
             className="m-0 flex w-full items-baseline justify-center whitespace-nowrap text-center font-sf-display font-extrabold uppercase leading-none tracking-[-0.04em] text-[#1D4ED8]"
           >
             CLUBFOLIO

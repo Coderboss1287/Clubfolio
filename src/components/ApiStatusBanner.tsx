@@ -65,7 +65,7 @@ export function ApiStatusBanner({ onRetry }: { onRetry?: () => void }) {
               window.location.reload()
             }
           }}
-          className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#991B1B] bg-[#FFFFFF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#991B1B] hover:bg-[#FEE2E2]"
+          className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#991B1B] bg-[#FFFFFF] px-3 py-1 font-sf-rounded text-xs font-bold text-[#991B1B] hover:bg-[#FEE2E2] sm:min-h-[36px]"
         >
           <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Retry</span>

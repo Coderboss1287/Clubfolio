@@ -359,7 +359,7 @@ export function HalftoneHandsHero({
       aria-label="Clubfolio Role Selection"
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="cf-safe-top relative flex min-h-[100svh] w-full flex-col overflow-x-clip bg-[#FFFFFF] text-[#0F172A] lg:h-[100svh] lg:min-h-[680px] lg:max-h-[1040px] lg:overflow-y-hidden"
+      className="cf-hero-section cf-safe-top relative flex min-h-[100svh] w-full flex-col overflow-x-clip bg-[#FFFFFF] text-[#0F172A] lg:h-[100svh] lg:min-h-[680px] lg:max-h-[1040px] lg:overflow-y-hidden"
     >
       {/* Pure white stage containing framing SVG doodles + centered logo & liquid glass cards */}
       <div className="relative flex w-full flex-1 flex-col items-center justify-center px-4 pt-10 pb-24 sm:px-6 sm:pt-12 sm:pb-28 lg:py-0">
@@ -404,7 +404,7 @@ export function HalftoneHandsHero({
           floatY={7}
           floatRotate={2.2}
           reduced={reduced}
-          className="left-[2%] top-[33%] z-0 hidden w-[66px] md:block lg:left-[3%] lg:top-[32%] lg:w-[78px]"
+          className="left-[2%] top-[33%] z-0 hidden w-[78px] lg:left-[3%] lg:top-[32%] lg:block"
         >
           <MegaphoneDoodle className="h-auto w-full" />
         </FloatingParallaxDoodle>
@@ -434,7 +434,7 @@ export function HalftoneHandsHero({
           floatY={7}
           floatRotate={1.3}
           reduced={reduced}
-          className="left-[3%] top-[57%] z-0 hidden w-[70px] md:block lg:left-[3.5%] lg:top-[56%] lg:w-[82px]"
+          className="left-[3%] top-[57%] z-0 hidden w-[82px] lg:left-[3.5%] lg:top-[56%] lg:block"
         >
           <LaptopChartDoodle className="h-auto w-full" />
         </FloatingParallaxDoodle>
@@ -525,7 +525,7 @@ export function HalftoneHandsHero({
           floatY={6}
           floatRotate={1.2}
           reduced={reduced}
-          className="right-[2.5%] top-[33%] z-0 hidden w-[76px] md:block lg:right-[3%] lg:top-[32%] lg:w-[88px]"
+          className="right-[2.5%] top-[33%] z-0 hidden w-[88px] lg:right-[3%] lg:top-[32%] lg:block"
         >
           <CollabStudentsDoodle className="h-auto w-full" />
         </FloatingParallaxDoodle>
@@ -555,7 +555,7 @@ export function HalftoneHandsHero({
           floatY={6}
           floatRotate={1.1}
           reduced={reduced}
-          className="right-[3%] top-[57%] z-0 hidden w-[70px] md:block lg:right-[3.5%] lg:top-[56%] lg:w-[82px]"
+          className="right-[3%] top-[57%] z-0 hidden w-[82px] lg:right-[3.5%] lg:top-[56%] lg:block"
         >
           <EventTentDoodle className="h-auto w-full" />
         </FloatingParallaxDoodle>
@@ -704,7 +704,7 @@ export function HalftoneHandsHero({
               (!introReady || isConnecting) && 'pointer-events-none',
             )}
           >
-            <h1 className="text-center font-sf-display text-[clamp(1.375rem,3.1vw,1.9rem)] font-bold leading-[1.2] tracking-[-0.03em] text-[#0F172A]">
+            <h1 className="text-center font-sf-display text-[clamp(1.25rem,3.1vw,1.9rem)] font-bold leading-[1.2] tracking-[-0.03em] text-[#0F172A]">
               Are you entering as a{' '}
               <span className="relative inline-block whitespace-nowrap">
                 <span>Brand or a Club?</span>
@@ -713,7 +713,7 @@ export function HalftoneHandsHero({
             </h1>
 
             {/* Side-by-side Apple-inspired Liquid Glass Cards */}
-            <div className="mt-7 grid w-full max-w-[340px] grid-cols-1 gap-4 min-[520px]:max-w-[596px] min-[520px]:grid-cols-2 sm:mt-9 sm:gap-6">
+            <div className="mt-7 grid w-full max-w-[340px] grid-cols-1 gap-4 sm:mt-9 sm:max-w-[596px] sm:grid-cols-2 sm:gap-6">
               <LiquidGlassRoleCard
                 role="brand"
                 pillLabel="For Brands & Agencies"

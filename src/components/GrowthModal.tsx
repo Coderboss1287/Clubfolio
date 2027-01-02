@@ -48,7 +48,7 @@ export function GrowthModal({ open, onClose }: GrowthModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close live growth modal"
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -72,7 +72,7 @@ export function GrowthModal({ open, onClose }: GrowthModalProps) {
           <Link
             to="/club"
             onClick={onClose}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
           >
             <span>Browse Brand Offers</span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -80,7 +80,7 @@ export function GrowthModal({ open, onClose }: GrowthModalProps) {
           <Link
             to="/?role=brand"
             onClick={onClose}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-[#D4D4D4] bg-white px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#D4D4D4] bg-white px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A]"
           >
             <span>Brand Access</span>
           </Link>

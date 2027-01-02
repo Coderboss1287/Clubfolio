@@ -1006,20 +1006,20 @@ export function AdminDirectoryPage() {
               aria-label="Clubfolio Home"
               className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
             >
-              <ClubfolioLogo className="h-11 w-auto" decorative />
+              <ClubfolioLogo className="h-8 w-auto sm:h-11" decorative />
             </Link>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => void loadDirectory()}
-                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
+                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:px-4"
               >
                 <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Refresh</span>
               </button>
               <Link
                 to="/"
-                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Home</span>
@@ -1071,20 +1071,20 @@ export function AdminDirectoryPage() {
               aria-label="Clubfolio Home"
               className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
             >
-              <ClubfolioLogo className="h-11 w-auto" decorative />
+              <ClubfolioLogo className="h-8 w-auto sm:h-11" decorative />
             </Link>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleAdminSignOut}
-                className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] sm:px-4"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Sign Out</span>
               </button>
               <Link
                 to="/"
-                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Back to Home</span>
@@ -1178,11 +1178,11 @@ export function AdminDirectoryPage() {
               aria-label="Clubfolio Home"
               className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
             >
-              <ClubfolioLogo className="h-11 w-auto" decorative />
+              <ClubfolioLogo className="h-8 w-auto sm:h-11" decorative />
             </Link>
             <Link
               to="/"
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Back to Home</span>
@@ -1236,7 +1236,7 @@ export function AdminDirectoryPage() {
             aria-label="Clubfolio Home"
             className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg"
           >
-            <ClubfolioLogo className="h-11 w-auto" decorative />
+            <ClubfolioLogo className="h-8 w-auto sm:h-11" decorative />
           </Link>
 
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -1248,7 +1248,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={() => void loadDirectory()}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:min-h-[40px]"
             >
               <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Refresh</span>
@@ -1257,7 +1257,7 @@ export function AdminDirectoryPage() {
             <button
               type="button"
               onClick={handleAdminSignOut}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] sm:min-h-[40px]"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Sign Out</span>
@@ -1265,7 +1265,7 @@ export function AdminDirectoryPage() {
 
             <Link
               to="/"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:min-h-[40px]"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Home</span>
@@ -1485,7 +1485,7 @@ export function AdminDirectoryPage() {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
             {activeTab === 'clubs' && (
               <select
                 aria-label="Filter clubs by city"
@@ -1493,7 +1493,7 @@ export function AdminDirectoryPage() {
                 onChange={(e) =>
                   setCityFilter(e.target.value as 'all' | CollegeCity)
                 }
-                className="min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base font-semibold text-[#0A0A0A] sm:min-h-[40px] sm:text-xs"
+                className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base font-semibold text-[#0A0A0A] sm:min-h-[40px] sm:w-auto sm:text-xs"
               >
                 <option value="all">All Cities</option>
                 {COLLEGE_CITIES.map((city) => (
@@ -1510,7 +1510,7 @@ export function AdminDirectoryPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder=""
-              className="min-h-[44px] w-full max-w-xs rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] sm:min-h-[40px] sm:w-64 sm:text-sm"
+              className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] sm:min-h-[40px] sm:w-64 sm:max-w-xs sm:text-sm"
             />
           </div>
         </div>
@@ -1722,7 +1722,7 @@ export function AdminDirectoryPage() {
               )
             ) : (
               <div className="isolate overflow-x-auto rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]">
-                <table className="w-full border-collapse text-left text-sm">
+                <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#E5E5E5] bg-[#FAFAFA] font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
                       <th className="px-4 py-3">Company / Brand</th>

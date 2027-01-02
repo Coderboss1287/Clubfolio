@@ -55,13 +55,13 @@ function LegalShell({
           <div className="hidden items-center gap-2 lg:flex sm:gap-3">
             <Link
               to="/faq"
-              className="inline-flex min-h-[42px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
             >
               FAQs
             </Link>
             <Link
               to="/"
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Back to Clubfolio</span>
@@ -83,7 +83,7 @@ function LegalShell({
             <span className="cf-tabular-code">{POLICY_VERSION}</span>
           </p>
 
-          <div className="mt-8 space-y-6 font-sf-text text-sm leading-relaxed text-[#404040]">
+          <div className="cf-wrap-anywhere mt-8 space-y-6 font-sf-text text-sm leading-relaxed text-[#404040] [&_code]:break-words">
             {children}
           </div>
         </div>

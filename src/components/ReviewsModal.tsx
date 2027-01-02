@@ -290,7 +290,7 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close user reviews modal"
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -330,7 +330,7 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                   <button
                     type="button"
                     onClick={handleRetry}
-                    className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+                    className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Retry</span>
@@ -350,7 +350,7 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                   <button
                     type="button"
                     onClick={openForm}
-                    className="mt-5 inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+                    className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
                   >
                     <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Write a review</span>
@@ -538,7 +538,7 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                         }
                       }}
                       className={cn(
-                        'inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]',
+                        'inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]',
                         star <= rating
                           ? 'border-[#1D4ED8]/30 bg-[#EFF6FF] text-[#1D4ED8]'
                           : 'border-[#E5E5E5] bg-white text-slate-300 hover:text-[#1D4ED8]',
@@ -594,14 +594,14 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                     setFormError(null)
                     setView('list')
                   }}
-                  className="min-h-[42px] cursor-pointer rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+                  className="min-h-[44px] cursor-pointer rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
                 >
                   Back to reviews
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center justify-center rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? 'Submitting...' : 'Submit Review'}
                 </button>
@@ -627,7 +627,7 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
               <button
                 type="button"
                 onClick={resetAndReturnToList}
-                className="mt-6 inline-flex min-h-[42px] cursor-pointer items-center justify-center rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+                className="mt-6 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
               >
                 Back to reviews
               </button>
@@ -644,7 +644,7 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
             <button
               type="button"
               onClick={openForm}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
             >
               <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Write a review</span>

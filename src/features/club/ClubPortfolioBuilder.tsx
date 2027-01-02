@@ -632,7 +632,7 @@ export function ClubPortfolioBuilder() {
           <button
             type="button"
             onClick={startBlankCreate}
-            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:text-sm"
+            className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-center font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:w-auto sm:whitespace-nowrap sm:text-sm"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Add Another Club / Committee</span>
@@ -752,7 +752,7 @@ export function ClubPortfolioBuilder() {
                 <button
                   type="button"
                   onClick={startBlankCreate}
-                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                  className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 text-center font-sf-rounded text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] sm:min-h-[40px] sm:w-auto sm:whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Add Another Club / Committee</span>
@@ -860,7 +860,7 @@ export function ClubPortfolioBuilder() {
                       <button
                         type="button"
                         onClick={() => loadCopyIntoForm(selectedCopy)}
-                        className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF]"
+                        className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-2 text-center font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] sm:min-h-[40px] sm:w-auto sm:whitespace-nowrap"
                       >
                         <Edit3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>Load Copy into Form to Edit</span>
@@ -1472,7 +1472,7 @@ export function ClubPortfolioBuilder() {
                       deliverables: '',
                     })
                   }
-                  className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 font-sf-rounded text-xs font-semibold text-[#0A0A0A] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] hover:border-[#1D4ED8] hover:text-[#1D4ED8] sm:min-h-[40px]"
                 >
                   <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Add Tier</span>
@@ -1699,7 +1699,7 @@ export function ClubPortfolioBuilder() {
             <button
               type="submit"
               disabled={portfolioForm.formState.isSubmitting}
-              className="inline-flex min-h-[46px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-6 py-2.5 font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
+              className="inline-flex min-h-[46px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-5 py-2.5 text-center font-sf-rounded text-sm font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60 sm:w-auto sm:whitespace-nowrap sm:px-6"
             >
               <span>
                 {portfolioForm.formState.isSubmitting

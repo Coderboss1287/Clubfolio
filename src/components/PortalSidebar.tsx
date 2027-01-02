@@ -1,7 +1,9 @@
+import { AnimatePresence, motion } from 'framer-motion'
 import { LogOut, Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap'
+import { useReducedMotion } from '../hooks/useReducedMotion'
 import { cn } from '../lib/cn'
 
 export interface PortalSidebarNavItem {
@@ -52,11 +54,24 @@ export function PortalSidebar({
   shellClassName,
   mainClassName,
 }: PortalSidebarProps) {
+  const { pathname, search, hash } = useLocation()
+  const reduced = useReducedMotion()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const drawerRef = useRef<HTMLDivElement>(null)
+  const routeKeyRef = useRef(`${pathname}${search}${hash}`)
 
   const closeDrawer = () => setDrawerOpen(false)
   useDialogFocusTrap(drawerOpen, closeDrawer, drawerRef)
+
+  // Automatically close drawer on route change.
+  useEffect(() => {
+    const nextKey = `${pathname}${search}${hash}`
+    if (routeKeyRef.current !== nextKey) {
+      routeKeyRef.current = nextKey
+      const timerId = window.setTimeout(() => setDrawerOpen(false), 0)
+      return () => window.clearTimeout(timerId)
+    }
+  }, [pathname, search, hash])
 
   // Lock background scroll cleanly while mobile/tablet drawer is open.
   useEffect(() => {
@@ -75,7 +90,7 @@ export function PortalSidebar({
 
   const renderLogo = (onNavigate?: () => void) => {
     const cls =
-      'inline-flex min-h-[40px] shrink-0 cursor-pointer items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]'
+      'inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]'
     if (logoTo) {
       return (
         <Link
@@ -105,7 +120,7 @@ export function PortalSidebar({
 
   const renderSidebarControls = (isDrawer: boolean) => {
     const closeIfDrawer = isDrawer ? closeDrawer : undefined
-    const itemHeight = isDrawer ? 'min-h-[44px]' : 'min-h-[42px]'
+    const itemHeight = 'min-h-[44px]'
 
     return (
       <>
@@ -250,38 +265,48 @@ export function PortalSidebar({
       </header>
 
       {/* Mobile & Tablet Left Slide-Over Drawer (< 1024px) */}
-      {drawerOpen && (
-        <div className="lg:hidden">
-          <div
-            aria-hidden="true"
-            onClick={closeDrawer}
-            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
-          />
-          <div
-            id="portal-mobile-drawer"
-            ref={drawerRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation menu"
-            tabIndex={-1}
-            className="cf-safe-top cf-safe-bottom fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(86vw,300px)] flex-col overflow-y-auto bg-white p-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-3">
-              {renderLogo(closeDrawer)}
-              <button
-                type="button"
-                aria-label="Close navigation menu"
-                onClick={closeDrawer}
-                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
+      <AnimatePresence>
+        {drawerOpen && (
+          <div className="lg:hidden">
+            <motion.div
+              aria-hidden="true"
+              onClick={closeDrawer}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0.1 : 0.2 }}
+              className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
+            />
+            <motion.div
+              id="portal-mobile-drawer"
+              ref={drawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
+              tabIndex={-1}
+              initial={reduced ? { opacity: 0 } : { x: '-100%' }}
+              animate={reduced ? { opacity: 1 } : { x: 0 }}
+              exit={reduced ? { opacity: 0 } : { x: '-100%' }}
+              transition={{ duration: reduced ? 0.12 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="cf-safe-top cf-safe-bottom fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(86vw,300px)] flex-col overflow-y-auto bg-white p-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                {renderLogo(closeDrawer)}
+                <button
+                  type="button"
+                  aria-label="Close navigation menu"
+                  onClick={closeDrawer}
+                  className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
 
-            {renderSidebarControls(true)}
+              {renderSidebarControls(true)}
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Desktop Left Sticky Sidebar (>= 1024px) */}
       <aside

@@ -146,7 +146,7 @@ function EventDetailsModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -191,7 +191,7 @@ function EventDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-gray-200 bg-white px-5 py-2 font-sf-rounded text-xs font-semibold text-gray-700 transition-colors hover:border-gray-900 hover:text-gray-900 sm:w-auto"
+            className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-gray-200 bg-white px-5 py-2 font-sf-rounded text-xs font-semibold text-gray-700 transition-colors hover:border-gray-900 hover:text-gray-900 sm:w-auto"
           >
             Close
           </button>
@@ -297,7 +297,7 @@ function DynamicClubPortfolioCard({
             e.stopPropagation()
             onViewDetails(club)
           }}
-          className="inline-flex min-h-[42px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0A0A0A] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] group-hover:bg-[#1D4ED8] sm:min-h-[38px] sm:w-auto"
+          className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0A0A0A] px-3.5 py-1.5 font-sf-rounded text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] group-hover:bg-[#1D4ED8] sm:min-h-[40px] sm:w-auto"
         >
           <span>View Event Details</span>
           <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

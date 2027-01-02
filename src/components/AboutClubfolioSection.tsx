@@ -485,7 +485,7 @@ export function AboutClubfolioSection() {
       </button>
 
       {/* Main Slide Foreground Content */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-20 xl:px-24 2xl:px-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-5 py-14 sm:px-8 sm:py-16 md:px-12 md:py-24 lg:px-20 xl:px-24 2xl:px-16">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <motion.div
             key={slide.id}
@@ -609,7 +609,7 @@ export function AboutClubfolioSection() {
                     onClick={() =>
                       goToSlide(idx, idx >= activeIndex ? 1 : -1, true)
                     }
-                    className="group flex h-8 flex-1 cursor-pointer items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+                    className="group flex h-11 min-h-[44px] flex-1 cursor-pointer items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                   >
                     <span
                       className={cn(

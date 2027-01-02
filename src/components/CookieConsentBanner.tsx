@@ -49,14 +49,14 @@ export function CookieConsentBanner() {
           <button
             type="button"
             onClick={handleEssentialOnly}
-            className="min-h-[40px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#E5E5E5] transition-colors hover:border-white/30 hover:bg-white/10 hover:text-[#FFFFFF] min-[360px]:w-auto"
+            className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#E5E5E5] transition-colors hover:border-white/30 hover:bg-white/10 hover:text-[#FFFFFF] min-[360px]:w-auto"
           >
             Essential only
           </button>
           <button
             type="button"
             onClick={handleAcceptAll}
-            className="min-h-[40px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.40)] transition-colors hover:bg-[#1E40AF] min-[360px]:w-auto"
+            className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.40)] transition-colors hover:bg-[#1E40AF] min-[360px]:w-auto"
           >
             Enter the club
           </button>
