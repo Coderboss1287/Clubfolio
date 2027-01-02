@@ -86,26 +86,27 @@ const THEME_STYLES: Record<
   }
 > = {
   cream: {
-    sectionBg: 'bg-[#F6F5F0] text-[#0F172A]',
-    eyebrow: 'text-[#1D4ED8]',
-    headline: 'text-[#0F172A]',
-    subtext: 'text-[#334155]',
-    cta: 'bg-[#1D4ED8] text-[#FFFFFF] hover:bg-[#0F172A] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0]',
+    sectionBg:
+      'bg-[#F6F5F0] text-[#0F172A] dark:bg-[#111827] dark:text-[#F8FAFC]',
+    eyebrow: 'text-[#1D4ED8] dark:text-[#60A5FA]',
+    headline: 'text-[#0F172A] dark:text-[#F8FAFC]',
+    subtext: 'text-[#334155] dark:text-[#94A3B8]',
+    cta: 'bg-[#1D4ED8] text-[#FFFFFF] hover:bg-[#0F172A] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0] dark:bg-[#2563EB] dark:hover:bg-[#FFFFFF] dark:hover:text-[#0F172A] dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#111827]',
     arrowBtn:
-      'border-[#0F172A]/20 text-[#0F172A] hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-[#FFFFFF] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0]',
+      'border-[#0F172A]/20 text-[#0F172A] hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-[#FFFFFF] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0] dark:border-white/25 dark:text-[#F8FAFC] dark:hover:border-[#3B82F6] dark:hover:bg-[#2563EB] dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#111827]',
     sideArrowBtn:
-      'border-[#0F172A]/18 bg-[#F6F5F0]/80 text-[#0F172A] hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-[#FFFFFF] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0]',
-    counterActive: 'text-[#0F172A]',
-    counterMuted: 'text-[#64748B]',
-    trackBg: 'bg-[#0F172A]/15',
-    trackFill: 'bg-[#1D4ED8]',
-    divider: 'border-[#0F172A]/12',
-    kineticColor: 'text-[#0F172A]',
+      'border-[#0F172A]/18 bg-[#F6F5F0]/80 text-[#0F172A] hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-[#FFFFFF] focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-[#F6F5F0] dark:border-white/22 dark:bg-[#111827]/80 dark:text-[#F8FAFC] dark:hover:border-[#3B82F6] dark:hover:bg-[#2563EB] dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#111827]',
+    counterActive: 'text-[#0F172A] dark:text-[#F8FAFC]',
+    counterMuted: 'text-[#64748B] dark:text-[#94A3B8]',
+    trackBg: 'bg-[#0F172A]/15 dark:bg-white/20',
+    trackFill: 'bg-[#1D4ED8] dark:bg-[#3B82F6]',
+    divider: 'border-[#0F172A]/12 dark:border-white/12',
+    kineticColor: 'text-[#0F172A] dark:text-[#FFFFFF]',
     kineticStroke: '#1D4ED8',
-    accentBar: 'bg-[#1D4ED8]',
-    accentRule: 'bg-[#1D4ED8]/22',
+    accentBar: 'bg-[#1D4ED8] dark:bg-[#3B82F6]',
+    accentRule: 'bg-[#1D4ED8]/22 dark:bg-[#3B82F6]/30',
     gridColor: 'rgba(29, 78, 216, 0.085)',
-    crosshair: 'text-[#1D4ED8]/45',
+    crosshair: 'text-[#1D4ED8]/45 dark:text-[#60A5FA]/55',
   },
   charcoal: {
     sectionBg: 'bg-[#0F172A] text-[#FFFFFF]',

@@ -266,31 +266,31 @@ export function BrandMarquee() {
   return (
     <section
       aria-labelledby="brand-marquee-heading"
-      className="cf-marquee relative z-10 w-full border-y border-slate-200/70 bg-[#F4F6FA] py-10 sm:py-14"
+      className="cf-marquee relative z-10 w-full border-y border-slate-200/70 bg-[#F4F6FA] py-10 transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#0F1419] sm:py-14"
     >
       {/* Minimal eyebrow header */}
       <div className="mx-auto mb-5 flex max-w-7xl items-center gap-2.5 px-4 sm:mb-7 sm:px-6 lg:px-8">
         <span
           aria-hidden="true"
-          className="h-2 w-2 shrink-0 rounded-[2px] bg-[#0044FF]"
+          className="h-2 w-2 shrink-0 rounded-[2px] bg-[#0044FF] dark:bg-[#3B82F6]"
         />
         <p
           id="brand-marquee-heading"
-          className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-xs"
+          className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-[#94A3B8] sm:text-xs"
         >
           BRANDS ON CLUBFOLIO
         </p>
       </div>
 
       <div className="relative mx-auto -my-3 w-full max-w-7xl overflow-hidden px-2 py-3 sm:px-4">
-        {/* Left/right pure gradient edge fades matching exact band background (#F4F6FA) */}
+        {/* Left/right pure gradient edge fades matching exact band background */}
         <div
           aria-hidden="true"
-          className="cf-marquee-fade pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#F4F6FA] to-transparent sm:w-10"
+          className="cf-marquee-fade pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#F4F6FA] to-transparent dark:from-[#0F1419] sm:w-10"
         />
         <div
           aria-hidden="true"
-          className="cf-marquee-fade pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#F4F6FA] to-transparent sm:w-10"
+          className="cf-marquee-fade pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#F4F6FA] to-transparent dark:from-[#0F1419] sm:w-10"
         />
 
         {/* Track keeps width: 100% (never w-max) so 20% / 25% / 33.3333% / 50% child widths stay exact */}
@@ -306,7 +306,7 @@ export function BrandMarquee() {
                   isRepeatedBase && 'cf-marquee-dup',
                 )}
               >
-                <div className="cf-logo-card flex h-[88px] w-full select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] sm:h-[104px] sm:p-5 lg:h-[116px]">
+                <div className="cf-logo-card flex h-[88px] w-full select-none items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] dark:border-white/15 sm:h-[104px] sm:p-5 lg:h-[116px]">
                   <img
                     src={brand.logo}
                     alt={isRepeatedBase ? '' : brand.name}

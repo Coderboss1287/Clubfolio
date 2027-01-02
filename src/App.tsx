@@ -23,6 +23,7 @@ import { LandingFaqAndFooter } from './components/LandingFaqAndFooter'
 import { PageTransition } from './components/PageTransition'
 import { ScrollProgress } from './components/ScrollProgress'
 import { ToastProvider } from './components/ui/Toast'
+import { ThemeProvider } from './context/ThemeProvider'
 import { RoleShowcaseView } from './features/showcase/RoleShowcaseView'
 import { useAudience, type AudienceSide } from './hooks/useAudience'
 import { useAuthSession } from './hooks/useAuthSession'
@@ -106,7 +107,12 @@ function LandingShowcaseGate({
   }
 
   if (requestedRole === 'brand' && isLoading && !isAuthenticated) {
-    return <div className="min-h-[100svh] bg-[#FFFFFF]" aria-busy="true" />
+    return (
+      <div
+        className="min-h-[100svh] bg-[#FFFFFF] transition-colors duration-300 dark:bg-[#0B0F17]"
+        aria-busy="true"
+      />
+    )
   }
 
   if (requestedRole === 'club' && isAuthenticated) {
@@ -127,7 +133,10 @@ function LandingShowcaseGate({
         <BrandMarquee />
         <div id="about" className="scroll-mt-4" />
         <AboutClubfolioSection />
-        <div className="bg-[#FAFAFA] pt-14 sm:pt-20" aria-hidden="true" />
+        <div
+          className="bg-[#FAFAFA] pt-14 transition-colors duration-300 dark:bg-[#0B0F17] sm:pt-20"
+          aria-hidden="true"
+        />
         <LandingFaqAndFooter />
       </div>
     )
@@ -185,10 +194,12 @@ function AppShell() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <AppShell />
-      </BrowserRouter>
-    </MotionConfig>
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <AppShell />
+        </BrowserRouter>
+      </MotionConfig>
+    </ThemeProvider>
   )
 }

@@ -256,27 +256,27 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
         aria-modal="true"
         aria-labelledby="reviews-modal-title"
         tabIndex={-1}
-        className="isolate flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl outline-none"
+        className="isolate flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl outline-none dark:border-white/[0.12] dark:bg-[#141B26] dark:text-[#F8FAFC]"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E5E5E5] px-5 py-4 sm:px-6">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E5E5E5] px-5 py-4 dark:border-white/[0.08] sm:px-6">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
+            <div className="inline-flex items-center gap-1.5 font-sf-rounded text-[11px] font-bold uppercase tracking-[0.14em] text-[#1D4ED8] dark:text-[#60A5FA]">
               <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Community Feedback</span>
             </div>
             <h2
               id="reviews-modal-title"
-              className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#0A0A0A] sm:text-2xl"
+              className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC] sm:text-2xl"
             >
               User Reviews
             </h2>
             {view === 'list' && !loading && !fetchError && count > 0 && averageRating !== null && (
-              <p className="mt-1 flex items-center gap-1.5 font-sf-text text-xs font-medium text-[#525252] tabular-nums">
-                <span className="inline-flex items-center text-[#1D4ED8]">
+              <p className="mt-1 flex items-center gap-1.5 font-sf-text text-xs font-medium text-[#525252] tabular-nums dark:text-[#94A3B8]">
+                <span className="inline-flex items-center text-[#1D4ED8] dark:text-[#60A5FA]">
                   <StarIcon filled className="h-3.5 w-3.5" />
                 </span>
-                <span className="font-semibold text-[#0A0A0A]">
+                <span className="font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
                   {averageRating.toFixed(1)}
                 </span>
                 <span>
@@ -290,7 +290,7 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close user reviews modal"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] dark:border-white/[0.12] dark:text-[#94A3B8] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -307,30 +307,30 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                     <div
                       key={idx}
                       aria-hidden="true"
-                      className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4"
+                      className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 dark:border-white/[0.08] dark:bg-[#0D121B]"
                     >
-                      <div className="h-4 w-24 animate-pulse rounded bg-slate-200/80 motion-reduce:animate-none" />
-                      <div className="mt-3 h-3.5 w-full animate-pulse rounded bg-slate-200/70 motion-reduce:animate-none" />
-                      <div className="mt-2 h-3.5 w-4/5 animate-pulse rounded bg-slate-200/60 motion-reduce:animate-none" />
+                      <div className="h-4 w-24 animate-pulse rounded bg-slate-200/80 motion-reduce:animate-none dark:bg-white/[0.1]" />
+                      <div className="mt-3 h-3.5 w-full animate-pulse rounded bg-slate-200/70 motion-reduce:animate-none dark:bg-white/[0.08]" />
+                      <div className="mt-2 h-3.5 w-4/5 animate-pulse rounded bg-slate-200/60 motion-reduce:animate-none dark:bg-white/[0.06]" />
                     </div>
                   ))}
                 </div>
               ) : fetchError ? (
                 <div
                   role="alert"
-                  className="flex flex-col items-center justify-center rounded-xl border border-[#991B1B]/30 bg-[#FEF2F2] px-5 py-8 text-center"
+                  className="flex flex-col items-center justify-center rounded-xl border border-[#991B1B]/30 bg-[#FEF2F2] px-5 py-8 text-center dark:border-red-500/40 dark:bg-red-950/35"
                 >
                   <AlertCircle
-                    className="h-6 w-6 text-[#991B1B]"
+                    className="h-6 w-6 text-[#991B1B] dark:text-red-300"
                     aria-hidden="true"
                   />
-                  <p className="mt-2.5 font-sf-text text-sm font-medium text-[#991B1B]">
+                  <p className="mt-2.5 font-sf-text text-sm font-medium text-[#991B1B] dark:text-red-200">
                     {fetchError}
                   </p>
                   <button
                     type="button"
                     onClick={handleRetry}
-                    className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+                    className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Retry</span>
@@ -340,17 +340,17 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                 <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
                   <span
                     aria-hidden="true"
-                    className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#1D4ED8]"
+                    className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#1D4ED8] dark:bg-[#1E3A8A]/30 dark:text-[#60A5FA]"
                   >
                     <MessageSquare className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <p className="mt-4 font-sf-text text-sm text-[#525252]">
+                  <p className="mt-4 font-sf-text text-sm text-[#525252] dark:text-[#94A3B8]">
                     No published reviews yet.
                   </p>
                   <button
                     type="button"
                     onClick={openForm}
-                    className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+                    className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
                   >
                     <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Write a review</span>
@@ -361,11 +361,11 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                   {reviewsData?.reviews.map((review) => (
                     <article
                       key={review.id}
-                      className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4"
+                      className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 dark:border-white/[0.08] dark:bg-[#0D121B]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div
-                          className="flex items-center gap-0.5 text-[#1D4ED8]"
+                          className="flex items-center gap-0.5 text-[#1D4ED8] dark:text-[#60A5FA]"
                           aria-label={`${review.rating} out of 5 stars`}
                         >
                           {[1, 2, 3, 4, 5].map((star) => (
@@ -375,30 +375,30 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                               className={cn(
                                 'h-3.5 w-3.5',
                                 star <= review.rating
-                                  ? 'text-[#1D4ED8]'
-                                  : 'text-slate-300',
+                                  ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
+                                  : 'text-slate-300 dark:text-slate-600',
                               )}
                             />
                           ))}
                         </div>
-                        <span className="font-mono text-[11px] text-[#737373]">
+                        <span className="font-mono text-[11px] text-[#737373] dark:text-[#94A3B8]">
                           {formatReviewDate(review.createdAt)}
                         </span>
                       </div>
 
-                      <p className="cf-wrap-anywhere mt-2.5 font-sf-text text-sm leading-relaxed text-[#0A0A0A]">
+                      <p className="cf-wrap-anywhere mt-2.5 font-sf-text text-sm leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
                         &ldquo;{review.reviewText}&rdquo;
                       </p>
 
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-sf-display font-bold text-[#0A0A0A]">
+                        <span className="font-sf-display font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
                           {review.reviewerName}
                         </span>
-                        <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8]">
+                        <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] dark:bg-[#1E3A8A]/35 dark:text-[#93C5FD]">
                           {review.reviewerRole === 'brand' ? 'Brand' : 'Club'}
                         </span>
                         {review.organization && (
-                          <span className="cf-wrap-anywhere text-[#525252]">
+                          <span className="cf-wrap-anywhere text-[#525252] dark:text-[#94A3B8]">
                             {review.organization}
                           </span>
                         )}
@@ -415,7 +415,7 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
               {formError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]"
+                  className="flex items-start gap-2 rounded-lg border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B] dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-300"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{formError}</span>
@@ -439,9 +439,9 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
               <div>
                 <label
                   htmlFor="review-name"
-                  className="mb-1 block font-sf-rounded text-xs font-bold text-[#0A0A0A]"
+                  className="mb-1 block font-sf-rounded text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]"
                 >
-                  Your Name <span className="text-[#991B1B]">*</span>
+                  Your Name <span className="text-[#991B1B] dark:text-red-400">*</span>
                 </label>
                 <input
                   id="review-name"
@@ -453,14 +453,14 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                     setReviewerName(e.target.value)
                     if (formError) setFormError(null)
                   }}
-                  className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] focus:outline-none sm:text-sm"
+                  className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] focus:outline-none dark:border-white/[0.12] dark:bg-[#0B0F17] dark:text-[#F8FAFC] dark:focus:border-[#3B82F6] sm:text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <span className="mb-1 block font-sf-rounded text-xs font-bold text-[#0A0A0A]">
-                    Your Role <span className="text-[#991B1B]">*</span>
+                  <span className="mb-1 block font-sf-rounded text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                    Your Role <span className="text-[#991B1B] dark:text-red-400">*</span>
                   </span>
                   <div
                     role="radiogroup"
@@ -482,8 +482,8 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                         className={cn(
                           'min-h-[44px] cursor-pointer rounded-lg border px-3 py-2 font-sf-rounded text-xs font-bold transition-colors',
                           reviewerRole === opt.value
-                            ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
-                            : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]',
+                            ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8] dark:border-[#3B82F6] dark:bg-[#1E3A8A]/35 dark:text-[#93C5FD]'
+                            : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A] dark:border-white/[0.12] dark:bg-[#0B0F17] dark:text-[#94A3B8] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]',
                         )}
                       >
                         {opt.label}
@@ -495,10 +495,10 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                 <div>
                   <label
                     htmlFor="review-org"
-                    className="mb-1 block font-sf-rounded text-xs font-bold text-[#0A0A0A]"
+                    className="mb-1 block font-sf-rounded text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]"
                   >
                     Club or Brand Name{' '}
-                    <span className="font-normal text-[#737373]">(optional)</span>
+                    <span className="font-normal text-[#737373] dark:text-[#94A3B8]">(optional)</span>
                   </label>
                   <input
                     id="review-org"
@@ -506,14 +506,14 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                     maxLength={80}
                     value={organization}
                     onChange={(e) => setOrganization(e.target.value)}
-                    className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] focus:outline-none sm:text-sm"
+                    className="min-h-[44px] w-full rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] focus:outline-none dark:border-white/[0.12] dark:bg-[#0B0F17] dark:text-[#F8FAFC] dark:focus:border-[#3B82F6] sm:text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <span className="mb-1.5 block font-sf-rounded text-xs font-bold text-[#0A0A0A]">
-                  Rating <span className="text-[#991B1B]">*</span>
+                <span className="mb-1.5 block font-sf-rounded text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
+                  Rating <span className="text-[#991B1B] dark:text-red-400">*</span>
                 </span>
                 <div
                   role="radiogroup"
@@ -540,14 +540,14 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                       className={cn(
                         'inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]',
                         star <= rating
-                          ? 'border-[#1D4ED8]/30 bg-[#EFF6FF] text-[#1D4ED8]'
-                          : 'border-[#E5E5E5] bg-white text-slate-300 hover:text-[#1D4ED8]',
+                          ? 'border-[#1D4ED8]/30 bg-[#EFF6FF] text-[#1D4ED8] dark:border-[#3B82F6]/40 dark:bg-[#1E3A8A]/35 dark:text-[#60A5FA]'
+                          : 'border-[#E5E5E5] bg-white text-slate-300 hover:text-[#1D4ED8] dark:border-white/[0.12] dark:bg-[#0B0F17] dark:text-slate-600 dark:hover:text-[#60A5FA]',
                       )}
                     >
                       <StarIcon filled={star <= rating} className="h-5 w-5" />
                     </button>
                   ))}
-                  <span className="ml-2 font-mono text-xs tabular-nums text-[#525252]">
+                  <span className="ml-2 font-mono text-xs tabular-nums text-[#525252] dark:text-[#94A3B8]">
                     {rating} / 5
                   </span>
                 </div>
@@ -557,16 +557,16 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label
                     htmlFor="review-text"
-                    className="font-sf-rounded text-xs font-bold text-[#0A0A0A]"
+                    className="font-sf-rounded text-xs font-bold text-[#0A0A0A] dark:text-[#F8FAFC]"
                   >
-                    Your Review <span className="text-[#991B1B]">*</span>
+                    Your Review <span className="text-[#991B1B] dark:text-red-400">*</span>
                   </label>
                   <span
                     className={cn(
                       'font-mono text-[11px] tabular-nums',
                       reviewText.trim().length >= 15
-                        ? 'text-[#525252]'
-                        : 'text-[#737373]',
+                        ? 'text-[#525252] dark:text-[#94A3B8]'
+                        : 'text-[#737373] dark:text-[#64748B]',
                     )}
                   >
                     {reviewText.length} / 500
@@ -583,25 +583,25 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
                     if (formError) setFormError(null)
                   }}
                   placeholder="Share your experience collaborating on Clubfolio (15–500 characters)."
-                  className="w-full resize-none rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2.5 font-sf-text text-base leading-relaxed text-[#0A0A0A] focus:border-[#1D4ED8] focus:outline-none sm:text-sm"
+                  className="w-full resize-none rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2.5 font-sf-text text-base leading-relaxed text-[#0A0A0A] focus:border-[#1D4ED8] focus:outline-none dark:border-white/[0.12] dark:bg-[#0B0F17] dark:text-[#F8FAFC] dark:placeholder:text-[#64748B] dark:focus:border-[#3B82F6] sm:text-sm"
                 />
               </div>
 
-              <div className="flex flex-col-reverse gap-2.5 border-t border-[#E5E5E5] pt-4 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
+              <div className="flex flex-col-reverse gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-white/[0.08] min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
                 <button
                   type="button"
                   onClick={() => {
                     setFormError(null)
                     setView('list')
                   }}
-                  className="min-h-[44px] cursor-pointer rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+                  className="min-h-[44px] cursor-pointer rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A] dark:border-white/[0.12] dark:bg-[#1E293B] dark:text-[#CBD5E1] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]"
                 >
                   Back to reviews
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
                 >
                   {submitting ? 'Submitting...' : 'Submit Review'}
                 </button>
@@ -613,21 +613,21 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
             <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
               <span
                 aria-hidden="true"
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F0FDF4] text-[#15803D]"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F0FDF4] text-[#15803D] dark:bg-emerald-950/45 dark:text-emerald-300"
               >
                 <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               </span>
-              <h3 className="mt-4 font-sf-display text-lg font-bold text-[#0A0A0A]">
+              <h3 className="mt-4 font-sf-display text-lg font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
                 Thanks for sharing your review
               </h3>
-              <p className="mt-1.5 max-w-sm font-sf-text text-sm leading-relaxed text-[#525252]">
+              <p className="mt-1.5 max-w-sm font-sf-text text-sm leading-relaxed text-[#525252] dark:text-[#94A3B8]">
                 Your review has been submitted for moderation and will appear
                 here once approved.
               </p>
               <button
                 type="button"
                 onClick={resetAndReturnToList}
-                className="mt-6 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+                className="mt-6 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
               >
                 Back to reviews
               </button>
@@ -637,14 +637,14 @@ export function ReviewsModal({ open, onClose }: ReviewsModalProps) {
 
         {/* Footer action when approved reviews exist */}
         {view === 'list' && !loading && !fetchError && count > 0 && (
-          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3.5 sm:px-6">
-            <p className="font-sf-text text-xs text-[#525252]">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3.5 dark:border-white/[0.08] dark:bg-[#0D121B] sm:px-6">
+            <p className="font-sf-text text-xs text-[#525252] dark:text-[#94A3B8]">
               Reviews are moderated before publishing.
             </p>
             <button
               type="button"
               onClick={openForm}
-              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF]"
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 font-sf-rounded text-xs font-bold text-white transition-colors hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
             >
               <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Write a review</span>

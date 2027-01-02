@@ -19,8 +19,8 @@ function LegalShell({
 }) {
   const navigate = useNavigate()
   return (
-    <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A]">
-      <header className="border-b border-[#E5E5E5] bg-[#FFFFFF]">
+    <div className="min-h-[100svh] overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A] transition-colors duration-300 dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
+      <header className="border-b border-[#E5E5E5] bg-[#FFFFFF] transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#0D121B]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-3 py-3.5 min-[375px]:px-4 md:px-6 lg:px-8">
           <Link
             to="/"
@@ -55,13 +55,13 @@ function LegalShell({
           <div className="hidden items-center gap-2 lg:flex sm:gap-3">
             <Link
               to="/faq"
-              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
+              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-2.5 py-2 font-sf-rounded text-xs font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
             >
               FAQs
             </Link>
             <Link
               to="/"
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] sm:px-4"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/[0.12] dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30 dark:hover:bg-[#1E293B] sm:px-4"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Back to Clubfolio</span>
@@ -72,34 +72,34 @@ function LegalShell({
 
       <main className="mx-auto max-w-7xl px-3 py-10 min-[375px]:px-4 md:px-6 lg:px-8 sm:py-14">
         <div className="max-w-3xl">
-          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">
+          <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.16em] text-[#1D4ED8] dark:text-[#60A5FA]">
             {kicker}
           </p>
-          <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] min-[375px]:text-3xl sm:text-4xl">
+          <h1 className="mt-2 font-sf-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] dark:text-[#F8FAFC] min-[375px]:text-3xl sm:text-4xl">
             {title}
           </h1>
-          <p className="mt-2 font-sf-text text-xs font-medium text-[#525252]">
+          <p className="mt-2 font-sf-text text-xs font-medium text-[#525252] dark:text-[#94A3B8]">
             Last Updated: {POLICY_LAST_UPDATED_LABEL} · Policy Version{' '}
             <span className="cf-tabular-code">{POLICY_VERSION}</span>
           </p>
 
-          <div className="cf-wrap-anywhere mt-8 space-y-6 font-sf-text text-sm leading-relaxed text-[#404040] [&_code]:break-words">
+          <div className="cf-wrap-anywhere mt-8 space-y-6 font-sf-text text-sm leading-relaxed text-[#404040] dark:text-[#CBD5E1] [&_code]:break-words [&_h2]:dark:text-[#F8FAFC] [&_strong]:dark:text-[#F8FAFC] [&_code]:dark:text-[#93C5FD]">
             {children}
           </div>
         </div>
       </main>
 
-      <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-7 min-[375px]:px-4 md:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="cf-safe-bottom border-t border-[#E5E5E5] bg-[#FAFAFA] px-3 py-7 transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#0D121B] min-[375px]:px-4 md:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 text-xs text-[#525252] dark:text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="font-semibold text-[#0A0A0A]">
+            <p className="font-semibold text-[#0A0A0A] dark:text-[#F8FAFC]">
               ClubFolio · Navi Mumbai, Maharashtra, India
             </p>
             <p className="cf-wrap-anywhere mt-0.5">
               Support &amp; Legal Contact:{' '}
               <a
                 href="mailto:contact@clubfolio.in"
-                className="font-semibold text-[#1D4ED8] hover:underline"
+                className="font-semibold text-[#1D4ED8] hover:underline dark:text-[#60A5FA]"
               >
                 contact@clubfolio.in
               </a>
@@ -111,25 +111,25 @@ function LegalShell({
           >
             <Link
               to="/faq"
-              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]"
             >
               FAQs
             </Link>
             <Link
               to="/privacy"
-              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]"
             >
               Privacy Policy
             </Link>
             <Link
               to="/terms"
-              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]"
             >
               Terms of Service
             </Link>
             <Link
               to="/sponsorship-policy"
-              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+              className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]"
             >
               Sponsorship Policy
             </Link>
@@ -535,7 +535,7 @@ export function SponsorshipPolicyPage() {
           moderation review, write to{' '}
           <a
             href="mailto:contact@clubfolio.in"
-            className="font-semibold text-[#1D4ED8] hover:underline"
+            className="font-semibold text-[#1D4ED8] hover:underline dark:text-[#60A5FA]"
           >
             contact@clubfolio.in
           </a>{' '}

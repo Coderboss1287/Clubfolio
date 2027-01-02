@@ -97,7 +97,7 @@ export function BrandLoginPage() {
       {displayedError && (
         <div
           role="alert"
-          className="mb-5 flex min-w-0 items-start gap-2 rounded-lg border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B]"
+          className="mb-5 flex min-w-0 items-start gap-2 rounded-lg border border-[#991B1B]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#991B1B] dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-300"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="cf-wrap-anywhere min-w-0">{displayedError}</span>
@@ -107,7 +107,7 @@ export function BrandLoginPage() {
       <button
         type="button"
         onClick={startGoogleOAuth}
-        className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA]"
+        className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-5 py-3 font-sf-rounded text-sm font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#FAFAFA] dark:border-white/[0.14] dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-white/30 dark:hover:bg-[#273549]"
       >
         <GoogleIcon />
         <span>Continue with Google</span>

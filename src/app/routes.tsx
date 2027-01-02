@@ -53,7 +53,7 @@ const SponsorshipPolicyPage = lazy(() =>
 
 function AdminFallback() {
   return (
-    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A]">
+    <div className="min-h-[100svh] bg-[#FFFFFF] text-[#0A0A0A] dark:bg-[#0B0F17] dark:text-[#F8FAFC]">
       <AdminDirectorySkeleton />
     </div>
   )
@@ -62,13 +62,13 @@ function AdminFallback() {
 function ClubOffersFallback() {
   return (
     <div
-      className="min-h-[100svh] bg-[#F8FAFC] px-4 py-8 text-[#0A0A0A] sm:px-6 lg:px-8"
+      className="min-h-[100svh] bg-[#F8FAFC] px-4 py-8 text-[#0A0A0A] dark:bg-[#0B0F17] dark:text-[#F8FAFC] sm:px-6 lg:px-8"
       aria-busy="true"
     >
       <div className="mx-auto max-w-6xl">
         <div
           aria-hidden="true"
-          className="mb-6 h-10 w-64 animate-pulse rounded-xl bg-slate-200/70 motion-reduce:animate-none"
+          className="mb-6 h-10 w-64 animate-pulse rounded-xl bg-slate-200/70 motion-reduce:animate-none dark:bg-white/[0.1]"
         />
         <BrandOfferGridSkeleton count={6} />
       </div>
@@ -81,13 +81,13 @@ function MinimalPageFallback({ label }: { label: string }) {
     <div
       role="status"
       aria-busy="true"
-      className="min-h-[100svh] bg-[#FFFFFF] px-4 py-12 text-[#0A0A0A] sm:px-6"
+      className="min-h-[100svh] bg-[#FFFFFF] px-4 py-12 text-[#0A0A0A] dark:bg-[#0B0F17] dark:text-[#F8FAFC] sm:px-6"
     >
       <span className="sr-only">{label}</span>
       <div aria-hidden="true" className="mx-auto max-w-4xl space-y-4">
-        <div className="h-8 w-56 animate-pulse rounded-lg bg-slate-200/70 motion-reduce:animate-none" />
-        <div className="h-4 w-full max-w-xl animate-pulse rounded-md bg-slate-100 motion-reduce:animate-none" />
-        <div className="h-36 w-full animate-pulse rounded-2xl border border-slate-200/70 bg-slate-50 motion-reduce:animate-none" />
+        <div className="h-8 w-56 animate-pulse rounded-lg bg-slate-200/70 motion-reduce:animate-none dark:bg-white/[0.1]" />
+        <div className="h-4 w-full max-w-xl animate-pulse rounded-md bg-slate-100 motion-reduce:animate-none dark:bg-white/[0.06]" />
+        <div className="h-36 w-full animate-pulse rounded-2xl border border-slate-200/70 bg-slate-50 motion-reduce:animate-none dark:border-white/[0.08] dark:bg-[#141B26]" />
       </div>
     </div>
   )
@@ -106,37 +106,37 @@ function BrandFallback() {
   return (
     <div
       role="status"
-      className="relative min-h-[100svh] bg-[#F8FAFC] text-[#0A0A0A]"
+      className="relative min-h-[100svh] bg-[#F8FAFC] text-[#0A0A0A] dark:bg-[#0B0F17] dark:text-[#F8FAFC]"
       aria-busy="true"
     >
       <span className="sr-only">Loading Brand Portal...</span>
       {showProgressBar && (
         <div
           aria-hidden="true"
-          className="cf-route-hairline fixed inset-x-0 top-0 z-50 h-[2px] overflow-hidden bg-[#0044FF]/15"
+          className="cf-route-hairline fixed inset-x-0 top-0 z-50 h-[2px] overflow-hidden bg-[#0044FF]/15 dark:bg-[#3B82F6]/20"
         >
-          <span className="cf-route-hairline-bar block h-full w-2/5 bg-[#0044FF]" />
+          <span className="cf-route-hairline-bar block h-full w-2/5 bg-[#0044FF] dark:bg-[#3B82F6]" />
         </div>
       )}
       <div className="flex min-h-[100svh] flex-col lg:flex-row">
         <div
           aria-hidden="true"
-          className="hidden h-[100svh] w-[236px] shrink-0 border-r border-slate-200/80 bg-white p-4 lg:block xl:w-[260px]"
+          className="hidden h-[100svh] w-[236px] shrink-0 border-r border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0D121B] lg:block xl:w-[260px]"
         >
-          <div className="h-8 w-28 animate-pulse rounded-lg bg-slate-200/70 motion-reduce:animate-none" />
-          <div className="mt-6 h-10 w-full animate-pulse rounded-xl bg-slate-200/60 motion-reduce:animate-none" />
+          <div className="h-8 w-28 animate-pulse rounded-lg bg-slate-200/70 motion-reduce:animate-none dark:bg-white/[0.1]" />
+          <div className="mt-6 h-10 w-full animate-pulse rounded-xl bg-slate-200/60 motion-reduce:animate-none dark:bg-white/[0.08]" />
           <div className="mt-4 space-y-2.5">
-            <div className="h-9 w-full animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />
-            <div className="h-9 w-4/5 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />
-            <div className="h-9 w-3/4 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />
+            <div className="h-9 w-full animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none dark:bg-white/[0.06]" />
+            <div className="h-9 w-4/5 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none dark:bg-white/[0.06]" />
+            <div className="h-9 w-3/4 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none dark:bg-white/[0.06]" />
           </div>
         </div>
         <div aria-hidden="true" className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="h-10 w-56 animate-pulse rounded-xl bg-slate-200/70 motion-reduce:animate-none" />
-          <div className="mt-3 h-4 w-80 max-w-full animate-pulse rounded-lg bg-slate-200/50 motion-reduce:animate-none" />
+          <div className="h-10 w-56 animate-pulse rounded-xl bg-slate-200/70 motion-reduce:animate-none dark:bg-white/[0.1]" />
+          <div className="mt-3 h-4 w-80 max-w-full animate-pulse rounded-lg bg-slate-200/50 motion-reduce:animate-none dark:bg-white/[0.06]" />
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white motion-reduce:animate-none" />
-            <div className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white motion-reduce:animate-none" />
+            <div className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white motion-reduce:animate-none dark:border-white/[0.08] dark:bg-[#141B26]" />
+            <div className="h-44 animate-pulse rounded-2xl border border-slate-200/70 bg-white motion-reduce:animate-none dark:border-white/[0.08] dark:bg-[#141B26]" />
           </div>
         </div>
       </div>

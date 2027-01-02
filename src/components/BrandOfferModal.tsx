@@ -387,7 +387,7 @@ export function BrandOfferModal({
   }
 
   const inputClass =
-    'w-full min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] sm:text-sm'
+    'w-full min-h-[44px] rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 font-sf-text text-base text-[#0A0A0A] focus:border-[#1D4ED8] dark:border-white/[0.12] dark:bg-[#0B0F17] dark:text-[#F8FAFC] dark:placeholder:text-[#64748B] dark:focus:border-[#3B82F6] sm:text-sm'
 
   return (
     <div
@@ -402,16 +402,16 @@ export function BrandOfferModal({
         aria-modal="true"
         aria-labelledby="brand-offer-modal-title"
         tabIndex={-1}
-        className="isolate flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl md:max-w-xl lg:max-w-2xl"
+        className="isolate flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] shadow-xl dark:border-white/[0.12] dark:bg-[#141B26] dark:text-[#F8FAFC] md:max-w-xl lg:max-w-2xl"
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E5E5E5] px-4 py-3.5 sm:px-6 sm:py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E5E5E5] px-4 py-3.5 dark:border-white/[0.08] sm:px-6 sm:py-4">
           <div className="min-w-0">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
               Brand Sponsorship Offer
             </p>
             <h2
               id="brand-offer-modal-title"
-              className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#0A0A0A] sm:text-2xl"
+              className="mt-1 font-sf-display text-xl font-bold tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC] sm:text-2xl"
             >
               {existingOffer ? 'Edit Active Brand Offer' : 'Post Brand Offer'}
             </h2>
@@ -421,17 +421,17 @@ export function BrandOfferModal({
             type="button"
             onClick={handleModalClose}
             aria-label="Close modal"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] hover:border-[#0A0A0A] hover:text-[#0A0A0A] dark:border-white/[0.12] dark:text-[#94A3B8] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="flex-1 space-y-3.5 overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
+        <form onSubmit={handleSubmit} noValidate className="flex-1 space-y-3.5 overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] [&_label]:dark:text-[#E2E8F0] sm:px-6 sm:py-5">
           {errorMsg && (
             <p
               role="alert"
-              className="cf-wrap-anywhere rounded-lg border border-[#991B1B] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]"
+              className="cf-wrap-anywhere rounded-lg border border-[#991B1B] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B] dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-300"
             >
               {errorMsg}
             </p>
@@ -489,8 +489,8 @@ export function BrandOfferModal({
               Brand Logo{' '}
               <span className="font-normal text-[#525252]">(Optional)</span>
             </label>
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3 dark:border-white/[0.08] dark:bg-[#0D121B]">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] dark:border-white/15">
                 {logoUrl ? (
                   <img
                     src={logoUrl}
@@ -521,7 +521,7 @@ export function BrandOfferModal({
                   />
                   <label
                     htmlFor="bo-brand-logo"
-                    className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] sm:min-h-[38px]"
+                    className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#0A0A0A] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] dark:border-white/[0.12] dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-[#3B82F6] dark:hover:text-[#60A5FA] sm:min-h-[38px]"
                   >
                     {logoProcessing
                       ? 'Processing...'
@@ -537,14 +537,14 @@ export function BrandOfferModal({
                         clearLogoState()
                         setErrorMsg(null)
                       }}
-                      className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#991B1B] transition-colors hover:border-[#991B1B] sm:min-h-[38px]"
+                      className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 font-sf-rounded text-xs font-semibold text-[#991B1B] transition-colors hover:border-[#991B1B] dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-300 dark:hover:border-red-400 sm:min-h-[38px]"
                     >
                       Remove
                     </button>
                   )}
                 </div>
 
-                <p className="mt-1.5 truncate font-sf-text text-xs text-[#525252]">
+                <p className="mt-1.5 truncate font-sf-text text-xs text-[#525252] dark:text-[#94A3B8]">
                   {logoFileName
                     ? formatMiddleTruncate(logoFileName, 26)
                     : 'PNG, JPEG, or WebP up to 5 MB'}
@@ -671,11 +671,11 @@ export function BrandOfferModal({
           <div>
             <span
               id="bo-contribution-type-label"
-              className="mb-1.5 block text-xs font-semibold text-[#0A0A0A]"
+              className="mb-1.5 block text-xs font-semibold text-[#0A0A0A] dark:text-[#E2E8F0]"
             >
               Contribution Types{' '}
-              <span className="font-normal text-[#525252]">(Select 1 or more)</span>{' '}
-              <span className="text-[#991B1B]">*</span>
+              <span className="font-normal text-[#525252] dark:text-[#94A3B8]">(Select 1 or more)</span>{' '}
+              <span className="text-[#991B1B] dark:text-red-400">*</span>
             </span>
             <div
               role="group"
@@ -693,8 +693,8 @@ export function BrandOfferModal({
                     className={cn(
                       'flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left font-sf-rounded text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-1',
                       selected
-                        ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
-                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] hover:border-[#1D4ED8]/50',
+                        ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8] dark:border-[#3B82F6] dark:bg-[#1E3A8A]/35 dark:text-[#93C5FD]'
+                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A] hover:border-[#1D4ED8]/50 dark:border-white/[0.12] dark:bg-[#0B0F17] dark:text-[#E2E8F0] dark:hover:border-[#3B82F6]/60',
                     )}
                   >
                     <span
@@ -702,8 +702,8 @@ export function BrandOfferModal({
                       className={cn(
                         'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
                         selected
-                          ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF]'
-                          : 'border-[#D4D4D4] bg-[#FFFFFF]',
+                          ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] dark:border-[#3B82F6] dark:bg-[#2563EB]'
+                          : 'border-[#D4D4D4] bg-[#FFFFFF] dark:border-white/25 dark:bg-[#141B26]',
                       )}
                     >
                       {selected && <Check className="h-3 w-3" strokeWidth={3} />}
@@ -714,13 +714,13 @@ export function BrandOfferModal({
               })}
             </div>
             {contributionTypes.length >= 2 && (
-              <p className="cf-wrap-anywhere mt-2 rounded-lg border border-[#DBEAFE] bg-[#EFF6FF]/60 px-3 py-1.5 font-sf-text text-xs text-[#1E3A8A]">
+              <p className="cf-wrap-anywhere mt-2 rounded-lg border border-[#DBEAFE] bg-[#EFF6FF]/60 px-3 py-1.5 font-sf-text text-xs text-[#1E3A8A] dark:border-[#3B82F6]/30 dark:bg-[#1E3A8A]/25 dark:text-[#93C5FD]">
                 <span className="font-semibold">Listing label:</span>{' '}
                 {formattedContributionTypePreview}
               </p>
             )}
             {unmappedLegacyContributionTypes.length > 0 && (
-              <p className="cf-wrap-anywhere mt-1.5 text-xs font-medium text-[#92400E]">
+              <p className="cf-wrap-anywhere mt-1.5 text-xs font-medium text-[#92400E] dark:text-amber-300">
                 Legacy label{' '}
                 {unmappedLegacyContributionTypes.map((label) => `"${label}"`).join(', ')}{' '}
                 is not in the updated 6 types — please select 1 or more options above before saving.
@@ -751,8 +751,8 @@ export function BrandOfferModal({
           </div>
 
           <div>
-            <p className="mb-1.5 block text-xs font-semibold text-[#0A0A0A]">
-              Target Cities <span className="text-[#991B1B]">*</span>
+            <p className="mb-1.5 block text-xs font-semibold text-[#0A0A0A] dark:text-[#E2E8F0]">
+              Target Cities <span className="text-[#991B1B] dark:text-red-400">*</span>
             </p>
             <div className="flex flex-wrap gap-2">
               {TARGET_CITY_OPTIONS.map((city) => {
@@ -765,8 +765,8 @@ export function BrandOfferModal({
                     className={cn(
                       'shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 font-sf-rounded text-xs font-semibold transition-colors',
                       active
-                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)]'
-                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A]',
+                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] dark:border-[#3B82F6] dark:bg-[#2563EB]'
+                        : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#525252] hover:border-[#1D4ED8] hover:text-[#0A0A0A] dark:border-white/[0.12] dark:bg-[#0B0F17] dark:text-[#94A3B8] dark:hover:border-[#3B82F6] dark:hover:text-[#F8FAFC]',
                     )}
                   >
                     {city}
@@ -823,7 +823,7 @@ export function BrandOfferModal({
 
           <label
             htmlFor="bo-eligibility"
-            className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] p-3 text-xs text-[#404040]"
+            className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] p-3 text-xs text-[#404040] dark:border-white/[0.1] dark:bg-[#0D121B] dark:text-[#CBD5E1]"
           >
             <input
               id="bo-eligibility"
@@ -845,7 +845,7 @@ export function BrandOfferModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="font-semibold text-[#1D4ED8] underline"
+                className="font-semibold text-[#1D4ED8] underline dark:text-[#60A5FA]"
               >
                 Terms of Service
               </Link>{' '}
@@ -855,26 +855,26 @@ export function BrandOfferModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="font-semibold text-[#1D4ED8] underline"
+                className="font-semibold text-[#1D4ED8] underline dark:text-[#60A5FA]"
               >
                 Privacy Policy
               </Link>
-              . <span className="text-[#991B1B]">*</span>
+              . <span className="text-[#991B1B] dark:text-red-400">*</span>
             </span>
           </label>
 
-          <div className="flex flex-col-reverse gap-2.5 border-t border-[#E5E5E5] pt-4 min-[375px]:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-[#E5E5E5] pt-4 dark:border-white/[0.08] min-[375px]:flex-row sm:justify-end">
             <button
               type="button"
               onClick={handleModalClose}
-              className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A] min-[375px]:w-auto"
+              className="min-h-[44px] w-full shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-4 py-2 font-sf-rounded text-xs font-semibold text-[#525252] hover:text-[#0A0A0A] dark:border-white/[0.12] dark:bg-[#1E293B] dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC] min-[375px]:w-auto"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60 min-[375px]:w-auto"
+              className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#1D4ED8] px-5 py-2 font-sf-rounded text-xs font-bold text-[#FFFFFF] shadow-[0_10px_24px_-6px_rgba(29,78,216,0.30)] transition-colors hover:bg-[#1E40AF] disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#3B82F6] min-[375px]:w-auto"
             >
               <span>
                 {submitting

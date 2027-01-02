@@ -8,6 +8,7 @@ import {
 } from 'framer-motion'
 import { ArrowRight, Briefcase, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTheme } from '../context/themeContext'
 import type { AudienceSide } from '../hooks/useAudience'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -125,9 +126,10 @@ function LiquidGlassRoleCard({
   isActive,
   disabled,
   reduced,
+  isDark,
   onSelect,
   onHoverChange,
-}: LiquidGlassRoleCardProps) {
+}: LiquidGlassRoleCardProps & { isDark: boolean }) {
   const [hovered, setHovered] = useState(false)
 
   const sheenXRaw = useMotionValue(50)
@@ -144,7 +146,8 @@ function LiquidGlassRoleCard({
   const magX = useSpring(magXRaw, { stiffness: 240, damping: 26 })
   const magY = useSpring(magYRaw, { stiffness: 240, damping: 26 })
 
-  const sheenBg = useMotionTemplate`radial-gradient(240px circle at ${sheenX}% ${sheenY}%, rgba(255, 255, 255, 0.94) 0%, rgba(219, 234, 254, 0.36) 36%, rgba(10, 71, 245, 0) 72%)`
+  const lightSheenBg = useMotionTemplate`radial-gradient(240px circle at ${sheenX}% ${sheenY}%, rgba(255, 255, 255, 0.94) 0%, rgba(219, 234, 254, 0.36) 36%, rgba(10, 71, 245, 0) 72%)`
+  const darkSheenBg = useMotionTemplate`radial-gradient(240px circle at ${sheenX}% ${sheenY}%, rgba(59, 130, 246, 0.24) 0%, rgba(147, 197, 253, 0.08) 40%, rgba(11, 15, 23, 0) 72%)`
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (reduced || e.pointerType !== 'mouse') return
@@ -210,22 +213,30 @@ function LiquidGlassRoleCard({
           rotateX: reduced ? 0 : rotateX,
           rotateY: reduced ? 0 : rotateY,
           transformStyle: 'preserve-3d',
-          backgroundColor: 'rgba(255, 255, 255, 0.6)',
+          backgroundColor: isDark
+            ? 'rgba(20, 27, 38, 0.65)'
+            : 'rgba(255, 255, 255, 0.6)',
           backdropFilter: 'blur(24px) saturate(180%)',
           WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-          boxShadow: highlighted
-            ? 'inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 0 22px rgba(10, 71, 245, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 16px 40px rgba(10, 71, 245, 0.16), 0 2px 8px rgba(15, 23, 42, 0.04)'
-            : 'inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(10, 71, 245, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.78), 0 8px 32px rgba(10, 71, 245, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03)',
+          boxShadow: isDark
+            ? highlighted
+              ? 'inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 24px rgba(59, 130, 246, 0.16), 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(59, 130, 246, 0.32)'
+              : 'inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 32px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+            : highlighted
+              ? 'inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 0 22px rgba(10, 71, 245, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 16px 40px rgba(10, 71, 245, 0.16), 0 2px 8px rgba(15, 23, 42, 0.04)'
+              : 'inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(10, 71, 245, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.78), 0 8px 32px rgba(10, 71, 245, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03)',
         }}
         className={cn(
-          'group relative flex h-full w-full cursor-pointer flex-col items-center justify-between overflow-hidden rounded-[26px] border px-5 py-6 text-center transition-[border-color,box-shadow] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A47F5] focus-visible:ring-offset-2 disabled:cursor-default sm:px-7 sm:py-7',
-          highlighted ? 'border-[#0A47F5]/35' : 'border-[#0A47F5]/14',
+          'group relative flex h-full w-full cursor-pointer flex-col items-center justify-between overflow-hidden rounded-[26px] border px-5 py-6 text-center transition-[border-color,box-shadow,background-color] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A47F5] focus-visible:ring-offset-2 disabled:cursor-default dark:focus-visible:ring-[#3B82F6] dark:focus-visible:ring-offset-[#0B0F17] sm:px-7 sm:py-7',
+          highlighted
+            ? 'border-[#0A47F5]/35 dark:border-[#3B82F6]/45'
+            : 'border-[#0A47F5]/14 dark:border-white/[0.12]',
         )}
       >
         {/* Cursor-reactive liquid radial sheen */}
         <motion.span
           aria-hidden="true"
-          style={{ background: sheenBg }}
+          style={{ background: isDark ? darkSheenBg : lightSheenBg }}
           className={cn(
             'pointer-events-none absolute inset-0 rounded-[26px] transition-opacity duration-300',
             highlighted ? 'opacity-100' : 'opacity-40',
@@ -235,19 +246,22 @@ function LiquidGlassRoleCard({
         {/* Crisp inner top specular rim */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-95"
+          className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-95 dark:via-white/35"
         />
 
         {/* Liquid Glass Pill Badge */}
         <span
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.65)',
+            backgroundColor: isDark
+              ? 'rgba(20, 27, 38, 0.72)'
+              : 'rgba(255, 255, 255, 0.65)',
             backdropFilter: 'blur(16px) saturate(180%)',
             WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-            boxShadow:
-              'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 16px rgba(10, 71, 245, 0.08)',
+            boxShadow: isDark
+              ? 'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 16px rgba(0, 0, 0, 0.28)'
+              : 'inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 16px rgba(10, 71, 245, 0.08)',
           }}
-          className="relative z-10 inline-flex items-center rounded-full border border-[#0A47F5]/16 px-3.5 py-1 font-sf-rounded text-[11px] font-semibold tracking-[0.01em] text-[#0A47F5]"
+          className="relative z-10 inline-flex items-center rounded-full border border-[#0A47F5]/16 px-3.5 py-1 font-sf-rounded text-[11px] font-semibold tracking-[0.01em] text-[#0A47F5] transition-colors duration-300 dark:border-white/[0.14] dark:text-[#60A5FA]"
         >
           {pillLabel}
         </span>
@@ -256,27 +270,33 @@ function LiquidGlassRoleCard({
         <div className="relative z-10 mt-5 flex flex-col items-center">
           <span
             style={{
-              backgroundColor: highlighted
-                ? 'rgba(10, 71, 245, 0.12)'
-                : 'rgba(219, 234, 254, 0.62)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.88)',
+              backgroundColor: isDark
+                ? highlighted
+                  ? 'rgba(59, 130, 246, 0.24)'
+                  : 'rgba(59, 130, 246, 0.14)'
+                : highlighted
+                  ? 'rgba(10, 71, 245, 0.12)'
+                  : 'rgba(219, 234, 254, 0.62)',
+              boxShadow: isDark
+                ? 'inset 0 1px 0 rgba(255, 255, 255, 0.12)'
+                : 'inset 0 1px 0 rgba(255, 255, 255, 0.88)',
             }}
-            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#0A47F5]/14 text-[#0A47F5] transition-colors duration-300 sm:h-14 sm:w-14"
+            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#0A47F5]/14 text-[#0A47F5] transition-colors duration-300 dark:border-[#3B82F6]/30 dark:text-[#60A5FA] sm:h-14 sm:w-14"
           >
             {icon}
           </span>
 
-          <h2 className="mt-4 font-sf-display text-xl font-bold tracking-[-0.025em] text-[#0F172A] sm:text-[22px]">
+          <h2 className="mt-4 font-sf-display text-xl font-bold tracking-[-0.025em] text-[#0F172A] transition-colors duration-300 dark:text-[#F8FAFC] sm:text-[22px]">
             {title}
           </h2>
 
-          <p className="mt-1.5 font-sf-text text-xs font-medium text-[#475569] sm:text-[13px]">
+          <p className="mt-1.5 font-sf-text text-xs font-medium text-[#475569] transition-colors duration-300 dark:text-[#94A3B8] sm:text-[13px]">
             {subtitle}
           </p>
         </div>
 
         {/* Arrow CTA */}
-        <div className="relative z-10 mt-5 inline-flex items-center gap-1.5 font-sf-rounded text-xs font-bold text-[#0A47F5] sm:text-[13px]">
+        <div className="relative z-10 mt-5 inline-flex items-center gap-1.5 font-sf-rounded text-xs font-bold text-[#0A47F5] transition-colors duration-300 dark:text-[#60A5FA] sm:text-[13px]">
           <span>Continue</span>
           <ArrowRight
             className="h-4 w-4 shrink-0 transition-transform duration-300 ease-out group-hover:translate-x-1.5"
@@ -294,6 +314,7 @@ export function HalftoneHandsHero({
   introReady = true,
 }: HalftoneHandsHeroProps) {
   const reduced = useReducedMotion()
+  const { isDark } = useTheme()
   const sectionRef = useRef<HTMLElement>(null)
   const isRoutingRef = useRef(false)
   const onHoverSideRef = useRef(onHoverSide)
@@ -359,10 +380,10 @@ export function HalftoneHandsHero({
       aria-label="Clubfolio Role Selection"
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="cf-hero-section cf-safe-top relative flex min-h-[100svh] w-full flex-col overflow-x-clip bg-[#FFFFFF] text-[#0F172A] lg:h-[100svh] lg:min-h-[680px] lg:max-h-[1040px] lg:overflow-y-hidden"
+      className="cf-hero-section cf-safe-top relative flex min-h-[100svh] w-full flex-col overflow-x-clip bg-[#FFFFFF] text-[#0F172A] transition-colors duration-300 dark:bg-[#0B0F17] dark:text-[#F8FAFC] lg:h-[100svh] lg:min-h-[680px] lg:max-h-[1040px] lg:overflow-y-hidden"
     >
-      {/* Pure white stage containing framing SVG doodles + centered logo & liquid glass cards */}
-      <div className="relative flex w-full flex-1 flex-col items-center justify-center px-4 pt-10 pb-24 sm:px-6 sm:pt-12 sm:pb-28 lg:py-0">
+      {/* Pure white / obsidian stage containing framing SVG doodles + centered logo & liquid glass cards */}
+      <div className="cf-doodle-canvas relative flex w-full flex-1 flex-col items-center justify-center px-4 pt-10 pb-24 sm:px-6 sm:pt-12 sm:pb-28 lg:py-0">
         {/* ══ LEFT CLUSTER: BRANDS (8 hand-drawn inline SVGs) ══ */}
         <FloatingParallaxDoodle
           springX={springX}
@@ -677,7 +698,11 @@ export function HalftoneHandsHero({
                 }}
                 className="mx-auto w-[clamp(200px,54vw,248px)] sm:w-[clamp(236px,26vw,292px)]"
               >
-                <ClubfolioLogo showTagline={true} animateCArrow={false} />
+                <ClubfolioLogo
+                  showTagline={true}
+                  animateCArrow={false}
+                  standaloneToggle={true}
+                />
               </motion.div>
             ) : (
               <div
@@ -704,7 +729,7 @@ export function HalftoneHandsHero({
               (!introReady || isConnecting) && 'pointer-events-none',
             )}
           >
-            <h1 className="text-center font-sf-display text-[clamp(1.25rem,3.1vw,1.9rem)] font-bold leading-[1.2] tracking-[-0.03em] text-[#0F172A]">
+            <h1 className="text-center font-sf-display text-[clamp(1.25rem,3.1vw,1.9rem)] font-bold leading-[1.2] tracking-[-0.03em] text-[#0F172A] transition-colors duration-300 dark:text-[#F8FAFC]">
               Are you entering as a{' '}
               <span className="relative inline-block whitespace-nowrap">
                 <span>Brand or a Club?</span>
@@ -723,6 +748,7 @@ export function HalftoneHandsHero({
                 isActive={activeRole === 'brand'}
                 disabled={isConnecting || !introReady}
                 reduced={reduced}
+                isDark={isDark}
                 onSelect={(e) => handleSelect('brand', e)}
                 onHoverChange={setHoveredRole}
               />
@@ -736,6 +762,7 @@ export function HalftoneHandsHero({
                 isActive={activeRole === 'club'}
                 disabled={isConnecting || !introReady}
                 reduced={reduced}
+                isDark={isDark}
                 onSelect={(e) => handleSelect('club', e)}
                 onHoverChange={setHoveredRole}
               />

@@ -75,7 +75,7 @@ export function IntroSplash({
       role="presentation"
       onClick={() => beginFadeOut(true)}
       className={cn(
-        'fixed inset-0 z-[100] flex items-center justify-center bg-[#FFFFFF] transition-opacity duration-[450ms] ease-out',
+        'fixed inset-0 z-[100] flex items-center justify-center bg-[#FFFFFF] transition-[opacity,background-color] duration-[450ms] ease-out dark:bg-[#0B0F17]',
         fadingOut ? 'pointer-events-none opacity-0' : 'cursor-pointer opacity-100',
       )}
     >
@@ -83,7 +83,7 @@ export function IntroSplash({
         layoutId={instantHandover ? 'clubfolio-hero-logo' : undefined}
         className="mx-auto h-auto w-[210px] max-w-[70vw] sm:w-[260px] md:w-[280px]"
       >
-        <ClubfolioLogo animateCArrow={true} />
+        <ClubfolioLogo animateCArrow={true} interactiveMark={false} />
       </motion.div>
     </div>
   )

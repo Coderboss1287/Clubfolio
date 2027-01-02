@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-ink: #0A0A0A;
@@ -56,6 +57,11 @@
     overflow-x: clip;
   }
 
+  html.dark {
+    color-scheme: dark;
+    background-color: #0B0F17;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -70,6 +76,12 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
+    transition: background-color 300ms ease, color 300ms ease;
+  }
+
+  html.dark body {
+    background-color: #0B0F17;
+    color: #F8FAFC;
   }
 
   h1, h2 {
@@ -1058,5 +1070,65 @@
     animation: none !important;
     transform: scaleX(1) !important;
     will-change: auto !important;
+  }
+}
+
+/* Smooth Dark Mode adaptation for hand-drawn SVG doodles (preserves warm gold #F4D06F sparkles) */
+.cf-doodle-canvas svg [stroke="#1E3A5F"],
+.cf-doodle-canvas svg [fill="#1E3A5F"],
+.cf-doodle-canvas svg [fill="#DBEAFE"],
+.cf-doodle-canvas svg [fill="#FFFFFF"] {
+  transition: stroke 300ms ease, fill 300ms ease;
+}
+
+html.dark .cf-doodle-canvas svg [stroke="#1E3A5F"] {
+  stroke: #93C5FD;
+}
+
+html.dark .cf-doodle-canvas svg [fill="#1E3A5F"] {
+  fill: #CBD5E1;
+}
+
+html.dark .cf-doodle-canvas svg [fill="#DBEAFE"] {
+  fill: rgba(59, 130, 246, 0.24);
+}
+
+html.dark .cf-doodle-canvas svg [fill="#FFFFFF"] {
+  fill: #141B26;
+}
+
+html.dark .cf-doodle-canvas svg [stroke="#0A47F5"] {
+  stroke: #60A5FA;
+}
+
+html.dark .cf-doodle-canvas svg [fill="#0A47F5"] {
+  fill: #3B82F6;
+}
+
+html.dark .cf-doodle-canvas svg [stroke="#93C5FD"] {
+  stroke: rgba(147, 197, 253, 0.45);
+}
+
+/* Logo interactive "C" emblem hover/press polish */
+.clubfolio-c-emblem {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clubfolio-logo-wrap:has(.clubfolio-c-toggle:hover) .clubfolio-c-emblem {
+  transform: scale(1.04);
+}
+
+.clubfolio-logo-wrap:has(.clubfolio-c-toggle:active) .clubfolio-c-emblem {
+  transform: scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clubfolio-c-emblem {
+    transition: none !important;
+  }
+
+  .clubfolio-logo-wrap:has(.clubfolio-c-toggle:hover) .clubfolio-c-emblem,
+  .clubfolio-logo-wrap:has(.clubfolio-c-toggle:active) .clubfolio-c-emblem {
+    transform: none !important;
   }
 }

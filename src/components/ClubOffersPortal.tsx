@@ -78,7 +78,7 @@ function BrandLogoSquare({
   return (
     <span
       className={cn(
-        'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] sm:h-14 sm:w-14',
+        'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E5E5] dark:border-white/15 sm:h-14 sm:w-14',
         solidLogoBg
           ? 'p-0'
           : isAstraLogo
@@ -402,7 +402,7 @@ export function ClubOffersPortal() {
   }, [mergedOffers, normalizedQuery])
 
   if (isLoading && !isAuthenticated) {
-    return <div className="min-h-[100svh] bg-[#FFFFFF]" aria-busy="true" />
+    return <div className="min-h-[100svh] bg-[#FFFFFF] dark:bg-[#0B0F17]" aria-busy="true" />
   }
 
   if (!isAuthenticated) {
@@ -440,30 +440,30 @@ export function ClubOffersPortal() {
   ]
 
   const footer = (
-    <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA]">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
+    <footer className="border-t border-[#E5E5E5] bg-[#FAFAFA] transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#0D121B]">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-[#525252] dark:text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
         <p className="cf-wrap-anywhere min-w-0">
           ClubFolio · Navi Mumbai, Maharashtra, India ·{' '}
           <a
             href="mailto:contact@clubfolio.in"
-            className="font-semibold text-[#1D4ED8] hover:underline"
+            className="font-semibold text-[#1D4ED8] hover:underline dark:text-[#60A5FA]"
           >
             contact@clubfolio.in
           </a>
         </p>
         <nav aria-label="Footer policies" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-end">
-          <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+          <Link to="/faq" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]">
             FAQs
           </Link>
-          <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+          <Link to="/privacy" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]">
             Privacy Policy
           </Link>
-          <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline">
+          <Link to="/terms" className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]">
             Terms of Service
           </Link>
           <Link
             to="/sponsorship-policy"
-            className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline"
+            className="whitespace-nowrap font-medium text-[#0A0A0A] hover:underline dark:text-[#CBD5E1] dark:hover:text-[#F8FAFC]"
           >
             Sponsorship Policy
           </Link>
@@ -499,18 +499,18 @@ export function ClubOffersPortal() {
             }
           },
         }}
-        shellClassName="bg-[#FFFFFF]"
+        shellClassName="bg-[#FFFFFF] dark:bg-[#0B0F17]"
         footer={footer}
       >
         <div className="mx-auto w-full max-w-6xl">
-          <div className="border-b border-[#E5E5E5] pb-6">
-            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8]">
+          <div className="border-b border-[#E5E5E5] pb-6 dark:border-white/[0.08]">
+            <p className="font-sf-rounded text-xs font-bold uppercase tracking-[0.14em] text-[#1D4ED8] dark:text-[#60A5FA]">
               For College Clubs &amp; Committees
             </p>
-            <h1 className="mt-2 font-sf-display text-[clamp(1.5rem,4vw,2.25rem)] font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A]">
+            <h1 className="mt-2 font-sf-display text-[clamp(1.5rem,4vw,2.25rem)] font-bold leading-tight tracking-[-0.03em] text-[#0A0A0A] dark:text-[#F8FAFC]">
               Partner Brand Offers
             </h1>
-            <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] sm:text-base">
+            <p className="mt-2 max-w-2xl font-sf-text text-sm leading-relaxed text-[#525252] dark:text-[#94A3B8] sm:text-base">
               Compare brand cash budgets and goodies offers, then pitch your club
               for event funding.
             </p>
@@ -528,7 +528,7 @@ export function ClubOffersPortal() {
             <p
               role="status"
               aria-live="polite"
-              className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-medium text-[#525252]"
+              className="cf-tabular-code shrink-0 font-sf-rounded text-xs font-medium text-[#525252] dark:text-[#94A3B8]"
             >
               Showing {filteredOffers.length} of {mergedOffers.length}{' '}
               {mergedOffers.length === 1 ? 'brand' : 'brands'}
@@ -585,14 +585,14 @@ export function ClubOffersPortal() {
               {filteredOffers.map((offer, idx) => (
                 <article
                   key={offer.id}
-                  className="isolate flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 sm:p-5"
+                  className="isolate flex h-full min-w-0 flex-col justify-between rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#141B26] sm:p-5"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="cf-tabular-code shrink-0 whitespace-nowrap font-sf-rounded text-xs font-bold text-[#525252]">
+                      <span className="cf-tabular-code shrink-0 whitespace-nowrap font-sf-rounded text-xs font-bold text-[#525252] dark:text-[#94A3B8]">
                         # {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <span className="max-w-full truncate rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
+                      <span className="max-w-full truncate rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 font-sf-rounded text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8] dark:border-white/[0.1] dark:bg-[#1E293B] dark:text-[#60A5FA] sm:text-[11px]">
                         {offer.category}
                       </span>
                     </div>
@@ -605,11 +605,11 @@ export function ClubOffersPortal() {
                         lazy={idx >= 6}
                       />
                       <div className="min-w-0 flex-1">
-                        <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] sm:text-lg">
+                        <h2 className="break-words font-sf-display text-base font-bold leading-snug tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F8FAFC] sm:text-lg">
                           {offer.brandName}
                         </h2>
                         {offer.founder?.trim() ? (
-                          <p className="mt-0.5 text-xs font-medium text-[#525252]">
+                          <p className="mt-0.5 text-xs font-medium text-[#525252] dark:text-[#94A3B8]">
                             Founded by {offer.founder.trim()}
                           </p>
                         ) : null}
@@ -617,9 +617,9 @@ export function ClubOffersPortal() {
                     </div>
 
                     {offer.location?.trim() ? (
-                      <p className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#525252]">
+                      <p className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#525252] dark:text-[#94A3B8]">
                         <MapPin
-                          className="h-3.5 w-3.5 shrink-0 text-[#525252]"
+                          className="h-3.5 w-3.5 shrink-0 text-[#525252] dark:text-[#94A3B8]"
                           aria-hidden="true"
                         />
                         <span className="min-w-0 truncate">
@@ -629,25 +629,25 @@ export function ClubOffersPortal() {
                     ) : null}
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      <span className="max-w-full break-words whitespace-normal rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold leading-snug text-[#0A0A0A] sm:text-[11px]">
+                      <span className="max-w-full break-words whitespace-normal rounded-full border border-[#E5E5E5] bg-[#FFFFFF] px-2.5 py-0.5 font-sf-rounded text-[10px] font-semibold leading-snug text-[#0A0A0A] dark:border-white/[0.12] dark:bg-[#0D121B] dark:text-[#E2E8F0] sm:text-[11px]">
                         {normalizeContributionType(offer.contributionType)}
                       </span>
                     </div>
 
-                    <div className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-3.5">
+                    <div className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-3.5 dark:border-white/[0.08]">
                       <div>
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#94A3B8]">
                           What We Contribute
                         </p>
-                        <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#0A0A0A]">
+                        <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#0A0A0A] dark:text-[#E2E8F0]">
                           {offer.contributionSummary ?? offer.contributionDetails}
                         </p>
                       </div>
                       <div>
-                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252]">
+                        <p className="font-sf-rounded text-xs font-bold uppercase tracking-wider text-[#525252] dark:text-[#94A3B8]">
                           Deliverables Expected from Club
                         </p>
-                        <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#525252]">
+                        <p className="cf-wrap-anywhere mt-1 font-sf-text text-xs leading-relaxed text-[#525252] dark:text-[#94A3B8]">
                           {offer.deliverablesExpected ?? offer.deliverables}
                         </p>
                       </div>

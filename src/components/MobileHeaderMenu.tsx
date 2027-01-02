@@ -86,7 +86,7 @@ export function MobileHeaderMenu({
         aria-haspopup="menu"
         aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-rounded text-sm font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A]"
+        className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 font-sf-rounded text-sm font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] dark:border-white/[0.12] dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
       >
         {open ? (
           <X className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -106,17 +106,17 @@ export function MobileHeaderMenu({
             animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: reduced ? 0.1 : 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 z-50 mt-2 max-h-[80dvh] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-2 shadow-lg"
+            className="absolute right-0 z-50 mt-2 max-h-[80dvh] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-2 shadow-lg dark:border-white/[0.12] dark:bg-[#141B26]"
           >
             {(userName || trimmedEmail) && (
-              <div className="mb-1 border-b border-[#E5E5E5] px-3 py-2">
+              <div className="mb-1 border-b border-[#E5E5E5] px-3 py-2 dark:border-white/[0.08]">
                 {userName && (
-                  <p className="truncate font-sf-display text-sm font-bold text-[#0A0A0A]">
+                  <p className="truncate font-sf-display text-sm font-bold text-[#0A0A0A] dark:text-[#F8FAFC]">
                     {userName}
                   </p>
                 )}
                 {trimmedEmail && (
-                  <p className="mt-0.5 truncate font-sf-text text-xs text-[#525252]">
+                  <p className="mt-0.5 truncate font-sf-text text-xs text-[#525252] dark:text-[#94A3B8]">
                     {formatMiddleTruncate(trimmedEmail, 26)}
                   </p>
                 )}
@@ -126,7 +126,7 @@ export function MobileHeaderMenu({
             {items.map((item) => (
               <div key={item.label}>
                 {item.dividerBefore && (
-                  <div className="my-1 border-t border-[#E5E5E5]" />
+                  <div className="my-1 border-t border-[#E5E5E5] dark:border-white/[0.08]" />
                 )}
                 <button
                   type="button"
@@ -138,10 +138,10 @@ export function MobileHeaderMenu({
                   className={cn(
                     'flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left font-sf-rounded text-sm font-medium transition-colors',
                     item.tone === 'primary'
-                      ? 'font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF]'
+                      ? 'font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF] dark:text-[#60A5FA] dark:hover:bg-[#1E3A8A]/30'
                       : item.tone === 'danger'
-                        ? 'text-[#991B1B] hover:bg-[#FEF2F2]'
-                        : 'text-[#0A0A0A] hover:bg-[#FAFAFA]',
+                        ? 'text-[#991B1B] hover:bg-[#FEF2F2] dark:text-red-300 dark:hover:bg-red-950/40'
+                        : 'text-[#0A0A0A] hover:bg-[#FAFAFA] dark:text-[#F8FAFC] dark:hover:bg-white/[0.08]',
                   )}
                 >
                   {item.icon && (

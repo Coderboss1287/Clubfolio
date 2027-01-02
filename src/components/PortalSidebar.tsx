@@ -168,7 +168,7 @@ export function PortalSidebar({
         >
           {navItems.map((item) => {
             const cls = cn(
-              'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-sf-rounded text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-[#0A0A0A]',
+              'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-sf-rounded text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-[#0A0A0A] dark:text-[#CBD5E1] dark:hover:bg-white/[0.08] dark:hover:text-[#F8FAFC]',
               itemHeight,
             )
             if (item.to) {
@@ -179,7 +179,7 @@ export function PortalSidebar({
                   onClick={closeIfDrawer}
                   className={cls}
                 >
-                  <span className="shrink-0 text-gray-500" aria-hidden="true">
+                  <span className="shrink-0 text-gray-500 dark:text-[#94A3B8]" aria-hidden="true">
                     {item.icon}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -196,7 +196,7 @@ export function PortalSidebar({
                 }}
                 className={cls}
               >
-                <span className="shrink-0 text-gray-500" aria-hidden="true">
+                <span className="shrink-0 text-gray-500 dark:text-[#94A3B8]" aria-hidden="true">
                   {item.icon}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -206,13 +206,13 @@ export function PortalSidebar({
         </nav>
 
         {hasAccountSection && (
-          <div className="mt-auto flex flex-col gap-2 border-t border-gray-100 pt-4">
+          <div className="mt-auto flex flex-col gap-2 border-t border-gray-100 pt-4 dark:border-white/[0.08]">
             {displayName && (
               <div
                 title={displayName}
-                className="min-w-0 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-2.5"
+                className="min-w-0 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-2.5 dark:border-[#3B82F6]/30 dark:bg-[#1E3A8A]/25"
               >
-                <p className="max-w-full truncate font-sf-rounded text-xs font-bold text-[#1D4ED8]">
+                <p className="max-w-full truncate font-sf-rounded text-xs font-bold text-[#1D4ED8] dark:text-[#93C5FD]">
                   {displayName}
                 </p>
               </div>
@@ -226,7 +226,7 @@ export function PortalSidebar({
                   signOut.onClick()
                 }}
                 className={cn(
-                  'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-sf-rounded text-sm font-medium text-gray-700 transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B]',
+                  'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-sf-rounded text-sm font-medium text-gray-700 transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B] dark:text-[#CBD5E1] dark:hover:bg-red-950/40 dark:hover:text-red-300',
                   itemHeight,
                 )}
               >
@@ -243,12 +243,12 @@ export function PortalSidebar({
   return (
     <div
       className={cn(
-        'flex min-h-[100svh] w-full flex-col bg-[#FAFAFA] text-[#0A0A0A] lg:flex-row',
+        'flex min-h-[100svh] w-full flex-col bg-[#FAFAFA] text-[#0A0A0A] transition-colors duration-300 dark:bg-[#0B0F17] dark:text-[#F8FAFC] lg:flex-row',
         shellClassName,
       )}
     >
       {/* Mobile & Tablet Compact Sticky Top Bar (< 1024px) */}
-      <header className="cf-safe-top sticky top-0 z-30 flex min-h-14 shrink-0 items-center justify-between border-b border-gray-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
+      <header className="cf-safe-top sticky top-0 z-30 flex min-h-14 shrink-0 items-center justify-between border-b border-gray-200/80 bg-white/95 px-4 backdrop-blur transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#0D121B]/95 lg:hidden">
         {renderLogo()}
 
         <button
@@ -257,7 +257,7 @@ export function PortalSidebar({
           aria-expanded={drawerOpen}
           aria-controls="portal-mobile-drawer"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 font-sf-rounded text-sm font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A]"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 font-sf-rounded text-sm font-medium text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] dark:border-white/[0.12] dark:bg-[#141B26] dark:text-[#F8FAFC] dark:hover:border-white/30"
         >
           <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Menu</span>
@@ -288,15 +288,15 @@ export function PortalSidebar({
               animate={reduced ? { opacity: 1 } : { x: 0 }}
               exit={reduced ? { opacity: 0 } : { x: '-100%' }}
               transition={{ duration: reduced ? 0.12 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="cf-safe-top cf-safe-bottom fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(86vw,300px)] flex-col overflow-y-auto bg-white p-4 shadow-2xl"
+              className="cf-safe-top cf-safe-bottom fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(86vw,300px)] flex-col overflow-y-auto bg-white p-4 shadow-2xl dark:border-r dark:border-white/[0.08] dark:bg-[#0D121B]"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-3">
+              <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-3 dark:border-white/[0.08]">
                 {renderLogo(closeDrawer)}
                 <button
                   type="button"
                   aria-label="Close navigation menu"
                   onClick={closeDrawer}
-                  className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900"
+                  className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition-colors hover:border-gray-900 hover:text-gray-900 dark:border-white/[0.12] dark:bg-[#141B26] dark:text-[#94A3B8] dark:hover:border-white/30 dark:hover:text-[#F8FAFC]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -311,7 +311,7 @@ export function PortalSidebar({
       {/* Desktop Left Sticky Sidebar (>= 1024px) */}
       <aside
         aria-label="Portal sidebar"
-        className="sticky top-0 hidden h-[100svh] w-[236px] shrink-0 flex-col overflow-y-auto border-r border-gray-200/80 bg-white p-4 lg:flex xl:w-[260px]"
+        className="sticky top-0 hidden h-[100svh] w-[236px] shrink-0 flex-col overflow-y-auto border-r border-gray-200/80 bg-white p-4 transition-colors duration-300 dark:border-white/[0.08] dark:bg-[#0D121B] lg:flex xl:w-[260px]"
       >
         <div className="flex items-center pb-1">{renderLogo()}</div>
         {renderSidebarControls(false)}
